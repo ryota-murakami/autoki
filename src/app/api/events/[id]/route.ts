@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { ensureDb } from "@/lib/db";
+import { events } from "@/lib/db/schema";
+import { generateSlotKeys } from "@/lib/slots";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+/** Fetch public event metadata and slot keys for share page. @example GET /api/events/abc */
+export async function GET(_request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const db = await ensureDb();
+    const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+
+    if (!event) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+
+    const slotKeys = generateSlotKeys(event);
+
+    return NextResponse.json({
+      id: event.id,
+      title: event.title,
+      organizerTimezone: event.organizerTimezone,
+      dateMode: event.dateMode,
+      rangeStart: event.rangeStart,
+      rangeEnd: event.rangeEnd,
+      specificDays: event.specificDays ? JSON.parse(event.specificDays) : [],
+      timeStart: event.timeStart,
+      timeEnd: event.timeEnd,
+      slotKeys,
+    });
+  } catch (error) {
+    console.error("get event failed", error);
+    return NextResponse.json({ error: "internal_error" }, { status: 500 });
+  }
+}

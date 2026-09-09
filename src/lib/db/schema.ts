@@ -1,0 +1,48 @@
+import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+
+export const events = sqliteTable("events", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  organizerTimezone: text("organizer_timezone").notNull(),
+  dateMode: text("date_mode", { enum: ["range", "specific"] }).notNull(),
+  rangeStart: text("range_start"),
+  rangeEnd: text("range_end"),
+  specificDays: text("specific_days"),
+  timeStart: integer("time_start").notNull(),
+  timeEnd: integer("time_end").notNull(),
+  organizerKey: text("organizer_key").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const availabilities = sqliteTable(
+  "availabilities",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    slots: text("slots").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("availabilities_event_id_idx").on(table.eventId)],
+);
+
+export const analyticsEvents = sqliteTable(
+  "analytics_events",
+  {
+    id: text("id").primaryKey(),
+    type: text("type").notNull(),
+    metadata: text("metadata"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("analytics_events_type_idx").on(table.type),
+    index("analytics_events_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type Event = typeof events.$inferSelect;
+export type NewEvent = typeof events.$inferInsert;
+export type Availability = typeof availabilities.$inferSelect;
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
