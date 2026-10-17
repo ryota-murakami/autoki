@@ -14,28 +14,28 @@ export function HomePage() {
     <div className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-emerald-50 to-transparent dark:from-emerald-950/30" />
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
+      <section className="relative mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-16">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-1.5 text-sm text-emerald-700 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <Sparkles className="h-4 w-4" aria-hidden />
+          <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-left text-sm text-emerald-700 shadow-sm sm:mb-6 sm:px-4 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {t.landing.badge}
           </div>
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+          <h1 className="text-[1.7rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl sm:leading-tight lg:text-5xl dark:text-white">
             {t.landing.title}
             <span className="block text-emerald-600">{t.landing.titleHighlight}</span>
           </h1>
-          <p className="mt-6 text-lg leading-8 text-slate-600 dark:text-slate-300">
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8 dark:text-slate-300">
             {t.landing.description}
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/create">
-              <Button size="lg" className="w-full sm:w-auto">
+          <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
+            <Link href="/create" className="w-full sm:w-auto">
+              <Button size="lg" className="w-full sm:min-w-44">
                 {t.landing.cta}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
             </Link>
-            <a href="#how-it-works">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto">
+            <a href="#how-it-works" className="w-full sm:w-auto">
+              <Button variant="outline" size="lg" className="w-full sm:min-w-44">
                 {t.landing.ctaSecondary}
               </Button>
             </a>
@@ -72,7 +72,7 @@ export function HomePage() {
 
       <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <Card className="overflow-hidden">
-          <CardContent className="grid gap-8 p-8 md:grid-cols-2 md:items-center">
+          <CardContent className="grid gap-6 p-5 sm:gap-8 sm:p-8 md:grid-cols-2 md:items-center">
             <div>
               <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
                 {t.landing.steps.title}

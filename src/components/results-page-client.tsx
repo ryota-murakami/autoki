@@ -119,11 +119,11 @@ export function ResultsPageClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-emerald-600">{data.event.title}</p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
             {t.results.title}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">{t.results.subtitle}</p>
@@ -139,9 +139,9 @@ export function ResultsPageClient({
 
       <div className="mb-6 space-y-2">
         <Label>{t.results.shareLink}</Label>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
           <Input readOnly value={shareUrl} />
-          <Button type="button" variant="secondary" onClick={copyShareLink}>
+          <Button type="button" variant="secondary" className="w-full shrink-0 sm:w-auto" onClick={copyShareLink}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? t.results.copied : t.results.copy}
           </Button>
@@ -193,7 +193,7 @@ export function ResultsPageClient({
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
-                <div className="grid min-w-[720px] grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-8">
                   {data.overlaps.map((slot) => (
                     <div
                       key={slot.slotKey}

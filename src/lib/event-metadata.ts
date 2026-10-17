@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import type { Event } from "@/lib/db/schema";
+import {
+  OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
+} from "@/lib/site";
 
 /**
  * Private-ish event metadata: meaningful OG title, always `noindex`.
@@ -41,11 +47,20 @@ export function eventPageMetadata(
       title,
       description,
       url: path,
+      images: [
+        {
+          url: OG_IMAGE_PATH,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+          alt: OG_IMAGE_ALT,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [OG_IMAGE_PATH],
     },
   };
 }

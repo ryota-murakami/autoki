@@ -38,7 +38,7 @@ Copy `.env.example` to `.env.local`:
 | `TURSO_DATABASE_URL` | Production | libSQL database URL from [Turso](https://turso.tech) |
 | `TURSO_AUTH_TOKEN` | Production | Turso auth token for remote database |
 | `ANALYTICS_API_KEY` | Recommended | Secret to protect `/api/analytics/summary` in production |
-| `NEXT_PUBLIC_SITE_URL` | Optional | Canonical origin for sitemap, robots, OG, and JSON-LD. Defaults to `https://autoki-alpha.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Canonical origin for sitemap, robots, OG, and JSON-LD. Defaults to `https://autoki.app` |
 
 ### Turso setup (production / Vercel)
 

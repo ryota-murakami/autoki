@@ -70,7 +70,7 @@ export function isBotUserAgent(userAgent: string | null | undefined): boolean {
  * @returns Hostname without `www.`, or null for direct / same-origin traffic.
  * @example
  * ```ts
- * referrerHost("https://t.co/abc", "https://autoki-alpha.vercel.app");
+ * referrerHost("https://t.co/abc", "https://autoki.app");
  * ```
  */
 export function referrerHost(

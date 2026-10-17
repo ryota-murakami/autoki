@@ -3,7 +3,7 @@ export type Locale = "ja" | "en";
 export type Messages = {
   appName: string;
   appTagline: string;
-  nav: { create: string; home: string };
+  nav: { create: string; createShort: string; home: string };
   landing: {
     badge: string;
     title: string;
@@ -115,6 +115,7 @@ export const ja: Messages = {
   appTagline: "Autoki",
   nav: {
     create: "イベントを作成",
+    createShort: "作成",
     home: "ホーム",
   },
   landing: {
@@ -238,6 +239,7 @@ export const en = {
   appTagline: "あうとき",
   nav: {
     create: "Create event",
+    createShort: "Create",
     home: "Home",
   },
   landing: {

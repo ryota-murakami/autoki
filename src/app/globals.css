@@ -18,7 +18,8 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
-  --font-sans: var(--font-noto-sans-jp), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-sans-jp), ui-sans-serif, system-ui,
+    sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {

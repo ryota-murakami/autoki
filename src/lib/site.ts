@@ -1,4 +1,4 @@
-export const DEFAULT_SITE_URL = "https://autoki-alpha.vercel.app";
+export const DEFAULT_SITE_URL = "https://autoki.app";
 
 export const SITE_NAME = "あうとき (Autoki)";
 
@@ -21,6 +21,12 @@ export const SITE_KEYWORDS = [
   "あうとき",
 ];
 
+export const OG_IMAGE_PATH = "/autoki-og-1200x630.png";
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+export const OG_IMAGE_ALT =
+  "あうとき (Autoki) — みんなの都合いい時間、すぐ見つかる";
+
 /**
  * Absolute site origin used for metadata, sitemap, and same-origin referrer checks.
  *
@@ -30,7 +36,7 @@ export const SITE_KEYWORDS = [
  * @returns Origin without a trailing slash.
  * @example
  * ```ts
- * getSiteUrl(); // "https://autoki-alpha.vercel.app"
+ * getSiteUrl(); // "https://autoki.app"
  * ```
  */
 export function getSiteUrl(): string {

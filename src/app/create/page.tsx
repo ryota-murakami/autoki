@@ -135,11 +135,12 @@ export function CreateEventForm() {
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <Input readOnly value={`${window.location.origin}${result.sharePath}`} />
               <Button
                 type="button"
                 variant="secondary"
+                className="w-full shrink-0 sm:w-auto"
                 onClick={() => copyLink(result.sharePath, "share")}
               >
                 {copiedField === "share" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -150,11 +151,12 @@ export function CreateEventForm() {
 
           <div className="space-y-2">
             <Label>{t.create.success.resultsLabel}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <Input readOnly value={`${window.location.origin}${result.resultsPath}`} />
               <Button
                 type="button"
                 variant="secondary"
+                className="w-full shrink-0 sm:w-auto"
                 onClick={() => copyLink(result.resultsPath, "results")}
               >
                 {copiedField === "results" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -208,7 +210,7 @@ export function CreateEventForm() {
               id="timezone"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
             >
               {TIMEZONE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -226,7 +228,7 @@ export function CreateEventForm() {
                   key={mode}
                   type="button"
                   onClick={() => setDateMode(mode)}
-                  className={`rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
+                  className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-medium leading-snug transition-colors ${
                     dateMode === mode
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
                       : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
@@ -298,7 +300,7 @@ export function CreateEventForm() {
                   id="timeStart"
                   value={timeStart}
                   onChange={(e) => setTimeStart(Number(e.target.value))}
-                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                 >
                   {hourOptions.map((hour) => (
                     <option key={hour} value={hour}>
@@ -313,7 +315,7 @@ export function CreateEventForm() {
                   id="timeEnd"
                   value={timeEnd}
                   onChange={(e) => setTimeEnd(Number(e.target.value))}
-                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                 >
                   {hourOptions.map((hour) => (
                     <option key={hour} value={hour}>
@@ -343,7 +345,7 @@ export function CreateEventForm() {
 /** Create event page wrapper. @example export default function CreatePage() */
 export default function CreatePage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
       <CreateEventForm />
     </div>
   );

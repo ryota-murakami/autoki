@@ -63,12 +63,12 @@ describe("isBotUserAgent", () => {
 describe("referrerHost", () => {
   it("stores the external hostname and treats same-origin navigation as direct", () => {
     // Arrange
-    const site = "https://autoki-alpha.vercel.app";
+    const site = "https://autoki.app";
 
     // Act / Assert
     assert.equal(referrerHost("https://t.co/abc", site), "t.co");
     assert.equal(referrerHost("https://www.google.com/search?q=日程調整", site), "google.com");
-    assert.equal(referrerHost("https://autoki-alpha.vercel.app/create", site), null);
+    assert.equal(referrerHost("https://autoki.app/create", site), null);
     assert.equal(referrerHost("", site), null);
   });
 });

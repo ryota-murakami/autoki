@@ -152,14 +152,14 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="mb-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mb-6 sm:mb-8">
         <p className="text-sm font-medium text-emerald-600">{event.title}</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{t.share.title}</h1>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">{t.share.title}</h1>
         <p className="mt-2 text-slate-600 dark:text-slate-400">{t.share.subtitle}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6 pb-28 sm:pb-8">
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
             <div className="space-y-2">
@@ -178,7 +178,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
                 id="timezone"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 {TIMEZONE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -191,8 +191,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         </Card>
 
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-          <div className="min-w-[640px] p-4">
-            <div className="mb-4 flex items-center justify-between text-xs text-slate-500">
+          <div className="p-3 sm:p-4">
+            <div className="mb-4 flex flex-col gap-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
               <span>{t.share.yourTime}</span>
               <span>{t.share.organizerTime}: {event.organizerTimezone}</span>
             </div>
@@ -202,7 +202,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
                 <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
                   {format(parseISO(date), "M月d日 (EEE)")}
                 </h3>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {slots.map((slot) => {
                     const selected = selectedSlots.has(slot.slotKey);
                     return (
@@ -211,7 +211,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
                         type="button"
                         onClick={() => toggleSlot(slot.slotKey)}
                         aria-pressed={selected}
-                        className={`rounded-xl border px-2 py-3 text-left text-xs transition-colors ${
+                        className={`min-h-[3.25rem] rounded-xl border px-2 py-2.5 text-left text-xs transition-colors ${
                           selected
                             ? "border-emerald-600 bg-emerald-600 text-white"
                             : "border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:hover:bg-emerald-950/30"
@@ -230,9 +230,9 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           </div>
         </div>
 
-        <div className="sticky bottom-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-950/95">
+        <div className="sticky bottom-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
               {fmt(t.share.selectedCount, { count: selectedSlots.size })}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
