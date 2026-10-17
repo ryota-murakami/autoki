@@ -5,7 +5,6 @@ import Link from "next/link";
 import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { PageViewTracker } from "@/components/page-view-tracker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -345,7 +344,6 @@ export function CreateEventForm() {
 export default function CreatePage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <PageViewTracker path="/create" />
       <CreateEventForm />
     </div>
   );

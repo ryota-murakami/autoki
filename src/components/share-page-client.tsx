@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { useI18n } from "@/lib/i18n/provider";
-import { PageViewTracker } from "@/components/page-view-tracker";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,15 +29,11 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [displayName, setDisplayName] = useState("");
-  const [timezone, setTimezone] = useState("Asia/Tokyo");
+  const [timezone, setTimezone] = useState(() => detectTimezone());
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTimezone(detectTimezone());
-  }, []);
 
   useEffect(() => {
     async function loadEvent() {
@@ -158,8 +153,6 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <PageViewTracker path={`/e/${eventId}`} metadata={{ eventId }} />
-
       <div className="mb-8">
         <p className="text-sm font-medium text-emerald-600">{event.title}</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{t.share.title}</h1>

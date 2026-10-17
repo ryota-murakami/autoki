@@ -51,12 +51,57 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   id TEXT PRIMARY KEY,
   type TEXT NOT NULL,
   metadata TEXT,
+  visitor_id TEXT,
+  path TEXT,
+  referrer_host TEXT,
   created_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS analytics_events_type_idx ON analytics_events(type);
 CREATE INDEX IF NOT EXISTS analytics_events_created_at_idx ON analytics_events(created_at);
+CREATE INDEX IF NOT EXISTS analytics_events_visitor_id_idx ON analytics_events(visitor_id);
+CREATE INDEX IF NOT EXISTS analytics_events_path_idx ON analytics_events(path);
 `;
+
+const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
+  ["visitor_id", "TEXT"],
+  ["path", "TEXT"],
+  ["referrer_host", "TEXT"],
+];
+
+/**
+ * Add new analytics columns on existing Turso DBs without rebuilding the table.
+ *
+ * `CREATE TABLE IF NOT EXISTS` will not alter already-created tables, so
+ * production must ALTER missing columns. Safe to call on every boot.
+ *
+ * @param databaseClient - Live libSQL client from {@link getDb}.
+ */
+async function migrateAnalyticsColumns(databaseClient: Client): Promise<void> {
+  const info = await databaseClient.execute("PRAGMA table_info(analytics_events)");
+  const names = new Set(
+    info.rows.map((row) => {
+      const named = row as unknown as { name?: unknown };
+      return String(named.name ?? row[1] ?? "");
+    }),
+  );
+
+  for (const [column, type] of ANALYTICS_ADDITIVE_COLUMNS) {
+    // Existing production DBs created before these columns skip the ALTER.
+    if (!names.has(column)) {
+      await databaseClient.execute(
+        `ALTER TABLE analytics_events ADD COLUMN ${column} ${type}`,
+      );
+    }
+  }
+
+  await databaseClient.execute(
+    "CREATE INDEX IF NOT EXISTS analytics_events_visitor_id_idx ON analytics_events(visitor_id)",
+  );
+  await databaseClient.execute(
+    "CREATE INDEX IF NOT EXISTS analytics_events_path_idx ON analytics_events(path)",
+  );
+}
 
 let initPromise: Promise<void> | null = null;
 
@@ -64,7 +109,9 @@ let initPromise: Promise<void> | null = null;
 export async function ensureDb(): Promise<LibSQLDatabase<typeof schema>> {
   const database = getDb();
   if (!initPromise) {
-    initPromise = client!.executeMultiple(INIT_SQL).then(() => undefined);
+    initPromise = client!
+      .executeMultiple(INIT_SQL)
+      .then(() => migrateAnalyticsColumns(client!));
   }
   await initPromise;
   return database;

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { PageViewTracker } from "@/components/page-view-tracker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,16 +37,14 @@ export function ResultsPageClient({
 }) {
   const { t, format: fmt } = useI18n();
   const [data, setData] = useState<ResultsData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(null);
+  const [loading, setLoading] = useState(() => Boolean(organizerKey));
+  const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(
+    () => (organizerKey ? null : "unauthorized"),
+  );
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!organizerKey) {
-      setErrorState("unauthorized");
-      setLoading(false);
-      return;
-    }
+    if (!organizerKey) return;
 
     const key = organizerKey;
 
@@ -123,8 +120,6 @@ export function ResultsPageClient({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <PageViewTracker path={`/e/${eventId}/results`} metadata={{ eventId }} />
-
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-emerald-600">{data.event.title}</p>

@@ -34,11 +34,16 @@ export const analyticsEvents = sqliteTable(
     id: text("id").primaryKey(),
     type: text("type").notNull(),
     metadata: text("metadata"),
+    visitorId: text("visitor_id"),
+    path: text("path"),
+    referrerHost: text("referrer_host"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [
     index("analytics_events_type_idx").on(table.type),
     index("analytics_events_created_at_idx").on(table.createdAt),
+    index("analytics_events_visitor_id_idx").on(table.visitorId),
+    index("analytics_events_path_idx").on(table.path),
   ],
 );
 

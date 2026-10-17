@@ -1,96 +1,115 @@
+import { and, eq, gte } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import type { NextRequest } from "next/server";
+import type { AnalyticsPayload } from "@/lib/analytics-types";
+import {
+  sanitizePath,
+  sanitizeVisitorId,
+  VISITOR_COOKIE_NAME,
+} from "@/lib/analytics-shared";
 import { ensureDb } from "@/lib/db";
 import { analyticsEvents } from "@/lib/db/schema";
 
-export const ANALYTICS_TYPES = [
-  "page_view",
-  "create_event",
-  "share_open",
-  "availability_submit",
-  "best_slot_view",
-] as const;
+export { ANALYTICS_TYPES, isAnalyticsType } from "@/lib/analytics-types";
+export type { AnalyticsPayload, AnalyticsType } from "@/lib/analytics-types";
+export {
+  aggregateAnalytics,
+  analyticsRangeBounds,
+  resolveTimeZone,
+} from "@/lib/analytics-aggregate";
+export type {
+  AnalyticsAggregate,
+  DailySummary,
+  PathBreakdown,
+  ReferrerBreakdown,
+  SummaryTotals,
+} from "@/lib/analytics-aggregate";
 
-export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
+export const PAGE_VIEW_SERVER_DEDUP_MS = 3_000;
 
-export type AnalyticsPayload = {
-  type: AnalyticsType;
-  metadata?: Record<string, unknown>;
-};
+/**
+ * Read the first-party visitor cookie from a Next request.
+ *
+ * Used by event APIs so create/share/results actions attach the same
+ * anonymous id the client tracker already minted.
+ *
+ * @param request - Incoming App Router request.
+ * @returns Sanitized visitor id, or null.
+ * @example
+ * ```ts
+ * readVisitorIdFromRequest(request);
+ * ```
+ */
+export function readVisitorIdFromRequest(request: NextRequest): string | null {
+  return sanitizeVisitorId(request.cookies.get(VISITOR_COOKIE_NAME)?.value);
+}
 
-/** Persist one analytics event row. @example trackAnalytics({ type: "page_view", metadata: { path: "/" } }) */
-export async function trackAnalytics(payload: AnalyticsPayload): Promise<void> {
+/**
+ * Persist one analytics event row, ignoring duplicate page views from remounts.
+ *
+ * Called from the ingest route and server actions. A second `page_view` with
+ * the same {@link AnalyticsPayload.visitorId} + path inside
+ * {@link PAGE_VIEW_SERVER_DEDUP_MS} is dropped so React remounts cannot
+ * inflate the 100-visitors/day goal.
+ *
+ * @param payload - Event type plus optional visitor/path/referrer columns.
+ * @returns Whether a new row was written.
+ * @example
+ * ```ts
+ * await trackAnalytics({ type: "page_view", path: "/", visitorId: "vid" });
+ * ```
+ */
+export async function trackAnalytics(
+  payload: AnalyticsPayload,
+): Promise<{ recorded: boolean }> {
   const db = await ensureDb();
+  const visitorId = sanitizeVisitorId(payload.visitorId);
+  const path = sanitizePath(payload.path);
+  const createdAt = new Date().toISOString();
+
+  // Server-side safety net for the client remount burst (same visitor + path).
+  if (payload.type === "page_view" && visitorId && path) {
+    const cutoff = new Date(Date.now() - PAGE_VIEW_SERVER_DEDUP_MS).toISOString();
+    const [recent] = await db
+      .select({ id: analyticsEvents.id })
+      .from(analyticsEvents)
+      .where(
+        and(
+          eq(analyticsEvents.type, "page_view"),
+          eq(analyticsEvents.visitorId, visitorId),
+          eq(analyticsEvents.path, path),
+          gte(analyticsEvents.createdAt, cutoff),
+        ),
+      )
+      .limit(1);
+
+    if (recent) return { recorded: false };
+  }
+
   await db.insert(analyticsEvents).values({
     id: nanoid(12),
     type: payload.type,
     metadata: payload.metadata ? JSON.stringify(payload.metadata) : null,
-    createdAt: new Date().toISOString(),
+    visitorId,
+    path,
+    referrerHost: payload.referrerHost ?? null,
+    createdAt,
   });
+
+  return { recorded: true };
 }
 
-/** Fire-and-forget analytics from server actions/routes. @example trackAnalyticsSafe(payload) */
+/**
+ * Fire-and-forget analytics from server actions/routes.
+ *
+ * @param payload - Same shape as {@link trackAnalytics}.
+ * @example
+ * ```ts
+ * trackAnalyticsSafe({ type: "create_event", metadata: { eventId: "x" } });
+ * ```
+ */
 export function trackAnalyticsSafe(payload: AnalyticsPayload): void {
   trackAnalytics(payload).catch((error) => {
     console.error("analytics track failed", error);
   });
-}
-
-/** Validate incoming analytics type string. @example isAnalyticsType("page_view") */
-export function isAnalyticsType(value: string): value is AnalyticsType {
-  return ANALYTICS_TYPES.includes(value as AnalyticsType);
-}
-
-export type DailySummary = {
-  date: string;
-  pageViews: number;
-  eventsCreated: number;
-  shareOpens: number;
-  availabilitySubmissions: number;
-  bestSlotViews: number;
-  total: number;
-};
-
-/** Map analytics type to summary bucket key. @example typeToSummaryKey("share_open") */
-function typeToSummaryKey(type: AnalyticsType): keyof Omit<DailySummary, "date" | "total"> {
-  switch (type) {
-    case "page_view":
-      return "pageViews";
-    case "create_event":
-      return "eventsCreated";
-    case "share_open":
-      return "shareOpens";
-    case "availability_submit":
-      return "availabilitySubmissions";
-    case "best_slot_view":
-      return "bestSlotViews";
-  }
-}
-
-/** Aggregate analytics rows by UTC date for summary API. @example aggregateDailySummary(rows) */
-export function aggregateDailySummary(
-  rows: Array<{ type: string; createdAt: string }>,
-): DailySummary[] {
-  const byDate = new Map<string, DailySummary>();
-
-  for (const row of rows) {
-    const date = row.createdAt.slice(0, 10);
-    const existing = byDate.get(date) ?? {
-      date,
-      pageViews: 0,
-      eventsCreated: 0,
-      shareOpens: 0,
-      availabilitySubmissions: 0,
-      bestSlotViews: 0,
-      total: 0,
-    };
-
-    if (isAnalyticsType(row.type)) {
-      const key = typeToSummaryKey(row.type);
-      existing[key] += 1;
-    }
-    existing.total += 1;
-    byDate.set(date, existing);
-  }
-
-  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

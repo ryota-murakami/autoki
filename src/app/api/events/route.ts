@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
-import { trackAnalyticsSafe } from "@/lib/analytics";
+import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { generateSlotKeys } from "@/lib/slots";
 
 export type CreateEventBody = {
@@ -66,6 +66,8 @@ export async function POST(request: NextRequest) {
 
     trackAnalyticsSafe({
       type: "create_event",
+      visitorId: readVisitorIdFromRequest(request),
+      path: "/create",
       metadata: { eventId: id, slotCount: slotKeys.length },
     });
 

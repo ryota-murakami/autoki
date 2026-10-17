@@ -1,22 +1,137 @@
 "use client";
 
-import type { AnalyticsType } from "@/lib/analytics";
+import { useEffect } from "react";
+import type { AnalyticsType } from "@/lib/analytics-types";
+import {
+  pageViewDeduper,
+  referrerHost,
+  sanitizePath,
+  sanitizeVisitorId,
+  VISITOR_COOKIE_NAME,
+  VISITOR_STORAGE_KEY,
+} from "@/lib/analytics-shared";
 
-/** POST analytics event from browser without blocking UI. @example trackClientEvent("page_view", { path: "/" }) */
+/**
+ * Read or mint an anonymous first-party visitor id (localStorage + cookie).
+ *
+ * Triggered on every client analytics call. The id is random, not derived
+ * from IP/UA/email, and is sent with events so `/api/analytics/summary`
+ * can count unique visitors.
+ *
+ * @returns A {@link sanitizeVisitorId}-valid id, or null if crypto is unavailable.
+ * @example
+ * ```ts
+ * const id = getOrCreateVisitorId();
+ * ```
+ */
+export function getOrCreateVisitorId(): string | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const stored =
+      sanitizeVisitorId(window.localStorage.getItem(VISITOR_STORAGE_KEY)) ??
+      sanitizeVisitorId(readCookie(VISITOR_COOKIE_NAME));
+    if (stored) {
+      persistVisitorId(stored);
+      return stored;
+    }
+
+    const created = window.crypto.randomUUID();
+    persistVisitorId(created);
+    return created;
+  } catch {
+    try {
+      return window.crypto.randomUUID();
+    } catch {
+      return null;
+    }
+  }
+}
+
+/**
+ * POST an analytics event from the browser without blocking the UI.
+ *
+ * `page_view` is short-window deduped via {@link pageViewDeduper} so
+ * re-renders, effect dependency churn, and Strict Mode remounts record
+ * one row per real navigation.
+ *
+ * @param type - Event name from {@link AnalyticsType}.
+ * @param metadata - Optional path and extra fields (no PII).
+ * @example
+ * ```ts
+ * trackClientEvent("page_view", { path: "/" });
+ * ```
+ */
 export function trackClientEvent(
   type: AnalyticsType,
   metadata?: Record<string, unknown>,
 ): void {
+  if (typeof window === "undefined") return;
+
+  const path =
+    sanitizePath(metadata?.path) ?? sanitizePath(window.location.pathname);
+  if (type === "page_view") {
+    if (!path || !pageViewDeduper.shouldRecord(path)) return;
+  }
+
+  const visitorId = getOrCreateVisitorId();
+  const host = referrerHost(document.referrer, window.location.origin);
+
+  const body: Record<string, unknown> = {
+    type,
+    visitorId,
+    metadata: {
+      ...metadata,
+      path: path ?? metadata?.path,
+    },
+  };
+  if (host) {
+    (body.metadata as Record<string, unknown>).referrer = `https://${host}`;
+  }
+
   fetch("/api/analytics", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type, metadata }),
+    body: JSON.stringify(body),
     keepalive: true,
   }).catch(() => undefined);
 }
 
-/** Track page view once on mount. @example usePageView("/", { section: "landing" }) */
-export function usePageView(path: string, metadata?: Record<string, unknown>): void {
-  if (typeof window === "undefined") return;
-  trackClientEvent("page_view", { path, ...metadata });
+/**
+ * Track a page view once when `path` changes (safe hook; does not fire on render).
+ *
+ * Prefer {@link PageViewTracker} in the root layout. This hook exists so
+ * callers never accidentally record on every render the way the old
+ * render-time helper did.
+ *
+ * @param path - Pathname to record.
+ * @param metadata - Extra fields merged into the event.
+ * @example
+ * ```ts
+ * usePageView("/create");
+ * ```
+ */
+export function usePageView(
+  path: string,
+  metadata?: Record<string, unknown>,
+): void {
+  useEffect(() => {
+    trackClientEvent("page_view", { path, ...metadata });
+    // metadata is intentionally omitted so inline objects cannot re-fire.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- path is the navigation key
+  }, [path]);
+}
+
+function persistVisitorId(id: string): void {
+  window.localStorage.setItem(VISITOR_STORAGE_KEY, id);
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${VISITOR_COOKIE_NAME}=${id}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
+
+function readCookie(name: string): string | null {
+  const parts = document.cookie.split("; ");
+  for (const part of parts) {
+    if (part.startsWith(`${name}=`)) return part.slice(name.length + 1);
+  }
+  return null;
 }
