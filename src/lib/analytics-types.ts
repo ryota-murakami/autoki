@@ -1,0 +1,31 @@
+export const ANALYTICS_TYPES = [
+  "page_view",
+  "create_event",
+  "share_open",
+  "availability_submit",
+  "best_slot_view",
+] as const;
+
+export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
+
+export type AnalyticsPayload = {
+  type: AnalyticsType;
+  metadata?: Record<string, unknown>;
+  visitorId?: string | null;
+  path?: string | null;
+  referrerHost?: string | null;
+};
+
+/**
+ * Validate incoming analytics type strings from the ingest API.
+ *
+ * @param value - Raw `type` field from the request body.
+ * @returns Whether `value` is a known {@link AnalyticsType}.
+ * @example
+ * ```ts
+ * isAnalyticsType("page_view");
+ * ```
+ */
+export function isAnalyticsType(value: string): value is AnalyticsType {
+  return ANALYTICS_TYPES.includes(value as AnalyticsType);
+}

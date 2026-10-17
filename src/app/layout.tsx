@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import { Noto_Sans_JP } from "next/font/google";
 import { I18nProvider } from "@/lib/i18n/provider";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import { SiteHeader } from "@/components/site-header";
+import {
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_TITLE,
+  getMetadataBase,
+} from "@/lib/site";
 import "./globals.css";
 
 const notoSansJp = Noto_Sans_JP({
@@ -11,13 +19,40 @@ const notoSansJp = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
-  title: "あうとき (Autoki) — タイムゾーン調整スケジューラ",
-  description:
-    "候補日時を共有して、参加者の空き時間を集約。タイムゾーンを跨いだミーティング調整を簡単に。",
+  metadataBase: getMetadataBase(),
+  title: {
+    default: SITE_TITLE,
+    template: "%s | あうとき",
+  },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Laststance.io" }],
+  robots: {
+    index: true,
+    follow: true,
+  },
+  alternates: {
+    canonical: "/",
+    languages: {
+      ja: "/",
+      en: "/",
+      "x-default": "/",
+    },
+  },
   openGraph: {
-    title: "あうとき (Autoki)",
-    description: "軽量・共有可能なタイムゾーンミーティング調整ツール",
+    type: "website",
     locale: "ja_JP",
+    alternateLocale: ["en_US"],
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
@@ -30,6 +65,7 @@ export default function RootLayout({
     <html lang="ja">
       <body className={`${notoSansJp.variable} antialiased`}>
         <I18nProvider>
+          <PageViewTracker />
           <SiteHeader />
           <main>{children}</main>
         </I18nProvider>

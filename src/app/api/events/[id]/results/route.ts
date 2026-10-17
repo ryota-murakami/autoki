@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
-import { trackAnalyticsSafe } from "@/lib/analytics";
+import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import {
   computeOverlap,
   generateSlotKeys,
@@ -54,6 +54,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     trackAnalyticsSafe({
       type: "best_slot_view",
+      visitorId: readVisitorIdFromRequest(request),
+      path: `/e/${id}/results`,
       metadata: { eventId: id, responseCount: parsedResponses.length },
     });
 

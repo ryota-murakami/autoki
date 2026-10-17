@@ -1,0 +1,327 @@
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import type { AnalyticsType } from "./analytics-types";
+import { referrerHost, sanitizePath } from "./analytics-shared";
+
+export const BREAKDOWN_LIMIT = 20;
+export const DIRECT_REFERRER_HOST = "(direct)";
+export const UNKNOWN_PATH = "(unknown)";
+export const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export type AnalyticsRow = {
+  type: string;
+  createdAt: string;
+  visitorId?: string | null;
+  path?: string | null;
+  referrerHost?: string | null;
+  metadata?: string | null;
+};
+
+export type DailySummary = {
+  date: string;
+  pageViews: number;
+  uniqueVisitors: number;
+  eventsCreated: number;
+  shareOpens: number;
+  availabilitySubmissions: number;
+  bestSlotViews: number;
+  total: number;
+};
+
+export type SummaryTotals = Omit<DailySummary, "date">;
+
+export type PathBreakdown = {
+  path: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
+export type ReferrerBreakdown = {
+  host: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
+export type AnalyticsAggregate = {
+  daily: DailySummary[];
+  totals: SummaryTotals;
+  paths: PathBreakdown[];
+  referrers: ReferrerBreakdown[];
+};
+
+/**
+ * Accept IANA time zones and fall back to UTC when the value is invalid.
+ *
+ * @param tz - Optional `tz` query param (e.g. `Asia/Tokyo`).
+ * @returns A time zone `Intl` accepts, or `"UTC"`.
+ * @example
+ * ```ts
+ * resolveTimeZone("Asia/Tokyo");
+ * ```
+ */
+export function resolveTimeZone(tz: string | null | undefined): string {
+  if (!tz || tz === "UTC") return "UTC";
+
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+    return tz;
+  } catch {
+    return "UTC";
+  }
+}
+
+/**
+ * Calendar date for an event instant in the requested time zone.
+ *
+ * UTC keeps the existing `createdAt.slice(0, 10)` behavior. Other zones
+ * use {@link formatInTimeZone} so JST days match the owner’s goal.
+ *
+ * @param iso - ISO-8601 timestamp stored on the row.
+ * @param tz - Resolved time zone from {@link resolveTimeZone}.
+ * @returns `YYYY-MM-DD` in `tz`.
+ * @example
+ * ```ts
+ * bucketDate("2026-09-09T15:30:00.000Z", "Asia/Tokyo"); // "2026-09-10"
+ * ```
+ */
+export function bucketDate(iso: string, tz: string): string {
+  if (tz === "UTC") return iso.slice(0, 10);
+  return formatInTimeZone(new Date(iso), tz, "yyyy-MM-dd");
+}
+
+/**
+ * Inclusive `from`/`to` day bounds interpreted in `tz`, returned as UTC instants.
+ *
+ * The summary API uses this so `from=2026-09-10&tz=Asia/Tokyo` starts at
+ * JST midnight rather than UTC midnight.
+ *
+ * @param from - Inclusive start day `YYYY-MM-DD`, or null.
+ * @param to - Inclusive end day `YYYY-MM-DD`, or null.
+ * @param tz - Resolved time zone from {@link resolveTimeZone}.
+ * @returns ISO bounds suitable for `created_at` comparisons.
+ * @example
+ * ```ts
+ * analyticsRangeBounds("2026-09-10", "2026-09-10", "Asia/Tokyo");
+ * ```
+ */
+export function analyticsRangeBounds(
+  from: string | null,
+  to: string | null,
+  tz: string,
+): { start?: string; end?: string } {
+  const start =
+    from && DATE_ONLY_PATTERN.test(from)
+      ? fromZonedTime(`${from}T00:00:00.000`, tz).toISOString()
+      : undefined;
+  const end =
+    to && DATE_ONLY_PATTERN.test(to)
+      ? fromZonedTime(`${to}T23:59:59.999`, tz).toISOString()
+      : undefined;
+  return { start, end };
+}
+
+/**
+ * Map a stored analytics type to the summary counter key.
+ *
+ * @param type - Valid {@link AnalyticsType}.
+ * @returns Field on {@link DailySummary} excluding date/total/uniqueVisitors.
+ * @example
+ * ```ts
+ * typeToSummaryKey("share_open"); // "shareOpens"
+ * ```
+ */
+export function typeToSummaryKey(
+  type: AnalyticsType,
+): keyof Omit<DailySummary, "date" | "total" | "uniqueVisitors"> {
+  switch (type) {
+    case "page_view":
+      return "pageViews";
+    case "create_event":
+      return "eventsCreated";
+    case "share_open":
+      return "shareOpens";
+    case "availability_submit":
+      return "availabilitySubmissions";
+    case "best_slot_view":
+      return "bestSlotViews";
+  }
+}
+
+function emptyDaily(date: string): DailySummary {
+  return {
+    date,
+    pageViews: 0,
+    uniqueVisitors: 0,
+    eventsCreated: 0,
+    shareOpens: 0,
+    availabilitySubmissions: 0,
+    bestSlotViews: 0,
+    total: 0,
+  };
+}
+
+function parseMetadata(
+  raw: string | null | undefined,
+): Record<string, unknown> | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as unknown;
+    if (!value || typeof value !== "object") return null;
+    return value as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the path for a row from the dedicated column or legacy metadata JSON.
+ *
+ * @param row - Persisted analytics row (new or pre-migration).
+ * @returns Path string, or {@link UNKNOWN_PATH}.
+ * @example
+ * ```ts
+ * pathFromRow({ type: "page_view", createdAt: "", metadata: '{"path":"/"}' });
+ * ```
+ */
+export function pathFromRow(row: AnalyticsRow): string {
+  if (row.path) return row.path;
+  const path = sanitizePath(parseMetadata(row.metadata)?.path);
+  return path ?? UNKNOWN_PATH;
+}
+
+/**
+ * Resolve the referrer host from the column or legacy metadata JSON.
+ *
+ * @param row - Persisted analytics row.
+ * @returns Host, {@link DIRECT_REFERRER_HOST}, or a parsed metadata host.
+ * @example
+ * ```ts
+ * referrerFromRow({ type: "page_view", createdAt: "", referrerHost: "t.co" });
+ * ```
+ */
+export function referrerFromRow(row: AnalyticsRow): string {
+  if (row.referrerHost) return row.referrerHost;
+  const meta = parseMetadata(row.metadata);
+  const raw = meta?.referrer;
+  const host = typeof raw === "string" ? referrerHost(raw) : null;
+  return host ?? DIRECT_REFERRER_HOST;
+}
+
+type CountBucket = { pageViews: number; visitors: Set<string> };
+
+function toBreakdown(
+  buckets: Map<string, CountBucket>,
+  keyName: "path" | "host",
+): Array<Record<string, string | number>> {
+  return [...buckets.entries()]
+    .map(([key, bucket]) => ({
+      [keyName]: key,
+      pageViews: bucket.pageViews,
+      uniqueVisitors: bucket.visitors.size,
+    }))
+    .sort((a, b) => {
+      const viewDiff = Number(b.pageViews) - Number(a.pageViews);
+      if (viewDiff !== 0) return viewDiff;
+      return String(a[keyName]).localeCompare(String(b[keyName]));
+    })
+    .slice(0, BREAKDOWN_LIMIT);
+}
+
+/**
+ * Roll events into daily totals plus cheap path/referrer breakdowns.
+ *
+ * `totals.uniqueVisitors` is distinct visitors across the whole range (not
+ * the sum of daily uniques). Historical rows without `visitorId` still
+ * increment `pageViews` but not visitor counts.
+ *
+ * @param rows - Events already filtered to the requested range.
+ * @param tz - Resolved time zone used for day buckets.
+ * @returns Daily series, range totals, and top path/referrer tables.
+ * @example
+ * ```ts
+ * aggregateAnalytics([{ type: "page_view", createdAt: "2026-09-09T15:00:00.000Z", visitorId: "a", path: "/" }], "Asia/Tokyo");
+ * ```
+ */
+export function aggregateAnalytics(
+  rows: AnalyticsRow[],
+  tz: string,
+): AnalyticsAggregate {
+  const byDate = new Map<string, { summary: DailySummary; visitors: Set<string> }>();
+  const rangeVisitors = new Set<string>();
+  const paths = new Map<string, CountBucket>();
+  const referrers = new Map<string, CountBucket>();
+  const totals = emptyDaily("");
+
+  for (const row of rows) {
+    const date = bucketDate(row.createdAt, tz);
+    const day = byDate.get(date) ?? {
+      summary: emptyDaily(date),
+      visitors: new Set<string>(),
+    };
+
+    day.summary.total += 1;
+    totals.total += 1;
+
+    if (isAnalyticsTypeValue(row.type)) {
+      const key = typeToSummaryKey(row.type);
+      day.summary[key] += 1;
+      totals[key] += 1;
+    }
+
+    // Unique visitors are defined from page_view + anonymous first-party id.
+    if (row.type === "page_view") {
+      const path = pathFromRow(row);
+      const host = referrerFromRow(row);
+      const pathBucket = paths.get(path) ?? { pageViews: 0, visitors: new Set() };
+      const referrerBucket = referrers.get(host) ?? {
+        pageViews: 0,
+        visitors: new Set(),
+      };
+      pathBucket.pageViews += 1;
+      referrerBucket.pageViews += 1;
+
+      if (row.visitorId) {
+        day.visitors.add(row.visitorId);
+        rangeVisitors.add(row.visitorId);
+        pathBucket.visitors.add(row.visitorId);
+        referrerBucket.visitors.add(row.visitorId);
+      }
+
+      paths.set(path, pathBucket);
+      referrers.set(host, referrerBucket);
+    }
+
+    byDate.set(date, day);
+  }
+
+  const daily = [...byDate.values()]
+    .map(({ summary, visitors }) => ({
+      ...summary,
+      uniqueVisitors: visitors.size,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return {
+    daily,
+    totals: {
+      pageViews: totals.pageViews,
+      uniqueVisitors: rangeVisitors.size,
+      eventsCreated: totals.eventsCreated,
+      shareOpens: totals.shareOpens,
+      availabilitySubmissions: totals.availabilitySubmissions,
+      bestSlotViews: totals.bestSlotViews,
+      total: totals.total,
+    },
+    paths: toBreakdown(paths, "path") as PathBreakdown[],
+    referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
+  };
+}
+
+function isAnalyticsTypeValue(value: string): value is AnalyticsType {
+  return (
+    value === "page_view" ||
+    value === "create_event" ||
+    value === "share_open" ||
+    value === "availability_submit" ||
+    value === "best_slot_view"
+  );
+}

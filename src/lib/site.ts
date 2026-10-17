@@ -1,0 +1,55 @@
+export const DEFAULT_SITE_URL = "https://autoki-alpha.vercel.app";
+
+export const SITE_NAME = "あうとき (Autoki)";
+
+export const SITE_TITLE =
+  "あうとき (Autoki) — タイムゾーン・時差対応の日程調整ツール";
+
+export const SITE_DESCRIPTION =
+  "海外ミーティングや時差のある日程調整を、リンク一つで。参加者は自分のタイムゾーンで空き時間を選び、主催者は重なる時間をヒートマップで確認。無料・ログイン不要。Timezone meeting scheduler for cross-timezone teams.";
+
+export const SITE_KEYWORDS = [
+  "日程調整",
+  "タイムゾーン",
+  "時差",
+  "海外 ミーティング",
+  "日程調整ツール",
+  "timezone meeting scheduler",
+  "timezone scheduler",
+  "meeting availability",
+  "Autoki",
+  "あうとき",
+];
+
+/**
+ * Absolute site origin used for metadata, sitemap, and same-origin referrer checks.
+ *
+ * Reads {@link DEFAULT_SITE_URL} when no env override is set so production
+ * metadata works without extra Vercel config.
+ *
+ * @returns Origin without a trailing slash.
+ * @example
+ * ```ts
+ * getSiteUrl(); // "https://autoki-alpha.vercel.app"
+ * ```
+ */
+export function getSiteUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    process.env.SITE_URL?.trim() ||
+    DEFAULT_SITE_URL;
+  return raw.replace(/\/+$/, "");
+}
+
+/**
+ * `metadataBase` for Next.js URL composition (canonical, OG, alternates).
+ *
+ * @returns Site origin as a {@link URL}.
+ * @example
+ * ```ts
+ * getMetadataBase().href;
+ * ```
+ */
+export function getMetadataBase(): URL {
+  return new URL(`${getSiteUrl()}/`);
+}

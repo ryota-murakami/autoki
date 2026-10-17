@@ -2,9 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { gte, lte, and } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { analyticsEvents } from "@/lib/db/schema";
-import { aggregateDailySummary } from "@/lib/analytics";
+import {
+  aggregateAnalytics,
+  analyticsRangeBounds,
+  resolveTimeZone,
+} from "@/lib/analytics";
 
-/** Return daily analytics aggregates for cron/automation fetch. @example GET /api/analytics/summary?from=2026-09-01 */
+/**
+ * Return daily analytics aggregates for cron/automation fetch.
+ *
+ * Bearer / `?key=` auth is unchanged. Optional `tz` (e.g. `Asia/Tokyo`)
+ * buckets days and interprets `from`/`to` in that zone. Adds
+ * `uniqueVisitors`, `paths`, and `referrers` without removing existing fields.
+ *
+ * @example GET /api/analytics/summary?from=2026-09-01&tz=Asia/Tokyo
+ */
 export async function GET(request: NextRequest) {
   const apiKey = process.env.ANALYTICS_API_KEY;
   const authHeader = request.headers.get("authorization");
@@ -20,51 +32,40 @@ export async function GET(request: NextRequest) {
   try {
     const from = request.nextUrl.searchParams.get("from");
     const to = request.nextUrl.searchParams.get("to");
+    const tz = resolveTimeZone(request.nextUrl.searchParams.get("tz"));
+    const { start, end } = analyticsRangeBounds(from, to, tz);
 
     const db = await ensureDb();
 
     const conditions = [];
-    if (from) {
-      conditions.push(gte(analyticsEvents.createdAt, `${from}T00:00:00.000Z`));
+    if (start) {
+      conditions.push(gte(analyticsEvents.createdAt, start));
     }
-    if (to) {
-      conditions.push(lte(analyticsEvents.createdAt, `${to}T23:59:59.999Z`));
+    if (end) {
+      conditions.push(lte(analyticsEvents.createdAt, end));
     }
 
     const rows = await db
       .select({
         type: analyticsEvents.type,
         createdAt: analyticsEvents.createdAt,
+        visitorId: analyticsEvents.visitorId,
+        path: analyticsEvents.path,
+        referrerHost: analyticsEvents.referrerHost,
+        metadata: analyticsEvents.metadata,
       })
       .from(analyticsEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const daily = aggregateDailySummary(rows);
-    const totals = daily.reduce(
-      (acc, day) => ({
-        pageViews: acc.pageViews + day.pageViews,
-        eventsCreated: acc.eventsCreated + day.eventsCreated,
-        shareOpens: acc.shareOpens + day.shareOpens,
-        availabilitySubmissions:
-          acc.availabilitySubmissions + day.availabilitySubmissions,
-        bestSlotViews: acc.bestSlotViews + day.bestSlotViews,
-        total: acc.total + day.total,
-      }),
-      {
-        pageViews: 0,
-        eventsCreated: 0,
-        shareOpens: 0,
-        availabilitySubmissions: 0,
-        bestSlotViews: 0,
-        total: 0,
-      },
-    );
+    const { daily, totals, paths, referrers } = aggregateAnalytics(rows, tz);
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
-      range: { from, to },
+      range: { from, to, tz },
       totals,
       daily,
+      paths,
+      referrers,
     });
   } catch (error) {
     console.error("analytics summary failed", error);

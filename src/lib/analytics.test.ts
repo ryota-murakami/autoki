@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  aggregateAnalytics,
+  analyticsRangeBounds,
+  bucketDate,
+  resolveTimeZone,
+} from "./analytics-aggregate";
+import {
+  createPageViewDeduper,
+  isBotUserAgent,
+  PAGE_VIEW_DEDUP_MS,
+  referrerHost,
+  sanitizePath,
+  sanitizeVisitorId,
+} from "./analytics-shared";
+
+describe("sanitizeVisitorId", () => {
+  it("accepts a random UUID and rejects email-like PII", () => {
+    // Arrange
+    const uuid = "550e8400-e29b-41d4-a716-446655440000";
+
+    // Act / Assert
+    assert.equal(sanitizeVisitorId(uuid), uuid);
+    assert.equal(sanitizeVisitorId("user@example.com"), null);
+    assert.equal(sanitizeVisitorId("short"), null);
+    assert.equal(sanitizeVisitorId(null), null);
+  });
+});
+
+describe("sanitizePath", () => {
+  it("strips query strings so organizer keys never become analytics paths", () => {
+    // Arrange
+    const raw = "/e/abc/results?key=super-secret";
+
+    // Act
+    const path = sanitizePath(raw);
+
+    // Assert
+    assert.equal(path, "/e/abc/results");
+    assert.equal(sanitizePath("https://evil.example/"), null);
+    assert.equal(sanitizePath("/"), "/");
+  });
+});
+
+describe("isBotUserAgent", () => {
+  it("ignores obvious crawlers and unfurl bots but not a normal Chrome UA", () => {
+    // Arrange
+    const chrome =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
+    const slack = "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)";
+    const google = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+
+    // Act / Assert
+    assert.equal(isBotUserAgent(chrome), false);
+    assert.equal(isBotUserAgent(slack), true);
+    assert.equal(isBotUserAgent(google), true);
+    assert.equal(isBotUserAgent(""), false);
+    assert.equal(isBotUserAgent(null), false);
+  });
+});
+
+describe("referrerHost", () => {
+  it("stores the external hostname and treats same-origin navigation as direct", () => {
+    // Arrange
+    const site = "https://autoki-alpha.vercel.app";
+
+    // Act / Assert
+    assert.equal(referrerHost("https://t.co/abc", site), "t.co");
+    assert.equal(referrerHost("https://www.google.com/search?q=日程調整", site), "google.com");
+    assert.equal(referrerHost("https://autoki-alpha.vercel.app/create", site), null);
+    assert.equal(referrerHost("", site), null);
+  });
+});
+
+describe("time zone day buckets", () => {
+  it("places a late-UTC instant on the next calendar day in Asia/Tokyo", () => {
+    // Arrange
+    const instant = "2026-09-09T15:30:00.000Z";
+
+    // Act / Assert
+    assert.equal(bucketDate(instant, "UTC"), "2026-09-09");
+    assert.equal(bucketDate(instant, "Asia/Tokyo"), "2026-09-10");
+    assert.equal(resolveTimeZone("Asia/Tokyo"), "Asia/Tokyo");
+    assert.equal(resolveTimeZone("Not/AZone"), "UTC");
+  });
+
+  it("interprets from/to bounds as JST midnight instead of UTC midnight", () => {
+    // Arrange / Act
+    const bounds = analyticsRangeBounds("2026-09-10", "2026-09-10", "Asia/Tokyo");
+
+    // Assert
+    assert.equal(bounds.start, "2026-09-09T15:00:00.000Z");
+    assert.equal(bounds.end, "2026-09-10T14:59:59.999Z");
+  });
+});
+
+describe("page view remount dedupe", () => {
+  it("records one page_view per path inside the remount window then allows a later navigation", () => {
+    // Arrange
+    const deduper = createPageViewDeduper();
+    const t0 = 1_000_000;
+
+    // Act
+    const first = deduper.shouldRecord("/", t0);
+    const remount = deduper.shouldRecord("/", t0 + 10);
+    const later = deduper.shouldRecord("/", t0 + PAGE_VIEW_DEDUP_MS + 1);
+    const otherPath = deduper.shouldRecord("/create", t0 + 20);
+
+    // Assert
+    assert.equal(first, true);
+    assert.equal(remount, false);
+    assert.equal(later, true);
+    assert.equal(otherPath, true);
+  });
+});
+
+describe("aggregateAnalytics", () => {
+  it("counts unique visitors per JST day and does not sum daily uniques into totals", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-09-09T15:10:00.000Z",
+        visitorId: "visitor-aaaaaaaaaaaa",
+        path: "/",
+        referrerHost: "t.co",
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-09-09T15:20:00.000Z",
+        visitorId: "visitor-aaaaaaaaaaaa",
+        path: "/",
+        referrerHost: null,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-09-10T01:00:00.000Z",
+        visitorId: "visitor-bbbbbbbbbbbb",
+        path: "/create",
+        referrerHost: null,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-09-10T01:05:00.000Z",
+        visitorId: "visitor-aaaaaaaaaaaa",
+        path: "/create",
+        referrerHost: null,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-09-10T01:06:00.000Z",
+        visitorId: "visitor-aaaaaaaaaaaa",
+        path: "/create",
+        referrerHost: null,
+      },
+    ];
+
+    // Act
+    const utc = aggregateAnalytics(rows, "UTC");
+    const jst = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — UTC still has two calendar days; JST folds the first two views onto 2026-09-10
+    assert.equal(utc.daily.length, 2);
+    assert.equal(utc.daily[0]?.date, "2026-09-09");
+    assert.equal(utc.daily[0]?.pageViews, 2);
+    assert.equal(utc.daily[0]?.uniqueVisitors, 1);
+    assert.equal(jst.daily.length, 1);
+    assert.equal(jst.daily[0]?.date, "2026-09-10");
+    assert.equal(jst.daily[0]?.pageViews, 4);
+    assert.equal(jst.daily[0]?.uniqueVisitors, 2);
+    assert.equal(jst.daily[0]?.eventsCreated, 1);
+    assert.equal(jst.totals.pageViews, 4);
+    assert.equal(jst.totals.uniqueVisitors, 2);
+    assert.equal(jst.totals.eventsCreated, 1);
+    assert.deepEqual(jst.paths, [
+      { path: "/", pageViews: 2, uniqueVisitors: 1 },
+      { path: "/create", pageViews: 2, uniqueVisitors: 2 },
+    ]);
+    assert.deepEqual(jst.referrers, [
+      { host: "(direct)", pageViews: 3, uniqueVisitors: 2 },
+      { host: "t.co", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("reads path from legacy metadata JSON when the new column is empty", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-09-09T00:00:00.000Z",
+        visitorId: null,
+        path: null,
+        referrerHost: null,
+        metadata: '{"path":"/e/legacy"}',
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.deepEqual(summary.paths, [
+      { path: "/e/legacy", pageViews: 1, uniqueVisitors: 0 },
+    ]);
+  });
+});
