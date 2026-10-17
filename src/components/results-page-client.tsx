@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
+import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
   detectTimezone,
   formatScore,
@@ -55,6 +56,7 @@ export function ResultsPageClient({
     () => (organizerKey ? null : "unauthorized"),
   );
   const [copied, setCopied] = useState(false);
+  const origin = useWindowOrigin();
   const [timezone, setTimezone] = useState(() => detectTimezone());
 
   useEffect(() => {
@@ -103,8 +105,7 @@ export function ResultsPageClient({
     );
   }, [data, timezone]);
 
-  const shareUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/e/${eventId}` : `/e/${eventId}`;
+  const shareUrl = origin ? `${origin}/e/${eventId}` : `/e/${eventId}`;
 
   const copyShareLink = async () => {
     await navigator.clipboard.writeText(shareUrl);

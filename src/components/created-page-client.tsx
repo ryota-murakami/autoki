@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import { useWindowOrigin } from "@/lib/use-window-origin";
 import { PageGuide } from "@/components/page-guide";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export function CreatedPageClient({
   organizerKey: string | null;
 }) {
   const { t } = useI18n();
+  const origin = useWindowOrigin();
   const [title, setTitle] = useState("");
   const [copiedField, setCopiedField] = useState<"share" | "results" | null>(null);
 
@@ -41,7 +43,6 @@ export function CreatedPageClient({
     loadTitle();
   }, [eventId]);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
   const sharePath = `/e/${eventId}`;
   const resultsPath = organizerKey
     ? `/e/${eventId}/results?key=${organizerKey}`

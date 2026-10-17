@@ -211,15 +211,17 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-4 sm:mb-8">
         <p className="text-sm font-medium text-emerald-600">{event.title}</p>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="mt-1 text-xl font-bold text-slate-900 sm:mt-2 sm:text-3xl dark:text-white">
           {t.share.title}
         </h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400">{t.share.subtitle}</p>
+        <p className="mt-1 text-sm text-slate-600 sm:mt-2 sm:text-base dark:text-slate-400">
+          {t.share.subtitle}
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6 pb-28 sm:pb-8">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
             <div className="space-y-2">
@@ -264,7 +266,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           onChange={setAnswers}
         />
 
-        <div className="sticky bottom-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:sticky sm:bottom-4 sm:z-30 sm:bg-white/95 sm:p-4 sm:shadow-lg sm:backdrop-blur dark:border-slate-700 dark:bg-slate-950 sm:dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
               {fmt(t.share.selectedCount, { count: countAnsweredSlots(answers) })}
