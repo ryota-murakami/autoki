@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
  *
  * Rendered from {@link RootLayout} on every page. Compact controls at 375px
  * so the logo and buttons stay on one row; full labels from `sm` up.
+ * Locale and the create CTA stay `gap-3` apart at every width.
  *
  * @example
  * ```tsx
@@ -46,7 +47,7 @@ export function SiteHeader() {
             </span>
           </span>
         </Link>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <LanguageSwitcher />
           <Link href="/create" className="inline-flex">
             <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">
