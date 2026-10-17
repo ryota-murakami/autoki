@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -27,12 +28,14 @@ export function SiteHeader() {
           className="flex min-w-0 items-center gap-2 no-underline"
           aria-label={t.appName}
         >
-          <img
+          <Image
             src="/autoki-icon.svg"
             alt=""
             width={36}
             height={36}
             className="h-8 w-8 shrink-0 sm:h-9 sm:w-9"
+            unoptimized
+            priority
           />
           <span className="flex min-w-0 flex-col justify-center leading-none">
             <span className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
