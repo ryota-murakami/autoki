@@ -1,19 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
 import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
+import {
+  countAnsweredSlots,
+  filterAnswersToEvent,
+  normalizeSubmitAnswers,
+  parseAvailabilitySlots,
+  serializeAvailabilitySlots,
+} from "@/lib/availability";
 import { generateSlotKeys } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export type SubmitAvailabilityBody = {
+  id?: string;
   displayName: string;
-  slots: string[];
+  slots?: string[];
+  answers?: Record<string, "yes" | "maybe">;
 };
 
-/** Store invitee availability for an event. @example POST /api/events/[id]/availability */
+/**
+ * Insert or update invitee availability for an event.
+ *
+ * Passing `{@link SubmitAvailabilityBody.id}` updates that row when it
+ * belongs to the event so the same browser does not create duplicates.
+ *
+ * @example POST /api/events/[id]/availability
+ */
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
@@ -23,7 +39,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "name_required" }, { status: 400 });
     }
 
-    if (!body.slots || body.slots.length === 0) {
+    const submitted = normalizeSubmitAnswers(body);
+    if (countAnsweredSlots(submitted) === 0) {
       return NextResponse.json({ error: "slots_required" }, { status: 400 });
     }
 
@@ -35,39 +52,99 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const validSlots = new Set(generateSlotKeys(event));
-    const filteredSlots = body.slots.filter((slot) => validSlots.has(slot));
+    const answers = filterAnswersToEvent(submitted, validSlots);
 
-    if (filteredSlots.length === 0) {
+    if (countAnsweredSlots(answers) === 0) {
       return NextResponse.json({ error: "slots_required" }, { status: 400 });
     }
 
-    await db.insert(availabilities).values({
-      id: nanoid(12),
-      eventId: id,
-      displayName: body.displayName.trim(),
-      slots: JSON.stringify(filteredSlots),
-      createdAt: new Date().toISOString(),
-    });
+    const slotsJson = serializeAvailabilitySlots(answers);
+    const displayName = body.displayName.trim();
+    let answerId = typeof body.id === "string" && body.id.length > 0 ? body.id : null;
+
+    if (answerId) {
+      const [existing] = await db
+        .select({ id: availabilities.id })
+        .from(availabilities)
+        .where(
+          and(eq(availabilities.id, answerId), eq(availabilities.eventId, id)),
+        )
+        .limit(1);
+
+      if (existing) {
+        await db
+          .update(availabilities)
+          .set({ displayName, slots: slotsJson })
+          .where(eq(availabilities.id, existing.id));
+      } else {
+        // Stale localStorage id — insert a fresh row instead of 404.
+        answerId = nanoid(12);
+        await db.insert(availabilities).values({
+          id: answerId,
+          eventId: id,
+          displayName,
+          slots: slotsJson,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    } else {
+      answerId = nanoid(12);
+      await db.insert(availabilities).values({
+        id: answerId,
+        eventId: id,
+        displayName,
+        slots: slotsJson,
+        createdAt: new Date().toISOString(),
+      });
+    }
 
     trackAnalyticsSafe({
       type: "availability_submit",
       visitorId: readVisitorIdFromRequest(request),
       path: `/e/${id}`,
-      metadata: { eventId: id, slotCount: filteredSlots.length },
+      metadata: { eventId: id, slotCount: countAnsweredSlots(answers) },
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, id: answerId });
   } catch (error) {
     console.error("submit availability failed", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
 }
 
-/** List availability submissions for an event (public count only on GET). @example GET /api/events/[id]/availability */
-export async function GET(_request: NextRequest, context: RouteContext) {
+/**
+ * Public count, or one stored answer when `answerId` is provided.
+ *
+ * The id is an unguessable nanoid kept in the invitee's localStorage.
+ *
+ * @example GET /api/events/[id]/availability?answerId=...
+ */
+export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    const answerId = request.nextUrl.searchParams.get("answerId");
     const db = await ensureDb();
+
+    if (answerId) {
+      const [row] = await db
+        .select()
+        .from(availabilities)
+        .where(
+          and(eq(availabilities.id, answerId), eq(availabilities.eventId, id)),
+        )
+        .limit(1);
+
+      if (!row) {
+        return NextResponse.json({ error: "not_found" }, { status: 404 });
+      }
+
+      return NextResponse.json({
+        id: row.id,
+        displayName: row.displayName,
+        answers: parseAvailabilitySlots(row.slots),
+      });
+    }
+
     const rows = await db
       .select({ id: availabilities.id })
       .from(availabilities)

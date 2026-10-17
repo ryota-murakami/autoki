@@ -3,39 +3,92 @@ import { nanoid } from "nanoid";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
-import { generateSlotKeys } from "@/lib/slots";
+import {
+  generateSlotKeys,
+  hoursFromMinuteWindow,
+  isSlotDuration,
+  parseSpecificDatetimes,
+  type DateMode,
+} from "@/lib/slots";
 
 export type CreateEventBody = {
   title: string;
   organizerTimezone: string;
-  dateMode: "range" | "specific";
+  dateMode: DateMode;
   rangeStart?: string;
   rangeEnd?: string;
   specificDays?: string[];
-  timeStart: number;
-  timeEnd: number;
+  specificDatetimes?: string[];
+  timeStart?: number;
+  timeEnd?: number;
+  timeStartMinutes?: number;
+  timeEndMinutes?: number;
+  slotDurationMinutes?: number;
 };
 
-/** Create a new schedulable event and return share/results URLs. @example POST /api/events */
+/**
+ * Create a new schedulable event and return share/results URLs.
+ *
+ * @example POST /api/events
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as CreateEventBody;
+    const dateMode = body.dateMode;
 
     if (!body.title?.trim()) {
       return NextResponse.json({ error: "title_required" }, { status: 400 });
     }
 
-    if (body.timeEnd <= body.timeStart) {
+    if (
+      dateMode !== "range" &&
+      dateMode !== "specific" &&
+      dateMode !== "datetimes"
+    ) {
+      return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    }
+
+    const slotDurationMinutes = isSlotDuration(body.slotDurationMinutes)
+      ? body.slotDurationMinutes
+      : 60;
+
+    const specificDatetimes =
+      dateMode === "datetimes"
+        ? parseSpecificDatetimes(body.specificDatetimes)
+        : [];
+
+    if (dateMode === "datetimes" && specificDatetimes.length === 0) {
+      return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    }
+
+    if (dateMode === "range" && (!body.rangeStart || !body.rangeEnd)) {
+      return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    }
+
+    if (
+      dateMode === "specific" &&
+      (!body.specificDays || body.specificDays.length === 0)
+    ) {
+      return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    }
+
+    const timeStartMinutes =
+      dateMode === "datetimes"
+        ? 0
+        : (body.timeStartMinutes ?? (body.timeStart ?? 9) * 60);
+    const timeEndMinutes =
+      dateMode === "datetimes"
+        ? 24 * 60
+        : (body.timeEndMinutes ?? (body.timeEnd ?? 18) * 60);
+
+    if (dateMode !== "datetimes" && timeEndMinutes <= timeStartMinutes) {
       return NextResponse.json({ error: "time_invalid" }, { status: 400 });
     }
 
-    if (body.dateMode === "range" && (!body.rangeStart || !body.rangeEnd)) {
-      return NextResponse.json({ error: "dates_required" }, { status: 400 });
-    }
-
-    if (body.dateMode === "specific" && (!body.specificDays || body.specificDays.length === 0)) {
-      return NextResponse.json({ error: "dates_required" }, { status: 400 });
-    }
+    const { timeStart, timeEnd } = hoursFromMinuteWindow(
+      timeStartMinutes,
+      timeEndMinutes,
+    );
 
     const db = await ensureDb();
     const id = nanoid(10);
@@ -46,23 +99,28 @@ export async function POST(request: NextRequest) {
       id,
       title: body.title.trim(),
       organizerTimezone: body.organizerTimezone,
-      dateMode: body.dateMode,
-      rangeStart: body.dateMode === "range" ? body.rangeStart ?? null : null,
-      rangeEnd: body.dateMode === "range" ? body.rangeEnd ?? null : null,
+      dateMode,
+      rangeStart: dateMode === "range" ? body.rangeStart ?? null : null,
+      rangeEnd: dateMode === "range" ? body.rangeEnd ?? null : null,
       specificDays:
-        body.dateMode === "specific" ? JSON.stringify(body.specificDays) : null,
-      timeStart: body.timeStart,
-      timeEnd: body.timeEnd,
+        dateMode === "specific" ? JSON.stringify(body.specificDays) : null,
+      specificDatetimes:
+        dateMode === "datetimes" ? JSON.stringify(specificDatetimes) : null,
+      timeStart,
+      timeEnd,
+      slotDurationMinutes,
+      timeStartMinutes: dateMode === "datetimes" ? null : timeStartMinutes,
+      timeEndMinutes: dateMode === "datetimes" ? null : timeEndMinutes,
       organizerKey,
       createdAt,
     };
-
-    await db.insert(events).values(record);
 
     const slotKeys = generateSlotKeys(record);
     if (slotKeys.length === 0) {
       return NextResponse.json({ error: "dates_required" }, { status: 400 });
     }
+
+    await db.insert(events).values(record);
 
     trackAnalyticsSafe({
       type: "create_event",
@@ -76,6 +134,7 @@ export async function POST(request: NextRequest) {
       organizerKey,
       sharePath: `/e/${id}`,
       resultsPath: `/e/${id}/results?key=${organizerKey}`,
+      createdPath: `/e/${id}/created?key=${organizerKey}`,
       slotCount: slotKeys.length,
     });
   } catch (error) {

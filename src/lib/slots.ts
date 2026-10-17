@@ -5,46 +5,209 @@ import {
   parseISO,
   startOfDay,
 } from "date-fns";
-import { toZonedTime, fromZonedTime } from "date-fns-tz";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import {
+  MAYBE_SCORE,
+  YES_SCORE,
+  type SlotAnswers,
+} from "@/lib/availability";
 
-/** Slot key format: YYYY-MM-DDTHH in organizer timezone. @example buildSlotKey("2026-09-10", 9) */
-export function buildSlotKey(date: string, hour: number): string {
-  return `${date}T${hour.toString().padStart(2, "0")}`;
+export const SLOT_DURATION_MINUTES = [30, 60, 90, 120] as const;
+export type SlotDurationMinutes = (typeof SLOT_DURATION_MINUTES)[number];
+export type DateMode = "range" | "specific" | "datetimes";
+
+const DATETIME_KEY = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/;
+
+function pad2(value: number): string {
+  return value.toString().padStart(2, "0");
 }
 
-/** Parse slot key into date and hour parts. @example parseSlotKey("2026-09-10T09") */
-export function parseSlotKey(slotKey: string): { date: string; hour: number } {
-  const [date, hourPart] = slotKey.split("T");
-  return { date, hour: Number(hourPart) };
+/**
+ * True when a value is an allowed slot length.
+ *
+ * @param value - Unknown create-form / API input.
+ */
+export function isSlotDuration(value: unknown): value is SlotDurationMinutes {
+  return (
+    value === 30 || value === 60 || value === 90 || value === 120
+  );
+}
+
+/**
+ * Legacy hourly key (`YYYY-MM-DDTHH`) or minute key (`YYYY-MM-DDTHH:mm`).
+ *
+ * Omitting `minute` keeps the pre-maybe hourly format so existing answers
+ * still match generated keys on old events.
+ *
+ * @param date - Organizer calendar day `yyyy-MM-dd`.
+ * @param hour - 0–23.
+ * @param minute - When set, always emit `HH:mm` (including `:00`).
+ * @example buildSlotKey("2026-09-10", 9)
+ */
+export function buildSlotKey(date: string, hour: number, minute?: number): string {
+  if (minute == null) {
+    return `${date}T${pad2(hour)}`;
+  }
+  return `${date}T${pad2(hour)}:${pad2(minute)}`;
+}
+
+/**
+ * Parse legacy `T09` and new `T09:30` keys.
+ *
+ * @param slotKey - Organizer slot key.
+ * @returns Date plus hour/minute (minute defaults to 0).
+ * @example parseSlotKey("2026-09-10T09")
+ */
+export function parseSlotKey(slotKey: string): {
+  date: string;
+  hour: number;
+  minute: number;
+} {
+  const [date, timePart = "0"] = slotKey.split("T");
+  const [hourPart, minutePart] = timePart.split(":");
+  return {
+    date,
+    hour: Number(hourPart),
+    minute: minutePart == null || minutePart === "" ? 0 : Number(minutePart),
+  };
 }
 
 export type EventSlotConfig = {
   organizerTimezone: string;
-  dateMode: "range" | "specific";
+  dateMode: DateMode | string;
   rangeStart?: string | null;
   rangeEnd?: string | null;
   specificDays?: string | null;
+  specificDatetimes?: string | null;
   timeStart: number;
   timeEnd: number;
+  slotDurationMinutes?: number | null;
+  timeStartMinutes?: number | null;
+  timeEndMinutes?: number | null;
 };
 
-/** Build ordered slot keys from event config in organizer TZ. @example generateSlotKeys(config) */
+/**
+ * Events created before duration / minute columns stay hourly `T09` keys.
+ *
+ * @param config - Event row or create payload.
+ */
+export function isLegacyHourlyEvent(config: EventSlotConfig): boolean {
+  return (
+    config.dateMode !== "datetimes" &&
+    config.slotDurationMinutes == null &&
+    config.timeStartMinutes == null &&
+    config.timeEndMinutes == null
+  );
+}
+
+/**
+ * Slot length for generation; old rows default to 60.
+ *
+ * @param config - Event row or create payload.
+ */
+export function resolveSlotDuration(config: EventSlotConfig): SlotDurationMinutes {
+  return isSlotDuration(config.slotDurationMinutes)
+    ? config.slotDurationMinutes
+    : 60;
+}
+
+/**
+ * Time window as minutes from midnight.
+ *
+ * Falls back to integer hours so pre-migration rows keep 9–18 → 09:00–18:00.
+ *
+ * @param config - Event row or create payload.
+ */
+export function resolveTimeWindow(config: EventSlotConfig): {
+  start: number;
+  end: number;
+} {
+  const start = config.timeStartMinutes ?? config.timeStart * 60;
+  const end = config.timeEndMinutes ?? config.timeEnd * 60;
+  return { start, end };
+}
+
+/**
+ * Individual candidate keys from JSON or an already-parsed list.
+ *
+ * @param raw - `specific_datetimes` column or API array.
+ * @returns Deduped `YYYY-MM-DDTHH:mm` keys with :00/:30 only.
+ */
+export function parseSpecificDatetimes(
+  raw: string | string[] | null | undefined,
+): string[] {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+
+  const keys: string[] = [];
+  for (const item of list) {
+    if (typeof item !== "string") continue;
+    const match = DATETIME_KEY.exec(item);
+    if (!match) continue;
+    const minute = Number(match[3]);
+    // Only :00 and :30 starts are offered on the create form.
+    if (minute !== 0 && minute !== 30) continue;
+    const hour = Number(match[2]);
+    if (hour < 0 || hour > 23) continue;
+    keys.push(item);
+  }
+  return [...new Set(keys)].sort();
+}
+
+/**
+ * Build ordered slot keys from event config in organizer TZ.
+ *
+ * @param config - Event row or in-memory create payload.
+ * @example generateSlotKeys(config)
+ */
 export function generateSlotKeys(config: EventSlotConfig): string[] {
+  if (config.dateMode === "datetimes") {
+    return parseSpecificDatetimes(config.specificDatetimes);
+  }
+
   const days = getEventDays(config);
   const slots: string[] = [];
 
+  // Pre-migration events must keep `YYYY-MM-DDTHH` so stored answers match.
+  if (isLegacyHourlyEvent(config)) {
+    for (const day of days) {
+      const date = format(day, "yyyy-MM-dd");
+      for (let hour = config.timeStart; hour < config.timeEnd; hour++) {
+        slots.push(buildSlotKey(date, hour));
+      }
+    }
+    return slots;
+  }
+
+  const duration = resolveSlotDuration(config);
+  const { start, end } = resolveTimeWindow(config);
+
   for (const day of days) {
     const date = format(day, "yyyy-MM-dd");
-    // Loop each hour in the configured window
-    for (let hour = config.timeStart; hour < config.timeEnd; hour++) {
-      slots.push(buildSlotKey(date, hour));
+    // A slot must fit entirely inside the window (exclusive-style end).
+    for (let minutes = start; minutes + duration <= end; minutes += duration) {
+      const hour = Math.floor(minutes / 60);
+      const minute = minutes % 60;
+      slots.push(buildSlotKey(date, hour, minute));
     }
   }
 
   return slots;
 }
 
-/** Resolve calendar days included in the event. @example getEventDays(config) */
+/**
+ * Resolve calendar days included in the event.
+ *
+ * @param config - Range or specific-days event.
+ * @example getEventDays(config)
+ */
 export function getEventDays(config: EventSlotConfig): Date[] {
   if (config.dateMode === "specific" && config.specificDays) {
     const parsed = JSON.parse(config.specificDays) as string[];
@@ -68,32 +231,47 @@ export type DisplaySlot = {
   organizerLabel: string;
   viewerLabel: string;
   viewerDate: string;
+  viewerTime: string;
 };
 
-/** Map organizer slots to viewer-local labels for the grid UI. @example getDisplaySlots(keys, "Asia/Tokyo", "America/New_York") */
+/**
+ * Map organizer slots to viewer-local labels for the grid UI.
+ *
+ * @param slotKeys - Organizer keys.
+ * @param organizerTimezone - Event TZ.
+ * @param viewerTimezone - Browser / selected TZ.
+ * @example getDisplaySlots(keys, "Asia/Tokyo", "America/New_York")
+ */
 export function getDisplaySlots(
   slotKeys: string[],
   organizerTimezone: string,
   viewerTimezone: string,
 ): DisplaySlot[] {
   return slotKeys.map((slotKey) => {
-    const { date, hour } = parseSlotKey(slotKey);
+    const { date, hour, minute } = parseSlotKey(slotKey);
     const utcDate = fromZonedTime(
-      `${date}T${hour.toString().padStart(2, "0")}:00:00`,
+      `${date}T${pad2(hour)}:${pad2(minute)}:00`,
       organizerTimezone,
     );
     const viewerDate = toZonedTime(utcDate, viewerTimezone);
+    const clock = `${pad2(hour)}:${pad2(minute)}`;
 
     return {
       slotKey,
-      organizerLabel: `${date} ${hour.toString().padStart(2, "0")}:00`,
+      organizerLabel: `${date} ${clock}`,
       viewerLabel: format(viewerDate, "M/d HH:mm"),
       viewerDate: format(viewerDate, "yyyy-MM-dd"),
+      viewerTime: format(viewerDate, "HH:mm"),
     };
   });
 }
 
-/** Group display slots by viewer-local date for grid rows. @example groupSlotsByViewerDate(slots) */
+/**
+ * Group display slots by viewer-local date for grid rows.
+ *
+ * @param slots - {@link getDisplaySlots} output.
+ * @example groupSlotsByViewerDate(slots)
+ */
 export function groupSlotsByViewerDate(
   slots: DisplaySlot[],
 ): Map<string, DisplaySlot[]> {
@@ -106,7 +284,47 @@ export function groupSlotsByViewerDate(
   return groups;
 }
 
-/** Default candidate range: today through 6 days ahead in organizer TZ. @example getDefaultDateRange("Asia/Tokyo") */
+export type ViewerSlotGrid = {
+  days: string[];
+  times: string[];
+  at: (day: string, time: string) => DisplaySlot | undefined;
+};
+
+/**
+ * Pivot slots into a days (columns) × times (rows) matrix in viewer TZ.
+ *
+ * Used by the answer grid and the results heatmap so 375px can scroll
+ * horizontally with a sticky time column.
+ *
+ * @param slots - {@link getDisplaySlots} output.
+ */
+export function buildViewerSlotGrid(slots: DisplaySlot[]): ViewerSlotGrid {
+  const daySet = new Set<string>();
+  const timeSet = new Set<string>();
+  const cells = new Map<string, DisplaySlot>();
+
+  for (const slot of slots) {
+    daySet.add(slot.viewerDate);
+    timeSet.add(slot.viewerTime);
+    cells.set(`${slot.viewerDate}|${slot.viewerTime}`, slot);
+  }
+
+  const days = [...daySet].sort();
+  const times = [...timeSet].sort();
+
+  return {
+    days,
+    times,
+    at: (day, time) => cells.get(`${day}|${time}`),
+  };
+}
+
+/**
+ * Default candidate range: today through 6 days ahead in organizer TZ.
+ *
+ * @param timezone - IANA zone.
+ * @example getDefaultDateRange("Asia/Tokyo")
+ */
 export function getDefaultDateRange(timezone: string): {
   start: string;
   end: string;
@@ -135,6 +353,19 @@ export const TIMEZONE_OPTIONS = [
   { value: "UTC", label: "UTC" },
 ];
 
+/**
+ * Dropdown options, inserting the viewer's zone when it is not in the list.
+ *
+ * @param extra - Browser or organizer TZ that must remain selectable.
+ */
+export function timezoneSelectOptions(extra?: string | null) {
+  const options = [...TIMEZONE_OPTIONS];
+  if (extra && !options.some((option) => option.value === extra)) {
+    options.unshift({ value: extra, label: extra });
+  }
+  return options;
+}
+
 /** Detect browser timezone with Asia/Tokyo fallback. @example detectTimezone() */
 export function detectTimezone(): string {
   try {
@@ -144,46 +375,151 @@ export function detectTimezone(): string {
   }
 }
 
+/**
+ * Clock labels every 30 minutes, including `24:00` when requested.
+ *
+ * @param includeEndOfDay - When true, append 1440 (24:00) for window end.
+ */
+export function listHalfHourMinutes(includeEndOfDay = false): number[] {
+  const out: number[] = [];
+  for (let minutes = 0; minutes < 24 * 60; minutes += 30) {
+    out.push(minutes);
+  }
+  if (includeEndOfDay) {
+    out.push(24 * 60);
+  }
+  return out;
+}
+
+/**
+ * Format minutes-from-midnight as `HH:mm` (`24:00` for 1440).
+ *
+ * @param minutes - 0–1440.
+ */
+export function formatClockMinutes(minutes: number): string {
+  if (minutes >= 24 * 60) return "24:00";
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+export type AvailabilityInput = {
+  displayName: string;
+  answers?: SlotAnswers;
+  slots?: string[];
+};
+
 export type SlotOverlap = {
   slotKey: string;
+  score: number;
   count: number;
+  yesCount: number;
+  maybeCount: number;
+  noCount: number;
+  yesNames: string[];
+  maybeNames: string[];
+  noNames: string[];
   names: string[];
+  everyoneCanAttend: boolean;
+  everyoneYes: boolean;
   organizerLabel: string;
 };
 
-/** Aggregate availability counts per slot for heatmap. @example computeOverlap(keys, responses, tz) */
+function answersOf(response: AvailabilityInput): SlotAnswers {
+  if (response.answers) return response.answers;
+  if (response.slots) {
+    const answers: SlotAnswers = {};
+    for (const key of response.slots) {
+      answers[key] = "yes";
+    }
+    return answers;
+  }
+  return {};
+}
+
+/**
+ * Aggregate yes=1 / maybe=0.5 scores per slot for ranking and the heatmap.
+ *
+ * @param slotKeys - Event slots.
+ * @param responses - Invitees with answers or legacy `slots` arrays.
+ * @param organizerTimezone - For labels.
+ * @example computeOverlap(keys, responses, tz)
+ */
 export function computeOverlap(
   slotKeys: string[],
-  responses: Array<{ displayName: string; slots: string[] }>,
+  responses: AvailabilityInput[],
   organizerTimezone: string,
 ): SlotOverlap[] {
   return slotKeys.map((slotKey) => {
-    const names = responses
-      .filter((r) => r.slots.includes(slotKey))
-      .map((r) => r.displayName);
-    const { date, hour } = parseSlotKey(slotKey);
+    const yesNames: string[] = [];
+    const maybeNames: string[] = [];
+    const noNames: string[] = [];
+
+    for (const response of responses) {
+      const state = answersOf(response)[slotKey];
+      if (state === "yes") {
+        yesNames.push(response.displayName);
+      } else if (state === "maybe") {
+        maybeNames.push(response.displayName);
+      } else {
+        noNames.push(response.displayName);
+      }
+    }
+
+    const yesCount = yesNames.length;
+    const maybeCount = maybeNames.length;
+    const noCount = noNames.length;
+    const score = yesCount * YES_SCORE + maybeCount * MAYBE_SCORE;
+    const { date, hour, minute } = parseSlotKey(slotKey);
+    const responseCount = responses.length;
 
     return {
       slotKey,
-      count: names.length,
-      names,
-      organizerLabel: `${date} ${hour.toString().padStart(2, "0")}:00 (${organizerTimezone})`,
+      score,
+      count: score,
+      yesCount,
+      maybeCount,
+      noCount,
+      yesNames,
+      maybeNames,
+      noNames,
+      names: [...yesNames, ...maybeNames],
+      everyoneCanAttend: responseCount > 0 && yesCount + maybeCount === responseCount,
+      everyoneYes: responseCount > 0 && yesCount === responseCount,
+      organizerLabel: `${date} ${pad2(hour)}:${pad2(minute)} (${organizerTimezone})`,
     };
   });
 }
 
-/** Return top slots by attendance count. @example getBestSlots(overlaps, 5) */
+/**
+ * Return top slots by weighted score (yes=1, maybe=0.5).
+ *
+ * @param overlaps - {@link computeOverlap} rows.
+ * @param limit - Max highlights.
+ * @example getBestSlots(overlaps, 5)
+ */
 export function getBestSlots(
   overlaps: SlotOverlap[],
   limit = 5,
 ): SlotOverlap[] {
   return [...overlaps]
-    .filter((slot) => slot.count > 0)
-    .sort((a, b) => b.count - a.count || a.slotKey.localeCompare(b.slotKey))
+    .filter((slot) => slot.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.yesCount - a.yesCount ||
+        a.slotKey.localeCompare(b.slotKey),
+    )
     .slice(0, limit);
 }
 
-/** Heatmap color intensity from 0–1 ratio. @example heatmapClass(3, 5) */
+/**
+ * Heatmap color intensity from 0–1 score ratio.
+ *
+ * @param count - Weighted score (yes + 0.5×maybe).
+ * @param maxCount - Highest score in the grid.
+ * @example heatmapClass(3, 5)
+ */
 export function heatmapClass(count: number, maxCount: number): string {
   if (count <= 0 || maxCount <= 0) {
     return "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400";
@@ -195,4 +531,31 @@ export function heatmapClass(count: number, maxCount: number): string {
   if (ratio >= 0.4) return "bg-emerald-400 text-emerald-950";
   if (ratio >= 0.2) return "bg-emerald-200 text-emerald-900";
   return "bg-emerald-100 text-emerald-800";
+}
+
+/**
+ * Display a weighted score without trailing `.0`.
+ *
+ * @param score - yes×1 + maybe×0.5.
+ */
+export function formatScore(score: number): string {
+  return Number.isInteger(score) ? String(score) : score.toFixed(1);
+}
+
+/**
+ * Derive NOT NULL hour columns from a minute window for inserts.
+ *
+ * @param startMinutes - Window start.
+ * @param endMinutes - Window end.
+ */
+export function hoursFromMinuteWindow(
+  startMinutes: number,
+  endMinutes: number,
+): { timeStart: number; timeEnd: number } {
+  const timeStart = Math.min(23, Math.max(0, Math.floor(startMinutes / 60)));
+  const timeEnd = Math.min(
+    24,
+    Math.max(timeStart + 1, Math.ceil(endMinutes / 60)),
+  );
+  return { timeStart, timeEnd };
 }

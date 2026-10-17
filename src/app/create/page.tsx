@@ -1,34 +1,39 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
-import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import { PageGuide } from "@/components/page-guide";
+import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatLocalizedDate } from "@/lib/dates";
 import {
   detectTimezone,
+  formatClockMinutes,
   getDefaultDateRange,
-  TIMEZONE_OPTIONS,
+  listHalfHourMinutes,
+  SLOT_DURATION_MINUTES,
+  type DateMode,
+  type SlotDurationMinutes,
 } from "@/lib/slots";
 
-type CreateResult = {
-  id: string;
-  organizerKey: string;
-  sharePath: string;
-  resultsPath: string;
-};
-
-type DateMode = "range" | "specific";
-
-/** Event creation form with date range/specific days and time window. @example <CreateEventForm /> */
+/**
+ * Event creation form: range × slots, specific days, or individual datetimes.
+ *
+ * On success, {@link useRouter} replaces to `/e/:id/created?key=` so a
+ * refresh still shows the share and results links.
+ *
+ * @example <CreateEventForm />
+ */
 export function CreateEventForm() {
-  const { t } = useI18n();
+  const { t, locale, format: fmt } = useI18n();
+  const router = useRouter();
   const defaultTz = useMemo(() => detectTimezone(), []);
-  const defaultRange = useMemo(() => getDefaultDateRange("Asia/Tokyo"), []);
+  const defaultRange = useMemo(() => getDefaultDateRange(defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz), [defaultTz]);
 
   const [title, setTitle] = useState("");
   const [timezone, setTimezone] = useState(defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz);
@@ -36,12 +41,14 @@ export function CreateEventForm() {
   const [rangeStart, setRangeStart] = useState(defaultRange.start);
   const [rangeEnd, setRangeEnd] = useState(defaultRange.end);
   const [specificDays, setSpecificDays] = useState<string[]>([]);
-  const [timeStart, setTimeStart] = useState(9);
-  const [timeEnd, setTimeEnd] = useState(18);
+  const [specificDatetimes, setSpecificDatetimes] = useState<string[]>([]);
+  const [newDate, setNewDate] = useState(defaultRange.start);
+  const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
+  const [slotDuration, setSlotDuration] = useState<SlotDurationMinutes>(60);
+  const [timeStartMinutes, setTimeStartMinutes] = useState(9 * 60);
+  const [timeEndMinutes, setTimeEndMinutes] = useState(18 * 60);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<CreateResult | null>(null);
-  const [copiedField, setCopiedField] = useState<"share" | "results" | null>(null);
 
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
@@ -55,18 +62,22 @@ export function CreateEventForm() {
     }
   }, [dateMode, rangeStart]);
 
-  const hourOptions = Array.from({ length: 24 }, (_, hour) => hour);
-
-  const copyLink = async (path: string, field: "share" | "results") => {
-    const url = `${window.location.origin}${path}`;
-    await navigator.clipboard.writeText(url);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
+  const startOptions = listHalfHourMinutes(false);
+  const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);
 
   const toggleSpecificDay = (day: string) => {
     setSpecificDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort(),
+      prev.includes(day) ? prev.filter((item) => item !== day) : [...prev, day].sort(),
+    );
+  };
+
+  const addDatetime = () => {
+    if (!newDate) return;
+    const hour = Math.floor(newTimeMinutes / 60);
+    const minute = newTimeMinutes % 60;
+    const key = `${newDate}T${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+    setSpecificDatetimes((prev) =>
+      prev.includes(key) ? prev : [...prev, key].sort(),
     );
   };
 
@@ -79,12 +90,17 @@ export function CreateEventForm() {
       return;
     }
 
-    if (timeEnd <= timeStart) {
+    if (dateMode !== "datetimes" && timeEndMinutes <= timeStartMinutes) {
       setError(t.create.errors.timeInvalid);
       return;
     }
 
     if (dateMode === "specific" && specificDays.length === 0) {
+      setError(t.create.errors.datesRequired);
+      return;
+    }
+
+    if (dateMode === "datetimes" && specificDatetimes.length === 0) {
       setError(t.create.errors.datesRequired);
       return;
     }
@@ -102,8 +118,10 @@ export function CreateEventForm() {
           rangeStart: dateMode === "range" ? rangeStart : undefined,
           rangeEnd: dateMode === "range" ? rangeEnd : undefined,
           specificDays: dateMode === "specific" ? specificDays : undefined,
-          timeStart,
-          timeEnd,
+          specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+          timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
+          timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
+          slotDurationMinutes: slotDuration,
         }),
       });
 
@@ -117,7 +135,11 @@ export function CreateEventForm() {
         return;
       }
 
-      setResult(data as CreateResult);
+      const createdPath =
+        typeof data.createdPath === "string"
+          ? data.createdPath
+          : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey)}`;
+      router.replace(createdPath);
     } catch {
       setError(t.create.errors.generic);
     } finally {
@@ -125,65 +147,11 @@ export function CreateEventForm() {
     }
   };
 
-  if (result) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t.create.success.title}</CardTitle>
-          <CardDescription>{title}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label>{t.create.success.shareLabel}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={`${window.location.origin}${result.sharePath}`} />
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full shrink-0 sm:w-auto"
-                onClick={() => copyLink(result.sharePath, "share")}
-              >
-                {copiedField === "share" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copiedField === "share" ? t.create.success.copied : t.create.success.copy}
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t.create.success.resultsLabel}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={`${window.location.origin}${result.resultsPath}`} />
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full shrink-0 sm:w-auto"
-                onClick={() => copyLink(result.resultsPath, "results")}
-              >
-                {copiedField === "results" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copiedField === "results" ? t.create.success.copied : t.create.success.copy}
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href={result.sharePath} className="flex-1">
-              <Button variant="outline" className="w-full">
-                <ExternalLink className="h-4 w-4" />
-                {t.create.success.openShare}
-              </Button>
-            </Link>
-            <Link href={result.resultsPath} className="flex-1">
-              <Button className="w-full">{t.create.success.openResults}</Button>
-            </Link>
-          </div>
-
-          <Button variant="ghost" onClick={() => setResult(null)} className="w-full">
-            {t.create.success.createAnother}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  const modes: { id: DateMode; label: string }[] = [
+    { id: "range", label: t.create.form.dateModeRange },
+    { id: "specific", label: t.create.form.dateModeSpecific },
+    { id: "datetimes", label: t.create.form.dateModeDatetimes },
+  ];
 
   return (
     <Card>
@@ -206,37 +174,29 @@ export function CreateEventForm() {
 
           <div className="space-y-2">
             <Label htmlFor="timezone">{t.create.form.timezoneLabel}</Label>
-            <select
+            <TimezoneSelect
               id="timezone"
               value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
-            >
-              {TIMEZONE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              extra={timezone}
+              onChange={setTimezone}
+            />
           </div>
 
           <div className="space-y-3">
             <Label>{t.create.form.dateModeLabel}</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {(["range", "specific"] as DateMode[]).map((mode) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {modes.map((mode) => (
                 <button
-                  key={mode}
+                  key={mode.id}
                   type="button"
-                  onClick={() => setDateMode(mode)}
+                  onClick={() => setDateMode(mode.id)}
                   className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-medium leading-snug transition-colors ${
-                    dateMode === mode
+                    dateMode === mode.id
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
                       : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
                   }`}
                 >
-                  {mode === "range"
-                    ? t.create.form.dateModeRange
-                    : t.create.form.dateModeSpecific}
+                  {mode.label}
                 </button>
               ))}
             </div>
@@ -265,7 +225,9 @@ export function CreateEventForm() {
                 />
               </div>
             </div>
-          ) : (
+          ) : null}
+
+          {dateMode === "specific" ? (
             <div className="space-y-2">
               <Label>{t.create.form.specificDays}</Label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -283,49 +245,139 @@ export function CreateEventForm() {
                           : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
                       }`}
                     >
-                      {format(day, "M/d (EEE)", { locale: undefined })}
+                      {formatLocalizedDate(day, locale)}
                     </button>
                   );
                 })}
               </div>
             </div>
-          )}
+          ) : null}
 
-          <div className="space-y-2">
-            <Label>{t.create.form.timeWindow}</Label>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="timeStart">{t.create.form.timeStart}</Label>
-                <select
-                  id="timeStart"
-                  value={timeStart}
-                  onChange={(e) => setTimeStart(Number(e.target.value))}
-                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
-                >
-                  {hourOptions.map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour.toString().padStart(2, "0")}:00
-                    </option>
-                  ))}
-                </select>
+          {dateMode === "datetimes" ? (
+            <div className="space-y-3">
+              <Label>{t.create.form.datetimesLabel}</Label>
+              <div className="grid gap-3 sm:grid-cols-[1fr_8rem_auto]">
+                <div className="space-y-2">
+                  <Label htmlFor="newDate">{t.create.form.datetimeDate}</Label>
+                  <Input
+                    id="newDate"
+                    type="date"
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newTime">{t.create.form.datetimeTime}</Label>
+                  <select
+                    id="newTime"
+                    value={newTimeMinutes}
+                    onChange={(e) => setNewTimeMinutes(Number(e.target.value))}
+                    className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {startOptions.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {formatClockMinutes(minutes)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-end">
+                  <Button type="button" variant="secondary" className="w-full" onClick={addDatetime}>
+                    {t.create.form.addDatetime}
+                  </Button>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="timeEnd">{t.create.form.timeEnd}</Label>
-                <select
-                  id="timeEnd"
-                  value={timeEnd}
-                  onChange={(e) => setTimeEnd(Number(e.target.value))}
-                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
-                >
-                  {hourOptions.map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour.toString().padStart(2, "0")}:00
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {specificDatetimes.length === 0 ? (
+                <p className="text-sm text-slate-500">{t.create.form.emptyDatetimes}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {specificDatetimes.map((key) => {
+                    const [date, time] = key.split("T");
+                    return (
+                      <li
+                        key={key}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+                      >
+                        <span>
+                          {formatLocalizedDate(date, locale)} {time}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setSpecificDatetimes((prev) => prev.filter((item) => item !== key))
+                          }
+                        >
+                          {t.create.form.removeDatetime}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
-          </div>
+          ) : null}
+
+          {dateMode !== "datetimes" ? (
+            <>
+              <div className="space-y-2">
+                <Label>{t.create.form.slotDuration}</Label>
+                <div className="grid grid-cols-4 gap-2">
+                  {SLOT_DURATION_MINUTES.map((minutes) => (
+                    <button
+                      key={minutes}
+                      type="button"
+                      onClick={() => setSlotDuration(minutes)}
+                      className={`min-h-11 rounded-xl border text-sm font-medium ${
+                        slotDuration === minutes
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                          : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
+                      }`}
+                    >
+                      {fmt(t.create.form.durationMinutes, { count: minutes })}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t.create.form.timeWindow}</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="timeStart">{t.create.form.timeStart}</Label>
+                    <select
+                      id="timeStart"
+                      value={timeStartMinutes}
+                      onChange={(e) => setTimeStartMinutes(Number(e.target.value))}
+                      className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                    >
+                      {startOptions.map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                          {formatClockMinutes(minutes)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="timeEnd">{t.create.form.timeEnd}</Label>
+                    <select
+                      id="timeEnd"
+                      value={timeEndMinutes}
+                      onChange={(e) => setTimeEndMinutes(Number(e.target.value))}
+                      className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                    >
+                      {endOptions.map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                          {formatClockMinutes(minutes)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : null}
 
           {error && (
             <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
@@ -344,8 +396,11 @@ export function CreateEventForm() {
 
 /** Create event page wrapper. @example export default function CreatePage() */
 export default function CreatePage() {
+  const { t } = useI18n();
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+      <PageGuide title={t.guide.create.title} steps={t.guide.create.steps} />
       <CreateEventForm />
     </div>
   );

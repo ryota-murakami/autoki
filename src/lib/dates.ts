@@ -1,0 +1,85 @@
+import { format } from "date-fns";
+import { enUS, ja } from "date-fns/locale";
+import type { Locale } from "@/lib/i18n/messages";
+
+/**
+ * Parse `yyyy-MM-dd` as a local calendar day (not UTC midnight).
+ *
+ * UTC parsing would shift the weekday for viewers west of UTC.
+ *
+ * @param date - `Date` or `yyyy-MM-dd`.
+ */
+function toCalendarDate(date: Date | string): Date {
+  if (date instanceof Date) return date;
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * date-fns locale object for Autoki UI language.
+ *
+ * Used by {@link formatLocalizedDate} and calendar labels so weekday names
+ * follow JA/EN instead of the runtime default.
+ *
+ * @param locale - Autoki UI locale from {@link useI18n}.
+ * @returns `ja` or `enUS` date-fns locale.
+ */
+export function dateFnsLocale(locale: Locale) {
+  return locale === "en" ? enUS : ja;
+}
+
+/**
+ * Calendar day heading with localized weekday.
+ *
+ * JA is `10月19日 (月)`; EN is `Oct 19 (Mon)`.
+ *
+ * @param date - `Date` or `yyyy-MM-dd` string (parsed as a calendar day).
+ * @param locale - Autoki UI locale.
+ * @returns Localized day label.
+ * @example
+ * ```ts
+ * formatLocalizedDate("2026-10-19", "ja"); // "10月19日 (月)"
+ * ```
+ */
+export function formatLocalizedDate(
+  date: Date | string,
+  locale: Locale,
+): string {
+  const value = toCalendarDate(date);
+  if (locale === "ja") {
+    return format(value, "M月d日 (E)", { locale: ja });
+  }
+  return format(value, "MMM d (EEE)", { locale: enUS });
+}
+
+/**
+ * Day + clock label in the active UI language.
+ *
+ * @param date - Instant already in the desired wall-clock zone.
+ * @param locale - Autoki UI locale.
+ * @returns Localized day and `HH:mm`.
+ */
+export function formatLocalizedDateTime(date: Date, locale: Locale): string {
+  if (locale === "ja") {
+    return format(date, "M月d日 (E) HH:mm", { locale: ja });
+  }
+  return format(date, "MMM d (EEE) HH:mm", { locale: enUS });
+}
+
+/**
+ * Compact day header for heatmap / person-table columns.
+ *
+ * @param date - `Date` or `yyyy-MM-dd`.
+ * @param locale - Autoki UI locale.
+ * @returns Short localized day (`10/19 (月)` / `10/19 (Mon)`).
+ */
+export function formatLocalizedDateShort(
+  date: Date | string,
+  locale: Locale,
+): string {
+  const value = toCalendarDate(date);
+  if (locale === "ja") {
+    return format(value, "M/d (E)", { locale: ja });
+  }
+  return format(value, "M/d (EEE)", { locale: enUS });
+}

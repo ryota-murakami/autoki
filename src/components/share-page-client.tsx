@@ -1,18 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { format, parseISO } from "date-fns";
 import { useI18n } from "@/lib/i18n/provider";
 import { trackClientEvent } from "@/lib/analytics-client";
+import { AvailabilityGrid } from "@/components/availability-grid";
+import { PageGuide } from "@/components/page-guide";
+import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  clearStoredAnswer,
+  readStoredAnswer,
+  writeStoredAnswer,
+} from "@/lib/answer-storage";
+import {
+  countAnsweredSlots,
+  type SlotAnswers,
+} from "@/lib/availability";
+import {
   detectTimezone,
   getDisplaySlots,
-  groupSlotsByViewerDate,
-  TIMEZONE_OPTIONS,
 } from "@/lib/slots";
 
 type EventData = {
@@ -22,15 +31,24 @@ type EventData = {
   slotKeys: string[];
 };
 
-/** Availability picker grid for invitees on share page. @example <SharePageClient eventId="abc" /> */
+/**
+ * Availability picker for invitees, with yes / maybe / no and localStorage.
+ *
+ * A stored answer id shows 「回答済み・変更する」 instead of a blank form.
+ *
+ * @example <SharePageClient eventId="abc" />
+ */
 export function SharePageClient({ eventId }: { eventId: string }) {
-  const { t, format: fmt } = useI18n();
+  const { t, locale, format: fmt } = useI18n();
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState(() => detectTimezone());
-  const [selectedSlots, setSelectedSlots] = useState<Set<string>>(new Set());
+  const [answers, setAnswers] = useState<SlotAnswers>({});
+  const [answerId, setAnswerId] = useState<string | null>(null);
+  const [hasStoredAnswer, setHasStoredAnswer] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +64,31 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         const data = (await response.json()) as EventData;
         setEvent(data);
         trackClientEvent("share_open", { eventId });
+
+        const stored = readStoredAnswer(eventId);
+        if (!stored) return;
+
+        const existing = await fetch(
+          `/api/events/${eventId}/availability?answerId=${encodeURIComponent(stored.id)}`,
+        );
+        if (!existing.ok) {
+          clearStoredAnswer(eventId);
+          return;
+        }
+        const payload = (await existing.json()) as {
+          id: string;
+          displayName: string;
+          answers: SlotAnswers;
+        };
+        setAnswerId(payload.id);
+        setDisplayName(payload.displayName);
+        setAnswers(payload.answers ?? stored.answers);
+        setHasStoredAnswer(true);
+        writeStoredAnswer(eventId, {
+          id: payload.id,
+          displayName: payload.displayName,
+          answers: payload.answers ?? stored.answers,
+        });
       } catch {
         setNotFound(true);
       } finally {
@@ -61,19 +104,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     return getDisplaySlots(event.slotKeys, event.organizerTimezone, timezone);
   }, [event, timezone]);
 
-  const groupedSlots = useMemo(
-    () => groupSlotsByViewerDate(displaySlots),
-    [displaySlots],
-  );
-
-  const toggleSlot = (slotKey: string) => {
-    setSelectedSlots((prev) => {
-      const next = new Set(prev);
-      if (next.has(slotKey)) next.delete(slotKey);
-      else next.add(slotKey);
-      return next;
-    });
-  };
+  const yesCount = Object.values(answers).filter((state) => state === "yes").length;
+  const maybeCount = Object.values(answers).filter((state) => state === "maybe").length;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +116,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       return;
     }
 
-    if (selectedSlots.size === 0) {
+    if (countAnsweredSlots(answers) === 0) {
       setError(t.share.errors.slotsRequired);
       return;
     }
@@ -96,20 +128,33 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          id: answerId ?? undefined,
           displayName,
-          slots: [...selectedSlots],
+          answers,
         }),
       });
 
+      const data = (await response.json()) as { error?: string; id?: string };
+
       if (!response.ok) {
-        const data = await response.json();
         if (data.error === "name_required") setError(t.share.errors.nameRequired);
         else if (data.error === "slots_required") setError(t.share.errors.slotsRequired);
         else setError(t.share.errors.generic);
         return;
       }
 
+      if (data.id) {
+        setAnswerId(data.id);
+        writeStoredAnswer(eventId, {
+          id: data.id,
+          displayName,
+          answers,
+        });
+      }
+
+      setHasStoredAnswer(true);
       setSubmitted(true);
+      setEditing(false);
     } catch {
       setError(t.share.errors.generic);
     } finally {
@@ -133,17 +178,29 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     );
   }
 
-  if (submitted) {
+  if ((submitted || hasStoredAnswer) && !editing) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+        <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
         <Card>
           <CardHeader>
-            <CardTitle>{t.share.success.title}</CardTitle>
-            <CardDescription>{t.share.success.description}</CardDescription>
+            <CardTitle>
+              {submitted ? t.share.success.title : t.share.alreadyAnswered}
+            </CardTitle>
+            <CardDescription>
+              {submitted ? t.share.success.description : displayName}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" onClick={() => setSubmitted(false)} className="w-full">
-              {t.share.success.update}
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSubmitted(false);
+                setEditing(true);
+              }}
+              className="w-full"
+            >
+              {t.share.alreadyAnsweredCta}
             </Button>
           </CardContent>
         </Card>
@@ -153,9 +210,12 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
       <div className="mb-6 sm:mb-8">
         <p className="text-sm font-medium text-emerald-600">{event.title}</p>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">{t.share.title}</h1>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+          {t.share.title}
+        </h1>
         <p className="mt-2 text-slate-600 dark:text-slate-400">{t.share.subtitle}</p>
       </div>
 
@@ -174,69 +234,49 @@ export function SharePageClient({ eventId }: { eventId: string }) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="timezone">{t.share.timezoneLabel}</Label>
-              <select
+              <TimezoneSelect
                 id="timezone"
                 value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
-              >
-                {TIMEZONE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                extra={timezone}
+                onChange={setTimezone}
+              />
             </div>
           </CardContent>
         </Card>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-          <div className="p-3 sm:p-4">
-            <div className="mb-4 flex flex-col gap-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-              <span>{t.share.yourTime}</span>
-              <span>{t.share.organizerTime}: {event.organizerTimezone}</span>
-            </div>
-
-            {[...groupedSlots.entries()].map(([date, slots]) => (
-              <div key={date} className="mb-6 last:mb-0">
-                <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {format(parseISO(date), "M月d日 (EEE)")}
-                </h3>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                  {slots.map((slot) => {
-                    const selected = selectedSlots.has(slot.slotKey);
-                    return (
-                      <button
-                        key={slot.slotKey}
-                        type="button"
-                        onClick={() => toggleSlot(slot.slotKey)}
-                        aria-pressed={selected}
-                        className={`min-h-[3.25rem] rounded-xl border px-2 py-2.5 text-left text-xs transition-colors ${
-                          selected
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:hover:bg-emerald-950/30"
-                        }`}
-                      >
-                        <div className="font-semibold">{slot.viewerLabel}</div>
-                        <div className={selected ? "text-emerald-100" : "text-slate-500"}>
-                          {slot.organizerLabel}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <span className="font-medium">{t.share.legend}:</span>
+          <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-white">{t.share.yes}</span>
+          <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
+          <span className="rounded-md border border-slate-200 px-2 py-0.5 dark:border-slate-700">
+            {t.share.no}
+          </span>
+          <span className="ml-auto text-slate-500">
+            {t.share.organizerTime}: {event.organizerTimezone}
+          </span>
         </div>
+
+        <AvailabilityGrid
+          displaySlots={displaySlots}
+          answers={answers}
+          locale={locale}
+          labels={{ yes: t.share.yes, maybe: t.share.maybe, no: t.share.no }}
+          onChange={setAnswers}
+        />
 
         <div className="sticky bottom-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
-              {fmt(t.share.selectedCount, { count: selectedSlots.size })}
+              {fmt(t.share.selectedCount, { count: countAnsweredSlots(answers) })}
+              {" · "}
+              {fmt(t.share.selectedSummary, { yes: yesCount, maybe: maybeCount })}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-              {submitting ? t.share.submitting : t.share.submit}
+              {submitting
+                ? t.share.submitting
+                : answerId
+                  ? t.share.updateSubmit
+                  : t.share.submit}
             </Button>
           </div>
           {error && (

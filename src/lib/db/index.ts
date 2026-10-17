@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS events (
   specific_days TEXT,
   time_start INTEGER NOT NULL,
   time_end INTEGER NOT NULL,
+  slot_duration_minutes INTEGER,
+  time_start_minutes INTEGER,
+  time_end_minutes INTEGER,
+  specific_datetimes TEXT,
   organizer_key TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
@@ -67,6 +71,13 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS analytics_events_type_idx ON analytics_events(type);
 CREATE INDEX IF NOT EXISTS analytics_events_created_at_idx ON analytics_events(created_at);
 `;
+
+const EVENTS_ADDITIVE_COLUMNS: Array<[string, string]> = [
+  ["slot_duration_minutes", "INTEGER"],
+  ["time_start_minutes", "INTEGER"],
+  ["time_end_minutes", "INTEGER"],
+  ["specific_datetimes", "TEXT"],
+];
 
 const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["visitor_id", "TEXT"],
@@ -109,18 +120,20 @@ async function listColumnNames(
 }
 
 /**
- * Add one analytics column when it is missing.
+ * Add one column when it is missing.
  *
  * Skips when {@link listColumnNames} already sees the column, and also
  * swallows "duplicate column name" so a manual Turso ALTER is not fatal.
  *
  * @param databaseClient - Live libSQL client from {@link getDb}.
+ * @param table - SQLite table name (not user-provided).
  * @param column - Additive column name.
  * @param type - SQLite type fragment, e.g. `TEXT`.
  * @param existing - Column names from `PRAGMA table_info`.
  */
-async function addAnalyticsColumn(
+async function addMissingColumn(
   databaseClient: Client,
+  table: string,
   column: string,
   type: string,
   existing: Set<string>,
@@ -132,7 +145,7 @@ async function addAnalyticsColumn(
 
   try {
     await databaseClient.execute(
-      `ALTER TABLE analytics_events ADD COLUMN ${column} ${type}`,
+      `ALTER TABLE ${table} ADD COLUMN ${column} ${type}`,
     );
   } catch (error) {
     // Prod may already have the column from a manual ALTER or a raced boot.
@@ -145,9 +158,11 @@ async function addAnalyticsColumn(
 /**
  * Bring an empty or pre-migration libSQL database up to the current schema.
  *
- * Column ALTERs run before indexes that reference those columns so a
- * production DB created before visitor_id / path / referrer_host does not
- * fail with `no such column`. Each step is idempotent. Called by
+ * `CREATE TABLE IF NOT EXISTS` cannot add columns to an already-created
+ * production table. Event duration / minute / datetime columns and
+ * analytics visitor columns are therefore ALTERed after CREATE, and
+ * indexes that reference new columns run last so a warm Turso instance
+ * never 500s with `no such column`. Each step is idempotent. Called by
  * {@link ensureDb} on first use per process.
  *
  * @param databaseClient - Live libSQL client from {@link getDb} or a test.
@@ -159,9 +174,28 @@ async function addAnalyticsColumn(
 export async function initializeSchema(databaseClient: Client): Promise<void> {
   await databaseClient.executeMultiple(INIT_SQL);
 
+  // Events first: later reads of generateSlotKeys depend on these columns
+  // existing (NULL on old rows) before any SELECT through Drizzle.
+  const eventNames = await listColumnNames(databaseClient, "events");
+  for (const [column, type] of EVENTS_ADDITIVE_COLUMNS) {
+    await addMissingColumn(
+      databaseClient,
+      "events",
+      column,
+      type,
+      eventNames,
+    );
+  }
+
   const names = await listColumnNames(databaseClient, "analytics_events");
   for (const [column, type] of ANALYTICS_ADDITIVE_COLUMNS) {
-    await addAnalyticsColumn(databaseClient, column, type, names);
+    await addMissingColumn(
+      databaseClient,
+      "analytics_events",
+      column,
+      type,
+      names,
+    );
   }
 
   for (const sql of ANALYTICS_ADDITIVE_INDEXES) {

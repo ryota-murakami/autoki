@@ -7,12 +7,29 @@ import {
   resetDbForTests,
   setDbClientForTests,
 } from "./index";
+import { generateSlotKeys } from "../slots";
 
 const OLD_ANALYTICS_SQL = `
 CREATE TABLE analytics_events (
   id TEXT PRIMARY KEY,
   type TEXT NOT NULL,
   metadata TEXT,
+  created_at TEXT NOT NULL
+);
+`;
+
+const OLD_EVENTS_SQL = `
+CREATE TABLE events (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  organizer_timezone TEXT NOT NULL,
+  date_mode TEXT NOT NULL,
+  range_start TEXT,
+  range_end TEXT,
+  specific_days TEXT,
+  time_start INTEGER NOT NULL,
+  time_end INTEGER NOT NULL,
+  organizer_key TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
 `;
@@ -122,6 +139,127 @@ describe("initializeSchema", () => {
       "analytics_events_type_idx",
       "analytics_events_visitor_id_idx",
     ]);
+    client.close();
+  });
+});
+
+describe("initializeSchema events columns", () => {
+  it("adds duration and datetime columns on a pre-migration events table so prod Turso keeps serving old rows", async () => {
+    // Arrange — schema as shipped before slot-duration / individual datetimes
+    const client = createClient({ url: ":memory:" });
+    await client.execute(OLD_EVENTS_SQL);
+    await client.execute({
+      sql: `INSERT INTO events (id, title, organizer_timezone, date_mode, range_start, range_end, specific_days, time_start, time_end, organizer_key, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        "oldEvent01",
+        "既存イベント",
+        "Asia/Tokyo",
+        "range",
+        "2026-10-19",
+        "2026-10-19",
+        null,
+        9,
+        11,
+        "secret-key-old-1",
+        "2026-10-17T00:00:00.000Z",
+      ],
+    });
+
+    // Act
+    await initializeSchema(client);
+
+    // Assert — ALTER appends the four new columns
+    const info = await client.execute("PRAGMA table_info(events)");
+    const names = info.rows.map((row) =>
+      String((row as { name?: unknown }).name ?? row[1] ?? ""),
+    );
+    for (const column of [
+      "slot_duration_minutes",
+      "time_start_minutes",
+      "time_end_minutes",
+      "specific_datetimes",
+    ]) {
+      assert.equal(names.includes(column), true, `missing ${column}`);
+    }
+
+    const selected = await client.execute(
+      "SELECT slot_duration_minutes, time_start_minutes, specific_datetimes, time_start, time_end FROM events WHERE id = 'oldEvent01'",
+    );
+    const row = selected.rows[0] as {
+      slot_duration_minutes?: unknown;
+      time_start_minutes?: unknown;
+      specific_datetimes?: unknown;
+      time_start?: unknown;
+      time_end?: unknown;
+    };
+    assert.equal(row.slot_duration_minutes, null);
+    assert.equal(row.time_start_minutes, null);
+    assert.equal(row.specific_datetimes, null);
+
+    const keys = generateSlotKeys({
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-19",
+      rangeEnd: "2026-10-19",
+      timeStart: Number(row.time_start),
+      timeEnd: Number(row.time_end),
+      slotDurationMinutes: row.slot_duration_minutes as number | null,
+      timeStartMinutes: row.time_start_minutes as number | null,
+      specificDatetimes: row.specific_datetimes as string | null,
+    });
+    assert.deepEqual(keys, ["2026-10-19T09", "2026-10-19T10"]);
+
+    await client.execute({
+      sql: `INSERT INTO events (id, title, organizer_timezone, date_mode, range_start, range_end, specific_days, time_start, time_end, slot_duration_minutes, time_start_minutes, time_end_minutes, specific_datetimes, organizer_key, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        "newEvent01",
+        "新イベント",
+        "Asia/Tokyo",
+        "datetimes",
+        null,
+        null,
+        null,
+        0,
+        24,
+        60,
+        null,
+        null,
+        JSON.stringify(["2026-10-19T14:00"]),
+        "secret-key-new-1",
+        "2026-10-17T00:00:00.000Z",
+      ],
+    });
+    const inserted = await client.execute(
+      "SELECT specific_datetimes FROM events WHERE id = 'newEvent01'",
+    );
+    assert.equal(
+      (inserted.rows[0] as { specific_datetimes?: unknown }).specific_datetimes,
+      '["2026-10-19T14:00"]',
+    );
+    client.close();
+  });
+
+  it("does not fail when event duration columns already exist", async () => {
+    // Arrange
+    const client = createClient({ url: ":memory:" });
+    await client.execute(OLD_EVENTS_SQL);
+    await client.execute(
+      "ALTER TABLE events ADD COLUMN slot_duration_minutes INTEGER",
+    );
+    await client.execute(
+      "ALTER TABLE events ADD COLUMN time_start_minutes INTEGER",
+    );
+    await client.execute(
+      "ALTER TABLE events ADD COLUMN time_end_minutes INTEGER",
+    );
+    await client.execute(
+      "ALTER TABLE events ADD COLUMN specific_datetimes TEXT",
+    );
+
+    // Act / Assert
+    await initializeSchema(client);
     client.close();
   });
 });

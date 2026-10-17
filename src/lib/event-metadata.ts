@@ -15,7 +15,7 @@ import {
  *
  * @param event - Event row or null when not found.
  * @param path - Canonical path without secrets (`/e/:id` or `/e/:id/results`).
- * @param kind - `"share"` or `"results"` copy for the description.
+ * @param kind - `"share"`, `"results"`, or `"created"` copy for the description.
  * @returns Next.js {@link Metadata} for the event route.
  * @example
  * ```ts
@@ -25,13 +25,15 @@ import {
 export function eventPageMetadata(
   event: Pick<Event, "title"> | null,
   path: string,
-  kind: "share" | "results",
+  kind: "share" | "results" | "created",
 ): Metadata {
   const title = event?.title?.trim() || "あうとき";
   const description =
     kind === "share"
       ? `${title} — あうとき (Autoki) で空き時間を回答。タイムゾーン対応の日程調整。`
-      : `${title} — あうとき (Autoki) の集計結果`;
+      : kind === "created"
+        ? `${title} — あうとき (Autoki) の共有リンク。結果URLは必ず保存してください。`
+        : `${title} — あうとき (Autoki) の集計結果`;
 
   return {
     title,

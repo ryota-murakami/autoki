@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
 import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
+import { parseAvailabilitySlots } from "@/lib/availability";
 import {
   computeOverlap,
   generateSlotKeys,
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const parsedResponses = responses.map((row) => ({
       id: row.id,
       displayName: row.displayName,
-      slots: JSON.parse(row.slots) as string[],
+      answers: parseAvailabilitySlots(row.slots),
       createdAt: row.createdAt,
     }));
 
@@ -64,12 +65,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
         id: event.id,
         title: event.title,
         organizerTimezone: event.organizerTimezone,
+        slotKeys,
       },
       responseCount: parsedResponses.length,
-      responses: parsedResponses.map(({ displayName, createdAt }) => ({
-        displayName,
-        createdAt,
-      })),
+      responses: parsedResponses,
       overlaps,
       bestSlots,
     });

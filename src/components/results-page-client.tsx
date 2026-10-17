@@ -3,31 +3,44 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import { PageGuide } from "@/components/page-guide";
+import { ResultsHeatmap } from "@/components/results-heatmap";
+import { ResultsPersonTable } from "@/components/results-person-table";
+import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { heatmapClass } from "@/lib/slots";
-
-type SlotOverlap = {
-  slotKey: string;
-  count: number;
-  names: string[];
-  organizerLabel: string;
-};
+import type { SlotAnswers } from "@/lib/availability";
+import {
+  detectTimezone,
+  formatScore,
+  getDisplaySlots,
+  type SlotOverlap,
+} from "@/lib/slots";
 
 type ResultsData = {
   event: {
     id: string;
     title: string;
     organizerTimezone: string;
+    slotKeys: string[];
   };
   responseCount: number;
+  responses: Array<{
+    displayName: string;
+    answers: SlotAnswers;
+    createdAt: string;
+  }>;
   overlaps: SlotOverlap[];
   bestSlots: SlotOverlap[];
 };
 
-/** Organizer results heatmap and best-slot highlights. @example <ResultsPageClient eventId="abc" organizerKey="..." /> */
+/**
+ * Organizer results: timezone switcher, days×times heatmap, per-person table.
+ *
+ * @example <ResultsPageClient eventId="abc" organizerKey="..." />
+ */
 export function ResultsPageClient({
   eventId,
   organizerKey,
@@ -35,13 +48,14 @@ export function ResultsPageClient({
   eventId: string;
   organizerKey: string | null;
 }) {
-  const { t, format: fmt } = useI18n();
+  const { t, locale, format: fmt } = useI18n();
   const [data, setData] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(() => Boolean(organizerKey));
   const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(
     () => (organizerKey ? null : "unauthorized"),
   );
   const [copied, setCopied] = useState(false);
+  const [timezone, setTimezone] = useState(() => detectTimezone());
 
   useEffect(() => {
     if (!organizerKey) return;
@@ -80,10 +94,14 @@ export function ResultsPageClient({
     loadResults();
   }, [eventId, organizerKey]);
 
-  const maxCount = useMemo(
-    () => Math.max(0, ...(data?.overlaps.map((slot) => slot.count) ?? [0])),
-    [data],
-  );
+  const displaySlots = useMemo(() => {
+    if (!data) return [];
+    return getDisplaySlots(
+      data.event.slotKeys,
+      data.event.organizerTimezone,
+      timezone,
+    );
+  }, [data, timezone]);
 
   const shareUrl =
     typeof window !== "undefined" ? `${window.location.origin}/e/${eventId}` : `/e/${eventId}`;
@@ -120,6 +138,7 @@ export function ResultsPageClient({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-emerald-600">{data.event.title}</p>
@@ -137,14 +156,30 @@ export function ResultsPageClient({
         </div>
       </div>
 
-      <div className="mb-6 space-y-2">
-        <Label>{t.results.shareLink}</Label>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-          <Input readOnly value={shareUrl} />
-          <Button type="button" variant="secondary" className="w-full shrink-0 sm:w-auto" onClick={copyShareLink}>
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? t.results.copied : t.results.copy}
-          </Button>
+      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label>{t.results.shareLink}</Label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+            <Input readOnly value={shareUrl} />
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full shrink-0 sm:w-auto"
+              onClick={copyShareLink}
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied ? t.results.copied : t.results.copy}
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="results-timezone">{t.results.timezoneLabel}</Label>
+          <TimezoneSelect
+            id="results-timezone"
+            value={timezone}
+            extra={data.event.organizerTimezone}
+            onChange={setTimezone}
+          />
         </div>
       </div>
 
@@ -167,18 +202,30 @@ export function ResultsPageClient({
                 data.bestSlots.map((slot) => (
                   <div
                     key={slot.slotKey}
-                    className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900 dark:bg-emerald-950/30"
+                    className={`flex flex-col gap-2 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+                      slot.everyoneCanAttend
+                        ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
+                        : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
+                    }`}
                   >
                     <div>
-                      <p className="font-semibold text-emerald-900 dark:text-emerald-100">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
                         {slot.organizerLabel}
                       </p>
-                      <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-200">
-                        {fmt(t.results.slotCount, { count: slot.count })}
+                      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                        {fmt(t.results.slotCount, {
+                          count: formatScore(slot.score),
+                          yes: slot.yesCount,
+                          maybe: slot.maybeCount,
+                        })}
+                        {slot.everyoneCanAttend ? ` · ${t.results.everyoneCanAttend}` : ""}
                       </p>
                     </div>
-                    <p className="text-sm text-emerald-700 dark:text-emerald-300">
-                      {slot.names.join(" · ")}
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                      ○ {slot.yesNames.join(" · ") || "—"}
+                      {slot.maybeNames.length > 0
+                        ? ` · △ ${slot.maybeNames.join(" · ")}`
+                        : ""}
                     </p>
                   </div>
                 ))
@@ -186,29 +233,35 @@ export function ResultsPageClient({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="mb-6">
             <CardHeader>
               <CardTitle>{t.results.heatmap}</CardTitle>
-              <CardDescription>{data.event.organizerTimezone}</CardDescription>
+              <CardDescription>{t.results.heatmapHint}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-8">
-                  {data.overlaps.map((slot) => (
-                    <div
-                      key={slot.slotKey}
-                      title={slot.names.length > 0 ? slot.names.join(", ") : undefined}
-                      className={`rounded-lg px-2 py-3 text-center text-xs font-medium ${heatmapClass(slot.count, maxCount)}`}
-                    >
-                      <div>{slot.organizerLabel.split(" ")[1]}</div>
-                      <div className="mt-1 text-[10px] opacity-80">
-                        {slot.organizerLabel.split(" ")[0]}
-                      </div>
-                      <div className="mt-1 font-bold">{slot.count}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ResultsHeatmap
+                displaySlots={displaySlots}
+                overlaps={data.overlaps}
+                locale={locale}
+                everyoneLabel={t.results.everyoneCanAttend}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.results.personTable}</CardTitle>
+              <CardDescription>
+                ○ {t.results.yesCount} · △ {t.results.maybeCount} · × {t.results.noCount}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResultsPersonTable
+                people={data.responses}
+                displaySlots={displaySlots}
+                overlaps={data.overlaps}
+                locale={locale}
+              />
             </CardContent>
           </Card>
         </>
