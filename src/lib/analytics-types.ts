@@ -14,6 +14,12 @@ export type AnalyticsPayload = {
   visitorId?: string | null;
   path?: string | null;
   referrerHost?: string | null;
+  uaClass?: "bot" | "mobile" | "desktop" | null;
+  /** 1 when the browser carries the internal-traffic cookie. */
+  internal?: number | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
 };
 
 /**

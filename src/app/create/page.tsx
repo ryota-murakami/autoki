@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseCreatePrefill } from "@/lib/create-prefill";
 import { formatLocalizedDate } from "@/lib/dates";
+import { labelForZone } from "@/lib/time-diff/cities";
 import {
   detectTimezone,
   formatClockMinutes,
@@ -32,11 +34,19 @@ import {
 export function CreateEventForm() {
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const prefill = useMemo(
+    () => parseCreatePrefill(searchParams.toString()),
+    [searchParams],
+  );
   const defaultTz = useMemo(() => detectTimezone(), []);
   const defaultRange = useMemo(() => getDefaultDateRange(defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz), [defaultTz]);
 
-  const [title, setTitle] = useState("");
-  const [timezone, setTimezone] = useState(defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz);
+  const [title, setTitle] = useState(prefill.title ?? "");
+  // Pair pages pass ?tz= so the organizer zone is the city the visitor just compared.
+  const [timezone, setTimezone] = useState(
+    prefill.timezone ?? (defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz),
+  );
   const [dateMode, setDateMode] = useState<DateMode>("range");
   const [rangeStart, setRangeStart] = useState(defaultRange.start);
   const [rangeEnd, setRangeEnd] = useState(defaultRange.end);
@@ -177,9 +187,21 @@ export function CreateEventForm() {
             <TimezoneSelect
               id="timezone"
               value={timezone}
-              extra={timezone}
+              extra={[timezone, prefill.withTimezone]}
               onChange={setTimezone}
             />
+            {prefill.timezone ? (
+              <p className="text-sm leading-6 text-emerald-800 dark:text-emerald-200">
+                {prefill.withTimezone
+                  ? fmt(t.create.prefillWith, {
+                      zone: labelForZone(prefill.timezone, locale),
+                      guest: labelForZone(prefill.withTimezone, locale),
+                    })
+                  : fmt(t.create.prefill, {
+                      zone: labelForZone(prefill.timezone, locale),
+                    })}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-3">
@@ -395,7 +417,7 @@ export function CreateEventForm() {
 }
 
 /** Create event page wrapper. @example export default function CreatePage() */
-export default function CreatePage() {
+function CreatePageContent() {
   const { t } = useI18n();
 
   return (
@@ -403,5 +425,18 @@ export default function CreatePage() {
       <PageGuide title={t.guide.create.title} steps={t.guide.create.steps} />
       <CreateEventForm />
     </div>
+  );
+}
+
+/** Create event page wrapper. Query prefill suspends until the URL is ready. */
+export default function CreatePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500">…</div>
+      }
+    >
+      <CreatePageContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { apexRedirectUrl } from "./www-redirect";
+import { apexRedirectUrl, canonicalRedirectUrl } from "./www-redirect";
 
 describe("apexRedirectUrl", () => {
   it("308 target keeps path and query when the host is www.autoki.app", () => {
@@ -35,5 +35,42 @@ describe("apexRedirectUrl", () => {
     assert.equal(apexRedirectUrl("autoki.app", apex), null);
     assert.equal(apexRedirectUrl("localhost:43123", local), null);
     assert.equal(apexRedirectUrl("autoki-git-main.vercel.app", preview), null);
+  });
+
+  it("308s the old Vercel production host to the apex and keeps the query", () => {
+    // Arrange
+    const incoming = new URL("https://autoki-alpha.vercel.app/jisa/tokyo-new-york?utm_source=bing");
+
+    // Act
+    const location = canonicalRedirectUrl("autoki-alpha.vercel.app", incoming);
+
+    // Assert
+    assert.equal(
+      location?.href,
+      "https://autoki.app/jisa/tokyo-new-york?utm_source=bing",
+    );
+  });
+
+  it("does not redirect /api on a non-canonical host", () => {
+    // Arrange
+    const summary = new URL("https://autoki-alpha.vercel.app/api/analytics/summary?from=2026-10-01");
+    const rootApi = new URL("https://www.autoki.app/api");
+
+    // Act / Assert
+    assert.equal(canonicalRedirectUrl("autoki-alpha.vercel.app", summary), null);
+    assert.equal(canonicalRedirectUrl("www.autoki.app", rootApi), null);
+  });
+
+  it("leaves preview deployments alone even when the host is not a -git- URL", () => {
+    // Arrange
+    const incoming = new URL("https://autoki-abc123-laststance.vercel.app/create");
+
+    // Act
+    const location = canonicalRedirectUrl("autoki-abc123-laststance.vercel.app", incoming, {
+      vercelEnv: "preview",
+    });
+
+    // Assert
+    assert.equal(location, null);
   });
 });

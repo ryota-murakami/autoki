@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
-import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
+import {
+  analyticsContextFromRequest,
+  readVisitorIdFromRequest,
+  trackAnalyticsSafe,
+} from "@/lib/analytics";
 import {
   generateSlotKeys,
   hoursFromMinuteWindow,
@@ -127,6 +131,7 @@ export async function POST(request: NextRequest) {
       visitorId: readVisitorIdFromRequest(request),
       path: "/create",
       metadata: { eventId: id, slotCount: slotKeys.length },
+      ...analyticsContextFromRequest(request),
     });
 
     return NextResponse.json({

@@ -11,6 +11,7 @@
 - Share page `/e/[id]` — invitees enter a name and mark availability (no login)
 - Results page `/e/[id]/results?key=...` — heatmap + best slot highlights for organizers
 - First-party analytics with daily summary API
+- Time-difference pages for major city pairs (`/jisa`, `/jisa/tokyo-new-york`, …)
 
 ## Tech stack
 
@@ -54,7 +55,7 @@ Copy `.env.example` to `.env.local`:
 
 ## Analytics
 
-First-party only: events live in the `analytics_events` table on Turso/libSQL. No third-party pixels. New columns (`visitor_id`, `path`, `referrer_host`) are added automatically by `ensureDb` on first request — no manual migration.
+First-party only: events live in the `analytics_events` table on Turso/libSQL. No third-party pixels. New columns are added automatically by `ensureDb` on first request — no manual migration. Nullable additions: `visitor_id`, `path`, `referrer_host`, `ua_class` (`bot` / `mobile` / `desktop`), `internal` (`1` when the browser opted into internal traffic), `utm_source`, `utm_medium`, `utm_campaign`.
 
 | Type | When |
 |------|------|
@@ -64,7 +65,13 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 | `availability_submit` | Invitee submits availability |
 | `best_slot_view` | Organizer opens results |
 
-`page_view` is deduped on the client (short remount window) and again on the server for the same anonymous visitor + path, so React re-renders / Strict Mode remounts do not inflate counts. Obvious crawler and unfurl user agents (Googlebot, Slackbot, …) are dropped at ingest.
+`page_view` is deduped on the client (short remount window) and again on the server for the same anonymous visitor + path, so React re-renders / Strict Mode remounts do not inflate counts. Crawler and unfurl user agents (Googlebot, Slackbot, HeadlessChrome, Playwright, curl, …) are stored with `ua_class = bot` and left out of `pageViews` / `uniqueVisitors`. The summary still returns `totals.bots`.
+
+### Internal traffic and campaigns
+
+Open any page with `?internal=1` to set a long-lived `autoki_internal` cookie (about 400 days). Later events from that browser are stored with `internal = 1` and excluded from summary totals. `totals.internal` counts them. `?internal=0` clears the cookie.
+
+`utm_source`, `utm_medium`, and `utm_campaign` on the landing URL are stored on the page view and kept for the rest of that browser tab. The summary `utm` array is the top campaigns among human, non-internal page views.
 
 Unique visitors are anonymous first-party ids (`autoki_vid` in `localStorage` + a first-party cookie). Random UUID, no PII, no fingerprinting. Rows created before this column exist still count toward `pageViews` but not `uniqueVisitors`.
 
@@ -107,7 +114,9 @@ Response shape:
     "shareOpens": 45,
     "availabilitySubmissions": 32,
     "bestSlotViews": 10,
-    "total": 215
+    "total": 215,
+    "bots": 4,
+    "internal": 2
   },
   "daily": [
     {
@@ -128,11 +137,40 @@ Response shape:
   "referrers": [
     { "host": "(direct)", "pageViews": 70, "uniqueVisitors": 25 },
     { "host": "t.co", "pageViews": 10, "uniqueVisitors": 8 }
+  ],
+  "utm": [
+    {
+      "source": "newsletter",
+      "medium": "email",
+      "campaign": "oct",
+      "pageViews": 6,
+      "uniqueVisitors": 4
+    }
   ]
 }
 ```
 
-`totals.uniqueVisitors` is distinct visitors across the whole range (not the sum of daily uniques). `paths` and `referrers` are the top 20 for the range.
+`totals.uniqueVisitors` is distinct human, non-internal visitors across the whole range (not the sum of daily uniques). `paths`, `referrers`, and `utm` are the top 20 for the range. `totals.bots` and `totals.internal` are extra counts and are not included in `total`.
+
+## Time differences
+
+`/jisa` lists city pairs. Each `/jisa/{slug}` page (for example `/jisa/tokyo-new-york`) is statically generated, DST-aware, and linked from the home page and the header. The call to action opens `/create?tz=Asia/Tokyo&with=America/New_York&title=...` so the organizer timezone and a suggested title are filled in.
+
+## Canonical domain
+
+`https://autoki.app` is the canonical host. `www.autoki.app`, `autoki-alpha.vercel.app`, and any other non-canonical production host 308 to the same path on `https://autoki.app`. `/api/*` is not redirected, so existing API callers keep working. Localhost and Vercel preview deployments (`VERCEL_ENV=preview` or a `-git-` hostname) are not redirected. The same host rules are in `next.config.ts`, `vercel.json`, and `src/proxy.ts`.
+
+## IndexNow
+
+Bing and Yandex share the IndexNow endpoint. The verification key is the public file [`public/712c5dbe3b3410c0d7ebe29c138db828.txt`](public/712c5dbe3b3410c0d7ebe29c138db828.txt), served at `https://autoki.app/712c5dbe3b3410c0d7ebe29c138db828.txt`.
+
+After a production deploy:
+
+```bash
+npm run indexnow
+```
+
+That reads `/sitemap.xml` on `NEXT_PUBLIC_SITE_URL` (default `https://autoki.app`) and POSTs the URL list to `https://api.indexnow.org/indexnow`. A `200` or `202` means the submission was accepted.
 
 If `ANALYTICS_API_KEY` is unset, the summary endpoint is open (fine for local dev only).
 
@@ -151,7 +189,8 @@ If `ANALYTICS_API_KEY` is unset, the summary endpoint is open (fine for local de
 | `npm run start` | Start production server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test` | Analytics unit tests |
+| `npm run test` | Unit tests |
+| `npm run indexnow` | Submit the production sitemap to IndexNow |
 | `npm run db:push` | Push Drizzle schema (optional; app auto-inits) |
 
 ## License

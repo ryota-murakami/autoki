@@ -3,7 +3,11 @@ import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
-import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
+import {
+  analyticsContextFromRequest,
+  readVisitorIdFromRequest,
+  trackAnalyticsSafe,
+} from "@/lib/analytics";
 import {
   countAnsweredSlots,
   filterAnswersToEvent,
@@ -103,6 +107,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       visitorId: readVisitorIdFromRequest(request),
       path: `/e/${id}`,
       metadata: { eventId: id, slotCount: countAnsweredSlots(answers) },
+      ...analyticsContextFromRequest(request),
     });
 
     return NextResponse.json({ ok: true, id: answerId });

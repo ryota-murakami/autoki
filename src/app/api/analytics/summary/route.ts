@@ -13,7 +13,8 @@ import {
  *
  * Bearer / `?key=` auth is unchanged. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
- * `uniqueVisitors`, `paths`, and `referrers` without removing existing fields.
+ * `bots`, `internal`, and `utm` without removing existing fields. Bot and
+ * internal rows are excluded from the human totals.
  *
  * @example GET /api/analytics/summary?from=2026-09-01&tz=Asia/Tokyo
  */
@@ -53,11 +54,16 @@ export async function GET(request: NextRequest) {
         path: analyticsEvents.path,
         referrerHost: analyticsEvents.referrerHost,
         metadata: analyticsEvents.metadata,
+        uaClass: analyticsEvents.uaClass,
+        internal: analyticsEvents.internal,
+        utmSource: analyticsEvents.utmSource,
+        utmMedium: analyticsEvents.utmMedium,
+        utmCampaign: analyticsEvents.utmCampaign,
       })
       .from(analyticsEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const { daily, totals, paths, referrers } = aggregateAnalytics(rows, tz);
+    const { daily, totals, paths, referrers, utm } = aggregateAnalytics(rows, tz);
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
@@ -66,6 +72,7 @@ export async function GET(request: NextRequest) {
       daily,
       paths,
       referrers,
+      utm,
     });
   } catch (error) {
     console.error("analytics summary failed", error);

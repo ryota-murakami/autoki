@@ -14,7 +14,7 @@ export function TimezoneSelect({
   id: string;
   value: string;
   onChange: (timezone: string) => void;
-  extra?: string | null;
+  extra?: string | null | Array<string | null | undefined>;
 }) {
   return (
     <select

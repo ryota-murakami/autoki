@@ -3,7 +3,7 @@ export type Locale = "ja" | "en";
 export type Messages = {
   appName: string;
   appTagline: string;
-  nav: { create: string; createShort: string; home: string };
+  nav: { create: string; createShort: string; home: string; timeDiff: string };
   landing: {
     badge: string;
     title: string;
@@ -23,6 +23,10 @@ export type Messages = {
       step2: string;
       step3: string;
     };
+    timeDiffTitle: string;
+    timeDiffBody: string;
+    timeDiffAll: string;
+    footerTimeDiff: string;
     footer: string;
   };
   guide: {
@@ -59,6 +63,8 @@ export type Messages = {
       submit: string;
       submitting: string;
     };
+    prefill: string;
+    prefillWith: string;
     success: {
       title: string;
       shareLabel: string;
@@ -151,6 +157,7 @@ export const ja: Messages = {
     create: "イベントを作成",
     createShort: "作成",
     home: "ホーム",
+    timeDiff: "時差",
   },
   landing: {
     badge: "タイムゾーン調整、これ一つ",
@@ -181,6 +188,11 @@ export const ja: Messages = {
       step2: "共有リンクを参加者に送付",
       step3: "回答を集めて最適な時間を決定",
     },
+    timeDiffTitle: "都市ごとの時差",
+    timeDiffBody:
+      "東京とニューヨーク、ロンドン、シンガポールなど。いまの時差、サマータイム、会議が重なる時間を都市の組み合わせごとに掲載しています。",
+    timeDiffAll: "すべての都市ペアを見る",
+    footerTimeDiff: "都市ごとの時差",
     footer: "© 2026 あうとき (Autoki)",
   },
   guide: {
@@ -245,6 +257,9 @@ export const ja: Messages = {
       submit: "イベントを作成",
       submitting: "作成中…",
     },
+    prefill: "{zone} を主催者のタイムゾーンに設定しました。",
+    prefillWith:
+      "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
     success: {
       title: "イベントを作成しました",
       shareLabel: "共有リンク（参加者用）",
@@ -338,6 +353,7 @@ export const en = {
     create: "Create event",
     createShort: "Create",
     home: "Home",
+    timeDiff: "Time zones",
   },
   landing: {
     badge: "Timezone scheduling made simple",
@@ -368,6 +384,11 @@ export const en = {
       step2: "Share the link with participants",
       step3: "Pick the best overlapping slot",
     },
+    timeDiffTitle: "Time differences by city",
+    timeDiffBody:
+      "Tokyo with New York, London, Singapore, and more. Each page has the current gap, daylight saving, and the hours a meeting can overlap.",
+    timeDiffAll: "See every city pair",
+    footerTimeDiff: "Time differences by city",
     footer: "© 2026 Autoki (あうとき)",
   },
   guide: {
@@ -432,6 +453,9 @@ export const en = {
       submit: "Create event",
       submitting: "Creating…",
     },
+    prefill: "Organizer timezone set to {zone}.",
+    prefillWith:
+      "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",
     success: {
       title: "Event created",
       shareLabel: "Share link (for invitees)",

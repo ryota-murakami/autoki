@@ -7,8 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 /** Marketing landing UI. JSON-LD and metadata live on the server page. */
+const POPULAR_TIME_DIFFS = [
+  { href: "/jisa/tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York" },
+  { href: "/jisa/tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London" },
+  { href: "/jisa/tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore" },
+  { href: "/jisa/tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney" },
+  { href: "/jisa/tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul" },
+  { href: "/jisa/london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York" },
+] as const;
+
 export function HomePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <div className="relative overflow-hidden">
@@ -108,8 +117,39 @@ export function HomePage() {
         </Card>
       </section>
 
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-950">
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            {t.landing.timeDiffTitle}
+          </h2>
+          <p className="mt-3 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
+            {t.landing.timeDiffBody}
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {POPULAR_TIME_DIFFS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
+                >
+                  {item[locale]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/jisa" className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline">
+            {t.landing.timeDiffAll}
+          </Link>
+        </div>
+      </section>
+
       <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
-        {t.landing.footer}
+        <p>
+          <Link href="/jisa" className="hover:text-emerald-700">
+            {t.landing.footerTimeDiff}
+          </Link>
+        </p>
+        <p className="mt-2">{t.landing.footer}</p>
       </footer>
     </div>
   );

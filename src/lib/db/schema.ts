@@ -43,6 +43,11 @@ export const analyticsEvents = sqliteTable(
     visitorId: text("visitor_id"),
     path: text("path"),
     referrerHost: text("referrer_host"),
+    uaClass: text("ua_class"),
+    internal: integer("internal"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [

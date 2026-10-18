@@ -7,12 +7,15 @@ import {
   resolveTimeZone,
 } from "./analytics-aggregate";
 import {
+  classifyUserAgent,
   createPageViewDeduper,
   isBotUserAgent,
   PAGE_VIEW_DEDUP_MS,
   referrerHost,
   sanitizePath,
+  sanitizeUtm,
   sanitizeVisitorId,
+  utmFromSearchParams,
 } from "./analytics-shared";
 
 describe("sanitizeVisitorId", () => {
@@ -57,6 +60,52 @@ describe("isBotUserAgent", () => {
     assert.equal(isBotUserAgent(google), true);
     assert.equal(isBotUserAgent(""), false);
     assert.equal(isBotUserAgent(null), false);
+    assert.equal(isBotUserAgent("curl/8.7.1"), true);
+    assert.equal(
+      isBotUserAgent(
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/129.0.0.0 Safari/537.36",
+      ),
+      true,
+    );
+  });
+});
+
+describe("classifyUserAgent", () => {
+  it("labels bots, phones, and desktop browsers separately", () => {
+    // Arrange
+    const chrome =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
+    const iphone =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+
+    // Act / Assert
+    assert.equal(classifyUserAgent(chrome), "desktop");
+    assert.equal(classifyUserAgent(iphone), "mobile");
+    assert.equal(classifyUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1)"), "bot");
+    assert.equal(classifyUserAgent("Playwright/1.49"), "bot");
+    assert.equal(classifyUserAgent(null), "desktop");
+  });
+});
+
+describe("utm query values", () => {
+  it("keeps campaign tags and drops empty or unsafe values", () => {
+    // Arrange
+    const params = new URLSearchParams(
+      "utm_source=newsletter&utm_medium=email&utm_campaign=oct-2026",
+    );
+
+    // Act
+    const utm = utmFromSearchParams(params);
+
+    // Assert
+    assert.deepEqual(utm, {
+      source: "newsletter",
+      medium: "email",
+      campaign: "oct-2026",
+    });
+    assert.equal(utmFromSearchParams(new URLSearchParams("q=日程")), null);
+    assert.equal(sanitizeUtm("has space"), null);
+    assert.equal(sanitizeUtm("ok_tag"), "ok_tag");
   });
 });
 
@@ -204,6 +253,74 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.uniqueVisitors, 0);
     assert.deepEqual(summary.paths, [
       { path: "/e/legacy", pageViews: 1, uniqueVisitors: 0 },
+    ]);
+    assert.equal(summary.totals.bots, 0);
+    assert.equal(summary.totals.internal, 0);
+    assert.deepEqual(summary.utm, []);
+  });
+
+  it("excludes bots and internal browsers from unique visitors and page views", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-10-18T01:00:00.000Z",
+        visitorId: "visitor-humanhumanhum",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+        utmSource: "newsletter",
+        utmMedium: "email",
+        utmCampaign: "oct",
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-18T01:05:00.000Z",
+        visitorId: "visitor-botbotbotbot11",
+        path: "/",
+        referrerHost: null,
+        uaClass: "bot",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-18T01:06:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 1,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-10-18T01:07:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/create",
+        uaClass: "desktop",
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.eventsCreated, 0);
+    assert.equal(summary.totals.total, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 2);
+    assert.deepEqual(summary.paths, [{ path: "/", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.utm, [
+      {
+        source: "newsletter",
+        medium: "email",
+        campaign: "oct",
+        pageViews: 1,
+        uniqueVisitors: 1,
+      },
     ]);
   });
 });

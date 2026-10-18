@@ -1,9 +1,27 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [{ "type": "host", "value": "www.autoki.app" }],
-      "destination": "https://autoki.app/:path*",
+      "destination": "https://autoki.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api(?:/|$)).*)",
+      "has": [{ "type": "host", "value": "www.autoki.app" }],
+      "destination": "https://autoki.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "autoki-alpha.vercel.app" }],
+      "destination": "https://autoki.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api(?:/|$)).*)",
+      "has": [{ "type": "host", "value": "autoki-alpha.vercel.app" }],
+      "destination": "https://autoki.app/:path",
       "permanent": true
     }
   ]

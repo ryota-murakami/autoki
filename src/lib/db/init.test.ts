@@ -69,6 +69,11 @@ describe("initializeSchema", () => {
       "visitor_id",
       "path",
       "referrer_host",
+      "ua_class",
+      "internal",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -132,6 +137,11 @@ describe("initializeSchema", () => {
       "visitor_id",
       "path",
       "referrer_host",
+      "ua_class",
+      "internal",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -139,6 +149,9 @@ describe("initializeSchema", () => {
       "analytics_events_type_idx",
       "analytics_events_visitor_id_idx",
     ]);
+
+    // A second boot must not throw once the new columns exist.
+    await initializeSchema(client);
     client.close();
   });
 });
@@ -301,6 +314,11 @@ describe("ensureDb", () => {
       "path",
       "referrer_host",
       "created_at",
+      "ua_class",
+      "internal",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
     ]);
   });
 });

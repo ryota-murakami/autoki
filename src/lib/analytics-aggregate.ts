@@ -14,6 +14,11 @@ export type AnalyticsRow = {
   path?: string | null;
   referrerHost?: string | null;
   metadata?: string | null;
+  uaClass?: string | null;
+  internal?: number | boolean | string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
 };
 
 export type DailySummary = {
@@ -27,7 +32,12 @@ export type DailySummary = {
   total: number;
 };
 
-export type SummaryTotals = Omit<DailySummary, "date">;
+export type SummaryTotals = Omit<DailySummary, "date"> & {
+  /** Rows classified as bots. Excluded from pageViews and uniqueVisitors. */
+  bots: number;
+  /** Rows from browsers flagged with ?internal=1. Excluded from the other totals. */
+  internal: number;
+};
 
 export type PathBreakdown = {
   path: string;
@@ -41,11 +51,20 @@ export type ReferrerBreakdown = {
   uniqueVisitors: number;
 };
 
+export type UtmBreakdown = {
+  source: string;
+  medium: string;
+  campaign: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
 export type AnalyticsAggregate = {
   daily: DailySummary[];
   totals: SummaryTotals;
   paths: PathBreakdown[];
   referrers: ReferrerBreakdown[];
+  utm: UtmBreakdown[];
 };
 
 /**
@@ -235,7 +254,12 @@ function toBreakdown(
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone used for day buckets.
- * @returns Daily series, range totals, and top path/referrer tables.
+ * Bot rows are omitted from pageViews, uniqueVisitors, paths, referrers, and
+ * the human `total`. Internal rows (`internal = 1`) are omitted from every
+ * human counter. Both are returned as separate totals. `utm` lists human
+ * external page views that carried a campaign parameter.
+ *
+ * @returns Daily series, range totals, and top path/referrer/utm tables.
  * @example
  * ```ts
  * aggregateAnalytics([{ type: "page_view", createdAt: "2026-09-09T15:00:00.000Z", visitorId: "a", path: "/" }], "Asia/Tokyo");
@@ -249,9 +273,22 @@ export function aggregateAnalytics(
   const rangeVisitors = new Set<string>();
   const paths = new Map<string, CountBucket>();
   const referrers = new Map<string, CountBucket>();
+  const utmBuckets = new Map<string, CountBucket & UtmBreakdown>();
   const totals = emptyDaily("");
+  let bots = 0;
+  let internal = 0;
 
   for (const row of rows) {
+    // Our own browsers and crawlers stay out of the human totals.
+    if (rowIsInternal(row)) {
+      internal += 1;
+      continue;
+    }
+    if (rowIsBot(row)) {
+      bots += 1;
+      continue;
+    }
+
     const date = bucketDate(row.createdAt, tz);
     const day = byDate.get(date) ?? {
       summary: emptyDaily(date),
@@ -288,6 +325,7 @@ export function aggregateAnalytics(
 
       paths.set(path, pathBucket);
       referrers.set(host, referrerBucket);
+      addUtmBucket(utmBuckets, row);
     }
 
     byDate.set(date, day);
@@ -310,10 +348,67 @@ export function aggregateAnalytics(
       availabilitySubmissions: totals.availabilitySubmissions,
       bestSlotViews: totals.bestSlotViews,
       total: totals.total,
+      bots,
+      internal,
     },
     paths: toBreakdown(paths, "path") as PathBreakdown[],
     referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
+    utm: toUtmBreakdown(utmBuckets),
   };
+}
+
+function rowIsInternal(row: AnalyticsRow): boolean {
+  return row.internal === 1 || row.internal === true || row.internal === "1";
+}
+
+function rowIsBot(row: AnalyticsRow): boolean {
+  return row.uaClass === "bot";
+}
+
+const UTM_NONE = "(none)";
+
+function addUtmBucket(
+  buckets: Map<string, CountBucket & UtmBreakdown>,
+  row: AnalyticsRow,
+): void {
+  const source = row.utmSource || null;
+  const medium = row.utmMedium || null;
+  const campaign = row.utmCampaign || null;
+  if (!source && !medium && !campaign) return;
+
+  const key = `${source ?? ""}\u0000${medium ?? ""}\u0000${campaign ?? ""}`;
+  const bucket = buckets.get(key) ?? {
+    source: source ?? UTM_NONE,
+    medium: medium ?? UTM_NONE,
+    campaign: campaign ?? UTM_NONE,
+    pageViews: 0,
+    uniqueVisitors: 0,
+    visitors: new Set<string>(),
+  };
+  bucket.pageViews += 1;
+  if (row.visitorId) bucket.visitors.add(row.visitorId);
+  buckets.set(key, bucket);
+}
+
+function toUtmBreakdown(
+  buckets: Map<string, CountBucket & UtmBreakdown>,
+): UtmBreakdown[] {
+  return [...buckets.values()]
+    .map((bucket) => ({
+      source: bucket.source,
+      medium: bucket.medium,
+      campaign: bucket.campaign,
+      pageViews: bucket.pageViews,
+      uniqueVisitors: bucket.visitors.size,
+    }))
+    .sort((a, b) => {
+      const viewDiff = b.pageViews - a.pageViews;
+      if (viewDiff !== 0) return viewDiff;
+      return `${a.source}${a.medium}${a.campaign}`.localeCompare(
+        `${b.source}${b.medium}${b.campaign}`,
+      );
+    })
+    .slice(0, BREAKDOWN_LIMIT);
 }
 
 function isAnalyticsTypeValue(value: string): value is AnalyticsType {

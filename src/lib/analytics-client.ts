@@ -6,9 +6,13 @@ import {
   pageViewDeduper,
   referrerHost,
   sanitizePath,
+  sanitizeUtm,
   sanitizeVisitorId,
+  UTM_STORAGE_KEY,
+  utmFromSearchParams,
   VISITOR_COOKIE_NAME,
   VISITOR_STORAGE_KEY,
+  type UtmFields,
 } from "@/lib/analytics-shared";
 
 /**
@@ -76,6 +80,7 @@ export function trackClientEvent(
 
   const visitorId = getOrCreateVisitorId();
   const host = referrerHost(document.referrer, window.location.origin);
+  const utm = readSessionUtm();
 
   const body: Record<string, unknown> = {
     type,
@@ -83,6 +88,9 @@ export function trackClientEvent(
     metadata: {
       ...metadata,
       path: path ?? metadata?.path,
+      ...(utm?.source ? { utmSource: utm.source } : {}),
+      ...(utm?.medium ? { utmMedium: utm.medium } : {}),
+      ...(utm?.campaign ? { utmCampaign: utm.campaign } : {}),
     },
   };
   if (host) {
@@ -120,6 +128,36 @@ export function usePageView(
     // metadata is intentionally omitted so inline objects cannot re-fire.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- path is the navigation key
   }, [path]);
+}
+
+/**
+ * Keep the landing URL's UTM tags for later page views in this tab.
+ *
+ * Called from {@link trackClientEvent}. A later navigation without query
+ * params still attributes the session.
+ *
+ * @returns Sanitized tags, or null for a direct visit.
+ */
+function readSessionUtm(): UtmFields | null {
+  try {
+    const fromUrl = utmFromSearchParams(new URLSearchParams(window.location.search));
+    if (fromUrl) {
+      window.sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(fromUrl));
+      return fromUrl;
+    }
+    const raw = window.sessionStorage.getItem(UTM_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { source?: unknown; medium?: unknown; campaign?: unknown };
+    const stored = {
+      source: sanitizeUtm(parsed.source),
+      medium: sanitizeUtm(parsed.medium),
+      campaign: sanitizeUtm(parsed.campaign),
+    };
+    if (!stored.source && !stored.medium && !stored.campaign) return null;
+    return stored;
+  } catch {
+    return null;
+  }
 }
 
 function persistVisitorId(id: string): void {

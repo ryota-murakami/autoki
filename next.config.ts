@@ -1,7 +1,31 @@
 import type { NextConfig } from "next";
 
+const CANONICAL_ORIGIN = "https://autoki.app";
+
+/**
+ * Hosts that permanently 308 to the apex, except `/api/*`.
+ * The proxy covers any other non-canonical production host.
+ */
+const CANONICAL_REDIRECT_HOSTS = ["www.autoki.app", "autoki-alpha.vercel.app"];
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  async redirects() {
+    return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [
+      {
+        source: "/",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${CANONICAL_ORIGIN}/`,
+        permanent: true,
+      },
+      {
+        source: "/:path((?!api(?:/|$)).*)",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${CANONICAL_ORIGIN}/:path`,
+        permanent: true,
+      },
+    ]);
+  },
   async headers() {
     return [
       {

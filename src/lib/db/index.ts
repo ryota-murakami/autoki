@@ -65,7 +65,12 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   visitor_id TEXT,
   path TEXT,
   referrer_host TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  ua_class TEXT,
+  internal INTEGER,
+  utm_source TEXT,
+  utm_medium TEXT,
+  utm_campaign TEXT
 );
 
 CREATE INDEX IF NOT EXISTS analytics_events_type_idx ON analytics_events(type);
@@ -83,6 +88,11 @@ const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["visitor_id", "TEXT"],
   ["path", "TEXT"],
   ["referrer_host", "TEXT"],
+  ["ua_class", "TEXT"],
+  ["internal", "INTEGER"],
+  ["utm_source", "TEXT"],
+  ["utm_medium", "TEXT"],
+  ["utm_campaign", "TEXT"],
 ];
 
 const ANALYTICS_ADDITIVE_INDEXES = [

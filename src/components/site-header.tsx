@@ -48,6 +48,12 @@ export function SiteHeader() {
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href="/jisa"
+            className="text-sm font-medium text-slate-600 hover:text-emerald-700 dark:text-slate-300"
+          >
+            {t.nav.timeDiff}
+          </Link>
           <LanguageSwitcher />
           <Link href="/create" className="inline-flex">
             <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">

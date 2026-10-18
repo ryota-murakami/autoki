@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { trackAnalytics, readVisitorIdFromRequest } from "@/lib/analytics";
+import {
+  analyticsContextFromRequest,
+  mergeUtm,
+  readVisitorIdFromRequest,
+  trackAnalytics,
+} from "@/lib/analytics";
 import { isAnalyticsType } from "@/lib/analytics-types";
 import {
-  isBotUserAgent,
   referrerHost,
   sanitizePath,
   sanitizeVisitorId,
@@ -13,18 +17,14 @@ import { getSiteUrl } from "@/lib/site";
 /**
  * Ingest first-party analytics events from the client tracker.
  *
- * Drops obvious crawler UAs, attaches the anonymous visitor id, and stores
- * path + referrer host as columns. Auth is intentionally open: this only
- * accepts an allowlisted `type` and never stores secrets.
+ * Stores a coarse UA class (including bots), the internal-traffic flag, and
+ * UTM columns. Bots are kept so the summary can count them separately.
+ * Auth is intentionally open: this only accepts an allowlisted `type`.
  *
  * @example POST /api/analytics
  */
 export async function POST(request: NextRequest) {
   try {
-    if (isBotUserAgent(request.headers.get("user-agent"))) {
-      return NextResponse.json({ ok: true });
-    }
-
     const body = (await request.json()) as {
       type?: string;
       visitorId?: string;
@@ -44,9 +44,25 @@ export async function POST(request: NextRequest) {
         ? metadata.referrer
         : request.headers.get("referer");
     const host = referrerHost(referrerRaw, getSiteUrl());
+    const context = analyticsContextFromRequest(request);
+    const utm = mergeUtm(
+      {
+        source: metadata.utmSource,
+        medium: metadata.utmMedium,
+        campaign: metadata.utmCampaign,
+      },
+      {
+        source: context.utmSource,
+        medium: context.utmMedium,
+        campaign: context.utmCampaign,
+      },
+    );
 
-    // Persist host/path as columns; do not keep raw referrer URLs in JSON.
+    // Persist host/path/utm as columns; do not keep raw referrer URLs in JSON.
     delete metadata.referrer;
+    delete metadata.utmSource;
+    delete metadata.utmMedium;
+    delete metadata.utmCampaign;
 
     await trackAnalytics({
       type: body.type,
@@ -54,6 +70,11 @@ export async function POST(request: NextRequest) {
       visitorId,
       path,
       referrerHost: host,
+      uaClass: context.uaClass,
+      internal: context.internal,
+      utmSource: utm.source,
+      utmMedium: utm.medium,
+      utmCampaign: utm.campaign,
     });
 
     const response = NextResponse.json({ ok: true });

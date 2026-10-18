@@ -356,12 +356,18 @@ export const TIMEZONE_OPTIONS = [
 /**
  * Dropdown options, inserting the viewer's zone when it is not in the list.
  *
- * @param extra - Browser or organizer TZ that must remain selectable.
+ * @param extra - Browser, organizer, or counterpart zones that must remain selectable.
  */
-export function timezoneSelectOptions(extra?: string | null) {
+export function timezoneSelectOptions(extra?: string | null | Array<string | null | undefined>) {
   const options = [...TIMEZONE_OPTIONS];
-  if (extra && !options.some((option) => option.value === extra)) {
-    options.unshift({ value: extra, label: extra });
+  const extras = (Array.isArray(extra) ? extra : [extra]).filter(
+    (zone): zone is string => Boolean(zone),
+  );
+  // Pair-page deep links name zones that are not in the short preset list.
+  for (const zone of extras) {
+    if (!options.some((option) => option.value === zone)) {
+      options.unshift({ value: zone, label: zone });
+    }
   }
   return options;
 }

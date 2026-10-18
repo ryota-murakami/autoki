@@ -3,9 +3,15 @@ import { nanoid } from "nanoid";
 import type { NextRequest } from "next/server";
 import type { AnalyticsPayload } from "@/lib/analytics-types";
 import {
+  classifyUserAgent,
+  INTERNAL_COOKIE_NAME,
   sanitizePath,
+  sanitizeUtm,
   sanitizeVisitorId,
+  utmFromSearchParams,
   VISITOR_COOKIE_NAME,
+  type UaClass,
+  type UtmFields,
 } from "@/lib/analytics-shared";
 import { ensureDb } from "@/lib/db";
 import { analyticsEvents } from "@/lib/db/schema";
@@ -23,6 +29,7 @@ export type {
   PathBreakdown,
   ReferrerBreakdown,
   SummaryTotals,
+  UtmBreakdown,
 } from "@/lib/analytics-aggregate";
 
 export const PAGE_VIEW_SERVER_DEDUP_MS = 3_000;
@@ -42,6 +49,66 @@ export const PAGE_VIEW_SERVER_DEDUP_MS = 3_000;
  */
 export function readVisitorIdFromRequest(request: NextRequest): string | null {
   return sanitizeVisitorId(request.cookies.get(VISITOR_COOKIE_NAME)?.value);
+}
+
+/**
+ * UA class, internal flag, and referrer UTM for one incoming request.
+ *
+ * Event routes and analytics ingest call this so server-side events use
+ * the same columns as page views. Body UTM, when present, is merged later.
+ *
+ * @param request - App Router request.
+ * @returns Fields ready to spread into {@link trackAnalytics}.
+ * @example
+ * ```ts
+ * analyticsContextFromRequest(request);
+ * ```
+ */
+export function analyticsContextFromRequest(request: NextRequest): {
+  uaClass: UaClass;
+  internal: number;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+} {
+  const referer = request.headers.get("referer");
+  let fromReferer: UtmFields | null = null;
+  if (referer) {
+    try {
+      fromReferer = utmFromSearchParams(new URL(referer).searchParams);
+    } catch {
+      fromReferer = null;
+    }
+  }
+  return {
+    uaClass: classifyUserAgent(request.headers.get("user-agent")),
+    internal: request.cookies.get(INTERNAL_COOKIE_NAME)?.value === "1" ? 1 : 0,
+    utmSource: fromReferer?.source ?? null,
+    utmMedium: fromReferer?.medium ?? null,
+    utmCampaign: fromReferer?.campaign ?? null,
+  };
+}
+
+/**
+ * Prefer an explicit UTM payload, then fall back to the referrer query.
+ *
+ * @param primary - Client-supplied fields (already untrusted).
+ * @param fallback - Values parsed from the Referer header.
+ * @returns Sanitized source, medium, and campaign.
+ * @example
+ * ```ts
+ * mergeUtm({ source: "newsletter" }, null);
+ * ```
+ */
+export function mergeUtm(
+  primary: { source?: unknown; medium?: unknown; campaign?: unknown } | null,
+  fallback: UtmFields | null,
+): UtmFields {
+  return {
+    source: sanitizeUtm(primary?.source) ?? fallback?.source ?? null,
+    medium: sanitizeUtm(primary?.medium) ?? fallback?.medium ?? null,
+    campaign: sanitizeUtm(primary?.campaign) ?? fallback?.campaign ?? null,
+  };
 }
 
 /**
@@ -93,6 +160,11 @@ export async function trackAnalytics(
     visitorId,
     path,
     referrerHost: payload.referrerHost ?? null,
+    uaClass: payload.uaClass ?? null,
+    internal: payload.internal === 1 ? 1 : payload.internal === 0 ? 0 : null,
+    utmSource: payload.utmSource ?? null,
+    utmMedium: payload.utmMedium ?? null,
+    utmCampaign: payload.utmCampaign ?? null,
     createdAt,
   });
 

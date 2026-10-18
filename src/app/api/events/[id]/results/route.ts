@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
-import { readVisitorIdFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
+import {
+  analyticsContextFromRequest,
+  readVisitorIdFromRequest,
+  trackAnalyticsSafe,
+} from "@/lib/analytics";
 import { parseAvailabilitySlots } from "@/lib/availability";
 import {
   computeOverlap,
@@ -58,6 +62,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       visitorId: readVisitorIdFromRequest(request),
       path: `/e/${id}/results`,
       metadata: { eventId: id, responseCount: parsedResponses.length },
+      ...analyticsContextFromRequest(request),
     });
 
     return NextResponse.json({
