@@ -7,6 +7,7 @@ import {
   formatClockMinutes,
   formatScore,
   generateSlotKeys,
+  formatSlotInTimezone,
   getBestSlots,
   getDisplaySlots,
   isLegacyHourlyEvent,
@@ -187,6 +188,33 @@ describe("computeOverlap", () => {
     // Act / Assert
     assert.equal(overlaps[0].everyoneCanAttend, false);
     assert.equal(overlaps[0].noCount, 1);
+  });
+});
+
+describe("formatSlotInTimezone", () => {
+  it("shows a New York evening in Tokyo when Best times follows the display zone", () => {
+    // Arrange
+    const slotKey = "2026-10-28T17:00";
+
+    // Act
+    const inTokyo = formatSlotInTimezone(slotKey, "America/New_York", "Asia/Tokyo");
+    const inNewYork = formatSlotInTimezone(
+      slotKey,
+      "America/New_York",
+      "America/New_York",
+    );
+
+    // Assert — 17:00 EDT is 06:00 JST the next morning, not the organizer clock.
+    assert.equal(inTokyo, "2026-10-29 06:00 (Asia/Tokyo)");
+    assert.equal(inNewYork, "2026-10-28 17:00 (America/New_York)");
+  });
+
+  it("keeps a legacy hourly key on the same instant after the display zone changes", () => {
+    // Arrange / Act
+    const label = formatSlotInTimezone("2026-10-19T09", "America/New_York", "Asia/Tokyo");
+
+    // Assert
+    assert.equal(label, "2026-10-19 22:00 (Asia/Tokyo)");
   });
 });
 

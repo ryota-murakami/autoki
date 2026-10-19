@@ -235,6 +235,35 @@ export type DisplaySlot = {
 };
 
 /**
+ * Wall-clock label for one organizer slot in the viewer's display zone.
+ *
+ * Exists so Best times follows the "Show times in" control. The heatmap
+ * already remaps via {@link getDisplaySlots}; this applies the same instant
+ * to the ranked list, which otherwise keeps {@link computeOverlap}'s
+ * organizer-zone label.
+ *
+ * Called when the results page renders each best slot, including after the
+ * viewer changes timezone.
+ *
+ * @param slotKey - Organizer key (`YYYY-MM-DDTHH` or `YYYY-MM-DDTHH:mm`).
+ * @param organizerTimezone - Zone the key was written in.
+ * @param viewerTimezone - Selected display zone.
+ * @returns `yyyy-MM-dd HH:mm (Zone)` in the viewer zone.
+ * @example
+ * ```ts
+ * formatSlotInTimezone("2026-10-28T17:00", "America/New_York", "Asia/Tokyo");
+ * ```
+ */
+export function formatSlotInTimezone(
+  slotKey: string,
+  organizerTimezone: string,
+  viewerTimezone: string,
+): string {
+  const [slot] = getDisplaySlots([slotKey], organizerTimezone, viewerTimezone);
+  return `${slot.viewerDate} ${slot.viewerTime} (${viewerTimezone})`;
+}
+
+/**
  * Map organizer slots to viewer-local labels for the grid UI.
  *
  * @param slotKeys - Organizer keys.

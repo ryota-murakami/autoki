@@ -17,6 +17,7 @@ import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
   detectTimezone,
   formatScore,
+  formatSlotInTimezone,
   getDisplaySlots,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -140,7 +141,7 @@ export function ResultsPageClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -213,7 +214,12 @@ export function ResultsPageClient({
                   >
                     <div>
                       <p className="font-semibold text-slate-900 dark:text-slate-100">
-                        {slot.organizerLabel}
+                        {/* Ranked keys stay in the event zone; the label follows the selector. */}
+                        {formatSlotInTimezone(
+                          slot.slotKey,
+                          data.event.organizerTimezone,
+                          timezone,
+                        )}
                       </p>
                       <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
                         {fmt(t.results.slotCount, {
@@ -236,12 +242,12 @@ export function ResultsPageClient({
             </CardContent>
           </Card>
 
-          <Card className="mb-6">
+          <Card className="mb-6 min-w-0">
             <CardHeader>
               <CardTitle>{t.results.heatmap}</CardTitle>
               <CardDescription>{t.results.heatmapHint}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               <ResultsHeatmap
                 displaySlots={displaySlots}
                 overlaps={data.overlaps}
