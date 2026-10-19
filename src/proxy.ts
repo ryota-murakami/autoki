@@ -12,7 +12,8 @@ import { canonicalRedirectUrl } from "@/lib/www-redirect";
  *
  * Next.js 16 renamed `middleware.ts` to `proxy.ts`. A 308 is returned for
  * hosts other than the canonical site (API paths excluded). `?internal=1`
- * sets a long-lived cookie; `?internal=0` clears it.
+ * sets a long-lived cookie; `?internal=0` clears it. Locale is chosen by
+ * the path (`/` vs `/en`), never by Accept-Language, so crawlers can fetch both.
  *
  * @param request - Incoming request (Host + nextUrl path/query).
  * @returns 308 to the canonical URL, or the next response with the cookie applied.

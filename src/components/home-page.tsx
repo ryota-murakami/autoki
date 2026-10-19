@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import { createPath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 /** Marketing landing UI. JSON-LD and metadata live on the server page. */
 const POPULAR_TIME_DIFFS = [
-  { href: "/jisa/tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York" },
-  { href: "/jisa/tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London" },
-  { href: "/jisa/tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore" },
-  { href: "/jisa/tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney" },
-  { href: "/jisa/tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul" },
-  { href: "/jisa/london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York" },
+  { slug: "tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York" },
+  { slug: "tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London" },
+  { slug: "tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore" },
+  { slug: "tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney" },
+  { slug: "tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul" },
+  { slug: "london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York" },
 ] as const;
 
 export function HomePage() {
@@ -37,7 +38,7 @@ export function HomePage() {
             {t.landing.description}
           </p>
           <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
-            <Link href="/create" className="w-full sm:w-auto">
+            <Link href={createPath(locale)} className="w-full sm:w-auto">
               <Button size="lg" className="w-full sm:min-w-44">
                 {t.landing.cta}
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -102,14 +103,16 @@ export function HomePage() {
             <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 p-6 dark:border-emerald-900 dark:bg-emerald-950/20">
               <div className="space-y-3 text-sm">
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="font-medium text-slate-900 dark:text-white">🗓 定例ミーティング</p>
-                  <p className="mt-1 text-slate-500">9/10–9/12 · 9:00–18:00 JST</p>
+                  <p className="font-medium text-slate-900 dark:text-white">🗓 {t.landing.preview.title}</p>
+                  <p className="mt-1 text-slate-500">{t.landing.preview.when}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="font-medium text-emerald-700">✓ 3名が 9/11 14:00 に参加可能</p>
+                  <p className="font-medium text-emerald-700">✓ {t.landing.preview.overlap}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="text-slate-500">autoki.app/e/x7k2m9…</p>
+                  <p className="text-slate-500">
+                    autoki.app{locale === "en" ? "/en" : ""}/e/x7k2m9…
+                  </p>
                 </div>
               </div>
             </div>
@@ -127,9 +130,9 @@ export function HomePage() {
           </p>
           <ul className="mt-5 flex flex-wrap gap-2">
             {POPULAR_TIME_DIFFS.map((item) => (
-              <li key={item.href}>
+              <li key={item.slug}>
                 <Link
-                  href={item.href}
+                  href={timeDiffPairPath(item.slug, locale)}
                   className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
                 >
                   {item[locale]}
@@ -137,7 +140,7 @@ export function HomePage() {
               </li>
             ))}
           </ul>
-          <Link href="/jisa" className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline">
+          <Link href={timeDiffIndexPath(locale)} className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline">
             {t.landing.timeDiffAll}
           </Link>
         </div>
@@ -145,7 +148,7 @@ export function HomePage() {
 
       <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
         <p>
-          <Link href="/jisa" className="hover:text-emerald-700">
+          <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">
             {t.landing.footerTimeDiff}
           </Link>
         </p>

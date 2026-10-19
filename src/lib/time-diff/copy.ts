@@ -102,7 +102,7 @@ function englishCopy(facts: PairFacts): PairCopy {
   const relation = relationEn(facts);
   return {
     htmlTitle: `${a.nameEn} to ${b.nameEn} time difference`,
-    description: `Current time difference between ${a.nameEn}, ${a.countryEn} and ${b.nameEn}, ${b.countryEn}: ${relation}. Daylight saving dates, a 24-hour comparison, and overlapping business hours. ${a.nameJa}と${b.nameJa}の時差。`,
+    description: `${a.nameEn} to ${b.nameEn} time difference: ${gapSentenceEn(facts)} Daylight saving, a 24-hour comparison, and the best time for a meeting between ${a.nameEn} and ${b.nameEn}.`,
     h1: `${a.nameEn} to ${b.nameEn} time difference`,
     lead: [
       `${a.nameEn} (${a.countryEn}) and ${b.nameEn} (${b.countryEn}) are ${relation} right now. `,
@@ -117,7 +117,7 @@ function englishCopy(facts: PairFacts): PairCopy {
     dstBody: dstBodyEn(facts),
     tableTitle: "24-hour comparison",
     tableCaption: `One civil day in ${a.nameEn}, and the matching clock in ${b.nameEn}. Green means both cities are inside 09:00–18:00. Amber is the 07:00–22:00 compromise.`,
-    meetingTitle: "Hours that work for a meeting",
+    meetingTitle: "Best time for a meeting",
     meetingBody: meetingBodyEn(facts),
     faqTitle: "FAQ",
     faqs: faqsEn(facts),
@@ -149,8 +149,17 @@ function relationEn(facts: PairFacts): string {
   const { a, b } = facts.pair;
   if (facts.diffMinutes === 0) return `on the same clock (${a.nameEn} and ${b.nameEn})`;
   const duration = formatDuration(facts.diffMinutes, "en");
-  if (facts.diffMinutes < 0) return `${duration} behind in ${b.nameEn} compared with ${a.nameEn}`;
-  return `${duration} ahead in ${b.nameEn} compared with ${a.nameEn}`;
+  if (facts.diffMinutes < 0) return `${duration} apart, with ${b.nameEn} behind ${a.nameEn}`;
+  return `${duration} apart, with ${b.nameEn} ahead of ${a.nameEn}`;
+}
+
+/** Standalone gap sentence for titles and meta descriptions. */
+function gapSentenceEn(facts: PairFacts): string {
+  const { a, b } = facts.pair;
+  if (facts.diffMinutes === 0) return `${a.nameEn} and ${b.nameEn} are on the same clock.`;
+  const duration = formatDuration(Math.abs(facts.diffMinutes), "en");
+  if (facts.diffMinutes < 0) return `${b.nameEn} is ${duration} behind ${a.nameEn}.`;
+  return `${b.nameEn} is ${duration} ahead of ${a.nameEn}.`;
 }
 
 function overlapAngleJa(facts: PairFacts): string {
@@ -300,7 +309,7 @@ function faqsEn(facts: PairFacts): PairFaq[] {
       answer: dstBodyEn(facts),
     },
     {
-      question: `What are good meeting hours between ${a.nameEn} and ${b.nameEn}?`,
+      question: `What is the best time for a meeting between ${a.nameEn} and ${b.nameEn}?`,
       answer: meetingBodyEn(facts),
     },
     {
@@ -399,9 +408,9 @@ export function indexCopy(locale: Locale): {
     return {
       title: "Time differences between cities",
       description:
-        "DST-aware time differences for Tokyo and major cities: current offset, a 24-hour table, and overlapping meeting hours. 東京と海外の時差一覧。",
+        "Tokyo New York time difference, London and Singapore, and the other city pairs people meet across. Current offset, daylight saving, and the best time for a meeting.",
       h1: "Time differences between cities",
-      lead: "Each page is calculated from IANA time zones, including daylight saving. Pick a pair, then start a scheduler prefilled with those zones.",
+      lead: "Each page is calculated from IANA time zones, so daylight saving is already included. Open a pair for the gap right now and the best time for a meeting, then start a poll with those zones filled in.",
       tokyoHeading: "From Tokyo",
       globalHeading: "Other major pairs",
       cta: "Start scheduling",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TimeDiffClocks } from "@/components/time-diff-clocks";
 import { Button } from "@/components/ui/button";
+import { homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
 import { dayOffsetLabel, type PairCopy } from "@/lib/time-diff/copy";
 import { formatClock, type PairFacts } from "@/lib/time-diff/compute";
 import { createEventHref, type CityPair } from "@/lib/time-diff/pairs";
@@ -8,8 +9,8 @@ import { createEventHref, type CityPair } from "@/lib/time-diff/pairs";
 /**
  * One language's time-difference article.
  *
- * Rendered twice from the pair route (Japanese visible, English in the
- * HTML but hidden) so the text is specific to {@link PairFacts}.
+ * One locale per URL. Japanese stays on `/jisa`, English on
+ * `/en/time-difference`. The numbers come from {@link PairFacts}.
  *
  * @param copy - Locale strings from {@link pairCopy}.
  * @param facts - Offsets, table, and meeting ranges.
@@ -31,20 +32,20 @@ export function TimeDiffArticle({
   related: CityPair[];
   locale: "ja" | "en";
 }) {
-  const href = createEventHref(facts.pair);
+  const href = createEventHref(facts.pair, locale);
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link href="/" className="hover:text-emerald-700">
+            <Link href={homePath(locale)} className="hover:text-emerald-700">
               {copy.breadcrumbHome}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
           <li>
-            <Link href="/jisa" className="hover:text-emerald-700">
+            <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">
               {copy.breadcrumbIndex}
             </Link>
           </li>
@@ -146,7 +147,7 @@ export function TimeDiffArticle({
           {related.map((item) => (
             <li key={item.slug}>
               <Link
-                href={`/jisa/${item.slug}`}
+                href={timeDiffPairPath(item.slug, locale)}
                 className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
               >
                 {locale === "en"
@@ -157,7 +158,7 @@ export function TimeDiffArticle({
           ))}
           <li>
             <Link
-              href="/jisa"
+              href={timeDiffIndexPath(locale)}
               className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:text-slate-200"
             >
               {copy.breadcrumbIndex}

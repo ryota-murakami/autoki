@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { SiteFrame } from "@/components/site-frame";
+import "./globals.css";
+
+/**
+ * 404 for paths that match neither locale tree.
+ *
+ * There is no top-level layout, so this file owns `<html>`. Japanese is the
+ * default language; English is one link away.
+ */
+export default function RootNotFound() {
+  return (
+    <SiteFrame locale="ja">
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">ページが見つかりません</h1>
+        <p className="mt-3 text-slate-600 dark:text-slate-300">Page not found.</p>
+        <div className="mt-6 flex justify-center gap-4 text-sm">
+          <Link href="/" className="text-emerald-700 hover:underline">
+            ホーム
+          </Link>
+          <Link href="/en" hrefLang="en" className="text-emerald-700 hover:underline">
+            English
+          </Link>
+        </div>
+      </div>
+    </SiteFrame>
+  );
+}

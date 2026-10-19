@@ -1,41 +1,17 @@
 import type { MetadataRoute } from "next";
-import { PAIRS } from "@/lib/time-diff/pairs";
+import { buildSitemapEntries } from "@/lib/i18n/paths";
 import { getSiteUrl } from "@/lib/site";
 
 /**
- * Public indexable routes only. Event share pages stay out of the sitemap.
+ * Public indexable routes in Japanese and English. Event pages stay out.
  *
- * Includes the time-difference index and every city pair so search engines
- * can crawl pages that match queries like 「日本 ニューヨーク 時差」.
+ * English time-difference URLs sit beside `/jisa` so a query like
+ * "Tokyo New York time difference" has a URL of its own. Both rows share
+ * ja / en / x-default alternates.
  *
- * @returns Sitemap entries for `/`, `/create`, `/jisa`, and each pair.
+ * @returns Sitemap entries for both locales.
  * @example GET /sitemap.xml
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const site = getSiteUrl();
-  const lastModified = new Date();
-
-  const entry = (
-    path: string,
-    priority: number,
-    changeFrequency: "weekly" | "monthly",
-  ): MetadataRoute.Sitemap[number] => {
-    const url = path === "/" ? site : `${site}${path}`;
-    return {
-      url,
-      lastModified,
-      changeFrequency,
-      priority,
-      alternates: {
-        languages: { ja: url, en: url },
-      },
-    };
-  };
-
-  return [
-    entry("/", 1, "weekly"),
-    entry("/create", 0.8, "monthly"),
-    entry("/jisa", 0.8, "weekly"),
-    ...PAIRS.map((pair) => entry(`/jisa/${pair.slug}`, 0.7, "weekly")),
-  ];
+  return buildSitemapEntries(getSiteUrl(), new Date());
 }

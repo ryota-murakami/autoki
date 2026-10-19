@@ -3,15 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/provider";
+import { createPath, homePath, timeDiffIndexPath } from "@/lib/i18n/paths";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 
 /**
- * Sticky site chrome: brand mark + word, locale toggle, create CTA.
+ * Sticky site chrome: brand, locale links, create CTA.
  *
- * Rendered from {@link RootLayout} on every page. Compact controls at 375px
- * so the logo and buttons stay on one row; full labels from `sm` up.
- * Locale and the create CTA stay `gap-3` apart at every width.
+ * Rendered from {@link SiteFrame} on every page. Compact labels at 375px
+ * so the logo and buttons stay on one row.
  *
  * @example
  * ```tsx
@@ -19,13 +19,13 @@ import { Button } from "@/components/ui/button";
  * ```
  */
 export function SiteHeader() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
         <Link
-          href="/"
+          href={homePath(locale)}
           className="flex min-w-0 items-center gap-2 no-underline"
           aria-label={t.appName}
         >
@@ -49,13 +49,14 @@ export function SiteHeader() {
         </Link>
         <div className="flex shrink-0 items-center gap-3">
           <Link
-            href="/jisa"
+            href={timeDiffIndexPath(locale)}
             className="text-sm font-medium text-slate-600 hover:text-emerald-700 dark:text-slate-300"
           >
-            {t.nav.timeDiff}
+            <span className="sm:hidden">{t.nav.timeDiffShort}</span>
+            <span className="hidden sm:inline">{t.nav.timeDiff}</span>
           </Link>
           <LanguageSwitcher />
-          <Link href="/create" className="inline-flex">
+          <Link href={createPath(locale)} className="inline-flex">
             <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">
               <span className="sm:hidden">{t.nav.createShort}</span>
               <span className="hidden sm:inline">{t.nav.create}</span>

@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
+import { eventPath } from "@/lib/i18n/paths";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
   detectTimezone,
@@ -105,7 +106,8 @@ export function ResultsPageClient({
     );
   }, [data, timezone]);
 
-  const shareUrl = origin ? `${origin}/e/${eventId}` : `/e/${eventId}`;
+  const sharePath = eventPath(eventId, locale);
+  const shareUrl = origin ? `${origin}${sharePath}` : sharePath;
 
   const copyShareLink = async () => {
     await navigator.clipboard.writeText(shareUrl);

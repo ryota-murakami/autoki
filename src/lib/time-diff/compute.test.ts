@@ -177,6 +177,27 @@ describe("pair page copy", () => {
     assert.match(ny.description, /Tokyo to New York time difference/);
   });
 
+  it("writes an English title for Tokyo–New York and a meeting line for London–Singapore", () => {
+    // Arrange
+    const newYork = getPair("tokyo-new-york");
+    const londonSingapore = getPair("london-singapore");
+    assert.ok(newYork && londonSingapore);
+
+    // Act
+    const ny = pairCopy(computePairFacts(newYork, WINTER), "en");
+    const meeting = pairCopy(computePairFacts(londonSingapore, WINTER), "en");
+
+    // Assert
+    assert.equal(ny.htmlTitle, "Tokyo to New York time difference");
+    assert.match(ny.description, /Tokyo to New York time difference/);
+    assert.match(ny.h1, /Tokyo to New York time difference/);
+    assert.match(meeting.description, /best time for a meeting between London and Singapore/);
+    assert.match(
+      meeting.faqs.map((faq) => faq.question).join(" "),
+      /best time for a meeting between London and Singapore/,
+    );
+  });
+
   it("keeps San Francisco distinct from Los Angeles even on the same Pacific clock", () => {
     // Arrange
     const la = getPair("tokyo-los-angeles");

@@ -3,7 +3,13 @@ export type Locale = "ja" | "en";
 export type Messages = {
   appName: string;
   appTagline: string;
-  nav: { create: string; createShort: string; home: string; timeDiff: string };
+  nav: {
+    create: string;
+    createShort: string;
+    home: string;
+    timeDiff: string;
+    timeDiffShort: string;
+  };
   landing: {
     badge: string;
     title: string;
@@ -28,6 +34,7 @@ export type Messages = {
     timeDiffAll: string;
     footerTimeDiff: string;
     footer: string;
+    preview: { title: string; when: string; overlap: string };
   };
   guide: {
     create: { title: string; steps: [string, string, string] };
@@ -158,6 +165,7 @@ export const ja: Messages = {
     createShort: "作成",
     home: "ホーム",
     timeDiff: "時差",
+    timeDiffShort: "時差",
   },
   landing: {
     badge: "タイムゾーン調整、これ一つ",
@@ -194,6 +202,11 @@ export const ja: Messages = {
     timeDiffAll: "すべての都市ペアを見る",
     footerTimeDiff: "都市ごとの時差",
     footer: "© 2026 あうとき (Autoki)",
+    preview: {
+      title: "定例ミーティング",
+      when: "9/10–9/12 · 9:00–18:00 JST",
+      overlap: "3名が 9/11 14:00 に参加可能",
+    },
   },
   guide: {
     create: {
@@ -353,43 +366,49 @@ export const en = {
     create: "Create event",
     createShort: "Create",
     home: "Home",
-    timeDiff: "Time zones",
+    timeDiff: "Time difference",
+    timeDiffShort: "Times",
   },
   landing: {
-    badge: "Timezone scheduling made simple",
-    title: "Find when everyone",
-    titleHighlight: "can meet",
+    badge: "Scheduling across time zones",
+    title: "Find a time",
+    titleHighlight: "everyone can make",
     description:
-      "Share candidate times once. Invitees pick availability in their local timezone. Organizers see overlapping slots in a heatmap. No login required — just share a link.",
-    cta: "Get started free",
-    ctaSecondary: "How it works",
+      "Share a few times that could work. Everyone else answers in their own time zone, and the overlap shows up on a heatmap. No account — send a link and you're done.",
+    cta: "Start for free",
+    ctaSecondary: "See how it works",
     features: {
-      title: "Why Autoki",
+      title: "Made for more than one clock",
       share: {
-        title: "Share a link",
-        description: "Send a short URL via Slack or email. No account needed.",
+        title: "One link",
+        description: "Drop it in Slack, email, or a chat. Nobody has to sign up.",
       },
       timezone: {
-        title: "Auto timezone conversion",
-        description: "Invitees see and pick slots in their local time.",
+        title: "Their time, not yours",
+        description: "Each person sees the options in their own local time.",
       },
       overlap: {
-        title: "Visualize overlap",
-        description: "Heatmap highlights the best times for the group.",
+        title: "See the overlap",
+        description: "A heatmap shows the hours the most people can actually make.",
       },
     },
     steps: {
-      title: "Three simple steps",
-      step1: "Set event title and candidate times",
-      step2: "Share the link with participants",
-      step3: "Pick the best overlapping slot",
+      title: "Three steps",
+      step1: "Name the event and add times that might work",
+      step2: "Send the link",
+      step3: "Pick the hour that overlaps",
     },
-    timeDiffTitle: "Time differences by city",
+    timeDiffTitle: "Time difference by city",
     timeDiffBody:
-      "Tokyo with New York, London, Singapore, and more. Each page has the current gap, daylight saving, and the hours a meeting can overlap.",
-    timeDiffAll: "See every city pair",
-    footerTimeDiff: "Time differences by city",
+      "Tokyo and New York, London and Singapore, and the other pairs people actually meet across. Each page has the current gap, daylight saving, and the best time for a meeting.",
+    timeDiffAll: "Browse every city pair",
+    footerTimeDiff: "Time difference by city",
     footer: "© 2026 Autoki (あうとき)",
+    preview: {
+      title: "Weekly sync",
+      when: "Sep 10–12 · 9:00–18:00 JST",
+      overlap: "3 people can make Sep 11 at 2:00 p.m.",
+    },
   },
   guide: {
     create: {
@@ -515,9 +534,9 @@ export const en = {
     title: "Results",
     subtitle: "Overlap is scored Yes = 1 and Maybe = 0.5",
     responses: "Responses",
-    people: "",
-    bestSlots: "Best time slots",
-    attendees: "Available",
+    people: " people",
+    bestSlots: "Best times",
+    attendees: "Can make it",
     heatmap: "Heatmap",
     heatmapHint: "Columns are days, rows are times. Outlined cells are times everyone can attend.",
     noResponses: "No responses yet. Share the link to collect availability.",
@@ -525,8 +544,8 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     slotCount: "Score {count} (Yes {yes} / Maybe {maybe})",
-    timezoneLabel: "Display timezone",
-    personTable: "Per-person answers",
+    timezoneLabel: "Show times in",
+    personTable: "Answers by person",
     everyoneCanAttend: "Everyone can attend",
     everyoneYes: "Everyone yes",
     yesCount: "Yes",

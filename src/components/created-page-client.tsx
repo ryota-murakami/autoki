@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import { createPath, eventPath } from "@/lib/i18n/paths";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import { PageGuide } from "@/components/page-guide";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ export function CreatedPageClient({
   eventId: string;
   organizerKey: string | null;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const origin = useWindowOrigin();
   const [title, setTitle] = useState("");
   const [copiedField, setCopiedField] = useState<"share" | "results" | null>(null);
@@ -43,9 +44,9 @@ export function CreatedPageClient({
     loadTitle();
   }, [eventId]);
 
-  const sharePath = `/e/${eventId}`;
+  const sharePath = eventPath(eventId, locale);
   const resultsPath = organizerKey
-    ? `/e/${eventId}/results?key=${organizerKey}`
+    ? `${eventPath(eventId, locale, "/results")}?key=${organizerKey}`
     : null;
 
   const copyLink = async (path: string, field: "share" | "results") => {
@@ -117,7 +118,7 @@ export function CreatedPageClient({
             ) : null}
           </div>
 
-          <Link href="/create" className="block">
+          <Link href={createPath(locale)} className="block">
             <Button variant="ghost" className="w-full">
               {t.create.success.createAnother}
             </Button>

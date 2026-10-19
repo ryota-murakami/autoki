@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import { localizeReturnedPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
 import {
@@ -149,7 +150,8 @@ export function CreateEventForm() {
         typeof data.createdPath === "string"
           ? data.createdPath
           : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey)}`;
-      router.replace(createdPath);
+      // The API returns the Japanese path. English UI shares `/en/e/...`.
+      router.replace(localizeReturnedPath(createdPath, locale));
     } catch {
       setError(t.create.errors.generic);
     } finally {

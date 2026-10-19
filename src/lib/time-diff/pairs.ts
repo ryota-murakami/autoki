@@ -144,17 +144,23 @@ export function pairsByGroup(): { tokyo: CityPair[]; global: CityPair[] } {
  * `tz`, `with`, and `title`.
  *
  * @param pair - Cities the visitor was comparing.
- * @returns Relative `/create` URL.
+ * @param locale - `en` sends the visitor to `/en/create` with English city names.
+ * @returns Relative create URL for that locale.
  * @example
  * ```ts
- * createEventHref(getPair("tokyo-new-york")!);
+ * createEventHref(getPair("tokyo-new-york")!, "en");
  * ```
  */
-export function createEventHref(pair: CityPair): string {
+export function createEventHref(pair: CityPair, locale: "ja" | "en" = "ja"): string {
+  const title =
+    locale === "en"
+      ? `${pair.a.nameEn} × ${pair.b.nameEn}`
+      : `${pair.a.nameJa} × ${pair.b.nameJa}`;
   const params = new URLSearchParams({
     tz: pair.a.timeZone,
     with: pair.b.timeZone,
-    title: `${pair.a.nameJa} × ${pair.b.nameJa}`,
+    title,
   });
-  return `/create?${params.toString()}`;
+  const base = locale === "en" ? "/en/create" : "/create";
+  return `${base}?${params.toString()}`;
 }

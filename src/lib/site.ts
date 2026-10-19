@@ -27,6 +27,26 @@ export const OG_IMAGE_HEIGHT = 630;
 export const OG_IMAGE_ALT =
   "あうとき (Autoki) — みんなの都合いい時間、すぐ見つかる";
 
+export const EN_SITE_NAME = "Autoki";
+
+export const EN_SITE_TITLE =
+  "Autoki — Find a time everyone can make, across time zones";
+
+export const EN_SITE_DESCRIPTION =
+  "Share a few times, let everyone answer in their own time zone, and see the overlap on a heatmap. Free, no account. A meeting scheduler for teams that don't share a clock.";
+
+export const EN_SITE_KEYWORDS = [
+  "timezone meeting scheduler",
+  "meeting availability",
+  "cross timezone scheduling",
+  "time difference",
+  "daylight saving meeting time",
+  "Autoki",
+];
+
+export const EN_OG_IMAGE_PATH = "/autoki-og-en-1200x630.png";
+export const EN_OG_IMAGE_ALT = "Autoki — Find a time everyone can make";
+
 /**
  * Absolute site origin used for metadata, sitemap, and same-origin referrer checks.
  *
