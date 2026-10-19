@@ -37,6 +37,9 @@ export function HomePage() {
           <p className="mt-4 text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8 dark:text-slate-300">
             {t.landing.description}
           </p>
+          <p className="mt-3 text-sm font-medium leading-6 text-emerald-700 dark:text-emerald-300">
+            {t.landing.timezoneNote}
+          </p>
           <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
             <Link href={createPath(locale)} className="w-full sm:w-auto">
               <Button size="lg" className="w-full sm:min-w-44">
@@ -60,8 +63,8 @@ export function HomePage() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { icon: Link2, ...t.landing.features.share },
-            { icon: Globe, ...t.landing.features.timezone },
             { icon: CalendarRange, ...t.landing.features.overlap },
+            { icon: Globe, ...t.landing.features.timezone },
           ].map(({ icon: Icon, title, description }) => (
             <Card key={title} className="h-full">
               <CardContent className="flex h-full flex-col gap-4 pt-6">

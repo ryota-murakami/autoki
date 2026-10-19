@@ -65,7 +65,7 @@ function eventDescription(
 ): string {
   if (locale === "en") {
     if (kind === "share") {
-      return `${title} — Mark the times you can make on Autoki. They show up in your time zone.`;
+      return `${title} — Mark when you're free on Autoki.`;
     }
     if (kind === "created") {
       return `${title} — Your share link is ready. Save the results URL; it contains a secret key.`;
@@ -74,7 +74,7 @@ function eventDescription(
   }
 
   if (kind === "share") {
-    return `${title} — あうとき (Autoki) で空き時間を回答。タイムゾーン対応の日程調整。`;
+    return `${title} — あうとき (Autoki) で空き時間を回答。`;
   }
   if (kind === "created") {
     return `${title} — あうとき (Autoki) の共有リンク。結果URLは必ず保存してください。`;

@@ -15,6 +15,7 @@ export type Messages = {
     title: string;
     titleHighlight: string;
     description: string;
+    timezoneNote: string;
     cta: string;
     ctaSecondary: string;
     features: {
@@ -49,6 +50,10 @@ export type Messages = {
       titleLabel: string;
       titlePlaceholder: string;
       timezoneLabel: string;
+      timezoneSummary: string;
+      timezoneChange: string;
+      timezoneClose: string;
+      timezoneHint: string;
       dateModeLabel: string;
       dateModeRange: string;
       dateModeSpecific: string;
@@ -168,43 +173,44 @@ export const ja: Messages = {
     timeDiffShort: "時差",
   },
   landing: {
-    badge: "タイムゾーン調整、これ一つ",
-    title: "みんなが都合のいい時間を、",
-    titleHighlight: "すぐ見つける",
+    badge: "かんたんな日程調整",
+    title: "みんなの空き時間を集めて、",
+    titleHighlight: "すぐ日程を決める",
     description:
-      "候補日時を共有するだけ。参加者は自分のタイムゾーンで空き時間を選び、主催者は重なる時間帯をヒートマップで確認できます。ログイン不要、リンクを送るだけ。",
+      "候補日を共有するだけ。参加者は空いている時間を選んで、重なる日がすぐにわかります。ログイン不要、無料。",
+    timezoneNote: "海外メンバーがいても大丈夫。現地時間のまま回答できます。",
     cta: "無料で始める",
     ctaSecondary: "使い方を見る",
     features: {
-      title: "こんなときに",
+      title: "できること",
       share: {
-        title: "リンクを共有",
-        description: "短いURLをSlackやメールで送るだけ。アカウント登録は不要です。",
+        title: "空き時間を集める",
+        description: "候補日のリンクを送るだけ。参加者はアカウントなしで、空いている時間を選べます。",
       },
       timezone: {
-        title: "タイムゾーン自動変換",
-        description: "参加者は自分の現地時間で候補を選べます。",
+        title: "海外メンバーがいても大丈夫",
+        description: "別のタイムゾーンの人は、自分の現地時間のまま回答できます。",
       },
       overlap: {
-        title: "重なる時間を可視化",
-        description: "ヒートマップで最多参加可能な時間帯が一目でわかります。",
+        title: "日程をすぐ決める",
+        description: "重なった時間が一目でわかります。いちばん人が集まれる枠を選ぶだけ。",
       },
     },
     steps: {
       title: "3ステップで完了",
-      step1: "イベント名と候補日時を設定",
-      step2: "共有リンクを参加者に送付",
-      step3: "回答を集めて最適な時間を決定",
+      step1: "イベント名と候補日を入れる",
+      step2: "リンクを送って空き時間を集める",
+      step3: "重なる時間を選んで日程を決める",
     },
     timeDiffTitle: "都市ごとの時差",
     timeDiffBody:
-      "東京とニューヨーク、ロンドン、シンガポールなど。いまの時差、サマータイム、会議が重なる時間を都市の組み合わせごとに掲載しています。",
+      "海外メンバーがいるときに便利です。東京とニューヨーク、ロンドン、シンガポールなど、いまの時差と会議が重なる時間を都市ごとに掲載しています。",
     timeDiffAll: "すべての都市ペアを見る",
     footerTimeDiff: "都市ごとの時差",
     footer: "© 2026 あうとき (Autoki)",
     preview: {
       title: "定例ミーティング",
-      when: "9/10–9/12 · 9:00–18:00 JST",
+      when: "9/10–9/12 · 9:00–18:00",
       overlap: "3名が 9/11 14:00 に参加可能",
     },
   },
@@ -212,8 +218,8 @@ export const ja: Messages = {
     create: {
       title: "作成の流れ",
       steps: [
-        "イベント名とタイムゾーンを決める",
-        "期間×時間枠、または個別の日時を追加する",
+        "イベント名と候補日を入れる",
+        "時刻はあなたのタイムゾーンのまま",
         "作成後、結果リンクを必ず保存する",
       ],
     },
@@ -244,11 +250,15 @@ export const ja: Messages = {
   },
   create: {
     title: "イベントを作成",
-    subtitle: "候補日時を設定して、共有リンクを取得しましょう",
+    subtitle: "候補日を入れて、空き時間を集めるリンクを作ります",
     form: {
       titleLabel: "イベント名",
       titlePlaceholder: "例: プロジェクト定例ミーティング",
-      timezoneLabel: "主催者のタイムゾーン",
+      timezoneLabel: "タイムゾーン",
+      timezoneSummary: "時刻は{zone}（あなたのタイムゾーン）です",
+      timezoneChange: "変更する",
+      timezoneClose: "閉じる",
+      timezoneHint: "同じ地域ならそのままで大丈夫。海外の人がいるときだけ変更してください。",
       dateModeLabel: "候補の選び方",
       dateModeRange: "期間で指定",
       dateModeSpecific: "日付を個別に選択",
@@ -256,7 +266,7 @@ export const ja: Messages = {
       rangeStart: "開始日",
       rangeEnd: "終了日",
       specificDays: "候補日（複数選択可）",
-      datetimesLabel: "候補日時（主催者の現地時間）",
+      datetimesLabel: "候補日時（{zone}）",
       datetimeDate: "日付",
       datetimeTime: "時刻",
       addDatetime: "追加",
@@ -264,7 +274,7 @@ export const ja: Messages = {
       emptyDatetimes: "まだ日時がありません。上から追加してください。",
       slotDuration: "1枠の長さ",
       durationMinutes: "{count}分",
-      timeWindow: "時間帯（主催者の現地時間）",
+      timeWindow: "時間帯（{zone}）",
       timeStart: "開始",
       timeEnd: "終了",
       submit: "イベントを作成",
@@ -370,43 +380,44 @@ export const en = {
     timeDiffShort: "Times",
   },
   landing: {
-    badge: "Scheduling across time zones",
-    title: "Find a time",
-    titleHighlight: "everyone can make",
+    badge: "Simple group scheduling",
+    title: "Collect everyone's free times",
+    titleHighlight: "and pick a date fast",
     description:
-      "Share a few times that could work. Everyone else answers in their own time zone, and the overlap shows up on a heatmap. No account — send a link and you're done.",
+      "Share a few dates. Everyone marks when they're free, and the best overlap is easy to see. No account, free.",
+    timezoneNote: "Works across time zones too. People abroad answer in their own local time.",
     cta: "Start for free",
     ctaSecondary: "See how it works",
     features: {
-      title: "Made for more than one clock",
+      title: "What you can do",
       share: {
-        title: "One link",
-        description: "Drop it in Slack, email, or a chat. Nobody has to sign up.",
+        title: "Collect free times",
+        description: "Send one link. People mark when they're free. Nobody has to sign up.",
       },
       timezone: {
-        title: "Their time, not yours",
-        description: "Each person sees the options in their own local time.",
+        title: "Works across time zones too",
+        description: "Someone abroad answers in their own local time. Everyone else can ignore it.",
       },
       overlap: {
-        title: "See the overlap",
-        description: "A heatmap shows the hours the most people can actually make.",
+        title: "Pick a date fast",
+        description: "The overlap is easy to see, so you can choose the time that works.",
       },
     },
     steps: {
       title: "Three steps",
-      step1: "Name the event and add times that might work",
-      step2: "Send the link",
-      step3: "Pick the hour that overlaps",
+      step1: "Name the event and add the dates",
+      step2: "Send the link and collect free times",
+      step3: "Pick the date that works",
     },
     timeDiffTitle: "Time difference by city",
     timeDiffBody:
-      "Tokyo and New York, London and Singapore, and the other pairs people actually meet across. Each page has the current gap, daylight saving, and the best time for a meeting.",
+      "Handy when someone is abroad. Tokyo and New York, London and Singapore, and other pairs — the current gap, daylight saving, and hours a meeting can overlap.",
     timeDiffAll: "Browse every city pair",
     footerTimeDiff: "Time difference by city",
     footer: "© 2026 Autoki (あうとき)",
     preview: {
       title: "Weekly sync",
-      when: "Sep 10–12 · 9:00–18:00 JST",
+      when: "Sep 10–12 · 9:00–18:00",
       overlap: "3 people can make Sep 11 at 2:00 p.m.",
     },
   },
@@ -414,8 +425,8 @@ export const en = {
     create: {
       title: "How to create",
       steps: [
-        "Set a title and timezone",
-        "Choose a date range × slots, or add individual date-times",
+        "Name the event and add the dates",
+        "Times stay in your time zone",
         "After creating, save the results link",
       ],
     },
@@ -446,11 +457,15 @@ export const en = {
   },
   create: {
     title: "Create event",
-    subtitle: "Set candidate times and get a shareable link",
+    subtitle: "Add the dates and get a link to collect free times",
     form: {
       titleLabel: "Event title",
       titlePlaceholder: "e.g. Weekly project sync",
-      timezoneLabel: "Organizer timezone",
+      timezoneLabel: "Time zone",
+      timezoneSummary: "Times use {zone}, your time zone",
+      timezoneChange: "Change",
+      timezoneClose: "Hide",
+      timezoneHint: "Leave this if everyone is in the same time zone. Change it only when someone is abroad.",
       dateModeLabel: "How to pick candidates",
       dateModeRange: "Date range",
       dateModeSpecific: "Specific days",
@@ -458,7 +473,7 @@ export const en = {
       rangeStart: "Start date",
       rangeEnd: "End date",
       specificDays: "Candidate days (multi-select)",
-      datetimesLabel: "Candidate date-times (organizer local time)",
+      datetimesLabel: "Date-times ({zone})",
       datetimeDate: "Date",
       datetimeTime: "Time",
       addDatetime: "Add",
@@ -466,7 +481,7 @@ export const en = {
       emptyDatetimes: "No date-times yet. Add one above.",
       slotDuration: "Slot length",
       durationMinutes: "{count} min",
-      timeWindow: "Time window (organizer local time)",
+      timeWindow: "Hours ({zone})",
       timeStart: "From",
       timeEnd: "To",
       submit: "Create event",

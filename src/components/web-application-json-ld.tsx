@@ -43,10 +43,10 @@ export function WebApplicationJsonLd({ locale = "ja" }: { locale?: Locale }) {
             priceCurrency: "USD",
           },
           featureList: [
-            "Share a link, no account",
-            "Answers in each person's time zone",
-            "Heatmap of overlapping hours",
-            "Daylight-saving-aware city time differences",
+            "Collect everyone's free times",
+            "Pick a date fast",
+            "Same time zone groups",
+            "Works across time zones too",
           ],
           headline: EN_SITE_TITLE,
         }
@@ -66,10 +66,10 @@ export function WebApplicationJsonLd({ locale = "ja" }: { locale?: Locale }) {
             priceCurrency: "JPY",
           },
           featureList: [
-            "日程調整",
-            "タイムゾーン自動変換",
-            "時差のある海外ミーティング調整",
-            "空き時間ヒートマップ",
+            "みんなの空き時間を集める",
+            "重なる日程をすぐ決める",
+            "同じタイムゾーンのグループ",
+            "海外メンバーがいても大丈夫",
           ],
           headline: SITE_TITLE,
         };

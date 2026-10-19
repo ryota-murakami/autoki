@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { pageSocial } from "@/lib/seo";
 
-const title = "Create an event — timezone scheduling";
+const title = "Create an event — collect free times";
 const description =
-  "Add a few times that might work and get a link to share. Everyone answers in their own time zone. Free, no account.";
+  "Add a few dates and share a link. Everyone marks when they're free. Works in one time zone, and across time zones too.";
 
 export const metadata: Metadata = {
   title,

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { pageSocial } from "@/lib/seo";
 
-const title = "イベント作成 — 日程調整・タイムゾーン調整";
+const title = "イベントを作成 — 空き時間を集めて日程を決める";
 const description =
-  "候補日時を設定して共有リンクを発行。時差のある海外ミーティングの日程調整に。Timezone meeting scheduler — create an event.";
+  "候補日を入れて共有リンクを発行。同じタイムゾーンのグループでも、海外メンバーがいても使えます。";
 
 export const metadata: Metadata = {
   title,
   description,
   ...pageSocial("ja", {
-    title: "イベント作成 | あうとき",
-    description: "候補日時を設定して共有リンクを発行。タイムゾーン対応の日程調整。",
+    title: "イベントを作成 | あうとき",
+    description,
     path: "/create",
   }),
 };

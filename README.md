@@ -1,17 +1,17 @@
 # あうとき (Autoki)
 
-軽量・共有可能なタイムゾーンミーティング調整ツール。候補日時をリンクで共有し、参加者が自分のタイムゾーンで空き時間を選び、主催者が重なる時間帯をヒートマップで確認できます。
+みんなの空き時間を集めて、すぐ日程を決めるグループ日程調整ツール。同じタイムゾーンの打ち合わせが基本で、海外メンバーがいてもそれぞれの現地時間で回答できます。
 
-**Autoki** — a lightweight, shareable timezone meeting scheduler. Japanese UI first, English supported.
+**Autoki** — collect everyone's free times and pick a date fast. Same time zone is the normal case, and it works across time zones too. Japanese site at `/`, English at `/en`.
 
 ## Features (v1)
 
-- Landing page (Japanese default, English toggle)
-- Create events with title, organizer timezone, date range or specific days, and time window
+- Landing page in Japanese (`/`) and English (`/en`)
+- Create events with a title and dates. The time zone defaults to the creator and stays collapsed unless someone is in another zone
 - Share page `/e/[id]` — invitees enter a name and mark availability (no login)
 - Results page `/e/[id]/results?key=...` — heatmap + best slot highlights for organizers
 - First-party analytics with daily summary API
-- Time-difference pages for major city pairs (`/jisa`, `/jisa/tokyo-new-york`, …)
+- Time-difference pages for major city pairs (`/jisa`, `/en/time-difference`, …)
 
 ## Tech stack
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
 import { useI18n } from "@/lib/i18n/provider";
@@ -11,6 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import {
+  initialOrganizerTimezone,
+  shouldRevealTimezone,
+} from "@/lib/create-timezone";
 import { localizeReturnedPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
@@ -24,8 +28,28 @@ import {
   type SlotDurationMinutes,
 } from "@/lib/slots";
 
+/** Browser zone does not change during a visit, so nothing needs to re-subscribe. */
+function subscribeBrowserTimezone() {
+  return () => {};
+}
+
+/**
+ * Zone used while the page is still the server render.
+ *
+ * UTC is not a visitor. {@link initialOrganizerTimezone} turns it into Tokyo
+ * until {@link useSyncExternalStore} swaps in the browser zone.
+ */
+function serverTimezoneSnapshot() {
+  return "UTC";
+}
+
 /**
  * Event creation form: range × slots, specific days, or individual datetimes.
+ *
+ * The time zone starts as the creator's browser zone and the picker stays
+ * closed. A time-difference link (`?tz=` / `?with=`) opens it. The browser
+ * zone comes from {@link useSyncExternalStore} so the UTC server render
+ * does not stick Tokyo onto a creator who lives somewhere else.
  *
  * On success, {@link useRouter} replaces to `/e/:id/created?key=` so a
  * refresh still shows the share and results links.
@@ -40,20 +64,37 @@ export function CreateEventForm() {
     () => parseCreatePrefill(searchParams.toString()),
     [searchParams],
   );
-  const defaultTz = useMemo(() => detectTimezone(), []);
-  const defaultRange = useMemo(() => getDefaultDateRange(defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz), [defaultTz]);
+  // Server snapshot is UTC. After hydration the client snapshot is the browser zone.
+  const detectedZone = useSyncExternalStore(
+    subscribeBrowserTimezone,
+    detectTimezone,
+    serverTimezoneSnapshot,
+  );
+  const suggestedZone = initialOrganizerTimezone(detectedZone, prefill.timezone);
+  const revealFromLink = shouldRevealTimezone({
+    organizerZone: suggestedZone,
+    detectedZone,
+    prefillTimezone: prefill.timezone,
+    withTimezone: prefill.withTimezone,
+  });
 
   const [title, setTitle] = useState(prefill.title ?? "");
-  // Pair pages pass ?tz= so the organizer zone is the city the visitor just compared.
-  const [timezone, setTimezone] = useState(
-    prefill.timezone ?? (defaultTz === "UTC" ? "Asia/Tokyo" : defaultTz),
-  );
+  const [timezoneOverride, setTimezoneOverride] = useState<string | null>(null);
+  const timezone = timezoneOverride ?? suggestedZone;
+  // Untouched dates follow the zone that will be saved, including the post-hydration browser zone.
+  const suggestedRange = useMemo(() => getDefaultDateRange(timezone), [timezone]);
+  // The Change control opens the picker; city-pair links open it on their own.
+  const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
+  const timezoneOpen = revealFromLink || timezoneForcedOpen;
   const [dateMode, setDateMode] = useState<DateMode>("range");
-  const [rangeStart, setRangeStart] = useState(defaultRange.start);
-  const [rangeEnd, setRangeEnd] = useState(defaultRange.end);
+  const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(null);
+  const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(null);
+  const rangeStart = rangeStartOverride ?? suggestedRange.start;
+  const rangeEnd = rangeEndOverride ?? suggestedRange.end;
   const [specificDays, setSpecificDays] = useState<string[]>([]);
   const [specificDatetimes, setSpecificDatetimes] = useState<string[]>([]);
-  const [newDate, setNewDate] = useState(defaultRange.start);
+  const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
+  const newDate = newDateOverride ?? suggestedRange.start;
   const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
   const [slotDuration, setSlotDuration] = useState<SlotDurationMinutes>(60);
   const [timeStartMinutes, setTimeStartMinutes] = useState(9 * 60);
@@ -185,25 +226,60 @@ export function CreateEventForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="timezone">{t.create.form.timezoneLabel}</Label>
-            <TimezoneSelect
-              id="timezone"
-              value={timezone}
-              extra={[timezone, prefill.withTimezone]}
-              onChange={setTimezone}
-            />
-            {prefill.timezone ? (
-              <p className="text-sm leading-6 text-emerald-800 dark:text-emerald-200">
-                {prefill.withTimezone
-                  ? fmt(t.create.prefillWith, {
-                      zone: labelForZone(prefill.timezone, locale),
-                      guest: labelForZone(prefill.withTimezone, locale),
-                    })
-                  : fmt(t.create.prefill, {
-                      zone: labelForZone(prefill.timezone, locale),
-                    })}
-              </p>
-            ) : null}
+            {timezoneOpen ? (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="timezone">{t.create.form.timezoneLabel}</Label>
+                  {/* City-pair links keep the picker visible; a manual open can close. */}
+                  {!revealFromLink ? (
+                    <button
+                      type="button"
+                      onClick={() => setTimezoneForcedOpen(false)}
+                      className="text-sm font-medium text-slate-500 underline-offset-2 hover:underline"
+                    >
+                      {t.create.form.timezoneClose}
+                    </button>
+                  ) : null}
+                </div>
+                <TimezoneSelect
+                  id="timezone"
+                  value={timezone}
+                  extra={[timezone, prefill.withTimezone]}
+                  onChange={setTimezoneOverride}
+                />
+                <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  {t.create.form.timezoneHint}
+                </p>
+                {prefill.timezone ? (
+                  <p className="text-sm leading-6 text-emerald-800 dark:text-emerald-200">
+                    {prefill.withTimezone
+                      ? fmt(t.create.prefillWith, {
+                          zone: labelForZone(prefill.timezone, locale),
+                          guest: labelForZone(prefill.withTimezone, locale),
+                        })
+                      : fmt(t.create.prefill, {
+                          zone: labelForZone(prefill.timezone, locale),
+                        })}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                <p>
+                  {fmt(t.create.form.timezoneSummary, {
+                    zone: labelForZone(timezone, locale),
+                  })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTimezoneForcedOpen(true)}
+                  className="font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                  aria-expanded={false}
+                >
+                  {t.create.form.timezoneChange}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -234,7 +310,7 @@ export function CreateEventForm() {
                   id="rangeStart"
                   type="date"
                   value={rangeStart}
-                  onChange={(e) => setRangeStart(e.target.value)}
+                  onChange={(e) => setRangeStartOverride(e.target.value)}
                   required
                 />
               </div>
@@ -244,7 +320,7 @@ export function CreateEventForm() {
                   id="rangeEnd"
                   type="date"
                   value={rangeEnd}
-                  onChange={(e) => setRangeEnd(e.target.value)}
+                  onChange={(e) => setRangeEndOverride(e.target.value)}
                   required
                 />
               </div>
@@ -279,7 +355,11 @@ export function CreateEventForm() {
 
           {dateMode === "datetimes" ? (
             <div className="space-y-3">
-              <Label>{t.create.form.datetimesLabel}</Label>
+              <Label>
+                {fmt(t.create.form.datetimesLabel, {
+                  zone: labelForZone(timezone, locale),
+                })}
+              </Label>
               <div className="grid gap-3 sm:grid-cols-[1fr_8rem_auto]">
                 <div className="space-y-2">
                   <Label htmlFor="newDate">{t.create.form.datetimeDate}</Label>
@@ -287,7 +367,7 @@ export function CreateEventForm() {
                     id="newDate"
                     type="date"
                     value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
+                    onChange={(e) => setNewDateOverride(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -366,7 +446,11 @@ export function CreateEventForm() {
               </div>
 
               <div className="space-y-2">
-                <Label>{t.create.form.timeWindow}</Label>
+                <Label>
+                  {fmt(t.create.form.timeWindow, {
+                    zone: labelForZone(timezone, locale),
+                  })}
+                </Label>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="timeStart">{t.create.form.timeStart}</Label>
