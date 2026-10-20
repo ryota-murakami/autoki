@@ -323,4 +323,50 @@ describe("aggregateAnalytics", () => {
       },
     ]);
   });
+
+  it("counts demo views and completions apart from real availability submissions", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "demo_view",
+        createdAt: "2026-10-20T01:00:00.000Z",
+        visitorId: "visitor-demodemodemo1",
+        path: "/demo",
+        internal: 0,
+      },
+      {
+        type: "demo_complete",
+        createdAt: "2026-10-20T01:01:00.000Z",
+        visitorId: "visitor-demodemodemo1",
+        path: "/demo",
+        internal: 0,
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-10-20T01:02:00.000Z",
+        visitorId: "visitor-realeventuser1",
+        path: "/e/abc",
+        internal: 0,
+      },
+      {
+        type: "demo_view",
+        createdAt: "2026-10-20T01:03:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/en/demo",
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.demoViews, 1);
+    assert.equal(summary.totals.demoCompletions, 1);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 3);
+    assert.equal(summary.daily[0]?.demoViews, 1);
+    assert.equal(summary.daily[0]?.demoCompletions, 1);
+  });
 });

@@ -9,6 +9,7 @@
 - Landing page in Japanese (`/`) and English (`/en`)
 - Create events with a title and dates. The time zone defaults to the creator and stays collapsed unless someone is in another zone
 - Share page `/e/[id]` — invitees enter a name and mark availability (no login)
+- Demo `/demo` and `/en/demo` — the same answer screen on a sample event, kept in the browser (no event is created)
 - Results page `/e/[id]/results?key=...` — heatmap + best slot highlights for organizers
 - First-party analytics with daily summary API
 - Time-difference pages for major city pairs (`/jisa`, `/en/time-difference`, …)
@@ -59,11 +60,13 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 
 | Type | When |
 |------|------|
-| `page_view` | One row per real client navigation (landing, create, share, results) |
+| `page_view` | One row per real client navigation (landing, create, share, results, demo) |
 | `create_event` | Event created |
 | `share_open` | Share page loaded |
 | `availability_submit` | Invitee submits availability |
 | `best_slot_view` | Organizer opens results |
+| `demo_view` | Answer-screen demo opened (`/demo` or `/en/demo`) |
+| `demo_complete` | Visitor submits the demo and sees results |
 
 `page_view` is deduped on the client (short remount window) and again on the server for the same anonymous visitor + path, so React re-renders / Strict Mode remounts do not inflate counts. Crawler and unfurl user agents (Googlebot, Slackbot, HeadlessChrome, Playwright, curl, …) are stored with `ua_class = bot` and left out of `pageViews` / `uniqueVisitors`. The summary still returns `totals.bots`.
 
@@ -114,7 +117,9 @@ Response shape:
     "shareOpens": 45,
     "availabilitySubmissions": 32,
     "bestSlotViews": 10,
-    "total": 215,
+    "demoViews": 6,
+    "demoCompletions": 2,
+    "total": 223,
     "bots": 4,
     "internal": 2
   },
@@ -127,7 +132,9 @@ Response shape:
       "shareOpens": 12,
       "availabilitySubmissions": 8,
       "bestSlotViews": 2,
-      "total": 65
+      "demoViews": 1,
+      "demoCompletions": 1,
+      "total": 67
     }
   ],
   "paths": [

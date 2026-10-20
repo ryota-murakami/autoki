@@ -19,6 +19,7 @@ describe("locale routing", () => {
     const cases = [
       ["/", "/en"],
       ["/create", "/en/create"],
+      ["/demo", "/en/demo"],
       ["/jisa", "/en/time-difference"],
       ["/jisa/tokyo-new-york", "/en/time-difference/tokyo-new-york"],
       ["/jisa/london-singapore", "/en/time-difference/london-singapore"],
@@ -89,7 +90,7 @@ describe("hreflang alternates", () => {
   it("lists every English time-difference URL in the sitemap next to its Japanese pair", () => {
     // Arrange
     const stamped = new Date("2026-10-19T00:00:00.000Z");
-    const pairedBasics = 4 + PAIRS.length;
+    const pairedBasics = 5 + PAIRS.length;
     const both = OCCASIONS.filter((occasion) => occasion.ja && occasion.en).length;
     const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
     const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
@@ -115,6 +116,15 @@ describe("hreflang alternates", () => {
     assert.equal(
       entries.some((entry) => entry.url.includes("/e/")),
       false,
+    );
+    const demo = entries.find((entry) => entry.url === "https://autoki.app/demo");
+    assert.ok(demo);
+    assert.equal(demo.alternates.languages.ja, "https://autoki.app/demo");
+    assert.equal(demo.alternates.languages.en, "https://autoki.app/en/demo");
+    assert.equal(demo.alternates.languages["x-default"], "https://autoki.app/demo");
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/demo"),
+      true,
     );
   });
 

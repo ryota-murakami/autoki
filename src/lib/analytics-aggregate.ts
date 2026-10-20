@@ -1,5 +1,5 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
-import type { AnalyticsType } from "./analytics-types";
+import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
 import { referrerHost, sanitizePath } from "./analytics-shared";
 
 export const BREAKDOWN_LIMIT = 20;
@@ -29,6 +29,8 @@ export type DailySummary = {
   shareOpens: number;
   availabilitySubmissions: number;
   bestSlotViews: number;
+  demoViews: number;
+  demoCompletions: number;
   total: number;
 };
 
@@ -162,6 +164,10 @@ export function typeToSummaryKey(
       return "availabilitySubmissions";
     case "best_slot_view":
       return "bestSlotViews";
+    case "demo_view":
+      return "demoViews";
+    case "demo_complete":
+      return "demoCompletions";
   }
 }
 
@@ -174,6 +180,8 @@ function emptyDaily(date: string): DailySummary {
     shareOpens: 0,
     availabilitySubmissions: 0,
     bestSlotViews: 0,
+    demoViews: 0,
+    demoCompletions: 0,
     total: 0,
   };
 }
@@ -298,7 +306,7 @@ export function aggregateAnalytics(
     day.summary.total += 1;
     totals.total += 1;
 
-    if (isAnalyticsTypeValue(row.type)) {
+    if (isAnalyticsType(row.type)) {
       const key = typeToSummaryKey(row.type);
       day.summary[key] += 1;
       totals[key] += 1;
@@ -347,6 +355,8 @@ export function aggregateAnalytics(
       shareOpens: totals.shareOpens,
       availabilitySubmissions: totals.availabilitySubmissions,
       bestSlotViews: totals.bestSlotViews,
+      demoViews: totals.demoViews,
+      demoCompletions: totals.demoCompletions,
       total: totals.total,
       bots,
       internal,
@@ -411,12 +421,3 @@ function toUtmBreakdown(
     .slice(0, BREAKDOWN_LIMIT);
 }
 
-function isAnalyticsTypeValue(value: string): value is AnalyticsType {
-  return (
-    value === "page_view" ||
-    value === "create_event" ||
-    value === "share_open" ||
-    value === "availability_submit" ||
-    value === "best_slot_view"
-  );
-}

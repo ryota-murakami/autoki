@@ -91,6 +91,22 @@ export function createPath(locale: Locale): string {
   return pathForLocale("/create", locale);
 }
 
+/**
+ * Answer-screen demo for a locale.
+ *
+ * The home page links here. Japanese stays unprefixed at `/demo`.
+ *
+ * @param locale - Which demo URL to build.
+ * @returns `/demo` or `/en/demo`.
+ * @example
+ * ```ts
+ * demoPath("en");
+ * ```
+ */
+export function demoPath(locale: Locale): string {
+  return pathForLocale("/demo", locale);
+}
+
 /** Time-difference index for a locale. @example timeDiffIndexPath("en") */
 export function timeDiffIndexPath(locale: Locale): string {
   return pathForLocale("/jisa", locale);
@@ -303,6 +319,7 @@ export function indexableRoutes(): IndexableRoute[] {
   return [
     { ja: "/", en: "/en", priority: 1, changeFrequency: "weekly" },
     { ja: "/create", en: "/en/create", priority: 0.8, changeFrequency: "monthly" },
+    { ja: "/demo", en: "/en/demo", priority: 0.7, changeFrequency: "monthly" },
     { ja: "/jisa", en: "/en/time-difference", priority: 0.8, changeFrequency: "weekly" },
     { ja: "/tsukaikata", en: "/en/use-cases", priority: 0.8, changeFrequency: "weekly" },
     ...PAIRS.map((pair) => ({
@@ -361,6 +378,7 @@ export function buildSitemapEntries(site: string, lastModified: Date): SitemapEn
 type Route =
   | { kind: "home" }
   | { kind: "create" }
+  | { kind: "demo" }
   | { kind: "time-index" }
   | { kind: "time-pair"; slug: string }
   | { kind: "use-index" }
@@ -378,6 +396,7 @@ function normalizePathname(pathname: string): string {
 function parseRoute(path: string): Route {
   if (path === "/" || path === "/en") return { kind: "home" };
   if (path === "/create" || path === "/en/create") return { kind: "create" };
+  if (path === "/demo" || path === "/en/demo") return { kind: "demo" };
   if (path === "/jisa" || path === "/en/time-difference") return { kind: "time-index" };
   if (path === "/tsukaikata" || path === "/en/use-cases") return { kind: "use-index" };
 
@@ -407,6 +426,7 @@ function parseRoute(path: string): Route {
 function formatRoute(route: Route, locale: Locale): string {
   if (route.kind === "home") return locale === "en" ? "/en" : "/";
   if (route.kind === "create") return locale === "en" ? "/en/create" : "/create";
+  if (route.kind === "demo") return locale === "en" ? "/en/demo" : "/demo";
   if (route.kind === "time-index") {
     return locale === "en" ? "/en/time-difference" : "/jisa";
   }

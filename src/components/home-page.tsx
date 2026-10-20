@@ -5,6 +5,7 @@ import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react"
 import { useI18n } from "@/lib/i18n/provider";
 import {
   createPath,
+  demoPath,
   occasionIndexPath,
   occasionPath,
   timeDiffIndexPath,
@@ -13,6 +14,29 @@ import {
 import { OCCASIONS } from "@/lib/occasions/meta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+
+/**
+ * Six cells standing in for the answer grid, small enough to sit under the CTA.
+ *
+ * Decorative. The link text is the accessible name.
+ */
+function AnswerScreenPreview() {
+  const cells = [
+    "bg-emerald-600",
+    "bg-emerald-500",
+    "bg-slate-200 dark:bg-slate-700",
+    "bg-amber-400",
+    "bg-emerald-600",
+    "bg-slate-200 dark:bg-slate-700",
+  ];
+  return (
+    <span className="inline-grid grid-cols-3 gap-0.5" aria-hidden="true">
+      {cells.map((tone, index) => (
+        <span key={index} className={`h-2 w-2 rounded-[2px] ${tone}`} />
+      ))}
+    </span>
+  );
+}
 
 /** Marketing landing UI. JSON-LD and metadata live on the server page. */
 const POPULAR_TIME_DIFFS = [
@@ -59,6 +83,15 @@ export function HomePage() {
                 {t.landing.ctaSecondary}
               </Button>
             </a>
+          </div>
+          <div className="mt-4 flex justify-center">
+            <Link
+              href={demoPath(locale)}
+              className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-300"
+            >
+              <AnswerScreenPreview />
+              {t.landing.tryAnswer}
+            </Link>
           </div>
         </div>
       </section>

@@ -4,6 +4,8 @@ export const ANALYTICS_TYPES = [
   "share_open",
   "availability_submit",
   "best_slot_view",
+  "demo_view",
+  "demo_complete",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

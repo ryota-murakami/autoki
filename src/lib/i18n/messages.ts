@@ -18,6 +18,7 @@ export type Messages = {
     timezoneNote: string;
     cta: string;
     ctaSecondary: string;
+    tryAnswer: string;
     features: {
       title: string;
       share: { title: string; description: string };
@@ -40,6 +41,18 @@ export type Messages = {
     footerUseCases: string;
     footer: string;
     preview: { title: string; when: string; overlap: string };
+  };
+  demo: {
+    badge: string;
+    lead: string;
+    savedNote: string;
+    answeredBy: string;
+    stepsTitle: string;
+    steps: [string, string, string];
+    resultsLead: string;
+    edit: string;
+    cta: string;
+    ctaHint: string;
   };
   guide: {
     create: { title: string; steps: [string, string, string] };
@@ -186,6 +199,7 @@ export const ja: Messages = {
     timezoneNote: "海外メンバーがいても大丈夫。現地時間のまま回答できます。",
     cta: "無料で始める",
     ctaSecondary: "使い方を見る",
+    tryAnswer: "回答画面を試してみる",
     features: {
       title: "できること",
       share: {
@@ -223,6 +237,22 @@ export const ja: Messages = {
       when: "9/10–9/12 · 9:00–18:00",
       overlap: "3名が 9/11 14:00 に参加可能",
     },
+  },
+  demo: {
+    badge: "デモ",
+    lead: "サンプルの忘年会です。招待された人と同じ回答画面です。",
+    savedNote: "回答は保存されません。イベントも作られません。",
+    answeredBy: "{names}がすでに回答しています。",
+    stepsTitle: "デモの流れ",
+    steps: [
+      "名前を入れる",
+      "空いている時間をタップする",
+      "送信すると、結果がすぐ表示される",
+    ],
+    resultsLead: "あなたの回答を含めた集計です。",
+    edit: "回答をやり直す",
+    cta: "本番のイベントを作る",
+    ctaHint: "忘年会の候補日が入った作成画面が開きます。",
   },
   guide: {
     create: {
@@ -399,6 +429,7 @@ export const en = {
     timezoneNote: "Works across time zones too. People abroad answer in their own local time.",
     cta: "Start for free",
     ctaSecondary: "See how it works",
+    tryAnswer: "Try the answer screen",
     features: {
       title: "What you can do",
       share: {
@@ -436,6 +467,22 @@ export const en = {
       when: "Sep 10–12 · 9:00–18:00",
       overlap: "3 people can make Sep 11 at 2:00 p.m.",
     },
+  },
+  demo: {
+    badge: "Demo",
+    lead: "A sample team dinner, on the same screen guests use.",
+    savedNote: "Nothing is saved, and no event is created.",
+    answeredBy: "{names} have already answered.",
+    stepsTitle: "Try it",
+    steps: [
+      "Enter your name",
+      "Tap the times you can make",
+      "Submit to see results right away",
+    ],
+    resultsLead: "These results include your answer.",
+    edit: "Change my answer",
+    cta: "Create a real event",
+    ctaHint: "Opens the form with this team dinner filled in.",
   },
   guide: {
     create: {
