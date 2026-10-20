@@ -33,7 +33,11 @@ export type Messages = {
     timeDiffTitle: string;
     timeDiffBody: string;
     timeDiffAll: string;
+    useCasesTitle: string;
+    useCasesBody: string;
+    useCasesAll: string;
     footerTimeDiff: string;
+    footerUseCases: string;
     footer: string;
     preview: { title: string; when: string; overlap: string };
   };
@@ -77,6 +81,7 @@ export type Messages = {
     };
     prefill: string;
     prefillWith: string;
+    templateHint: string;
     success: {
       title: string;
       shareLabel: string;
@@ -206,7 +211,12 @@ export const ja: Messages = {
     timeDiffBody:
       "海外メンバーがいるときに便利です。東京とニューヨーク、ロンドン、シンガポールなど、いまの時差と会議が重なる時間を都市ごとに掲載しています。",
     timeDiffAll: "すべての都市ペアを見る",
+    useCasesTitle: "場面ごとの日程調整",
+    useCasesBody:
+      "忘年会、飲み会、打ち合わせなど、よくある集まりの候補日を入れた状態で始められます。日付は作成画面で変えられます。",
+    useCasesAll: "すべての場面を見る",
     footerTimeDiff: "都市ごとの時差",
+    footerUseCases: "場面ごとの使い方",
     footer: "© 2026 あうとき (Autoki)",
     preview: {
       title: "定例ミーティング",
@@ -283,6 +293,7 @@ export const ja: Messages = {
     prefill: "{zone} を主催者のタイムゾーンに設定しました。",
     prefillWith:
       "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
+    templateHint: "使い方ページの候補日と時間を入れています。日付も時間も、このまま変えてから作れます。",
     success: {
       title: "イベントを作成しました",
       shareLabel: "共有リンク（参加者用）",
@@ -413,7 +424,12 @@ export const en = {
     timeDiffBody:
       "Handy when someone is abroad. Tokyo and New York, London and Singapore, and other pairs — the current gap, daylight saving, and hours a meeting can overlap.",
     timeDiffAll: "Browse every city pair",
+    useCasesTitle: "Start from the kind of plan",
+    useCasesBody:
+      "A team meeting, a holiday party, a trip — open the form with dates and hours already filled in. Change them before you share.",
+    useCasesAll: "See every plan",
     footerTimeDiff: "Time difference by city",
+    footerUseCases: "Scheduling guides",
     footer: "© 2026 Autoki (あうとき)",
     preview: {
       title: "Weekly sync",
@@ -490,6 +506,8 @@ export const en = {
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
       "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",
+    templateHint:
+      "Dates and hours from the guide are filled in. Change anything, or create the event as it is.",
     success: {
       title: "Event created",
       shareLabel: "Share link (for invitees)",

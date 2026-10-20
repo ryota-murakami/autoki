@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { OCCASIONS } from "@/lib/occasions/meta";
 import { PAIRS } from "@/lib/time-diff/pairs";
 import {
   absoluteHreflang,
@@ -21,6 +22,10 @@ describe("locale routing", () => {
       ["/jisa", "/en/time-difference"],
       ["/jisa/tokyo-new-york", "/en/time-difference/tokyo-new-york"],
       ["/jisa/london-singapore", "/en/time-difference/london-singapore"],
+      ["/tsukaikata", "/en/use-cases"],
+      ["/tsukaikata/bonenkai", "/en/use-cases/holiday-party"],
+      ["/tsukaikata/meeting", "/en/use-cases/team-meeting"],
+      ["/tsukaikata/ryokou", "/en/use-cases/trip"],
       ["/e/abc", "/en/e/abc"],
       ["/e/abc/results", "/en/e/abc/results"],
       ["/e/abc/created", "/en/e/abc/created"],
@@ -84,6 +89,10 @@ describe("hreflang alternates", () => {
   it("lists every English time-difference URL in the sitemap next to its Japanese pair", () => {
     // Arrange
     const stamped = new Date("2026-10-19T00:00:00.000Z");
+    const pairedBasics = 4 + PAIRS.length;
+    const both = OCCASIONS.filter((occasion) => occasion.ja && occasion.en).length;
+    const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
+    const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
 
     // Act
     const entries = buildSitemapEntries("https://autoki.app", stamped);
@@ -93,9 +102,9 @@ describe("hreflang alternates", () => {
     );
 
     // Assert
-    assert.equal(indexableRoutes().length, PAIRS.length + 3);
-    assert.equal(english.length, PAIRS.length + 3);
-    assert.equal(entries.length, (PAIRS.length + 3) * 2);
+    assert.equal(indexableRoutes().length, pairedBasics + OCCASIONS.length);
+    assert.equal(english.length, pairedBasics + both + enOnly);
+    assert.equal(entries.length, pairedBasics * 2 + both * 2 + jaOnly + enOnly);
     assert.ok(tokyo);
     assert.equal(tokyo.alternates.languages.ja, "https://autoki.app/jisa/tokyo-new-york");
     assert.equal(
@@ -106,6 +115,50 @@ describe("hreflang alternates", () => {
     assert.equal(
       entries.some((entry) => entry.url.includes("/e/")),
       false,
+    );
+  });
+
+  it("pairs 忘年会 with the holiday party page and leaves 新年会 without an English URL", () => {
+    // Arrange
+    const stamped = new Date("2026-10-19T00:00:00.000Z");
+
+    // Act
+    const fromJa = hreflangAlternates("/tsukaikata/bonenkai");
+    const fromEn = hreflangAlternates("/en/use-cases/holiday-party");
+    const shinnen = hreflangAlternates("/tsukaikata/shinnenkai");
+    const friendsgiving = hreflangAlternates("/en/use-cases/friendsgiving");
+    const entries = buildSitemapEntries("https://autoki.app", stamped);
+    const switched = pathForLocale("/tsukaikata/shinnenkai", "en");
+
+    // Assert
+    assert.equal(fromJa.canonical, "/tsukaikata/bonenkai");
+    assert.equal(fromEn.canonical, "/en/use-cases/holiday-party");
+    assert.equal(fromJa.languages.ja, "/tsukaikata/bonenkai");
+    assert.equal(fromJa.languages.en, "/en/use-cases/holiday-party");
+    assert.equal(fromJa.languages["x-default"], "/tsukaikata/bonenkai");
+    assert.deepEqual(fromEn.languages, fromJa.languages);
+    assert.equal(shinnen.languages.ja, "/tsukaikata/shinnenkai");
+    assert.equal(shinnen.languages.en, undefined);
+    assert.equal(shinnen.languages["x-default"], "/tsukaikata/shinnenkai");
+    assert.equal(friendsgiving.languages.ja, undefined);
+    assert.equal(friendsgiving.languages.en, "/en/use-cases/friendsgiving");
+    assert.equal(switched, "/en/use-cases");
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/holiday-party"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/shinnenkai"),
+      false,
+    );
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai")
+        ?.alternates.languages.en,
+      undefined,
     );
   });
 });

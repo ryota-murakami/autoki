@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import { resolveOccasionTemplate } from "@/lib/occasions/dates";
 import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
@@ -78,49 +79,75 @@ export function CreateEventForm() {
     withTimezone: prefill.withTimezone,
   });
 
-  const [title, setTitle] = useState(prefill.title ?? "");
   const [timezoneOverride, setTimezoneOverride] = useState<string | null>(null);
   const timezone = timezoneOverride ?? suggestedZone;
+  // `?template=` fills title, days, and hours. A normal /create visit leaves this null.
+  const template = useMemo(
+    () =>
+      prefill.template
+        ? resolveOccasionTemplate(prefill.template, locale, new Date(), timezone)
+        : null,
+    [prefill.template, locale, timezone],
+  );
+  const [titleOverride, setTitleOverride] = useState<string | null>(null);
+  // An explicit `?title=` from a time-difference link wins over the template.
+  const title = titleOverride ?? prefill.title ?? template?.formTitle ?? "";
   // Untouched dates follow the zone that will be saved, including the post-hydration browser zone.
   const suggestedRange = useMemo(() => getDefaultDateRange(timezone), [timezone]);
   // The Change control opens the picker; city-pair links open it on their own.
   const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
   const timezoneOpen = revealFromLink || timezoneForcedOpen;
-  const [dateMode, setDateMode] = useState<DateMode>("range");
+  const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(null);
+  const dateMode = dateModeOverride ?? template?.dateMode ?? "range";
   const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(null);
   const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(null);
   const rangeStart = rangeStartOverride ?? suggestedRange.start;
   const rangeEnd = rangeEndOverride ?? suggestedRange.end;
-  const [specificDays, setSpecificDays] = useState<string[]>([]);
+  const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(null);
+  const specificDays = useMemo(
+    () => specificDaysOverride ?? template?.specificDays ?? [],
+    [specificDaysOverride, template],
+  );
   const [specificDatetimes, setSpecificDatetimes] = useState<string[]>([]);
   const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
   const newDate = newDateOverride ?? suggestedRange.start;
   const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
-  const [slotDuration, setSlotDuration] = useState<SlotDurationMinutes>(60);
-  const [timeStartMinutes, setTimeStartMinutes] = useState(9 * 60);
-  const [timeEndMinutes, setTimeEndMinutes] = useState(18 * 60);
+  const [slotDurationOverride, setSlotDurationOverride] = useState<SlotDurationMinutes | null>(
+    null,
+  );
+  const slotDuration = slotDurationOverride ?? template?.slotDurationMinutes ?? 60;
+  const [timeStartOverride, setTimeStartOverride] = useState<number | null>(null);
+  const [timeEndOverride, setTimeEndOverride] = useState<number | null>(null);
+  const timeStartMinutes = timeStartOverride ?? template?.timeStartMinutes ?? 9 * 60;
+  const timeEndMinutes = timeEndOverride ?? template?.timeEndMinutes ?? 18 * 60;
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
+    // Template days can sit in December while "today" is October, outside the usual 14-day window.
+    if (template && template.specificDays.length > 0) {
+      const extra = specificDays.filter((day) => !template.specificDays.includes(day));
+      return [...template.specificDays, ...extra];
+    }
     try {
       return eachDayOfInterval({
         start: parseISO(rangeStart),
         end: addDays(parseISO(rangeStart), 13),
-      });
+      }).map((day) => format(day, "yyyy-MM-dd"));
     } catch {
       return [];
     }
-  }, [dateMode, rangeStart]);
+  }, [dateMode, rangeStart, specificDays, template]);
 
   const startOptions = listHalfHourMinutes(false);
   const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);
 
   const toggleSpecificDay = (day: string) => {
-    setSpecificDays((prev) =>
-      prev.includes(day) ? prev.filter((item) => item !== day) : [...prev, day].sort(),
-    );
+    setSpecificDaysOverride((prev) => {
+      const base = prev ?? template?.specificDays ?? [];
+      return base.includes(day) ? base.filter((item) => item !== day) : [...base, day].sort();
+    });
   };
 
   const addDatetime = () => {
@@ -219,10 +246,15 @@ export function CreateEventForm() {
             <Input
               id="title"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => setTitleOverride(e.target.value)}
               placeholder={t.create.form.titlePlaceholder}
               required
             />
+            {template ? (
+              <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                {t.create.templateHint}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-2">
@@ -289,7 +321,7 @@ export function CreateEventForm() {
                 <button
                   key={mode.id}
                   type="button"
-                  onClick={() => setDateMode(mode.id)}
+                  onClick={() => setDateModeOverride(mode.id)}
                   className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-medium leading-snug transition-colors ${
                     dateMode === mode.id
                       ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
@@ -331,8 +363,7 @@ export function CreateEventForm() {
             <div className="space-y-2">
               <Label>{t.create.form.specificDays}</Label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {candidateDays.map((day) => {
-                  const value = format(day, "yyyy-MM-dd");
+                {candidateDays.map((value) => {
                   const selected = specificDays.includes(value);
                   return (
                     <button
@@ -345,7 +376,7 @@ export function CreateEventForm() {
                           : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
                       }`}
                     >
-                      {formatLocalizedDate(day, locale)}
+                      {formatLocalizedDate(value, locale)}
                     </button>
                   );
                 })}
@@ -432,7 +463,7 @@ export function CreateEventForm() {
                     <button
                       key={minutes}
                       type="button"
-                      onClick={() => setSlotDuration(minutes)}
+                      onClick={() => setSlotDurationOverride(minutes)}
                       className={`min-h-11 rounded-xl border text-sm font-medium ${
                         slotDuration === minutes
                           ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
@@ -457,7 +488,7 @@ export function CreateEventForm() {
                     <select
                       id="timeStart"
                       value={timeStartMinutes}
-                      onChange={(e) => setTimeStartMinutes(Number(e.target.value))}
+                      onChange={(e) => setTimeStartOverride(Number(e.target.value))}
                       className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                     >
                       {startOptions.map((minutes) => (
@@ -472,7 +503,7 @@ export function CreateEventForm() {
                     <select
                       id="timeEnd"
                       value={timeEndMinutes}
-                      onChange={(e) => setTimeEndMinutes(Number(e.target.value))}
+                      onChange={(e) => setTimeEndOverride(Number(e.target.value))}
                       className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                     >
                       {endOptions.map((minutes) => (

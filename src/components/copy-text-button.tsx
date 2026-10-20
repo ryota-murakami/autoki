@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+/**
+ * Copies a sample invite the host can paste into LINE, Slack, or a group chat.
+ *
+ * Use-case pages render this next to the sample. It does not send the message.
+ * Clipboard can fail in a non-secure context, and then the button stays put
+ * so the visitor can still select the text.
+ *
+ * @param text - The message, including the placeholder for the link.
+ * @param label - Idle button label.
+ * @param copiedLabel - Label shown for a moment after a successful copy.
+ * @example
+ * ```tsx
+ * <CopyTextButton text={sample} label="文面をコピー" copiedLabel="コピーしました" />
+ * ```
+ */
+export function CopyTextButton({
+  text,
+  label,
+  copiedLabel,
+}: {
+  text: string;
+  label: string;
+  copiedLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch {
+          setCopied(false);
+        }
+      }}
+    >
+      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+      {copied ? copiedLabel : label}
+    </Button>
+  );
+}

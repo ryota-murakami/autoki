@@ -1,9 +1,13 @@
+import { isOccasionId } from "@/lib/occasions/meta";
+
 const ZONE_PATTERN = /^[A-Za-z0-9_+/-]{1,64}$/;
+const TEMPLATE_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 export type CreatePrefill = {
   timezone: string | null;
   withTimezone: string | null;
   title: string | null;
+  template: string | null;
 };
 
 /**
@@ -36,7 +40,7 @@ export function isSelectableTimeZone(value: string): boolean {
  * create page mounts.
  *
  * @param search - `location.search` or a query string without `?`.
- * @returns Sanitized organizer zone, counterpart zone, and title.
+ * @returns Sanitized organizer zone, counterpart zone, title, and template id.
  * @example
  * ```ts
  * parseCreatePrefill("?tz=Asia/Tokyo&with=America/New_York&title=東京%20×%20ニューヨーク");
@@ -47,9 +51,12 @@ export function parseCreatePrefill(search: string): CreatePrefill {
   const tz = params.get("tz");
   const withTz = params.get("with");
   const title = params.get("title")?.replace(/[\r\n]+/g, " ").trim() ?? "";
+  const template = params.get("template")?.trim() ?? "";
   return {
     timezone: tz && isSelectableTimeZone(tz) ? tz : null,
     withTimezone: withTz && isSelectableTimeZone(withTz) ? withTz : null,
     title: title ? title.slice(0, 80) : null,
+    // Unknown ids are ignored so `/create` without a real template is unchanged.
+    template: TEMPLATE_PATTERN.test(template) && isOccasionId(template) ? template : null,
   };
 }

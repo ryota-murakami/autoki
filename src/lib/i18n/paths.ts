@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/messages";
+import { getOccasionBySlug, OCCASIONS } from "@/lib/occasions/meta";
 import { PAIRS } from "@/lib/time-diff/pairs";
 
 /**
@@ -96,6 +97,56 @@ export function timeDiffIndexPath(locale: Locale): string {
 }
 
 /**
+ * Index of use-case landing pages.
+ *
+ * Japanese stays unprefixed at `/tsukaikata`. English is `/en/use-cases`
+ * because that is the phrase the English pages are written for.
+ *
+ * @param locale - Which index URL to build.
+ * @returns The index path.
+ * @example
+ * ```ts
+ * occasionIndexPath("en");
+ * ```
+ */
+export function occasionIndexPath(locale: Locale): string {
+  return pathForLocale("/tsukaikata", locale);
+}
+
+/**
+ * One use-case article. The slug is the one for `locale`, not the other language.
+ *
+ * @param slug - `bonenkai` or `holiday-party`, matching the page being linked.
+ * @param locale - URL family.
+ * @returns `/tsukaikata/...` or `/en/use-cases/...`.
+ * @example
+ * ```ts
+ * occasionPath("holiday-party", "en");
+ * ```
+ */
+export function occasionPath(slug: string, locale: Locale): string {
+  return locale === "en" ? `/en/use-cases/${slug}` : `/tsukaikata/${slug}`;
+}
+
+/**
+ * Create form with a use-case template filled in.
+ *
+ * Landing CTAs call this. The create page reads `template` and leaves a
+ * normal visit to `/create` untouched.
+ *
+ * @param locale - UI language.
+ * @param templateId - Catalog id such as `bonenkai`.
+ * @returns Create path plus the query.
+ * @example
+ * ```ts
+ * createTemplatePath("ja", "bonenkai");
+ * ```
+ */
+export function createTemplatePath(locale: Locale, templateId: string): string {
+  return `${createPath(locale)}?template=${encodeURIComponent(templateId)}`;
+}
+
+/**
  * One city-pair article.
  *
  * @param slug - Catalog slug such as `tokyo-new-york`.
@@ -133,8 +184,8 @@ export function eventPath(
 export type HreflangAlternates = {
   canonical: string;
   languages: {
-    ja: string;
-    en: string;
+    ja?: string;
+    en?: string;
     "x-default": string;
   };
 };
@@ -153,15 +204,47 @@ export type HreflangAlternates = {
  * ```
  */
 export function hreflangAlternates(pathname: string): HreflangAlternates {
-  const ja = pathForLocale(pathname, "ja");
-  const en = pathForLocale(pathname, "en");
-  const canonical = localeFromPathname(pathname) === "en" ? en : ja;
+  const path = normalizePathname(pathname);
+  const occasion = occasionHreflang(path);
+  // Unpaired use cases must not advertise a translation that 404s.
+  if (occasion) return occasion;
+
+  const ja = pathForLocale(path, "ja");
+  const en = pathForLocale(path, "en");
+  const canonical = localeFromPathname(path) === "en" ? en : ja;
   return {
     canonical,
     languages: {
       ja,
       en,
       "x-default": ja,
+    },
+  };
+}
+
+/**
+ * Hreflang for one use-case article. Indexes fall through to the normal pair.
+ *
+ * A Japanese-only page such as 新年会 lists `ja` and `x-default` only.
+ * Called from {@link hreflangAlternates} before the generic path swap.
+ */
+function occasionHreflang(path: string): HreflangAlternates | null {
+  const jaMatch = /^\/tsukaikata\/([^/]+)$/.exec(path);
+  const enMatch = /^\/en\/use-cases\/([^/]+)$/.exec(path);
+  if (!jaMatch && !enMatch) return null;
+
+  const locale: Locale = jaMatch ? "ja" : "en";
+  const slug = (jaMatch ?? enMatch)?.[1] ?? "";
+  const occasion = getOccasionBySlug(slug, locale);
+  const ja = occasion?.ja ? `/tsukaikata/${occasion.ja.slug}` : undefined;
+  const en = occasion?.en ? `/en/use-cases/${occasion.en.slug}` : undefined;
+  const canonical = locale === "en" ? (en ?? path) : (ja ?? path);
+  return {
+    canonical,
+    languages: {
+      ...(ja ? { ja } : {}),
+      ...(en ? { en } : {}),
+      "x-default": ja ?? en ?? path,
     },
   };
 }
@@ -189,16 +272,17 @@ export function absoluteHreflang(site: string, pathname: string): HreflangAltern
   return {
     canonical: absoluteUrl(site, relative.canonical),
     languages: {
-      ja: absoluteUrl(site, relative.languages.ja),
-      en: absoluteUrl(site, relative.languages.en),
+      // Omit a language the page does not have. Passing undefined builds "…appundefined".
+      ...(relative.languages.ja ? { ja: absoluteUrl(site, relative.languages.ja) } : {}),
+      ...(relative.languages.en ? { en: absoluteUrl(site, relative.languages.en) } : {}),
       "x-default": absoluteUrl(site, relative.languages["x-default"]),
     },
   };
 }
 
 export type IndexableRoute = {
-  ja: string;
-  en: string;
+  ja: string | null;
+  en: string | null;
   priority: number;
   changeFrequency: "weekly" | "monthly";
 };
@@ -220,11 +304,18 @@ export function indexableRoutes(): IndexableRoute[] {
     { ja: "/", en: "/en", priority: 1, changeFrequency: "weekly" },
     { ja: "/create", en: "/en/create", priority: 0.8, changeFrequency: "monthly" },
     { ja: "/jisa", en: "/en/time-difference", priority: 0.8, changeFrequency: "weekly" },
+    { ja: "/tsukaikata", en: "/en/use-cases", priority: 0.8, changeFrequency: "weekly" },
     ...PAIRS.map((pair) => ({
       ja: `/jisa/${pair.slug}`,
       en: `/en/time-difference/${pair.slug}`,
       priority: 0.7,
       changeFrequency: "weekly" as const,
+    })),
+    ...OCCASIONS.map((occasion) => ({
+      ja: occasion.ja ? `/tsukaikata/${occasion.ja.slug}` : null,
+      en: occasion.en ? `/en/use-cases/${occasion.en.slug}` : null,
+      priority: 0.6,
+      changeFrequency: "monthly" as const,
     })),
   ];
 }
@@ -250,17 +341,20 @@ export type SitemapEntry = {
  */
 export function buildSitemapEntries(site: string, lastModified: Date): SitemapEntry[] {
   return indexableRoutes().flatMap((route) => {
-    const languages = absoluteHreflang(site, route.ja).languages;
+    const source = route.ja ?? route.en;
+    if (!source) return [];
+    const languages = absoluteHreflang(site, source).languages;
     const shared = {
       lastModified,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: { languages },
     };
-    return [
-      { url: absoluteUrl(site, route.ja), ...shared },
-      { url: absoluteUrl(site, route.en), ...shared },
-    ];
+    const rows: SitemapEntry[] = [];
+    // A use case that exists in one language is still a sitemap URL.
+    if (route.ja) rows.push({ url: absoluteUrl(site, route.ja), ...shared });
+    if (route.en) rows.push({ url: absoluteUrl(site, route.en), ...shared });
+    return rows;
   });
 }
 
@@ -269,6 +363,8 @@ type Route =
   | { kind: "create" }
   | { kind: "time-index" }
   | { kind: "time-pair"; slug: string }
+  | { kind: "use-index" }
+  | { kind: "use-case"; slug: string; locale: Locale }
   | { kind: "event"; id: string; tail: "" | "/results" | "/created" }
   | { kind: "raw"; pathname: string };
 
@@ -283,6 +379,12 @@ function parseRoute(path: string): Route {
   if (path === "/" || path === "/en") return { kind: "home" };
   if (path === "/create" || path === "/en/create") return { kind: "create" };
   if (path === "/jisa" || path === "/en/time-difference") return { kind: "time-index" };
+  if (path === "/tsukaikata" || path === "/en/use-cases") return { kind: "use-index" };
+
+  const jaUse = /^\/tsukaikata\/([^/]+)$/.exec(path);
+  if (jaUse) return { kind: "use-case", slug: jaUse[1], locale: "ja" };
+  const enUse = /^\/en\/use-cases\/([^/]+)$/.exec(path);
+  if (enUse) return { kind: "use-case", slug: enUse[1], locale: "en" };
 
   // City pairs use different slugs in the path (`jisa` vs `time-difference`).
   const jaPair = /^\/jisa\/([^/]+)$/.exec(path);
@@ -312,6 +414,16 @@ function formatRoute(route: Route, locale: Locale): string {
     return locale === "en"
       ? `/en/time-difference/${route.slug}`
       : `/jisa/${route.slug}`;
+  }
+  if (route.kind === "use-index") {
+    return locale === "en" ? "/en/use-cases" : "/tsukaikata";
+  }
+  if (route.kind === "use-case") {
+    const occasion = getOccasionBySlug(route.slug, route.locale);
+    const side = locale === "en" ? occasion?.en : occasion?.ja;
+    // No translation: the language switcher opens the index instead of a 404.
+    if (!side) return locale === "en" ? "/en/use-cases" : "/tsukaikata";
+    return occasionPath(side.slug, locale);
   }
   if (route.kind === "event") {
     const base = locale === "en" ? `/en/e/${route.id}` : `/e/${route.id}`;

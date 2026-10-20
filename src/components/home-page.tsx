@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { createPath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
+import {
+  createPath,
+  occasionIndexPath,
+  occasionPath,
+  timeDiffIndexPath,
+  timeDiffPairPath,
+} from "@/lib/i18n/paths";
+import { OCCASIONS } from "@/lib/occasions/meta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -126,6 +133,39 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-950">
           <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            {t.landing.useCasesTitle}
+          </h2>
+          <p className="mt-3 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
+            {t.landing.useCasesBody}
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {OCCASIONS.map((occasion) => {
+              const side = occasion[locale];
+              if (!side) return null;
+              return (
+                <li key={occasion.id}>
+                  <Link
+                    href={occasionPath(side.slug, locale)}
+                    className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
+                  >
+                    {side.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href={occasionIndexPath(locale)}
+            className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline"
+          >
+            {t.landing.useCasesAll}
+          </Link>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-950">
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
             {t.landing.timeDiffTitle}
           </h2>
           <p className="mt-3 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
@@ -150,7 +190,11 @@ export function HomePage() {
       </section>
 
       <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
-        <p>
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
+            {t.landing.footerUseCases}
+          </Link>
+          <span aria-hidden="true">·</span>
           <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">
             {t.landing.footerTimeDiff}
           </Link>
