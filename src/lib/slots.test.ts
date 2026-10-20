@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  bestTimeLabel,
   buildSlotKey,
   buildViewerSlotGrid,
   computeOverlap,
   formatClockMinutes,
   formatScore,
-  generateSlotKeys,
   formatSlotInTimezone,
+  generateSlotKeys,
   getBestSlots,
   getDisplaySlots,
   isLegacyHourlyEvent,
@@ -207,6 +208,18 @@ describe("formatSlotInTimezone", () => {
     // Assert — 17:00 EDT is 06:00 JST the next morning, not the organizer clock.
     assert.equal(inTokyo, "2026-10-29 06:00 (Asia/Tokyo)");
     assert.equal(inNewYork, "2026-10-28 17:00 (America/New_York)");
+  });
+
+  it("uses the heatmap's display slot so Best times cannot stay on the organizer zone", () => {
+    // Arrange
+    const slotKey = "2026-10-28T17:00";
+    const displaySlots = getDisplaySlots([slotKey], "America/New_York", "Asia/Tokyo");
+
+    // Act
+    const label = bestTimeLabel(displaySlots, slotKey, "America/New_York", "Asia/Tokyo");
+
+    // Assert — 17:00 in New York is 06:00 the next morning in Tokyo.
+    assert.equal(label, "2026-10-29 06:00 (Asia/Tokyo)");
   });
 
   it("keeps a legacy hourly key on the same instant after the display zone changes", () => {

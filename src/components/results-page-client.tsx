@@ -15,9 +15,9 @@ import type { SlotAnswers } from "@/lib/availability";
 import { eventPath } from "@/lib/i18n/paths";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
+  bestTimeLabel,
   detectTimezone,
   formatScore,
-  formatSlotInTimezone,
   getDisplaySlots,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -213,9 +213,13 @@ export function ResultsPageClient({
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-slate-900 dark:text-slate-100">
-                        {/* Ranked keys stay in the event zone; the label follows the selector. */}
-                        {formatSlotInTimezone(
+                      <p
+                        className="font-semibold text-slate-900 dark:text-slate-100"
+                        data-best-time-zone={timezone}
+                      >
+                        {/* Same viewer mapping as the heatmap, so the list cannot stay on the organizer zone. */}
+                        {bestTimeLabel(
+                          displaySlots,
                           slot.slotKey,
                           data.event.organizerTimezone,
                           timezone,

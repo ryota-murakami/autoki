@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
  * Days (columns) × times (rows) overlap heatmap in the viewer timezone.
  *
  * Outlined cells are slots where everyone can attend (yes or maybe).
- * Three day columns fit inside a 390px viewport. Wider grids scroll
- * horizontally, with a sticky time column and room for the outline ring.
+ * Three day columns fit inside a 390px viewport. The everyone-can-attend
+ * mark is an inset ring so it cannot spill past the card. Wider grids scroll
+ * horizontally, with a sticky time column.
  *
  * @param displaySlots - Viewer-mapped slots.
  * @param overlaps - Weighted scores from {@link computeOverlap}.
@@ -38,20 +39,33 @@ export function ResultsHeatmap({
   const fitColumns = grid.days.length <= 3;
 
   return (
-    <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-1">
-      {/* px-1 keeps the everyone-can-attend ring inside the scrollport. */}
-      <div className="px-1">
-        <table
-          className={cn(
-            "border-collapse text-xs",
-            fitColumns ? "w-full table-fixed" : "w-max min-w-full",
-          )}
-        >
-          <thead>
-            <tr>
-              <th className="sticky left-0 z-20 w-11 min-w-11 bg-white px-0.5 py-2 text-left font-medium text-slate-500 sm:w-14 sm:min-w-14 sm:px-1 dark:bg-slate-950">
-                {"\u00a0"}
-              </th>
+    <div
+      className={cn(
+        "w-full min-w-0 max-w-full py-1",
+        // overflow-y must be hidden. `overflow-x: auto` alone computes
+        // overflow-y to auto, and a 1px ring used to open a scrollbar that
+        // clipped the last day column at 390px.
+        fitColumns
+          ? "overflow-x-hidden"
+          : "overflow-x-auto overflow-y-hidden overscroll-x-contain",
+      )}
+    >
+      <table
+        className={cn(
+          "border-collapse text-xs",
+          fitColumns ? "w-full table-fixed" : "w-max min-w-full",
+        )}
+      >
+        <thead>
+          <tr>
+            <th
+              className={cn(
+                "sticky left-0 z-20 bg-white px-0.5 py-2 text-left font-medium text-slate-500 dark:bg-slate-950",
+                fitColumns ? "w-12" : "w-11 min-w-11 sm:w-14 sm:min-w-14 sm:px-1",
+              )}
+            >
+              {"\u00a0"}
+            </th>
               {grid.days.map((day) => (
                 <th
                   key={day}
@@ -68,7 +82,12 @@ export function ResultsHeatmap({
           <tbody>
             {grid.times.map((time) => (
               <tr key={time}>
-                <th className="sticky left-0 z-10 w-11 min-w-11 bg-white px-0.5 py-1 text-left font-semibold text-slate-600 sm:w-14 sm:min-w-14 sm:px-1 dark:bg-slate-950 dark:text-slate-300">
+                <th
+                  className={cn(
+                    "sticky left-0 z-10 bg-white px-0.5 py-1 text-left font-semibold text-slate-600 dark:bg-slate-950 dark:text-slate-300",
+                    fitColumns ? "w-12" : "w-11 min-w-11 sm:w-14 sm:min-w-14 sm:px-1",
+                  )}
+                >
                   {time}
                 </th>
                 {grid.days.map((day) => {
@@ -101,8 +120,7 @@ export function ResultsHeatmap({
                           "flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-lg px-0.5 py-1 text-center sm:px-1",
                           !fitColumns && "min-w-[4.5rem] sm:min-w-[6rem]",
                           heatmapClass(score, maxScore),
-                          everyone &&
-                            "ring-2 ring-amber-400 ring-offset-1 ring-offset-white dark:ring-offset-slate-950",
+                          everyone && "ring-2 ring-inset ring-amber-400",
                         )}
                       >
                         <div className="font-bold">{formatScore(score)}</div>
@@ -122,7 +140,6 @@ export function ResultsHeatmap({
             ))}
           </tbody>
         </table>
-      </div>
     </div>
   );
 }

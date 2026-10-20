@@ -264,6 +264,34 @@ export function formatSlotInTimezone(
 }
 
 /**
+ * Label one ranked slot with the same clock the heatmap is already showing.
+ *
+ * The results page calls this for each Best times row. Reading
+ * {@link DisplaySlot} from the heatmap's list keeps the two views on one
+ * zone; a missing row falls back to {@link formatSlotInTimezone}.
+ *
+ * @param displaySlots - Viewer-mapped slots for the selected zone.
+ * @param slotKey - Organizer key of the ranked row.
+ * @param organizerTimezone - Zone the key was written in.
+ * @param viewerTimezone - Zone chosen in "Show times in".
+ * @returns `yyyy-MM-dd HH:mm (Zone)` in the viewer zone.
+ * @example
+ * ```ts
+ * bestTimeLabel(slots, "2026-10-28T17:00", "America/New_York", "Asia/Tokyo");
+ * ```
+ */
+export function bestTimeLabel(
+  displaySlots: DisplaySlot[],
+  slotKey: string,
+  organizerTimezone: string,
+  viewerTimezone: string,
+): string {
+  const display = displaySlots.find((slot) => slot.slotKey === slotKey);
+  if (display) return `${display.viewerDate} ${display.viewerTime} (${viewerTimezone})`;
+  return formatSlotInTimezone(slotKey, organizerTimezone, viewerTimezone);
+}
+
+/**
  * Map organizer slots to viewer-local labels for the grid UI.
  *
  * @param slotKeys - Organizer keys.
