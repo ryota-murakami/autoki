@@ -103,6 +103,15 @@ export type Messages = {
       saveResultsWarning: string;
       copy: string;
       copied: string;
+      shareOnLine: string;
+      shareOnX: string;
+      shareNative: string;
+      shareText: string;
+      shareTextPlain: string;
+      inviteLabel: string;
+      inviteWithTitle: string;
+      invite: string;
+      copyInvite: string;
       openShare: string;
       openResults: string;
       createAnother: string;
@@ -171,6 +180,10 @@ export type Messages = {
     maybeCount: string;
     noCount: string;
     score: string;
+  };
+  growth: {
+    participantCta: string;
+    footerBrand: string;
   };
   common: {
     language: string;
@@ -333,6 +346,19 @@ export const ja: Messages = {
         "結果ページのURLには秘密キーが含まれます。ブックマークするかコピーして必ず保存してください。このページを閉じると復元できません。",
       copy: "コピー",
       copied: "コピーしました",
+      shareOnLine: "LINEで送る",
+      shareOnX: "Xで送る",
+      shareNative: "その他で共有",
+      shareText:
+        "「{title}」の日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。",
+      shareTextPlain:
+        "日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。",
+      inviteLabel: "招待メッセージ",
+      inviteWithTitle:
+        "「{title}」の日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。\n{url}",
+      invite:
+        "日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。\n{url}",
+      copyInvite: "文面をコピー",
       openShare: "共有ページを開く",
       openResults: "結果を見る",
       createAnother: "別のイベントを作成",
@@ -375,6 +401,10 @@ export const ja: Messages = {
     },
     organizerTime: "主催者時間",
     yourTime: "あなたの時間",
+  },
+  growth: {
+    participantCta: "あなたも日程調整を作る（無料・登録不要）",
+    footerBrand: "あうときで作成",
   },
   results: {
     loading: "読み込み中…",
@@ -564,6 +594,15 @@ export const en = {
         "The results URL includes a secret key. Bookmark or copy it now — you cannot recover it if you leave this page.",
       copy: "Copy",
       copied: "Copied",
+      shareOnLine: "Share on LINE",
+      shareOnX: "Share on X",
+      shareNative: "More ways to share",
+      shareText: "When are you free for “{title}”? No account needed.",
+      shareTextPlain: "When are you free? No account needed.",
+      inviteLabel: "Invite message",
+      inviteWithTitle: "When are you free for “{title}”? No account needed.\n{url}",
+      invite: "When are you free? Mark the times that work. No account needed.\n{url}",
+      copyInvite: "Copy message",
       openShare: "Open share page",
       openResults: "View results",
       createAnother: "Create another event",
@@ -606,6 +645,10 @@ export const en = {
     },
     organizerTime: "Organizer time",
     yourTime: "Your time",
+  },
+  growth: {
+    participantCta: "Create your own poll — free, no sign-up",
+    footerBrand: "Made with Autoki",
   },
   results: {
     loading: "Loading…",

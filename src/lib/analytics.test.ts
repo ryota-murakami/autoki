@@ -369,4 +369,57 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[0]?.demoViews, 1);
     assert.equal(summary.daily[0]?.demoCompletions, 1);
   });
+
+  it("counts create-prompt clicks in totals and still returns the existing counters", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-10-21T01:00:00.000Z",
+        visitorId: "visitor-participant01",
+        path: "/e/abc",
+        internal: 0,
+        utmSource: "line",
+        utmMedium: "share",
+        utmCampaign: null,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-10-21T01:02:00.000Z",
+        visitorId: "visitor-participant01",
+        path: "/e/abc",
+        metadata: '{"placement":"participant_cta"}',
+        internal: 0,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-10-21T01:03:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc",
+        metadata: '{"placement":"footer"}',
+        internal: 1,
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-10-21T01:01:00.000Z",
+        visitorId: "visitor-participant01",
+        path: "/e/abc",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.ctaClicks, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.eventsCreated, 0);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 3);
+    assert.equal(summary.daily[0]?.ctaClicks, 1);
+    assert.equal(summary.utm[0]?.source, "line");
+    assert.equal(summary.utm[0]?.medium, "share");
+  });
 });

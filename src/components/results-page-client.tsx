@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
+import { ParticipantCreateCta } from "@/components/participant-prompts";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
 import { eventPath } from "@/lib/i18n/paths";
+import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import { detectTimezone, getDisplaySlots, type SlotOverlap } from "@/lib/slots";
 
@@ -101,7 +103,7 @@ export function ResultsPageClient({
   }, [data, timezone]);
 
   const sharePath = eventPath(eventId, locale);
-  const shareUrl = origin ? `${origin}${sharePath}` : sharePath;
+  const shareUrl = eventShareUrl(origin, sharePath, "copy");
 
   const copyShareLink = async () => {
     await navigator.clipboard.writeText(shareUrl);
@@ -187,17 +189,16 @@ export function ResultsPageClient({
           </CardContent>
         </Card>
       ) : (
-        <>
-          <ResultsOverview
-            organizerTimezone={data.event.organizerTimezone}
-            displaySlots={displaySlots}
-            overlaps={data.overlaps}
-            bestSlots={data.bestSlots}
-            responses={data.responses}
-            timezone={timezone}
-          />
-        </>
+        <ResultsOverview
+          organizerTimezone={data.event.organizerTimezone}
+          displaySlots={displaySlots}
+          overlaps={data.overlaps}
+          bestSlots={data.bestSlots}
+          responses={data.responses}
+          timezone={timezone}
+        />
       )}
+      <ParticipantCreateCta />
     </div>
   );
 }

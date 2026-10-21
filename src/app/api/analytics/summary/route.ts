@@ -13,8 +13,8 @@ import {
  *
  * Bearer / `?key=` auth is unchanged. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
- * `bots`, `internal`, and `utm` without removing existing fields. Bot and
- * internal rows are excluded from the human totals.
+ * `bots`, `internal`, `utm`, and `ctaClicks` without removing existing
+ * fields. Bot and internal rows are excluded from the human totals.
  *
  * @example GET /api/analytics/summary?from=2026-09-01&tz=Asia/Tokyo
  */

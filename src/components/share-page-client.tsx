@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { PageGuide } from "@/components/page-guide";
+import { ParticipantCreateCta, ParticipantFooter } from "@/components/participant-prompts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -158,23 +159,24 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
+      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
         {t.share.loading}
-      </div>
+      </ParticipantShell>
     );
   }
 
   if (notFound || !event) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
+      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
         {t.share.notFound}
-      </div>
+      </ParticipantShell>
     );
   }
 
+  // Answered participants are the people most likely to host the next poll.
   if ((submitted || hasStoredAnswer) && !editing) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+      <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
         <Card>
           <CardHeader>
@@ -198,12 +200,13 @@ export function SharePageClient({ eventId }: { eventId: string }) {
             </Button>
           </CardContent>
         </Card>
-      </div>
+        <ParticipantCreateCta />
+      </ParticipantShell>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+    <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
       <AvailabilityAnswerForm
         eventTitle={event.title}
@@ -220,6 +223,27 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         submitLabel={answerId ? t.share.updateSubmit : t.share.submit}
         onSubmit={handleSubmit}
       />
+    </ParticipantShell>
+  );
+}
+
+/**
+ * Invitee page column plus the brand footer.
+ *
+ * Every state of {@link SharePageClient} uses this so the footer is not
+ * only on the success screen.
+ */
+function ParticipantShell({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      {children}
+      <ParticipantFooter />
     </div>
   );
 }

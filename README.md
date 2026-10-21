@@ -67,6 +67,7 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 | `best_slot_view` | Organizer opens results |
 | `demo_view` | Answer-screen demo opened (`/demo` or `/en/demo`) |
 | `demo_complete` | Visitor submits the demo and sees results |
+| `cta_click` | Click on “create your own poll” or the “Made with Autoki” footer (`metadata.placement`) |
 
 `page_view` is deduped on the client (short remount window) and again on the server for the same anonymous visitor + path, so React re-renders / Strict Mode remounts do not inflate counts. Crawler and unfurl user agents (Googlebot, Slackbot, HeadlessChrome, Playwright, curl, …) are stored with `ua_class = bot` and left out of `pageViews` / `uniqueVisitors`. The summary still returns `totals.bots`.
 
@@ -74,7 +75,7 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 
 Open any page with `?internal=1` to set a long-lived `autoki_internal` cookie (about 400 days). Later events from that browser are stored with `internal = 1` and excluded from summary totals. `totals.internal` counts them. `?internal=0` clears the cookie.
 
-`utm_source`, `utm_medium`, and `utm_campaign` on the landing URL are stored on the page view and kept for the rest of that browser tab. The summary `utm` array is the top campaigns among human, non-internal page views.
+`utm_source`, `utm_medium`, and `utm_campaign` on the landing URL are stored on the page view and kept for the rest of that browser tab. The summary `utm` array is the top campaigns among human, non-internal page views. Shared event links use `utm_medium=share` and `utm_source` of `line`, `x`, `copy`, or `webshare`. The post-answer prompt uses `utm_source=event&utm_medium=participant_cta`; the footer uses `utm_medium=footer`. Those queries are not part of the canonical URL, and event pages stay `noindex`.
 
 Unique visitors are anonymous first-party ids (`autoki_vid` in `localStorage` + a first-party cookie). Random UUID, no PII, no fingerprinting. Rows created before this column exist still count toward `pageViews` but not `uniqueVisitors`.
 
@@ -119,7 +120,8 @@ Response shape:
     "bestSlotViews": 10,
     "demoViews": 6,
     "demoCompletions": 2,
-    "total": 223,
+    "ctaClicks": 5,
+    "total": 228,
     "bots": 4,
     "internal": 2
   },
@@ -134,7 +136,8 @@ Response shape:
       "bestSlotViews": 2,
       "demoViews": 1,
       "demoCompletions": 1,
-      "total": 67
+      "ctaClicks": 1,
+      "total": 68
     }
   ],
   "paths": [

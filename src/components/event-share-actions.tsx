@@ -1,0 +1,152 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { Share2 } from "lucide-react";
+import { CopyTextButton } from "@/components/copy-text-button";
+import { buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { useI18n } from "@/lib/i18n/provider";
+import { formatMessage } from "@/lib/i18n/messages";
+import {
+  eventShareUrl,
+  lineShareHref,
+  xShareHref,
+} from "@/lib/share-links";
+import { useWindowOrigin } from "@/lib/use-window-origin";
+
+/** The share sheet does not appear or disappear during a visit. */
+function subscribeShareSupport() {
+  return () => {};
+}
+
+/**
+ * Whether this browser can open the native share sheet for a page URL.
+ *
+ * {@link EventShareActions} calls this so the button is absent on desktop
+ * browsers that have no share target. The server snapshot is false, matching
+ * {@link useWindowOrigin}, so the first HTML does not include the button.
+ *
+ * @returns true when `navigator.share` can take a URL.
+ */
+function shareSupportSnapshot(): boolean {
+  if (typeof navigator.share !== "function") return false;
+  // Older browsers implement share without canShare.
+  if (typeof navigator.canShare !== "function") return true;
+  try {
+    return navigator.canShare({ url: window.location.href });
+  } catch {
+    return false;
+  }
+}
+
+function shareSupportServerSnapshot(): boolean {
+  return false;
+}
+
+/**
+ * LINE, X, the device share sheet, and a paste-ready invite.
+ *
+ * The created page renders this under the share field. Each channel gets
+ * its own `utm_source` so a later visit is not just `(direct)`. The invite
+ * text uses the copy URL, because pasting into a chat is a copy.
+ *
+ * @param path - Locale event path without a query, from {@link eventPath}.
+ * @param title - Event name. Empty until the created page has loaded it.
+ * @example
+ * ```tsx
+ * <EventShareActions path="/e/abc" title="忘年会" />
+ * ```
+ */
+export function EventShareActions({ path, title }: { path: string; title: string }) {
+  const { t } = useI18n();
+  const origin = useWindowOrigin();
+  const canWebShare = useSyncExternalStore(
+    subscribeShareSupport,
+    shareSupportSnapshot,
+    shareSupportServerSnapshot,
+  );
+
+  const copyUrl = eventShareUrl(origin, path, "copy");
+  const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
+  const shareText = title
+    ? formatMessage(t.create.success.shareText, { title })
+    : t.create.success.shareTextPlain;
+  const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
+  const invite = formatMessage(title ? t.create.success.inviteWithTitle : t.create.success.invite, {
+    title,
+    url: copyUrl,
+  });
+
+  const shareNative = async () => {
+    const url = eventShareUrl(window.location.origin, path, "webshare");
+    try {
+      await navigator.share({
+        title: title || undefined,
+        text: shareText,
+        url,
+      });
+    } catch {
+      // Dismissing the sheet rejects. That is not a failed page.
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <ShareAnchor href={lineHref} label={t.create.success.shareOnLine} />
+        <ShareAnchor href={xHref} label={t.create.success.shareOnX} />
+        {canWebShare ? (
+          <button
+            type="button"
+            onClick={shareNative}
+            className={buttonVariants({
+              variant: "outline",
+              className: "col-span-2 w-full",
+            })}
+          >
+            <Share2 className="h-4 w-4" aria-hidden />
+            {t.create.success.shareNative}
+          </button>
+        ) : null}
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t.create.success.inviteLabel}</Label>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+          {invite}
+        </p>
+        <CopyTextButton
+          text={invite}
+          label={t.create.success.copyInvite}
+          copiedLabel={t.create.success.copied}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Outline button that opens a share endpoint once the origin is known.
+ *
+ * SSR has no origin, so the control stays inert until {@link useWindowOrigin}
+ * fills in. A missing href must not navigate to the event page itself.
+ *
+ * @param href - Absolute LINE or X URL, or `""` before hydration.
+ * @param label - Button text.
+ */
+function ShareAnchor({ href, label }: { href: string; label: string }) {
+  const className = buttonVariants({ variant: "outline", className: "w-full" });
+  if (!href) {
+    return (
+      <span aria-disabled="true" className={`${className} opacity-50`}>
+        {label}
+      </span>
+    );
+  }
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {label}
+    </a>
+  );
+}

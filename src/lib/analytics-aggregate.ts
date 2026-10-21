@@ -31,6 +31,8 @@ export type DailySummary = {
   bestSlotViews: number;
   demoViews: number;
   demoCompletions: number;
+  /** Clicks on participant create prompts (post-answer CTA and footer). */
+  ctaClicks: number;
   total: number;
 };
 
@@ -168,6 +170,8 @@ export function typeToSummaryKey(
       return "demoViews";
     case "demo_complete":
       return "demoCompletions";
+    case "cta_click":
+      return "ctaClicks";
   }
 }
 
@@ -182,6 +186,7 @@ function emptyDaily(date: string): DailySummary {
     bestSlotViews: 0,
     demoViews: 0,
     demoCompletions: 0,
+    ctaClicks: 0,
     total: 0,
   };
 }
@@ -265,7 +270,8 @@ function toBreakdown(
  * Bot rows are omitted from pageViews, uniqueVisitors, paths, referrers, and
  * the human `total`. Internal rows (`internal = 1`) are omitted from every
  * human counter. Both are returned as separate totals. `utm` lists human
- * external page views that carried a campaign parameter.
+ * external page views that carried a campaign parameter. `ctaClicks` counts
+ * `cta_click` rows (participant create prompts) the same way.
  *
  * @returns Daily series, range totals, and top path/referrer/utm tables.
  * @example
@@ -357,6 +363,7 @@ export function aggregateAnalytics(
       bestSlotViews: totals.bestSlotViews,
       demoViews: totals.demoViews,
       demoCompletions: totals.demoCompletions,
+      ctaClicks: totals.ctaClicks,
       total: totals.total,
       bots,
       internal,

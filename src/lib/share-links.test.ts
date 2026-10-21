@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { parseCreatePrefill } from "@/lib/create-prefill";
+import { formatMessage, ja } from "@/lib/i18n/messages";
+import { sanitizeUtm } from "@/lib/analytics-shared";
+import {
+  SHARE_CHANNELS,
+  SHARE_UTM_MEDIUM,
+  eventShareUrl,
+  footerHref,
+  lineShareHref,
+  participantCtaHref,
+  xShareHref,
+} from "@/lib/share-links";
+
+describe("event share urls", () => {
+  it("tags each channel and keeps the event path free of the organizer key", () => {
+    // Arrange
+    const origin = "https://autoki.app";
+
+    // Act / Assert
+    for (const source of SHARE_CHANNELS) {
+      const shared = new URL(eventShareUrl(origin, "/e/abc/results?key=secret", source));
+      assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc/results");
+      assert.equal(shared.searchParams.get("utm_source"), source);
+      assert.equal(shared.searchParams.get("utm_medium"), SHARE_UTM_MEDIUM);
+      assert.equal(shared.searchParams.get("key"), null);
+      assert.equal(sanitizeUtm(source), source);
+    }
+
+    assert.equal(sanitizeUtm(SHARE_UTM_MEDIUM), "share");
+    assert.equal(
+      eventShareUrl("", "/en/e/abc", "copy"),
+      "/en/e/abc?utm_source=copy&utm_medium=share",
+    );
+  });
+
+  it("opens LINE and X with the tracked event url", () => {
+    // Arrange
+    const linePage = eventShareUrl("https://autoki.app", "/e/abc", "line");
+    const xPage = eventShareUrl("https://autoki.app", "/en/e/abc", "x");
+
+    // Act
+    const line = new URL(lineShareHref(linePage));
+    const x = new URL(xShareHref(xPage, "When are you free?"));
+
+    // Assert
+    assert.equal(line.origin + line.pathname, "https://social-plugins.line.me/lineit/share");
+    assert.equal(line.searchParams.get("url"), linePage);
+    assert.equal(x.origin + x.pathname, "https://x.com/intent/tweet");
+    assert.equal(x.searchParams.get("url"), xPage);
+    assert.equal(x.searchParams.get("text"), "When are you free?");
+  });
+
+  it("puts the copy url in the invite and leaves the results key out", () => {
+    // Arrange
+    const url = eventShareUrl("https://autoki.app", "/e/abc", "copy");
+
+    // Act
+    const message = formatMessage(ja.create.success.inviteWithTitle, {
+      title: "忘年会",
+      url,
+    });
+
+    // Assert
+    assert.match(message, /忘年会/);
+    assert.match(message, /utm_source=copy/);
+    assert.match(message, /utm_medium=share/);
+    assert.equal(message.includes("key="), false);
+  });
+});
+
+describe("participant create links", () => {
+  it("sends Japanese and English participants to create without a template", () => {
+    // Arrange
+    const jaHref = participantCtaHref("ja");
+    const enHref = participantCtaHref("en");
+    const footer = footerHref("en");
+
+    // Act
+    const prefill = parseCreatePrefill(jaHref.split("?")[1] ?? "");
+
+    // Assert
+    assert.equal(jaHref, "/create?utm_source=event&utm_medium=participant_cta");
+    assert.equal(enHref, "/en/create?utm_source=event&utm_medium=participant_cta");
+    assert.equal(footer, "/en/create?utm_source=event&utm_medium=footer");
+    assert.equal(footerHref("ja"), "/create?utm_source=event&utm_medium=footer");
+    assert.equal(prefill.template, null);
+    assert.equal(prefill.title, null);
+    assert.equal(prefill.timezone, null);
+  });
+});

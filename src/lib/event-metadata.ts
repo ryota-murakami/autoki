@@ -31,6 +31,9 @@ export function eventPageMetadata(
   const title = event?.title?.trim() || fallback;
   const description = eventDescription(title, kind, locale);
   const image = ogImage(locale);
+  // Share links append utm. Canonical and og:url stay path-only so those
+  // params never become the unfurl URL or a second indexable address.
+  const alternates = hreflangAlternates(path);
 
   return {
     title,
@@ -41,11 +44,11 @@ export function eventPageMetadata(
       nocache: true,
       googleBot: { index: false, follow: false, noimageindex: true },
     },
-    alternates: hreflangAlternates(path),
+    alternates,
     openGraph: {
       title,
       description,
-      url: path,
+      url: alternates.canonical,
       locale: locale === "en" ? "en_US" : "ja_JP",
       images: [image],
     },

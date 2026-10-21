@@ -5,7 +5,9 @@ import Link from "next/link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { createPath, eventPath } from "@/lib/i18n/paths";
+import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
+import { EventShareActions } from "@/components/event-share-actions";
 import { PageGuide } from "@/components/page-guide";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,9 +50,11 @@ export function CreatedPageClient({
   const resultsPath = organizerKey
     ? `${eventPath(eventId, locale, "/results")}?key=${organizerKey}`
     : null;
+  const shareUrl = eventShareUrl(origin, sharePath, "copy");
+  const resultsUrl = resultsPath ? `${origin}${resultsPath}` : null;
 
-  const copyLink = async (path: string, field: "share" | "results") => {
-    await navigator.clipboard.writeText(`${origin}${path}`);
+  const copyLink = async (value: string, field: "share" | "results") => {
+    await navigator.clipboard.writeText(value);
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
   };
@@ -70,18 +74,20 @@ export function CreatedPageClient({
               {t.create.success.shareHint}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={`${origin}${sharePath}`} />
+              <Input readOnly value={shareUrl} />
               <Button
                 type="button"
                 variant="secondary"
                 className="w-full shrink-0 sm:w-auto"
-                onClick={() => copyLink(sharePath, "share")}
+                onClick={() => copyLink(shareUrl, "share")}
               >
                 {copiedField === "share" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copiedField === "share" ? t.create.success.copied : t.create.success.copy}
               </Button>
             </div>
           </div>
+
+          <EventShareActions path={sharePath} title={title} />
 
           {resultsPath ? (
             <div className="space-y-2">
@@ -90,12 +96,14 @@ export function CreatedPageClient({
                 {t.create.success.saveResultsWarning}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                <Input readOnly value={`${origin}${resultsPath}`} />
+                <Input readOnly value={resultsUrl ?? ""} />
                 <Button
                   type="button"
                   variant="secondary"
                   className="w-full shrink-0 sm:w-auto"
-                  onClick={() => copyLink(resultsPath, "results")}
+                  onClick={() => {
+                    if (resultsUrl) copyLink(resultsUrl, "results");
+                  }}
                 >
                   {copiedField === "results" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copiedField === "results" ? t.create.success.copied : t.create.success.copy}
