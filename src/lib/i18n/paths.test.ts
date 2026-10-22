@@ -21,6 +21,7 @@ describe("locale routing", () => {
       ["/create", "/en/create"],
       ["/demo", "/en/demo"],
       ["/jisa", "/en/time-difference"],
+      ["/jisa/keisan", "/en/meeting-planner"],
       ["/jisa/tokyo-new-york", "/en/time-difference/tokyo-new-york"],
       ["/jisa/london-singapore", "/en/time-difference/london-singapore"],
       ["/tsukaikata", "/en/use-cases"],
@@ -53,6 +54,14 @@ describe("locale routing", () => {
 
     // Assert
     assert.equal(href, "/en/e/abc/results?key=secret");
+    assert.equal(
+      switchLocaleHref(
+        "/jisa/keisan",
+        "date=2026-10-27&tz=Asia/Tokyo,America/New_York",
+        "en",
+      ),
+      "/en/meeting-planner?date=2026-10-27&tz=Asia/Tokyo,America/New_York",
+    );
     assert.equal(
       localizeReturnedPath("/e/abc/created?key=secret", "en"),
       "/en/e/abc/created?key=secret",
@@ -90,7 +99,7 @@ describe("hreflang alternates", () => {
   it("lists every English time-difference URL in the sitemap next to its Japanese pair", () => {
     // Arrange
     const stamped = new Date("2026-10-19T00:00:00.000Z");
-    const pairedBasics = 5 + PAIRS.length;
+    const pairedBasics = 6 + PAIRS.length;
     const both = OCCASIONS.filter((occasion) => occasion.ja && occasion.en).length;
     const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
     const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
@@ -124,6 +133,15 @@ describe("hreflang alternates", () => {
     assert.equal(demo.alternates.languages["x-default"], "https://autoki.app/demo");
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/en/demo"),
+      true,
+    );
+    const planner = entries.find((entry) => entry.url === "https://autoki.app/jisa/keisan");
+    assert.ok(planner);
+    assert.equal(planner.alternates.languages.ja, "https://autoki.app/jisa/keisan");
+    assert.equal(planner.alternates.languages.en, "https://autoki.app/en/meeting-planner");
+    assert.equal(planner.alternates.languages["x-default"], "https://autoki.app/jisa/keisan");
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/meeting-planner"),
       true,
     );
   });

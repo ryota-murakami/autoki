@@ -2,6 +2,8 @@ import Link from "next/link";
 import { TimeDiffClocks } from "@/components/time-diff-clocks";
 import { Button } from "@/components/ui/button";
 import { homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
+import { plannerCopy } from "@/lib/meeting-planner/copy";
+import { plannerPairHref } from "@/lib/meeting-planner/query";
 import { dayOffsetLabel, type PairCopy } from "@/lib/time-diff/copy";
 import { formatClock, type PairFacts } from "@/lib/time-diff/compute";
 import { createEventHref, type CityPair } from "@/lib/time-diff/pairs";
@@ -127,6 +129,14 @@ export function TimeDiffArticle({
         <Link href={href} className="mt-5 inline-flex">
           <Button size="lg">{copy.cta}</Button>
         </Link>
+        <p className="mt-3">
+          <Link
+            href={plannerPairHref(locale, facts.pair.a.timeZone, facts.pair.b.timeZone)}
+            className="text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+          >
+            {plannerCopy(locale).pairLink}
+          </Link>
+        </p>
       </section>
 
       <section className="mt-10">

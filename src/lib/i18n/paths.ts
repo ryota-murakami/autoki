@@ -113,6 +113,23 @@ export function timeDiffIndexPath(locale: Locale): string {
 }
 
 /**
+ * Multi-city meeting planner.
+ *
+ * Japanese stays under `/jisa`. English is `/en/meeting-planner` because
+ * that is the phrase the page is written to rank for, not a city-pair slug.
+ *
+ * @param locale - Which planner URL to build.
+ * @returns `/jisa/keisan` or `/en/meeting-planner`.
+ * @example
+ * ```ts
+ * meetingPlannerPath("en");
+ * ```
+ */
+export function meetingPlannerPath(locale: Locale): string {
+  return pathForLocale("/jisa/keisan", locale);
+}
+
+/**
  * Index of use-case landing pages.
  *
  * Japanese stays unprefixed at `/tsukaikata`. English is `/en/use-cases`
@@ -321,6 +338,12 @@ export function indexableRoutes(): IndexableRoute[] {
     { ja: "/create", en: "/en/create", priority: 0.8, changeFrequency: "monthly" },
     { ja: "/demo", en: "/en/demo", priority: 0.7, changeFrequency: "monthly" },
     { ja: "/jisa", en: "/en/time-difference", priority: 0.8, changeFrequency: "weekly" },
+    {
+      ja: "/jisa/keisan",
+      en: "/en/meeting-planner",
+      priority: 0.9,
+      changeFrequency: "weekly",
+    },
     { ja: "/tsukaikata", en: "/en/use-cases", priority: 0.8, changeFrequency: "weekly" },
     ...PAIRS.map((pair) => ({
       ja: `/jisa/${pair.slug}`,
@@ -380,6 +403,7 @@ type Route =
   | { kind: "create" }
   | { kind: "demo" }
   | { kind: "time-index" }
+  | { kind: "planner" }
   | { kind: "time-pair"; slug: string }
   | { kind: "use-index" }
   | { kind: "use-case"; slug: string; locale: Locale }
@@ -398,6 +422,8 @@ function parseRoute(path: string): Route {
   if (path === "/create" || path === "/en/create") return { kind: "create" };
   if (path === "/demo" || path === "/en/demo") return { kind: "demo" };
   if (path === "/jisa" || path === "/en/time-difference") return { kind: "time-index" };
+  // Before the city-pair regex so `/jisa/keisan` is not treated as a pair slug.
+  if (path === "/jisa/keisan" || path === "/en/meeting-planner") return { kind: "planner" };
   if (path === "/tsukaikata" || path === "/en/use-cases") return { kind: "use-index" };
 
   const jaUse = /^\/tsukaikata\/([^/]+)$/.exec(path);
@@ -429,6 +455,9 @@ function formatRoute(route: Route, locale: Locale): string {
   if (route.kind === "demo") return locale === "en" ? "/en/demo" : "/demo";
   if (route.kind === "time-index") {
     return locale === "en" ? "/en/time-difference" : "/jisa";
+  }
+  if (route.kind === "planner") {
+    return locale === "en" ? "/en/meeting-planner" : "/jisa/keisan";
   }
   if (route.kind === "time-pair") {
     return locale === "en"

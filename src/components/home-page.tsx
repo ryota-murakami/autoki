@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import {
   createPath,
   demoPath,
+  meetingPlannerPath,
   occasionIndexPath,
   occasionPath,
   timeDiffIndexPath,
@@ -230,6 +231,10 @@ export function HomePage() {
           <span aria-hidden="true">·</span>
           <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">
             {t.landing.footerTimeDiff}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href={meetingPlannerPath(locale)} className="hover:text-emerald-700">
+            {t.landing.footerPlanner}
           </Link>
         </p>
         <p className="mt-2">{t.landing.footer}</p>

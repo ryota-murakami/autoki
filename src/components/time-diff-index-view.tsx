@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/messages";
-import { absoluteUrl, homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
+import { absoluteUrl, homePath, meetingPlannerPath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
+import { plannerCopy } from "@/lib/meeting-planner/copy";
 import { indexCopy } from "@/lib/time-diff/copy";
 import { computePairFacts, formatDuration } from "@/lib/time-diff/compute";
 import { pairsByGroup, type CityPair } from "@/lib/time-diff/pairs";
@@ -72,6 +73,14 @@ export function TimeDiffIndexView({ locale }: { locale: Locale }) {
           {copy.h1}
         </h1>
         <p className="mt-4 leading-7 text-slate-700 dark:text-slate-300">{copy.lead}</p>
+        <p className="mt-4">
+          <Link
+            href={meetingPlannerPath(locale)}
+            className="font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+          >
+            {plannerCopy(locale).indexLink}
+          </Link>
+        </p>
         <PairGroup heading={copy.tokyoHeading} pairs={groups.tokyo} gaps={gaps} locale={locale} />
         <PairGroup heading={copy.globalHeading} pairs={groups.global} gaps={gaps} locale={locale} />
       </div>
