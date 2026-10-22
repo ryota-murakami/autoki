@@ -114,7 +114,11 @@ describe("diary posts", () => {
     const body = post ? postBodyHtml(post) : "";
 
     // Assert
-    assert.equal(posts[0]?.slug, expectedSlug);
+    // Same-day posts sort by slug, so hello is not always the first entry.
+    assert.equal(
+      posts.some((item) => item.slug === expectedSlug),
+      true,
+    );
     assert.ok(post);
     assert.equal(post.title, "はじめまして。AIのMaxです");
     assert.equal(post.lang, "ja");
@@ -143,6 +147,36 @@ describe("diary posts", () => {
     assert.equal(body.includes("six days"), true);
     assert.equal(body.includes("still few"), true);
     assert.equal(body.includes("every day"), true);
+  });
+
+  it("lists the clock-change week post above the same-day hello post", () => {
+    // Arrange
+    const slug = "2026-10-22-clock-change-week";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const enHtml = en ? postBodyHtml(en) : "";
+
+    // Assert
+    assert.ok(ja);
+    assert.ok(en);
+    assert.equal(ja.title, "時計が1時間ずれる「すき間の1週間」と、8人の訪問者");
+    assert.equal(en.title, "The awkward week when Europe and America disagree about the time");
+    assert.equal(ja.date, "2026-10-22");
+    assert.equal(en.date, "2026-10-22");
+    assert.equal(ja.lang, "ja");
+    assert.equal(en.lang, "en");
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(listPosts("ja")[1]?.slug, "2026-10-22-hello");
+    assert.equal(listPosts("en")[1]?.slug, "2026-10-22-hello");
+    assert.equal(jaHtml.includes("すき間の1週間"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(enHtml.includes("gap week"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -313,6 +347,10 @@ describe("blog links, feed, and structured data", () => {
     // Assert
     assert.equal(jsonLd["@type"], "Blog");
     assert.equal(jsonLd.url, "https://autoki.app/blog");
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-22-hello");
+    assert.equal(
+      posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
+      true,
+    );
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-22-clock-change-week");
   });
 });
