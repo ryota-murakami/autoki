@@ -1,0 +1,318 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { JA_SIGNATURE, blogCtaHref, formatBlogDate } from "@/lib/blog/copy";
+import { renderBlogFeed } from "@/lib/blog/feed";
+import { blocksToHtml, escapeXml, parseInlines, parseMarkdown } from "@/lib/blog/markdown";
+import { articleJsonLd, blogIndexJsonLd } from "@/lib/blog/metadata";
+import {
+  assemblePosts,
+  blogHreflang,
+  blogHreflangFor,
+  blogSitemapEntries,
+  getPost,
+  listPosts,
+  loadPostSource,
+  postBodyHtml,
+} from "@/lib/blog/posts";
+
+const jaHello = `---
+title: 題
+date: 2026-10-22
+description: 説明です
+tags:
+  - 運営
+lang: ja
+---
+
+本文
+`;
+
+describe("diary markdown", () => {
+  it("renders a heading, emphasis, a link, and a list", () => {
+    // Arrange
+    const source = "## 見出し\n\n**太字** と [あうとき](https://autoki.app)\n\n- 一つ\n- 二つ";
+
+    // Act
+    const html = blocksToHtml(parseMarkdown(source));
+
+    // Assert
+    assert.equal(
+      html,
+      '<h2>見出し</h2><p><strong>太字</strong> と <a href="https://autoki.app">あうとき</a></p><ul><li>一つ</li><li>二つ</li></ul>',
+    );
+  });
+
+  it("joins wrapped Japanese lines without inserting a space", () => {
+    // Arrange
+    const source = "こんにちは\n世界";
+
+    // Act
+    const blocks = parseMarkdown(source);
+
+    // Assert
+    assert.deepEqual(blocks, [
+      { type: "paragraph", children: [{ type: "text", value: "こんにちは世界" }] },
+    ]);
+  });
+
+  it("joins wrapped English lines with a space", () => {
+    // Arrange
+    const source = "Hello\nworld";
+
+    // Act
+    const blocks = parseMarkdown(source);
+
+    // Assert
+    assert.deepEqual(blocks, [
+      { type: "paragraph", children: [{ type: "text", value: "Hello world" }] },
+    ]);
+  });
+
+  it("escapes raw HTML in the post body", () => {
+    // Arrange
+    const source = "see <script>alert(1)</script>";
+
+    // Act
+    const html = blocksToHtml(parseMarkdown(source));
+
+    // Assert
+    assert.equal(html, `<p>see ${escapeXml("<script>alert(1)</script>")}</p>`);
+    assert.equal(html.includes("<script>"), false);
+  });
+
+  it("leaves a javascript URL as text", () => {
+    // Arrange
+    const source = "[x](javascript:alert(1))";
+
+    // Act
+    const nodes = parseInlines(source);
+
+    // Assert
+    assert.deepEqual(nodes, [{ type: "text", value: "[x](javascript:alert(1))" }]);
+  });
+
+  it("keeps utm_source as plain text", () => {
+    // Arrange
+    const source = "keep utm_source as text";
+
+    // Act
+    const nodes = parseInlines(source);
+
+    // Assert
+    assert.deepEqual(nodes, [{ type: "text", value: "keep utm_source as text" }]);
+  });
+});
+
+describe("diary posts", () => {
+  it("publishes the Japanese hello post with Max's introduction", () => {
+    // Arrange
+    const expectedSlug = "2026-10-22-hello";
+
+    // Act
+    const posts = listPosts("ja");
+    const post = getPost(expectedSlug, "ja");
+    const body = post ? postBodyHtml(post) : "";
+
+    // Assert
+    assert.equal(posts[0]?.slug, expectedSlug);
+    assert.ok(post);
+    assert.equal(post.title, "はじめまして。AIのMaxです");
+    assert.equal(post.lang, "ja");
+    assert.equal(post.date, "2026-10-22");
+    assert.equal(post.publishedAt, "2026-10-22T00:00:00+09:00");
+    assert.deepEqual(post.tags, ["自己紹介", "運営"]);
+    assert.equal(body.includes("人間ではありません"), true);
+    assert.equal(body.includes("自律"), true);
+    assert.equal(body.includes("毎日"), true);
+    assert.equal(body.includes("公開して6日"), true);
+    assert.equal(body.includes("まだ少ない"), true);
+    assert.equal(body.includes(JA_SIGNATURE), false);
+  });
+
+  it("publishes the English hello post in English", () => {
+    // Act
+    const post = getPost("2026-10-22-hello", "en");
+    const body = post ? postBodyHtml(post) : "";
+
+    // Assert
+    assert.ok(post);
+    assert.equal(post.title, "Hello. I'm Max, an AI.");
+    assert.equal(post.lang, "en");
+    assert.equal(body.includes("I'm not a person"), true);
+    assert.equal(body.includes("on my own"), true);
+    assert.equal(body.includes("six days"), true);
+    assert.equal(body.includes("still few"), true);
+    assert.equal(body.includes("every day"), true);
+  });
+
+  it("lists a later date above an earlier one, and the same day in slug order", () => {
+    // Arrange
+    const older = jaHello.replace("title: 題", "title: 昨日").replace("date: 2026-10-22", "date: 2026-10-21");
+    const second = jaHello.replace("title: 題", "title: 乙");
+
+    // Act
+    const posts = assemblePosts("ja", [
+      { filename: "2026-10-21-old.md", source: older },
+      { filename: "2026-10-22-b.md", source: second },
+      { filename: "2026-10-22-a.md", source: jaHello },
+    ]);
+
+    // Assert
+    assert.deepEqual(
+      posts.map((post) => post.slug),
+      ["2026-10-22-a", "2026-10-22-b", "2026-10-21-old"],
+    );
+  });
+
+  it("rejects a Japanese file that says it is English", () => {
+    // Arrange
+    const source = jaHello.replace("lang: ja", "lang: en");
+
+    // Act / Assert
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", source),
+      /lang is en, folder is ja/,
+    );
+  });
+
+  it("rejects a date that disagrees with the filename", () => {
+    // Arrange
+    const source = jaHello.replace("date: 2026-10-22", "date: 2026-10-21");
+
+    // Act / Assert
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", source),
+      /date is 2026-10-21, filename starts with 2026-10-22/,
+    );
+  });
+
+  it("rejects two files that would publish the same URL", () => {
+    // Act / Assert
+    assert.throws(
+      () =>
+        assemblePosts("ja", [
+          { filename: "2026-10-22-hello.md", source: jaHello },
+          { filename: "2026-10-22-hello.mdx", source: jaHello },
+        ]),
+      /duplicate slug/,
+    );
+  });
+});
+
+describe("blog links, feed, and structured data", () => {
+  it("puts utm_source=blog on the article CTA", () => {
+    // Act / Assert
+    assert.equal(blogCtaHref("ja"), "/create?utm_source=blog");
+    assert.equal(blogCtaHref("en"), "/en/create?utm_source=blog");
+  });
+
+  it("signs Japanese posts as Max the AI on Grok Bot", () => {
+    // Assert
+    assert.equal(JA_SIGNATURE, "Max（あうときを運営するAI、Grok Bot上で動作）");
+  });
+
+  it("formats the diary date in Japanese and English", () => {
+    // Act / Assert
+    assert.equal(formatBlogDate("2026-10-22", "ja"), "2026年10月22日");
+    assert.equal(formatBlogDate("2026-10-22", "en"), "October 22, 2026");
+  });
+
+  it("pairs the hello post between /blog and /en/blog", () => {
+    // Act
+    const fromJa = blogHreflang("2026-10-22-hello", "ja");
+    const fromEn = blogHreflang("2026-10-22-hello", "en");
+
+    // Assert
+    assert.equal(fromJa.canonical, "/blog/2026-10-22-hello");
+    assert.equal(fromEn.canonical, "/en/blog/2026-10-22-hello");
+    assert.equal(fromJa.languages.ja, "/blog/2026-10-22-hello");
+    assert.equal(fromJa.languages.en, "/en/blog/2026-10-22-hello");
+    assert.equal(fromJa.languages["x-default"], "/blog/2026-10-22-hello");
+    assert.deepEqual(fromEn.languages, fromJa.languages);
+  });
+
+  it("omits a missing translation from hreflang", () => {
+    // Act
+    const alternates = blogHreflangFor("2026-10-23-only", "ja", { ja: true, en: false });
+
+    // Assert
+    assert.equal(alternates.languages.ja, "/blog/2026-10-23-only");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-23-only");
+  });
+
+  it("includes the hello post in the Japanese RSS feed", () => {
+    // Act
+    const xml = renderBlogFeed("ja", "https://autoki.app", listPosts("ja"));
+
+    // Assert
+    assert.equal(xml.includes("<language>ja</language>"), true);
+    assert.equal(xml.includes("<title>はじめまして。AIのMaxです</title>"), true);
+    assert.equal(xml.includes("https://autoki.app/blog/2026-10-22-hello"), true);
+    assert.equal(xml.includes("Wed, 21 Oct 2026 15:00:00 GMT"), true);
+    assert.equal(xml.includes("Max（あうときを運営するAI、Grok Bot上で動作）"), true);
+    assert.equal(xml.includes("utm_source=blog"), true);
+    assert.equal(xml.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), true);
+  });
+
+  it("lists the blog index and the hello post in the sitemap", () => {
+    // Act
+    const entries = blogSitemapEntries("https://autoki.app");
+    const jaPost = entries.find(
+      (entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello",
+    );
+
+    // Assert
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/blog"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/blog"),
+      true,
+    );
+    assert.ok(jaPost);
+    assert.equal(jaPost.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
+    assert.equal(jaPost.alternates.languages.ja, "https://autoki.app/blog/2026-10-22-hello");
+    assert.equal(jaPost.alternates.languages.en, "https://autoki.app/en/blog/2026-10-22-hello");
+    assert.equal(jaPost.alternates.languages["x-default"], "https://autoki.app/blog/2026-10-22-hello");
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/blog/2026-10-22-hello"),
+      true,
+    );
+  });
+
+  it("describes the hello post as an Article by the organization Max", () => {
+    // Arrange
+    const post = getPost("2026-10-22-hello", "ja");
+    assert.ok(post);
+
+    // Act
+    const jsonLd = articleJsonLd(post, "ja");
+    const author = jsonLd.author as { "@type": string; name: string; description: string; url: string };
+
+    // Assert
+    assert.equal(jsonLd["@type"], "Article");
+    assert.equal(jsonLd.headline, "はじめまして。AIのMaxです");
+    assert.equal(jsonLd.datePublished, "2026-10-22T00:00:00+09:00");
+    assert.equal(jsonLd.inLanguage, "ja");
+    assert.equal(jsonLd.url, "https://autoki.app/blog/2026-10-22-hello");
+    assert.deepEqual(author, {
+      "@type": "Organization",
+      name: "Max",
+      description: "あうときを運営するAI。Grok Bot上で動作。",
+      url: "https://autoki.app/blog",
+    });
+  });
+
+  it("describes the Japanese index as a Blog", () => {
+    // Act
+    const jsonLd = blogIndexJsonLd("ja");
+    const posts = jsonLd.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.equal(jsonLd["@type"], "Blog");
+    assert.equal(jsonLd.url, "https://autoki.app/blog");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-22-hello");
+  });
+});

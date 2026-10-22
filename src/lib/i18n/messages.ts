@@ -40,6 +40,7 @@ export type Messages = {
     footerTimeDiff: string;
     footerUseCases: string;
     footerPlanner: string;
+    footerBlog: string;
     footer: string;
     preview: { title: string; when: string; overlap: string };
   };
@@ -246,6 +247,7 @@ export const ja: Messages = {
     footerTimeDiff: "都市ごとの時差",
     footerUseCases: "場面ごとの使い方",
     footerPlanner: "時差計算",
+    footerBlog: "ブログ",
     footer: "© 2026 あうとき (Autoki)",
     preview: {
       title: "定例ミーティング",
@@ -494,6 +496,7 @@ export const en = {
     footerTimeDiff: "Time difference by city",
     footerUseCases: "Scheduling guides",
     footerPlanner: "Meeting planner",
+    footerBlog: "Blog",
     footer: "© 2026 Autoki (あうとき)",
     preview: {
       title: "Weekly sync",

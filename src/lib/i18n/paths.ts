@@ -86,6 +86,31 @@ export function homePath(locale: Locale): string {
   return pathForLocale("/", locale);
 }
 
+/** Blog index for a locale. @example blogIndexPath("en") */
+export function blogIndexPath(locale: Locale): string {
+  return locale === "en" ? "/en/blog" : "/blog";
+}
+
+/**
+ * One diary post. The slug is the filename without an extension.
+ *
+ * @param slug - `2026-10-22-hello`.
+ * @param locale - URL family.
+ * @returns `/blog/...` or `/en/blog/...`.
+ * @example
+ * ```ts
+ * blogPostPath("2026-10-22-hello", "en");
+ * ```
+ */
+export function blogPostPath(slug: string, locale: Locale): string {
+  return `${blogIndexPath(locale)}/${slug}`;
+}
+
+/** RSS URL for a locale. @example blogFeedPath("ja") */
+export function blogFeedPath(locale: Locale): string {
+  return `${blogIndexPath(locale)}/feed.xml`;
+}
+
 /** Create-form URL for a locale. @example createPath("en") */
 export function createPath(locale: Locale): string {
   return pathForLocale("/create", locale);
@@ -408,6 +433,8 @@ type Route =
   | { kind: "use-index" }
   | { kind: "use-case"; slug: string; locale: Locale }
   | { kind: "event"; id: string; tail: "" | "/results" | "/created" }
+  | { kind: "blog-index" }
+  | { kind: "blog-post"; slug: string }
   | { kind: "raw"; pathname: string };
 
 function normalizePathname(pathname: string): string {
@@ -436,6 +463,11 @@ function parseRoute(path: string): Route {
   if (jaPair) return { kind: "time-pair", slug: jaPair[1] };
   const enPair = /^\/en\/time-difference\/([^/]+)$/.exec(path);
   if (enPair) return { kind: "time-pair", slug: enPair[1] };
+
+  if (path === "/blog" || path === "/en/blog") return { kind: "blog-index" };
+  // `feed.xml` is a slug here so the language switcher keeps the feed URL.
+  const blogPost = /^\/(?:en\/)?blog\/([^/]+)$/.exec(path);
+  if (blogPost?.[1]) return { kind: "blog-post", slug: blogPost[1] };
 
   const event = /^\/(?:en\/)?e\/([^/]+)(\/results|\/created)?$/.exec(path);
   if (event) {
@@ -478,6 +510,8 @@ function formatRoute(route: Route, locale: Locale): string {
     const base = locale === "en" ? `/en/e/${route.id}` : `/e/${route.id}`;
     return `${base}${route.tail}`;
   }
+  if (route.kind === "blog-index") return blogIndexPath(locale);
+  if (route.kind === "blog-post") return blogPostPath(route.slug, locale);
 
   // Unknown pages still switch by prefix so the header never dead-ends.
   if (locale === "en") {

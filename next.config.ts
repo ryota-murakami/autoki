@@ -10,6 +10,15 @@ const CANONICAL_REDIRECT_HOSTS = ["www.autoki.app", "autoki-alpha.vercel.app"];
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Diary Markdown is read with `fs` at request time if a route is not fully
+  // static. Keep `content/blog` in those server traces.
+  outputFileTracingIncludes: {
+    "/blog": ["./content/blog/**/*"],
+    "/blog/*": ["./content/blog/**/*"],
+    "/en/blog": ["./content/blog/**/*"],
+    "/en/blog/*": ["./content/blog/**/*"],
+    "/sitemap.xml": ["./content/blog/**/*"],
+  },
   async redirects() {
     return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [
       {

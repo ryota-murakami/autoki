@@ -6,13 +6,13 @@ import { useI18n } from "@/lib/i18n/provider";
 import {
   createPath,
   demoPath,
-  meetingPlannerPath,
   occasionIndexPath,
   occasionPath,
   timeDiffIndexPath,
   timeDiffPairPath,
 } from "@/lib/i18n/paths";
 import { OCCASIONS } from "@/lib/occasions/meta";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -223,22 +223,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
-        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
-            {t.landing.footerUseCases}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">
-            {t.landing.footerTimeDiff}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href={meetingPlannerPath(locale)} className="hover:text-emerald-700">
-            {t.landing.footerPlanner}
-          </Link>
-        </p>
-        <p className="mt-2">{t.landing.footer}</p>
-      </footer>
+      <SiteFooter locale={locale} />
     </div>
   );
 }
