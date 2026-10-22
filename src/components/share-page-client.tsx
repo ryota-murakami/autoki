@@ -4,10 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
+import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
+import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { PageGuide } from "@/components/page-guide";
 import { ParticipantCreateCta, ParticipantFooter } from "@/components/participant-prompts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { absoluteEventUrl } from "@/lib/calendar";
+import { eventPath } from "@/lib/i18n/paths";
 import {
   clearStoredAnswer,
   readStoredAnswer,
@@ -17,9 +21,11 @@ import {
   countAnsweredSlots,
   type SlotAnswers,
 } from "@/lib/availability";
+import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
   detectTimezone,
   getDisplaySlots,
+  type PublicBestSlot,
 } from "@/lib/slots";
 
 type EventData = {
@@ -27,6 +33,8 @@ type EventData = {
   title: string;
   organizerTimezone: string;
   slotKeys: string[];
+  slotDurationMinutes: number;
+  confirmedSlot: string | null;
 };
 
 /**
@@ -37,7 +45,7 @@ type EventData = {
  * @example <SharePageClient eventId="abc" />
  */
 export function SharePageClient({ eventId }: { eventId: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -50,6 +58,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bestSlots, setBestSlots] = useState<PublicBestSlot[]>([]);
+  const origin = useWindowOrigin();
 
   useEffect(() => {
     async function loadEvent() {
@@ -60,7 +70,11 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           return;
         }
         const data = (await response.json()) as EventData;
-        setEvent(data);
+        setEvent({
+          ...data,
+          slotDurationMinutes: data.slotDurationMinutes ?? 60,
+          confirmedSlot: data.confirmedSlot ?? null,
+        });
         trackClientEvent("share_open", { eventId });
 
         const stored = readStoredAnswer(eventId);
@@ -96,6 +110,38 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
     loadEvent();
   }, [eventId]);
+
+  const showSaved = (submitted || hasStoredAnswer) && !editing;
+
+  useEffect(() => {
+    if (!showSaved) return;
+    let cancelled = false;
+
+    async function loadHighlights() {
+      try {
+        const response = await fetch(`/api/events/${eventId}/highlights`);
+        if (!response.ok || cancelled) return;
+        const payload = (await response.json()) as {
+          confirmedSlot: string | null;
+          bestSlots: PublicBestSlot[];
+        };
+        if (cancelled) return;
+        setBestSlots(payload.bestSlots ?? []);
+        setEvent((current) =>
+          current
+            ? { ...current, confirmedSlot: payload.confirmedSlot ?? null }
+            : current,
+        );
+      } catch {
+        // The banner still uses confirmedSlot from the event payload.
+      }
+    }
+
+    loadHighlights();
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, showSaved]);
 
   const displaySlots = useMemo(() => {
     if (!event) return [];
@@ -173,10 +219,24 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     );
   }
 
+  const eventUrl = absoluteEventUrl(origin, eventPath(event.id, locale));
+  const confirmed = event.confirmedSlot ? (
+    <ConfirmedSchedule
+      title={event.title}
+      slotKey={event.confirmedSlot}
+      organizerTimezone={event.organizerTimezone}
+      viewerTimezone={timezone}
+      durationMinutes={event.slotDurationMinutes}
+      eventId={event.id}
+      eventUrl={eventUrl}
+    />
+  ) : null;
+
   // Answered participants are the people most likely to host the next poll.
   if ((submitted || hasStoredAnswer) && !editing) {
     return (
       <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+        {confirmed}
         <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
         <Card>
           <CardHeader>
@@ -200,6 +260,15 @@ export function SharePageClient({ eventId }: { eventId: string }) {
             </Button>
           </CardContent>
         </Card>
+        <BestSlotCalendarList
+          slots={bestSlots.filter((slot) => slot.slotKey !== event.confirmedSlot)}
+          title={event.title}
+          organizerTimezone={event.organizerTimezone}
+          viewerTimezone={timezone}
+          durationMinutes={event.slotDurationMinutes}
+          eventId={event.id}
+          eventUrl={eventUrl}
+        />
         <ParticipantCreateCta />
       </ParticipantShell>
     );
@@ -207,6 +276,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
   return (
     <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      {confirmed}
       <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
       <AvailabilityAnswerForm
         eventTitle={event.title}

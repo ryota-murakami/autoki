@@ -1,10 +1,13 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/provider";
+import { CalendarAddActions } from "@/components/calendar-add-actions";
 import { ResultsHeatmap } from "@/components/results-heatmap";
 import { ResultsPersonTable } from "@/components/results-person-table";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SlotAnswers } from "@/lib/availability";
+import { formatSlotRange } from "@/lib/calendar";
 import {
   bestTimeLabel,
   formatScore,
@@ -40,6 +43,8 @@ export function ResultsOverview({
   bestSlots,
   responses,
   timezone,
+  calendar,
+  confirm,
 }: {
   organizerTimezone: string;
   displaySlots: DisplaySlot[];
@@ -47,6 +52,18 @@ export function ResultsOverview({
   bestSlots: SlotOverlap[];
   responses: ResultsPerson[];
   timezone: string;
+  calendar?: {
+    eventId: string | null;
+    eventUrl: string;
+    title: string;
+    durationMinutes: number;
+  };
+  confirm?: {
+    confirmedSlot: string | null;
+    pendingSlot: string | null;
+    error: string | null;
+    onConfirm: (slotKey: string) => void;
+  };
 }) {
   const { t, locale, format: fmt } = useI18n();
 
@@ -55,43 +72,95 @@ export function ResultsOverview({
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>{t.results.bestSlots}</CardTitle>
+          {confirm?.error ? (
+            <p className="text-sm text-red-600 dark:text-red-400">{confirm.error}</p>
+          ) : null}
         </CardHeader>
         <CardContent className="space-y-3">
           {bestSlots.length === 0 ? (
             <p className="text-sm text-slate-500">{t.results.noResponses}</p>
           ) : (
-            bestSlots.map((slot) => (
-              <div
-                key={slot.slotKey}
-                className={`flex flex-col gap-2 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-                  slot.everyoneCanAttend
-                    ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
-                    : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-                }`}
-              >
-                <div>
-                  <p
-                    className="font-semibold text-slate-900 dark:text-slate-100"
-                    data-best-time-zone={timezone}
-                  >
-                    {/* Same viewer mapping as the heatmap, so the list cannot stay on the organizer zone. */}
-                    {bestTimeLabel(displaySlots, slot.slotKey, organizerTimezone, timezone)}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-                    {fmt(t.results.slotCount, {
-                      count: formatScore(slot.score),
-                      yes: slot.yesCount,
-                      maybe: slot.maybeCount,
-                    })}
-                    {slot.everyoneCanAttend ? ` · ${t.results.everyoneCanAttend}` : ""}
-                  </p>
+            bestSlots.map((slot) => {
+              const isConfirmed = confirm?.confirmedSlot === slot.slotKey;
+              const isPending = confirm?.pendingSlot === slot.slotKey;
+              return (
+                <div
+                  key={slot.slotKey}
+                  className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${
+                    isConfirmed
+                      ? "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40"
+                      : slot.everyoneCanAttend
+                        ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
+                        : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <p
+                        className="break-words font-semibold text-slate-900 dark:text-slate-100"
+                        data-best-time-zone={timezone}
+                      >
+                        {/* Same instant as the heatmap, plus the slot length the calendar will use. */}
+                        {calendar
+                          ? formatSlotRange(
+                              slot.slotKey,
+                              organizerTimezone,
+                              timezone,
+                              calendar.durationMinutes,
+                            )
+                          : bestTimeLabel(
+                              displaySlots,
+                              slot.slotKey,
+                              organizerTimezone,
+                              timezone,
+                            )}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                        {fmt(t.results.slotCount, {
+                          count: formatScore(slot.score),
+                          yes: slot.yesCount,
+                          maybe: slot.maybeCount,
+                        })}
+                        {slot.everyoneCanAttend ? ` · ${t.results.everyoneCanAttend}` : ""}
+                        {isConfirmed ? ` · ${t.calendar.confirmed}` : ""}
+                      </p>
+                    </div>
+                    <p className="min-w-0 break-words text-sm text-slate-600 dark:text-slate-300">
+                      ○ {slot.yesNames.join(" · ") || "—"}
+                      {slot.maybeNames.length > 0 ? ` · △ ${slot.maybeNames.join(" · ")}` : ""}
+                    </p>
+                  </div>
+                  {calendar ? (
+                    <CalendarAddActions
+                      eventId={calendar.eventId}
+                      eventUrl={calendar.eventUrl}
+                      title={calendar.title}
+                      slotKey={slot.slotKey}
+                      organizerTimezone={organizerTimezone}
+                      viewerTimezone={timezone}
+                      durationMinutes={calendar.durationMinutes}
+                    />
+                  ) : null}
+                  {confirm ? (
+                    <Button
+                      type="button"
+                      variant={isConfirmed ? "secondary" : "default"}
+                      size="sm"
+                      className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+                      disabled={isConfirmed || confirm.pendingSlot !== null}
+                      data-confirm-slot={slot.slotKey}
+                      onClick={() => confirm.onConfirm(slot.slotKey)}
+                    >
+                      {isPending
+                        ? t.calendar.confirming
+                        : isConfirmed
+                          ? t.calendar.confirmed
+                          : t.calendar.confirm}
+                    </Button>
+                  ) : null}
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  ○ {slot.yesNames.join(" · ") || "—"}
-                  {slot.maybeNames.length > 0 ? ` · △ ${slot.maybeNames.join(" · ")}` : ""}
-                </p>
-              </div>
-            ))
+              );
+            })
           )}
         </CardContent>
       </Card>

@@ -472,6 +472,21 @@ export type AvailabilityInput = {
   slots?: string[];
 };
 
+/**
+ * Recommended time without attendee names.
+ *
+ * The public highlights route returns this. {@link toPublicBestSlot} builds
+ * it from {@link SlotOverlap} so the answer page can add a calendar hold
+ * without listing who is free.
+ */
+export type PublicBestSlot = {
+  slotKey: string;
+  score: number;
+  yesCount: number;
+  maybeCount: number;
+  everyoneCanAttend: boolean;
+};
+
 export type SlotOverlap = {
   slotKey: string;
   score: number;

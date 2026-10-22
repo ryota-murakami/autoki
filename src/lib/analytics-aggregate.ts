@@ -33,6 +33,8 @@ export type DailySummary = {
   demoCompletions: number;
   /** Clicks on participant create prompts (post-answer CTA and footer). */
   ctaClicks: number;
+  /** Google Calendar and .ics downloads (`metadata.type` is `google` or `ics`). */
+  calendarAdds: number;
   total: number;
 };
 
@@ -172,6 +174,8 @@ export function typeToSummaryKey(
       return "demoCompletions";
     case "cta_click":
       return "ctaClicks";
+    case "calendar_add":
+      return "calendarAdds";
   }
 }
 
@@ -187,6 +191,7 @@ function emptyDaily(date: string): DailySummary {
     demoViews: 0,
     demoCompletions: 0,
     ctaClicks: 0,
+    calendarAdds: 0,
     total: 0,
   };
 }
@@ -272,6 +277,7 @@ function toBreakdown(
  * human counter. Both are returned as separate totals. `utm` lists human
  * external page views that carried a campaign parameter. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
+ * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
  *
  * @returns Daily series, range totals, and top path/referrer/utm tables.
  * @example
@@ -364,6 +370,7 @@ export function aggregateAnalytics(
       demoViews: totals.demoViews,
       demoCompletions: totals.demoCompletions,
       ctaClicks: totals.ctaClicks,
+      calendarAdds: totals.calendarAdds,
       total: totals.total,
       bots,
       internal,

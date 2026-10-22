@@ -422,4 +422,44 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.utm[0]?.source, "line");
     assert.equal(summary.utm[0]?.medium, "share");
   });
+
+  it("counts Google Calendar and .ics clicks and leaves internal ones out of the total", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "calendar_add",
+        createdAt: "2026-10-22T01:00:00.000Z",
+        visitorId: "visitor-calendaruser1",
+        path: "/e/abc/results",
+        metadata: '{"type":"google","eventId":"abc"}',
+        internal: 0,
+      },
+      {
+        type: "calendar_add",
+        createdAt: "2026-10-22T01:01:00.000Z",
+        visitorId: "visitor-calendaruser1",
+        path: "/e/abc",
+        metadata: '{"type":"ics","eventId":"abc"}',
+        internal: 0,
+      },
+      {
+        type: "calendar_add",
+        createdAt: "2026-10-22T01:02:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc",
+        metadata: '{"type":"google"}',
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.calendarAdds, 2);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 2);
+    assert.equal(summary.daily[0]?.calendarAdds, 2);
+    assert.equal(summary.totals.ctaClicks, 0);
+  });
 });

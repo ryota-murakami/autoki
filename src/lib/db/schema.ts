@@ -17,6 +17,8 @@ export const events = sqliteTable("events", {
   timeEndMinutes: integer("time_end_minutes"),
   specificDatetimes: text("specific_datetimes"),
   organizerKey: text("organizer_key").notNull(),
+  /** Organizer-local slot key (`YYYY-MM-DDTHH` or `YYYY-MM-DDTHH:mm`), or null. */
+  confirmedSlot: text("confirmed_slot"),
   createdAt: text("created_at").notNull(),
 });
 

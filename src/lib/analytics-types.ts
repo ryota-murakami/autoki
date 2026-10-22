@@ -7,6 +7,7 @@ export const ANALYTICS_TYPES = [
   "demo_view",
   "demo_complete",
   "cta_click",
+  "calendar_add",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

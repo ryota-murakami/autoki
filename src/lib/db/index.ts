@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS events (
   time_end_minutes INTEGER,
   specific_datetimes TEXT,
   organizer_key TEXT NOT NULL,
+  confirmed_slot TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -82,6 +83,7 @@ const EVENTS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["time_start_minutes", "INTEGER"],
   ["time_end_minutes", "INTEGER"],
   ["specific_datetimes", "TEXT"],
+  ["confirmed_slot", "TEXT"],
 ];
 
 const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
@@ -169,7 +171,7 @@ async function addMissingColumn(
  * Bring an empty or pre-migration libSQL database up to the current schema.
  *
  * `CREATE TABLE IF NOT EXISTS` cannot add columns to an already-created
- * production table. Event duration / minute / datetime columns and
+ * production table. Event duration / minute / datetime / confirmed-slot columns and
  * analytics visitor columns are therefore ALTERed after CREATE, and
  * indexes that reference new columns run last so a warm Turso instance
  * never 500s with `no such column`. Each step is idempotent. Called by

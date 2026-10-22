@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
 import { ParticipantCreateCta } from "@/components/participant-prompts";
+import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
+import { absoluteEventUrl } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
@@ -23,6 +25,8 @@ type ResultsData = {
     title: string;
     organizerTimezone: string;
     slotKeys: string[];
+    slotDurationMinutes: number;
+    confirmedSlot: string | null;
   };
   responseCount: number;
   responses: Array<{
@@ -53,6 +57,8 @@ export function ResultsPageClient({
     () => (organizerKey ? null : "unauthorized"),
   );
   const [copied, setCopied] = useState(false);
+  const [pendingSlot, setPendingSlot] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const origin = useWindowOrigin();
   const [timezone, setTimezone] = useState(() => detectTimezone());
 
@@ -104,6 +110,37 @@ export function ResultsPageClient({
 
   const sharePath = eventPath(eventId, locale);
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
+  const eventUrl = absoluteEventUrl(origin, eventPath(eventId, locale));
+
+  const confirmSlot = async (slotKey: string | null) => {
+    if (!organizerKey) return;
+    setPendingSlot(slotKey ?? "");
+    setConfirmError(null);
+    try {
+      const response = await fetch(`/api/events/${eventId}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: organizerKey, slotKey }),
+      });
+      if (!response.ok) {
+        setConfirmError(t.calendar.confirmFailed);
+        return;
+      }
+      const body = (await response.json()) as { confirmedSlot: string | null };
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              event: { ...current.event, confirmedSlot: body.confirmedSlot },
+            }
+          : current,
+      );
+    } catch {
+      setConfirmError(t.calendar.confirmFailed);
+    } finally {
+      setPendingSlot(null);
+    }
+  };
 
   const copyShareLink = async () => {
     await navigator.clipboard.writeText(shareUrl);
@@ -137,6 +174,19 @@ export function ResultsPageClient({
 
   return (
     <div className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      {data.event.confirmedSlot ? (
+        <ConfirmedSchedule
+          title={data.event.title}
+          slotKey={data.event.confirmedSlot}
+          organizerTimezone={data.event.organizerTimezone}
+          viewerTimezone={timezone}
+          durationMinutes={data.event.slotDurationMinutes}
+          eventId={eventId}
+          eventUrl={eventUrl}
+          clearDisabled={pendingSlot !== null}
+          onClear={() => confirmSlot(null)}
+        />
+      ) : null}
       <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -196,6 +246,22 @@ export function ResultsPageClient({
           bestSlots={data.bestSlots}
           responses={data.responses}
           timezone={timezone}
+          calendar={{
+            eventId,
+            eventUrl,
+            title: data.event.title,
+            durationMinutes: data.event.slotDurationMinutes,
+          }}
+          confirm={
+            organizerKey
+              ? {
+                  confirmedSlot: data.event.confirmedSlot,
+                  pendingSlot,
+                  error: confirmError,
+                  onConfirm: (slotKey) => confirmSlot(slotKey),
+                }
+              : undefined
+          }
         />
       )}
       <ParticipantCreateCta />

@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
-import { availabilities, events } from "@/lib/db/schema";
+import { events } from "@/lib/db/schema";
 import {
   analyticsContextFromRequest,
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
-import { parseAvailabilitySlots } from "@/lib/availability";
-import {
-  computeOverlap,
-  generateSlotKeys,
-  getBestSlots,
-} from "@/lib/slots";
+import { loadEventResult } from "@/lib/event-results";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -37,31 +32,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 
-    const responses = await db
-      .select()
-      .from(availabilities)
-      .where(eq(availabilities.eventId, id));
-
-    const parsedResponses = responses.map((row) => ({
-      id: row.id,
-      displayName: row.displayName,
-      answers: parseAvailabilitySlots(row.slots),
-      createdAt: row.createdAt,
-    }));
-
-    const slotKeys = generateSlotKeys(event);
-    const overlaps = computeOverlap(
-      slotKeys,
-      parsedResponses,
-      event.organizerTimezone,
-    );
-    const bestSlots = getBestSlots(overlaps, 5);
+    const result = await loadEventResult(event);
 
     trackAnalyticsSafe({
       type: "best_slot_view",
       visitorId: readVisitorIdFromRequest(request),
       path: `/e/${id}/results`,
-      metadata: { eventId: id, responseCount: parsedResponses.length },
+      metadata: { eventId: id, responseCount: result.responses.length },
       ...analyticsContextFromRequest(request),
     });
 
@@ -70,12 +47,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
         id: event.id,
         title: event.title,
         organizerTimezone: event.organizerTimezone,
-        slotKeys,
+        slotKeys: result.slotKeys,
+        slotDurationMinutes: result.durationMinutes,
+        confirmedSlot: result.confirmedSlot,
       },
-      responseCount: parsedResponses.length,
-      responses: parsedResponses,
-      overlaps,
-      bestSlots,
+      responseCount: result.responses.length,
+      responses: result.responses,
+      overlaps: result.overlaps,
+      bestSlots: result.bestSlots,
     });
   } catch (error) {
     console.error("get results failed", error);

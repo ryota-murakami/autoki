@@ -192,6 +192,7 @@ describe("initializeSchema events columns", () => {
       "time_start_minutes",
       "time_end_minutes",
       "specific_datetimes",
+      "confirmed_slot",
     ]) {
       assert.equal(names.includes(column), true, `missing ${column}`);
     }

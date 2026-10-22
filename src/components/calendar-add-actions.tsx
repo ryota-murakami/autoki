@@ -1,0 +1,127 @@
+"use client";
+
+import { useMemo } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { trackClientEvent } from "@/lib/analytics-client";
+import {
+  buildIcsEvent,
+  calendarDetails,
+  downloadIcsFile,
+  googleCalendarUrl,
+  icsDownloadPath,
+  slotIntervalUtc,
+} from "@/lib/calendar";
+import { useI18n } from "@/lib/i18n/provider";
+import { cn } from "@/lib/utils";
+
+const actionClass =
+  "h-auto min-h-11 w-full whitespace-normal px-3 py-2 text-center leading-snug sm:w-auto";
+
+type CalendarAddActionsProps = {
+  eventId: string | null;
+  eventUrl: string;
+  title: string;
+  slotKey: string;
+  organizerTimezone: string;
+  viewerTimezone: string;
+  durationMinutes: number;
+};
+
+/**
+ * Google Calendar and .ics actions for one candidate time.
+ *
+ * The organizer best-times list, the confirmed banner, and the
+ * participant page all render this. Clicks record `calendar_add` with
+ * `metadata.type` of `google` or `ics`. A missing event id (the demo)
+ * builds the .ics file in the browser.
+ *
+ * @example
+ * ```tsx
+ * <CalendarAddActions eventId="abc" slotKey="2026-10-28T18:00" ... />
+ * ```
+ */
+export function CalendarAddActions({
+  eventId,
+  eventUrl,
+  title,
+  slotKey,
+  organizerTimezone,
+  viewerTimezone,
+  durationMinutes,
+}: CalendarAddActionsProps) {
+  const { t, locale } = useI18n();
+  const range = useMemo(
+    () => slotIntervalUtc(slotKey, organizerTimezone, durationMinutes),
+    [slotKey, organizerTimezone, durationMinutes],
+  );
+  const details = calendarDetails(eventUrl, locale);
+  const googleHref = googleCalendarUrl({
+    title,
+    details,
+    start: range.start,
+    end: range.end,
+    timeZone: viewerTimezone,
+  });
+  const icsHref = eventId
+    ? icsDownloadPath(eventId, slotKey, range.end, locale)
+    : null;
+
+  const track = (type: "google" | "ics") => {
+    trackClientEvent("calendar_add", {
+      type,
+      eventId: eventId ?? undefined,
+      slotKey,
+    });
+  };
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <a
+        href={googleHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-calendar="google"
+        data-slot-key={slotKey}
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+        onClick={() => track("google")}
+      >
+        {t.calendar.addGoogle}
+      </a>
+      {icsHref ? (
+        <a
+          href={icsHref}
+          download
+          data-calendar="ics"
+          data-slot-key={slotKey}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+          onClick={() => track("ics")}
+        >
+          {t.calendar.downloadIcs}
+        </a>
+      ) : (
+        <button
+          type="button"
+          data-calendar="ics"
+          data-slot-key={slotKey}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+          onClick={() => {
+            track("ics");
+            downloadIcsFile(
+              "autoki.ics",
+              buildIcsEvent({
+                uid: `demo-${slotKey}@autoki.app`,
+                title,
+                details,
+                eventUrl,
+                start: range.start,
+                end: range.end,
+              }),
+            );
+          }}
+        >
+          {t.calendar.downloadIcs}
+        </button>
+      )}
+    </div>
+  );
+}

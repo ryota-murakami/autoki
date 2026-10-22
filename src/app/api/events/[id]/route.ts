@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
-import { generateSlotKeys, parseSpecificDatetimes } from "@/lib/slots";
+import { generateSlotKeys, parseSpecificDatetimes, resolveSlotDuration } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -30,10 +30,11 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       specificDatetimes: parseSpecificDatetimes(event.specificDatetimes),
       timeStart: event.timeStart,
       timeEnd: event.timeEnd,
-      slotDurationMinutes: event.slotDurationMinutes ?? 60,
+      slotDurationMinutes: resolveSlotDuration(event),
       timeStartMinutes: event.timeStartMinutes,
       timeEndMinutes: event.timeEndMinutes,
       slotKeys,
+      confirmedSlot: event.confirmedSlot ?? null,
     });
   } catch (error) {
     console.error("get event failed", error);

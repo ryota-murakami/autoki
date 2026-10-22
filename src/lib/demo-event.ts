@@ -41,6 +41,7 @@ export type DemoFixture = {
   title: string;
   organizerTimezone: string;
   slotKeys: string[];
+  slotDurationMinutes: number;
   participants: DemoParticipant[];
 };
 
@@ -93,6 +94,7 @@ export function buildDemoFixture(locale: Locale, now: Date): DemoFixture {
     title: DEMO_TITLES[locale],
     organizerTimezone,
     slotKeys,
+    slotDurationMinutes,
     participants: demoParticipants(locale, slotKeys),
   };
 }

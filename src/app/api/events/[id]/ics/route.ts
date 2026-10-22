@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { ensureDb } from "@/lib/db";
+import { events } from "@/lib/db/schema";
+import {
+  buildIcsEvent,
+  calendarDetails,
+  endQueryMatches,
+  slotIntervalUtc,
+} from "@/lib/calendar";
+import { eventPath } from "@/lib/i18n/paths";
+import { getSiteUrl } from "@/lib/site";
+import { generateSlotKeys, resolveSlotDuration } from "@/lib/slots";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+/**
+ * Download one candidate as a UTC `.ics` file.
+ *
+ * `start` is the organizer slot key. `end` must match that slot plus the
+ * event duration, so a crafted query cannot change the length. The calendar
+ * buttons link here. No organizer key: the file only contains the public
+ * title, time, and event URL.
+ *
+ * @example GET /api/events/[id]/ics?start=2026-10-28T18:00&end=2026-10-28T10:00:00.000Z&locale=ja
+ */
+export async function GET(request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const startKey = request.nextUrl.searchParams.get("start");
+    if (!startKey) {
+      return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
+    }
+
+    const db = await ensureDb();
+    const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+    if (!event) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+
+    const slotKeys = generateSlotKeys(event);
+    // Only a real candidate can be exported under this event's title.
+    if (!slotKeys.includes(startKey)) {
+      return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
+    }
+
+    let range: { start: Date; end: Date };
+    try {
+      range = slotIntervalUtc(startKey, event.organizerTimezone, resolveSlotDuration(event));
+    } catch {
+      return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
+    }
+
+    if (!endQueryMatches(range.end, request.nextUrl.searchParams.get("end"))) {
+      return NextResponse.json({ error: "time_mismatch" }, { status: 400 });
+    }
+
+    const locale = request.nextUrl.searchParams.get("locale") === "en" ? "en" : "ja";
+    const eventUrl = `${getSiteUrl()}${eventPath(id, locale)}`;
+    const body = buildIcsEvent({
+      uid: `${id}-${startKey}@autoki.app`,
+      title: event.title,
+      details: calendarDetails(eventUrl, locale),
+      eventUrl,
+      start: range.start,
+      end: range.end,
+    });
+    const safeId = id.replace(/[^A-Za-z0-9_-]/g, "") || "event";
+
+    return new NextResponse(body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "Content-Disposition": `attachment; filename="autoki-${safeId}.ics"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    console.error("ics download failed", error);
+    return NextResponse.json({ error: "internal_error" }, { status: 500 });
+  }
+}

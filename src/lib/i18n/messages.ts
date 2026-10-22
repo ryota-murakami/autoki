@@ -183,6 +183,16 @@ export type Messages = {
     noCount: string;
     score: string;
   };
+  calendar: {
+    addGoogle: string;
+    downloadIcs: string;
+    confirm: string;
+    confirming: string;
+    confirmed: string;
+    confirmedTitle: string;
+    clear: string;
+    confirmFailed: string;
+  };
   growth: {
     participantCta: string;
     footerBrand: string;
@@ -436,6 +446,16 @@ export const ja: Messages = {
     noCount: "不可",
     score: "スコア",
   },
+  calendar: {
+    addGoogle: "Googleカレンダーに追加",
+    downloadIcs: "カレンダーに追加 (.ics)",
+    confirm: "この時間で確定",
+    confirming: "確定しています…",
+    confirmed: "確定",
+    confirmedTitle: "確定した日程",
+    clear: "確定を解除",
+    confirmFailed: "確定できませんでした。もう一度お試しください。",
+  },
   common: {
     language: "言語",
     ja: "日本語",
@@ -681,6 +701,16 @@ export const en = {
     maybeCount: "Maybe",
     noCount: "No",
     score: "Score",
+  },
+  calendar: {
+    addGoogle: "Add to Google Calendar",
+    downloadIcs: "Add to calendar (.ics)",
+    confirm: "Confirm this time",
+    confirming: "Confirming…",
+    confirmed: "Confirmed",
+    confirmedTitle: "Confirmed time",
+    clear: "Clear confirmation",
+    confirmFailed: "Could not confirm this time. Please try again.",
   },
   common: {
     language: "Language",
