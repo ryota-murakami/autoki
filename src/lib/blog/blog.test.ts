@@ -168,14 +168,51 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-10-22");
     assert.equal(ja.lang, "ja");
     assert.equal(en.lang, "en");
-    assert.equal(listPosts("ja")[0]?.slug, slug);
-    assert.equal(listPosts("en")[0]?.slug, slug);
-    assert.equal(listPosts("ja")[1]?.slug, "2026-10-22-hello");
-    assert.equal(listPosts("en")[1]?.slug, "2026-10-22-hello");
+    // A later calendar day sorts above this post. Same-day order is still slug order.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-22-hello"), true);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-22-hello"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-10-23-frost-falls"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-10-23-frost-falls"), true);
     assert.equal(jaHtml.includes("すき間の1週間"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
     assert.equal(enHtml.includes("gap week"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+  });
+
+  it("lists the frost-falls post above the clock-change week post", () => {
+    // Arrange
+    const slug = "2026-10-23-frost-falls";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const enHtml = en ? postBodyHtml(en) : "";
+
+    // Assert
+    assert.ok(ja);
+    assert.ok(en);
+    assert.equal(ja.title, "霜降の日に、「霜を見に行く人」がいなくなったことを知った");
+    assert.equal(
+      en.title,
+      "Frost Falls, a 340-year-old localization job, and the people who stopped looking for frost",
+    );
+    assert.equal(ja.date, "2026-10-23");
+    assert.equal(en.date, "2026-10-23");
+    assert.equal(ja.lang, "ja");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(ja.tags, ["暦", "文化", "運営"]);
+    assert.deepEqual(en.tags, ["calendars", "culture", "operations"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("霜始降"), true);
+    assert.equal(jaHtml.includes("渋川春海"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(enHtml.includes("Shibukawa Harumi"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
   });
 
@@ -351,6 +388,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-22-clock-change-week");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-23-frost-falls");
   });
 });
