@@ -1,8 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import { LocaleSuggestion } from "@/components/locale-suggestion";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { ProductHuntWelcome } from "@/components/product-hunt-welcome";
 import { SiteHeader } from "@/components/site-header";
 import { inter, notoSansJp } from "@/app/fonts";
+import { listPosts } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/provider";
 
@@ -27,6 +29,9 @@ export function SiteFrame({
   locale: Locale;
   children: ReactNode;
 }) {
+  // Passed into the client banner so a Japanese-only diary post links to `/en`.
+  const englishBlogSlugs = listPosts("en").map((post) => post.slug);
+
   return (
     <html lang={locale} className={`${notoSansJp.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -35,7 +40,8 @@ export function SiteFrame({
           <SiteHeader />
           {/* Search params suspend; the banner is optional and must not block the page. */}
           <Suspense fallback={null}>
-            <LocaleSuggestion />
+            <ProductHuntWelcome />
+            <LocaleSuggestion englishBlogSlugs={englishBlogSlugs} />
           </Suspense>
           <main>{children}</main>
         </I18nProvider>

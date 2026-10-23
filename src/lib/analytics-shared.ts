@@ -8,6 +8,14 @@ export const INTERNAL_COOKIE_NAME = "autoki_internal";
 /** Chrome caps persistent cookies at 400 days. */
 export const INTERNAL_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 400;
 export const UTM_STORAGE_KEY = "autoki_utm";
+/** Session cookie so server events see the landing `?ref=` after navigation. */
+export const REF_COOKIE_NAME = "autoki_ref";
+/** Tab session copy of {@link REF_COOKIE_NAME}. Page views read this after the query is gone. */
+export const REF_STORAGE_KEY = "autoki_ref";
+/** Canonical ref stored for Product Hunt, whatever the link's casing was. */
+export const PRODUCT_HUNT_REF = "producthunt";
+/** Hostname after `www.` is stripped. Subdomains are not treated as Product Hunt. */
+export const PRODUCT_HUNT_HOST = "producthunt.com";
 
 export const UA_CLASSES = ["bot", "mobile", "desktop"] as const;
 export type UaClass = (typeof UA_CLASSES)[number];
@@ -137,6 +145,105 @@ export function utmFromSearchParams(params: URLSearchParams): UtmFields | null {
   const campaign = sanitizeUtm(params.get("utm_campaign"));
   if (!source && !medium && !campaign) return null;
   return { source, medium, campaign };
+}
+
+/**
+ * Keep a `?ref=` token short and free of query injection.
+ *
+ * Product Hunt's `producthunt` is lowercased so `ProductHunt` and
+ * `producthunt` share one summary row. Ingest, the client tracker, and
+ * the summary fallback all call this before a value is stored or counted.
+ *
+ * @param value - Raw query, cookie, or metadata field.
+ * @returns The token, or null when it is empty or unsafe.
+ * @example
+ * ```ts
+ * sanitizeRef("producthunt");
+ * ```
+ */
+export function sanitizeRef(value: unknown): string | null {
+  const cleaned = sanitizeUtm(value);
+  if (!cleaned) return null;
+  // One bucket for the launch link, regardless of casing on the badge URL.
+  if (cleaned.toLowerCase() === PRODUCT_HUNT_REF) return PRODUCT_HUNT_REF;
+  return cleaned;
+}
+
+/**
+ * Read `ref` from a page or referrer query string.
+ *
+ * @param params - `window.location` or a `Referer` URL's search params.
+ * @returns Sanitized ref, or null when the param is absent.
+ * @example
+ * ```ts
+ * refFromSearchParams(new URLSearchParams("ref=producthunt"));
+ * ```
+ */
+export function refFromSearchParams(params: URLSearchParams): string | null {
+  return sanitizeRef(params.get("ref"));
+}
+
+/**
+ * Map a Product Hunt referrer to the `producthunt` ref.
+ *
+ * Called when the visit has no `?ref=`. Other hosts stay null so they
+ * remain in the referrer table only. `www.` is ignored.
+ *
+ * @param host - Hostname from {@link referrerHost}, or a raw host.
+ * @returns `producthunt`, or null.
+ * @example
+ * ```ts
+ * refFromReferrerHost("www.producthunt.com");
+ * ```
+ */
+export function refFromReferrerHost(host: string | null | undefined): string | null {
+  if (!host) return null;
+  const normalized = host.replace(/^www\./i, "").toLowerCase();
+  if (normalized === PRODUCT_HUNT_HOST) return PRODUCT_HUNT_REF;
+  return null;
+}
+
+/**
+ * True when this visit should see the Product Hunt welcome.
+ *
+ * The home pages call this. An explicit `ref=producthunt` counts, and so
+ * does a referrer whose host is producthunt.com.
+ *
+ * @param ref - Already sanitized ref, if any.
+ * @returns Whether the copy for Product Hunt visitors applies.
+ * @example
+ * ```ts
+ * isProductHuntRef("producthunt");
+ * ```
+ */
+export function isProductHuntRef(ref: string | null | undefined): boolean {
+  return sanitizeRef(ref) === PRODUCT_HUNT_REF;
+}
+
+/**
+ * Choose one ref for an analytics row.
+ *
+ * Explicit values win, in the order the caller trusts them (page query,
+ * then cookie). A Product Hunt referrer fills the gap when the link had
+ * no `ref`. Ingest and {@link analyticsContextFromRequest} call this.
+ *
+ * @param candidates - Untrusted strings, most trusted first.
+ * @param referrerHostName - External host, used only when every candidate is empty.
+ * @returns The ref to store, or null for an ordinary visit.
+ * @example
+ * ```ts
+ * resolveVisitRef(["producthunt"], "google.com");
+ * ```
+ */
+export function resolveVisitRef(
+  candidates: Array<string | null | undefined>,
+  referrerHostName?: string | null,
+): string | null {
+  for (const candidate of candidates) {
+    const ref = sanitizeRef(candidate);
+    if (ref) return ref;
+  }
+  return refFromReferrerHost(referrerHostName);
 }
 
 /**

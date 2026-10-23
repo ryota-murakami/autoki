@@ -5,6 +5,7 @@ import { PAIRS } from "@/lib/time-diff/pairs";
 import {
   absoluteHreflang,
   buildSitemapEntries,
+  englishSuggestionHref,
   hreflangAlternates,
   indexableRoutes,
   localeFromPathname,
@@ -12,6 +13,7 @@ import {
   pathForLocale,
   switchLocaleHref,
 } from "@/lib/i18n/paths";
+import { browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
 
 describe("locale routing", () => {
   it("keeps the Japanese URLs and opens English under /en", () => {
@@ -70,6 +72,56 @@ describe("locale routing", () => {
       "/en/e/abc/created?key=secret",
     );
     assert.equal(localizeReturnedPath("/e/abc/created?key=secret", "ja"), "/e/abc/created?key=secret");
+  });
+
+  it("points the English banner at the paired page and falls back to /en when that page does not exist", () => {
+    // Arrange
+    const englishBlogSlugs = ["2026-10-22-hello"];
+
+    // Act / Assert
+    assert.equal(englishSuggestionHref("/", ""), "/en");
+    assert.equal(englishSuggestionHref("/create", "template=bonenkai"), "/en/create?template=bonenkai");
+    assert.equal(englishSuggestionHref("/demo", "ref=producthunt"), "/en/demo?ref=producthunt");
+    assert.equal(englishSuggestionHref("/jisa", ""), "/en/time-difference");
+    assert.equal(englishSuggestionHref("/jisa/keisan", ""), "/en/meeting-planner");
+    assert.equal(
+      englishSuggestionHref("/jisa/tokyo-new-york", ""),
+      "/en/time-difference/tokyo-new-york",
+    );
+    assert.equal(englishSuggestionHref("/jisa/not-a-city", ""), "/en");
+    assert.equal(englishSuggestionHref("/tsukaikata", ""), "/en/use-cases");
+    assert.equal(
+      englishSuggestionHref("/tsukaikata/bonenkai", ""),
+      "/en/use-cases/holiday-party",
+    );
+    assert.equal(englishSuggestionHref("/tsukaikata/shinnenkai", "ref=producthunt"), "/en?ref=producthunt");
+    assert.equal(englishSuggestionHref("/blog", ""), "/en/blog");
+    assert.equal(
+      englishSuggestionHref("/blog/2026-10-22-hello", "", { englishBlogSlugs }),
+      "/en/blog/2026-10-22-hello",
+    );
+    assert.equal(
+      englishSuggestionHref("/blog/2026-10-22-only-ja", "", { englishBlogSlugs }),
+      "/en",
+    );
+    assert.equal(englishSuggestionHref("/blog/feed.xml", ""), "/en/blog/feed.xml");
+    assert.equal(englishSuggestionHref("/e/abc/results", "key=secret"), "/en/e/abc/results?key=secret");
+    assert.equal(englishSuggestionHref("/not-a-page", ""), "/en");
+  });
+});
+
+describe("browser language hint", () => {
+  it("suggests English unless the preferred language is Japanese", () => {
+    // Arrange / Act / Assert
+    assert.equal(browserPrefersNonJapanese(["en-US", "en"]), true);
+    assert.equal(browserPrefersNonJapanese(["fr-FR", "fr"]), true);
+    assert.equal(browserPrefersNonJapanese(["zh-CN"]), true);
+    assert.equal(browserPrefersNonJapanese(["ja-JP", "en-US"]), false);
+    assert.equal(browserPrefersNonJapanese(["ja"]), false);
+    assert.equal(browserPrefersNonJapanese(["ja_JP"]), false);
+    assert.equal(browserPrefersNonJapanese(["", "en"]), true);
+    assert.equal(browserPrefersNonJapanese([]), false);
+    assert.equal(browserPrefersNonJapanese([""]), false);
   });
 });
 

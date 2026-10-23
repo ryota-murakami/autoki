@@ -1,6 +1,6 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
-import { referrerHost, sanitizePath } from "./analytics-shared";
+import { refFromReferrerHost, referrerHost, sanitizePath, sanitizeRef } from "./analytics-shared";
 
 export const BREAKDOWN_LIMIT = 20;
 export const DIRECT_REFERRER_HOST = "(direct)";
@@ -19,6 +19,7 @@ export type AnalyticsRow = {
   utmSource?: string | null;
   utmMedium?: string | null;
   utmCampaign?: string | null;
+  ref?: string | null;
 };
 
 export type DailySummary = {
@@ -65,12 +66,19 @@ export type UtmBreakdown = {
   uniqueVisitors: number;
 };
 
+export type RefBreakdown = {
+  ref: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
 export type AnalyticsAggregate = {
   daily: DailySummary[];
   totals: SummaryTotals;
   paths: PathBreakdown[];
   referrers: ReferrerBreakdown[];
   utm: UtmBreakdown[];
+  refs: RefBreakdown[];
 };
 
 /**
@@ -247,7 +255,7 @@ type CountBucket = { pageViews: number; visitors: Set<string> };
 
 function toBreakdown(
   buckets: Map<string, CountBucket>,
-  keyName: "path" | "host",
+  keyName: "path" | "host" | "ref",
 ): Array<Record<string, string | number>> {
   return [...buckets.entries()]
     .map(([key, bucket]) => ({
@@ -275,7 +283,8 @@ function toBreakdown(
  * Bot rows are omitted from pageViews, uniqueVisitors, paths, referrers, and
  * the human `total`. Internal rows (`internal = 1`) are omitted from every
  * human counter. Both are returned as separate totals. `utm` lists human
- * external page views that carried a campaign parameter. `ctaClicks` counts
+ * external page views that carried a campaign parameter. `refs` lists human
+ * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
  *
@@ -294,6 +303,7 @@ export function aggregateAnalytics(
   const paths = new Map<string, CountBucket>();
   const referrers = new Map<string, CountBucket>();
   const utmBuckets = new Map<string, CountBucket & UtmBreakdown>();
+  const refs = new Map<string, CountBucket>();
   const totals = emptyDaily("");
   let bots = 0;
   let internal = 0;
@@ -346,6 +356,7 @@ export function aggregateAnalytics(
       paths.set(path, pathBucket);
       referrers.set(host, referrerBucket);
       addUtmBucket(utmBuckets, row);
+      addRefBucket(refs, row);
     }
 
     byDate.set(date, day);
@@ -378,7 +389,41 @@ export function aggregateAnalytics(
     paths: toBreakdown(paths, "path") as PathBreakdown[],
     referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
     utm: toUtmBreakdown(utmBuckets),
+    refs: toBreakdown(refs, "ref") as RefBreakdown[],
   };
+}
+
+/**
+ * Ref for one row: the column, legacy metadata, or a Product Hunt referrer.
+ *
+ * Summary calls this so a visit stored before the `ref` column still counts
+ * when `referrer_host` is producthunt.com. Empty visits stay out of `refs`.
+ *
+ * @param row - Persisted analytics row.
+ * @returns Sanitized ref, or null.
+ * @example
+ * ```ts
+ * refFromRow({ type: "page_view", createdAt: "", referrerHost: "producthunt.com" });
+ * ```
+ */
+export function refFromRow(row: AnalyticsRow): string | null {
+  const column = sanitizeRef(row.ref);
+  if (column) return column;
+  const fromMeta = sanitizeRef(parseMetadata(row.metadata)?.ref);
+  if (fromMeta) return fromMeta;
+  const host = referrerFromRow(row);
+  // "(direct)" is not a host. Only producthunt.com becomes a ref.
+  if (host === DIRECT_REFERRER_HOST) return null;
+  return refFromReferrerHost(host);
+}
+
+function addRefBucket(buckets: Map<string, CountBucket>, row: AnalyticsRow): void {
+  const ref = refFromRow(row);
+  if (!ref) return;
+  const bucket = buckets.get(ref) ?? { pageViews: 0, visitors: new Set<string>() };
+  bucket.pageViews += 1;
+  if (row.visitorId) bucket.visitors.add(row.visitorId);
+  buckets.set(ref, bucket);
 }
 
 function rowIsInternal(row: AnalyticsRow): boolean {

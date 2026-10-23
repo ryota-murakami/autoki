@@ -74,6 +74,7 @@ describe("initializeSchema", () => {
       "utm_source",
       "utm_medium",
       "utm_campaign",
+      "ref",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -142,6 +143,7 @@ describe("initializeSchema", () => {
       "utm_source",
       "utm_medium",
       "utm_campaign",
+      "ref",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -320,6 +322,7 @@ describe("ensureDb", () => {
       "utm_source",
       "utm_medium",
       "utm_campaign",
+      "ref",
     ]);
   });
 });

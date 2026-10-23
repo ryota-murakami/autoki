@@ -11,8 +11,13 @@ import {
   createPageViewDeduper,
   isBotUserAgent,
   PAGE_VIEW_DEDUP_MS,
+  isProductHuntRef,
+  refFromReferrerHost,
+  refFromSearchParams,
   referrerHost,
+  resolveVisitRef,
   sanitizePath,
+  sanitizeRef,
   sanitizeUtm,
   sanitizeVisitorId,
   utmFromSearchParams,
@@ -106,6 +111,27 @@ describe("utm query values", () => {
     assert.equal(utmFromSearchParams(new URLSearchParams("q=日程")), null);
     assert.equal(sanitizeUtm("has space"), null);
     assert.equal(sanitizeUtm("ok_tag"), "ok_tag");
+  });
+});
+
+describe("visit ref", () => {
+  it("keeps ?ref= and treats a producthunt.com referrer as producthunt", () => {
+    // Arrange
+    const params = new URLSearchParams("ref=ProductHunt&utm_source=ph");
+
+    // Act / Assert
+    assert.equal(refFromSearchParams(params), "producthunt");
+    assert.equal(sanitizeRef("has space"), null);
+    assert.equal(sanitizeRef("newsletter"), "newsletter");
+    assert.equal(refFromReferrerHost("www.producthunt.com"), "producthunt");
+    assert.equal(refFromReferrerHost("producthunt.com"), "producthunt");
+    assert.equal(refFromReferrerHost("news.ycombinator.com"), null);
+    assert.equal(resolveVisitRef(["producthunt"], "google.com"), "producthunt");
+    assert.equal(resolveVisitRef([null], "www.producthunt.com"), "producthunt");
+    assert.equal(resolveVisitRef(["newsletter"], "producthunt.com"), "newsletter");
+    assert.equal(resolveVisitRef([null, ""], "t.co"), null);
+    assert.equal(isProductHuntRef("ProductHunt"), true);
+    assert.equal(isProductHuntRef("newsletter"), false);
   });
 });
 
@@ -461,5 +487,116 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 2);
     assert.equal(summary.daily[0]?.calendarAdds, 2);
     assert.equal(summary.totals.ctaClicks, 0);
+  });
+
+  it("breaks page views down by ref and leaves bots, internal traffic, and direct visits out", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:00:00.000Z",
+        visitorId: "visitor-phvisitor0001",
+        path: "/",
+        referrerHost: "producthunt.com",
+        ref: "producthunt",
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:01:00.000Z",
+        visitorId: "visitor-phvisitor0001",
+        path: "/en",
+        referrerHost: "(direct)",
+        ref: "producthunt",
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:02:00.000Z",
+        visitorId: "visitor-phvisitor0002",
+        path: "/en",
+        referrerHost: null,
+        ref: "producthunt",
+        uaClass: "mobile",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:03:00.000Z",
+        visitorId: "visitor-newsletter001",
+        path: "/",
+        ref: "newsletter",
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:04:00.000Z",
+        visitorId: "visitor-legacyph00001",
+        path: "/",
+        referrerHost: "producthunt.com",
+        ref: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:05:00.000Z",
+        visitorId: "visitor-directdirect1",
+        path: "/",
+        referrerHost: null,
+        ref: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:06:00.000Z",
+        visitorId: "visitor-botbotbotbot11",
+        path: "/",
+        ref: "producthunt",
+        uaClass: "bot",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-27T01:07:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/",
+        ref: "producthunt",
+        uaClass: "desktop",
+        internal: 1,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-10-27T01:08:00.000Z",
+        visitorId: "visitor-phvisitor0001",
+        path: "/en/create",
+        ref: "producthunt",
+        uaClass: "desktop",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert — existing human totals ignore bots and internal rows
+    assert.equal(summary.totals.pageViews, 6);
+    assert.equal(summary.totals.uniqueVisitors, 5);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 7);
+    assert.deepEqual(summary.refs, [
+      { ref: "producthunt", pageViews: 4, uniqueVisitors: 3 },
+      { ref: "newsletter", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.equal(
+      summary.referrers.some((row) => row.host === "producthunt.com"),
+      true,
+    );
   });
 });

@@ -24,6 +24,8 @@ export type AnalyticsPayload = {
   utmSource?: string | null;
   utmMedium?: string | null;
   utmCampaign?: string | null;
+  /** Landing `?ref=` or `producthunt` when the referrer host is producthunt.com. */
+  ref?: string | null;
 };
 
 /**

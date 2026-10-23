@@ -8,6 +8,7 @@ import {
 import { isAnalyticsType } from "@/lib/analytics-types";
 import {
   referrerHost,
+  resolveVisitRef,
   sanitizePath,
   sanitizeVisitorId,
   VISITOR_COOKIE_NAME,
@@ -57,12 +58,16 @@ export async function POST(request: NextRequest) {
         campaign: context.utmCampaign,
       },
     );
+    // Client ref (page query or session) wins. Product Hunt's host fills a bare referrer.
+    const metadataRef = typeof metadata.ref === "string" ? metadata.ref : null;
+    const ref = resolveVisitRef([metadataRef, context.ref], host);
 
-    // Persist host/path/utm as columns; do not keep raw referrer URLs in JSON.
+    // Persist host/path/utm/ref as columns; do not keep raw referrer URLs in JSON.
     delete metadata.referrer;
     delete metadata.utmSource;
     delete metadata.utmMedium;
     delete metadata.utmCampaign;
+    delete metadata.ref;
 
     await trackAnalytics({
       type: body.type,
@@ -75,6 +80,7 @@ export async function POST(request: NextRequest) {
       utmSource: utm.source,
       utmMedium: utm.medium,
       utmCampaign: utm.campaign,
+      ref,
     });
 
     const response = NextResponse.json({ ok: true });

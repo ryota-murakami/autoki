@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   internal INTEGER,
   utm_source TEXT,
   utm_medium TEXT,
-  utm_campaign TEXT
+  utm_campaign TEXT,
+  ref TEXT
 );
 
 CREATE INDEX IF NOT EXISTS analytics_events_type_idx ON analytics_events(type);
@@ -95,6 +96,7 @@ const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["utm_source", "TEXT"],
   ["utm_medium", "TEXT"],
   ["utm_campaign", "TEXT"],
+  ["ref", "TEXT"],
 ];
 
 const ANALYTICS_ADDITIVE_INDEXES = [

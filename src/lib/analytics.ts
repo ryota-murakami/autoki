@@ -5,7 +5,11 @@ import type { AnalyticsPayload } from "@/lib/analytics-types";
 import {
   classifyUserAgent,
   INTERNAL_COOKIE_NAME,
+  REF_COOKIE_NAME,
+  referrerHost,
+  resolveVisitRef,
   sanitizePath,
+  sanitizeRef,
   sanitizeUtm,
   sanitizeVisitorId,
   utmFromSearchParams,
@@ -28,6 +32,7 @@ export type {
   DailySummary,
   PathBreakdown,
   ReferrerBreakdown,
+  RefBreakdown,
   SummaryTotals,
   UtmBreakdown,
 } from "@/lib/analytics-aggregate";
@@ -55,7 +60,7 @@ export function readVisitorIdFromRequest(request: NextRequest): string | null {
  * UA class, internal flag, and referrer UTM for one incoming request.
  *
  * Event routes and analytics ingest call this so server-side events use
- * the same columns as page views. Body UTM, when present, is merged later.
+ * the same columns as page views. Body UTM and `ref`, when present, are merged later.
  *
  * @param request - App Router request.
  * @returns Fields ready to spread into {@link trackAnalytics}.
@@ -70,12 +75,18 @@ export function analyticsContextFromRequest(request: NextRequest): {
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
+  ref: string | null;
 } {
   const referer = request.headers.get("referer");
   let fromReferer: UtmFields | null = null;
+  let refererRef: string | null = null;
+  let refererHostName: string | null = null;
   if (referer) {
     try {
-      fromReferer = utmFromSearchParams(new URL(referer).searchParams);
+      const url = new URL(referer);
+      fromReferer = utmFromSearchParams(url.searchParams);
+      refererRef = url.searchParams.get("ref");
+      refererHostName = referrerHost(referer);
     } catch {
       fromReferer = null;
     }
@@ -86,6 +97,15 @@ export function analyticsContextFromRequest(request: NextRequest): {
     utmSource: fromReferer?.source ?? null,
     utmMedium: fromReferer?.medium ?? null,
     utmCampaign: fromReferer?.campaign ?? null,
+    // Page query, then the page URL's query on Referer, then the session cookie.
+    ref: resolveVisitRef(
+      [
+        request.nextUrl.searchParams.get("ref"),
+        refererRef,
+        request.cookies.get(REF_COOKIE_NAME)?.value,
+      ],
+      refererHostName,
+    ),
   };
 }
 
@@ -165,6 +185,7 @@ export async function trackAnalytics(
     utmSource: payload.utmSource ?? null,
     utmMedium: payload.utmMedium ?? null,
     utmCampaign: payload.utmCampaign ?? null,
+    ref: sanitizeRef(payload.ref),
     createdAt,
   });
 

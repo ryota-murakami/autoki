@@ -4,7 +4,10 @@ import { useEffect } from "react";
 import type { AnalyticsType } from "@/lib/analytics-types";
 import {
   pageViewDeduper,
+  REF_COOKIE_NAME,
+  REF_STORAGE_KEY,
   referrerHost,
+  resolveVisitRef,
   sanitizePath,
   sanitizeUtm,
   sanitizeVisitorId,
@@ -74,6 +77,8 @@ export function trackClientEvent(
 
   const path =
     sanitizePath(metadata?.path) ?? sanitizePath(window.location.pathname);
+  // Persist before dedupe so a dropped remount still keeps the launch ref.
+  const ref = rememberVisitRef();
   if (type === "page_view") {
     if (!path || !pageViewDeduper.shouldRecord(path)) return;
   }
@@ -91,6 +96,7 @@ export function trackClientEvent(
       ...(utm?.source ? { utmSource: utm.source } : {}),
       ...(utm?.medium ? { utmMedium: utm.medium } : {}),
       ...(utm?.campaign ? { utmCampaign: utm.campaign } : {}),
+      ...(ref ? { ref } : {}),
     },
   };
   if (host) {
@@ -155,6 +161,38 @@ function readSessionUtm(): UtmFields | null {
     };
     if (!stored.source && !stored.medium && !stored.campaign) return null;
     return stored;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Remember `?ref=` or a Product Hunt referrer for this tab.
+ *
+ * {@link trackClientEvent} calls this on every event. The value is also
+ * written to a session cookie so a later create/submit request can store
+ * the same ref without the query still being on the URL.
+ *
+ * @returns The ref for this visit, or null for ordinary traffic.
+ * @example
+ * ```ts
+ * rememberVisitRef();
+ * ```
+ */
+export function rememberVisitRef(): string | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("ref");
+    const fromReferrer = referrerHost(document.referrer, window.location.origin);
+    const stored = window.sessionStorage.getItem(REF_STORAGE_KEY);
+    const ref = resolveVisitRef([fromUrl, stored], fromReferrer);
+    if (!ref) return null;
+    window.sessionStorage.setItem(REF_STORAGE_KEY, ref);
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    // Session cookie: a new browser session is not still the launch visit.
+    document.cookie = `${REF_COOKIE_NAME}=${ref}; Path=/; SameSite=Lax${secure}`;
+    return ref;
   } catch {
     return null;
   }

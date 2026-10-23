@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/messages";
 import { getOccasionBySlug, OCCASIONS } from "@/lib/occasions/meta";
-import { PAIRS } from "@/lib/time-diff/pairs";
+import { getPair, PAIRS } from "@/lib/time-diff/pairs";
 
 /**
  * Map a public pathname to the same screen in Japanese or English.
@@ -55,7 +55,54 @@ export function localeFromPathname(pathname: string): Locale {
  * ```
  */
 export function switchLocaleHref(pathname: string, search: string, locale: Locale): string {
-  const path = pathForLocale(pathname, locale);
+  return withSearch(pathForLocale(pathname, locale), search);
+}
+
+/**
+ * English URL for the dismissible suggestion banner.
+ *
+ * The banner calls this on Japanese pages. A real translation keeps the
+ * query (`ref`, `key`, create prefill). A page with no English document
+ * — a Japanese-only use case, an unknown path, a city slug outside the
+ * catalog, or a diary post missing from `englishBlogSlugs` — goes to `/en`
+ * so the link cannot 404. This does not redirect; it only builds an href.
+ *
+ * @param pathname - Current Japanese path.
+ * @param search - Raw query with or without `?`.
+ * @param options.englishBlogSlugs - Slugs that exist under `content/blog/en`. Omit to assume the paired slug exists.
+ * @returns An English path, plus the original query when there is one.
+ * @example
+ * ```ts
+ * englishSuggestionHref("/jisa/tokyo-new-york", "ref=producthunt");
+ * ```
+ */
+export function englishSuggestionHref(
+  pathname: string,
+  search = "",
+  options?: { englishBlogSlugs?: readonly string[] },
+): string {
+  const path = normalizePathname(pathname);
+  const route = parseRoute(path);
+  let target = "/en";
+
+  if (route.kind === "time-pair") {
+    // Unknown slugs 404 in both languages (`dynamicParams = false`).
+    target = getPair(route.slug) ? pathForLocale(path, "en") : "/en";
+  } else if (route.kind === "use-case") {
+    // hreflang already drops a use case that has no English page.
+    target = hreflangAlternates(path).languages.en ?? "/en";
+  } else if (route.kind === "blog-post" && route.slug !== "feed.xml") {
+    const slugs = options?.englishBlogSlugs;
+    // No list: keep the paired URL. A list that lacks the slug must not 404.
+    target = slugs && !slugs.includes(route.slug) ? "/en" : pathForLocale(path, "en");
+  } else if (route.kind !== "raw") {
+    target = pathForLocale(path, "en");
+  }
+
+  return withSearch(target, search);
+}
+
+function withSearch(path: string, search: string): string {
   const query = search.replace(/^\?/, "");
   if (!query) return path;
   return `${path}?${query}`;

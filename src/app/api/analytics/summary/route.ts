@@ -13,8 +13,9 @@ import {
  *
  * Bearer / `?key=` auth is unchanged. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
- * `bots`, `internal`, `utm`, and `ctaClicks` without removing existing
- * fields. Bot and internal rows are excluded from the human totals.
+ * `bots`, `internal`, `utm`, `refs`, and `ctaClicks` without removing existing
+ * fields. Bot and internal rows are excluded from the human totals. `refs`
+ * breaks down human page views by `?ref=` (and producthunt.com referrers).
  *
  * @example GET /api/analytics/summary?from=2026-09-01&tz=Asia/Tokyo
  */
@@ -59,11 +60,12 @@ export async function GET(request: NextRequest) {
         utmSource: analyticsEvents.utmSource,
         utmMedium: analyticsEvents.utmMedium,
         utmCampaign: analyticsEvents.utmCampaign,
+        ref: analyticsEvents.ref,
       })
       .from(analyticsEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const { daily, totals, paths, referrers, utm } = aggregateAnalytics(rows, tz);
+    const { daily, totals, paths, referrers, utm, refs } = aggregateAnalytics(rows, tz);
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest) {
       paths,
       referrers,
       utm,
+      refs,
     });
   } catch (error) {
     console.error("analytics summary failed", error);
