@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/messages";
 import {
   absoluteUrl,
+  alternativeIndexPath,
   createPath,
   homePath,
   occasionIndexPath,
@@ -137,7 +138,17 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
             ))}
           </dl>
         </section>
-        <div className="mt-10">
+        <p className="mt-10 text-sm leading-6">
+          <Link
+            href={alternativeIndexPath(locale)}
+            className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
+          >
+            {locale === "en"
+              ? "Compare Doodle, When2meet, Rallly, and Crab Fit"
+              : "調整さん・伝助・Doodle・When2meetと比べる"}
+          </Link>
+        </p>
+        <div className="mt-6">
           <Link href={createPath(locale)}>
             <Button size="lg">{copy.cta}</Button>
           </Link>

@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/create", "/demo", "/jisa", "/tsukaikata", "/blog", "/en", "/media/"],
+      allow: ["/", "/create", "/demo", "/jisa", "/tsukaikata", "/hikaku", "/blog", "/en", "/media/"],
       disallow: ["/api/", "/e/", "/en/e/"],
     },
     sitemap: `${site}/sitemap.xml`,

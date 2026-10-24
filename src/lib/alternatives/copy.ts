@@ -1,0 +1,912 @@
+import type { Locale } from "@/lib/i18n/messages";
+import { getAlternative, type AlternativeId } from "@/lib/alternatives/meta";
+import type {
+  AlternativeIndexCopy,
+  AlternativePageCopy,
+  ComparisonFact,
+  ComparisonRow,
+} from "@/lib/alternatives/types";
+
+/**
+ * Honest comparison copy.
+ *
+ * Competitor sentences are limited to pages fetched in October 2026
+ * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit).
+ * あうとき sentences describe the app as it is in this repo: no account,
+ * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
+ * email, and a manual Google Calendar or .ics action.
+ * If a fact is missing here, it was not verified — do not add it from memory.
+ */
+
+const AS_OF_JA =
+  "2026年10月時点の公開ページを見て書いています。数字やプランは変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
+
+const AS_OF_EN =
+  "Written from public pages as of October 2026. Numbers and plans change, so open the sources below before you decide. Anything we could not verify is left out.";
+
+const CHOUSEISAN = "https://chouseisan.com/";
+const CHOUSEISAN_HELP =
+  "https://help.chouseisan.com/ja/articles/9969026-%E8%AA%BF%E6%95%B4%E3%81%95%E3%82%93%E3%81%AE%E4%BD%BF%E3%81%84%E6%96%B9-%E6%B5%81%E3%82%8C";
+const DENSUKE = "https://www.densuke.biz/";
+const DOODLE_ACCOUNT =
+  "https://help.doodle.com/en/articles/12086821-how-can-i-create-a-group-poll-without-an-account";
+const DOODLE_PLANS =
+  "https://help.doodle.com/en/articles/10448913-doodle-free-and-doodle-professional-differences-at-a-glance";
+const DOODLE_VOTE =
+  "https://help.doodle.com/en/articles/9457227-do-i-need-a-doodle-account-to-participate-in-a-group-poll";
+const DOODLE_POLL = "https://doodle.com/en/poll-tool/";
+const WHEN2MEET = "https://www.when2meet.com/";
+const RALLLY = "https://rallly.co/";
+const RALLLY_GITHUB = "https://github.com/lukevella/rallly";
+const CRAB = "https://crab.fit/";
+const CRAB_GITHUB = "https://github.com/GRA0007/crab.fit";
+
+const autokiRows = {
+  ja: {
+    create:
+      "不要です。アカウント登録もログインもありません。",
+    answer: "不要です。表示名を入れて、時間を選びます。",
+    how: "日付と時刻のマスをタップします。空欄 → 行ける → たぶん → 空欄（不可）の順です。ドラッグでは選びません。",
+    tz: "答える人は、自分のタイムゾーンの現地時間で選びます。結果ページでは、表示するタイムゾーンを切り替えられます。",
+    price: "無料です。有料プランはありません。",
+    after:
+      "結果ページで時間を確定できます。確定してもメールは送りません。選んだ時間は Google カレンダーで開くか、.ics をダウンロードできます。",
+  },
+  en: {
+    create: "Not required. There is no sign-up and no login.",
+    answer: "Not required. Someone enters a display name and marks times.",
+    how: "Tap a date-and-time cell. It cycles empty → yes → maybe → empty (no). It is not a drag-to-paint grid.",
+    tz: "Each person answers in their own time zone. The results page can show the same grid in another zone.",
+    price: "Free. There is no paid plan.",
+    after:
+      "The organizer can confirm a time on the results page. Confirming does not email anyone. That time can be opened in Google Calendar or downloaded as an .ics file.",
+  },
+} as const;
+
+function fact(text: string, links?: ComparisonFact["links"]): ComparisonFact {
+  return links ? { text, links } : { text };
+}
+
+function seeSite(locale: Locale, href: string, label: string): ComparisonFact {
+  const text =
+    locale === "ja"
+      ? "確認した公開ページには書かれていません。公式サイトで確認してください。"
+      : "Not stated on the public pages we checked. See their site.";
+  return fact(text, [{ href, label }]);
+}
+
+function table(
+  locale: Locale,
+  other: {
+    create: ComparisonFact;
+    answer: ComparisonFact;
+    how: ComparisonFact;
+    tz: ComparisonFact;
+    price: ComparisonFact;
+    after: ComparisonFact;
+  },
+): { featureColumn: string; autokiColumn: string; rows: ComparisonRow[] } {
+  const ours = autokiRows[locale];
+  const labels =
+    locale === "ja"
+      ? {
+          create: "作成にアカウント",
+          answer: "回答にアカウント",
+          how: "回答のしかた",
+          tz: "タイムゾーン",
+          price: "料金",
+          after: "決めたあと",
+          feature: "項目",
+          autoki: "あうとき",
+        }
+      : {
+          create: "Account to create",
+          answer: "Account to answer",
+          how: "How people answer",
+          tz: "Time zones",
+          price: "Price",
+          after: "After a time is chosen",
+          feature: "Topic",
+          autoki: "Autoki",
+        };
+
+  const pair = (feature: string, autoki: string, them: ComparisonFact): ComparisonRow => ({
+    feature,
+    autoki: fact(autoki),
+    other: them,
+  });
+
+  return {
+    featureColumn: labels.feature,
+    autokiColumn: labels.autoki,
+    rows: [
+      pair(labels.create, ours.create, other.create),
+      pair(labels.answer, ours.answer, other.answer),
+      pair(labels.how, ours.how, other.how),
+      pair(labels.tz, ours.tz, other.tz),
+      pair(labels.price, ours.price, other.price),
+      pair(labels.after, ours.after, other.after),
+    ],
+  };
+}
+
+const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativePageCopy }> = {
+  chouseisan: {
+    ja: {
+      htmlTitle: "調整さんの代わり — 登録不要の日程調整｜あうとき",
+      description:
+        "調整さんとあうときの違い。ログイン、○×△、作成後の編集、時刻のマス。2026年10月の公開情報だけを書いています。",
+      h1: "調整さんとあうとき",
+      lead: "調整さんは、URLを送って候補日ごとに○×△を集める出欠表です。あうときは、日付と時刻のマスに「行ける / たぶん / 不可」を集める日程調整です。どちらが合うかは、出欠表にしたいか、時刻のグリッドにしたいかで決まります。",
+      asOf: AS_OF_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "ログインなしでも利用でき、ログインするとより便利、とトップにあります。",
+          [{ href: CHOUSEISAN, label: "調整さんのトップ" }],
+        ),
+        answer: fact(
+          "ヘルプでは、参加者が「出欠を入力する」から○×△を入れます。回答だけのためにアカウントが要るとは書かれていません。",
+          [{ href: CHOUSEISAN_HELP, label: "使い方のヘルプ" }],
+        ),
+        how: fact(
+          "候補日程ごとに「○」「×」「△」です。○を1、△を0.5として、参加者が多い日程に背景色が付きます。",
+          [{ href: CHOUSEISAN_HELP, label: "使い方のヘルプ" }],
+        ),
+        tz: seeSite("ja", CHOUSEISAN, "調整さん"),
+        price: fact(
+          "確認したトップページには、個人利用の料金が書かれていません。法人向けの「調整さんビジネス」へのリンクはあります。",
+          [{ href: CHOUSEISAN, label: "調整さんのトップ" }],
+        ),
+        after: fact(
+          "作成後も「幹事メニュー」の「イベントを編集する」から内容を変更できます。確定したときのメールやカレンダー招待は、このヘルプには書かれていません。",
+          [{ href: CHOUSEISAN_HELP, label: "使い方のヘルプ" }],
+        ),
+      }),
+      pickOtherHeading: "調整さんを選ぶとき",
+      pickOther: [
+        "候補の「日」に○×△で答えてもらう出欠表にしたいときです。ヘルプでは、イベント名と候補日程（メモは任意）を入れて出欠表を作り、作ったあとも幹事メニューから編集できます。あうときは、作成後に候補日を足せません。直すときは新しいイベントを作って、リンクを送り直します。",
+        "日本語の出欠表として長く使われているサービスを選びたいときです。トップには2006年に誕生したとあり、画像には「2023年3月時点で月間利用者数500万人突破」とあります。これは2023年3月の表記で、いまの利用者数はこのページでは確認していません。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "日付だけでなく、時刻のマスに「行ける」「たぶん」「不可」を付けたいときです。結果はヒートマップと、人ごとの表で見ます。行けるを1、たぶんを0.5として重なりを数えます。調整さんも○を1、△を0.5としますが、色が付くのは日程ごとです。",
+        "海外の参加者が、自分のタイムゾーンの現地時間で答えるときです。結果画面の表示タイムゾーンも切り替えられます。調整さんのタイムゾーン表示は、確認したページにはなかったので、ここでは比べていません。",
+        "登録画面を出したくないときです。リンクは自分でLINEやメールに貼ります。時間を確定しても、あうときからメールは送りません。選んだ時間は Google カレンダーで開くか、.ics を保存できます。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "調整さんは無料ですか？",
+          answer:
+            "確認したトップページには、料金が書かれていません。法人向けの「調整さんビジネス」へのリンクはあります。あうときは無料で、有料プランはありません。",
+        },
+        {
+          question: "ログインは必要ですか？",
+          answer:
+            "調整さんのトップには、ログインなしでも利用でき、ログインするとより便利、とあります。あうときはログイン機能がありません。",
+        },
+        {
+          question: "作ったあとに候補を変えられますか？",
+          answer:
+            "調整さんのヘルプでは、幹事メニューの「イベントを編集する」から変更できます。あうときは、作成後に候補日を足せません。",
+        },
+        {
+          question: "○△×はありますか？",
+          answer:
+            "調整さんは候補日ごとに○×△です。あうときは時刻ごとに「行ける / たぶん / 不可」です。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        { label: "調整さん トップ", href: CHOUSEISAN },
+        { label: "調整さんの使い方（ヘルプ）", href: CHOUSEISAN_HELP },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
+  densuke: {
+    ja: {
+      htmlTitle: "伝助の代わり — 登録不要の日程調整｜あうとき",
+      description:
+        "伝助とあうときの違い。会員登録、○△×、メール通知、料金。2026年10月に伝助のトップで確認したことだけを書いています。",
+      h1: "伝助とあうとき",
+      lead: "伝助は、打ち合わせや飲み会の候補日に○△×を集めて、人が多い日をハイライトするスケジュール調整です。あうときは、時刻のマスに「行ける / たぶん / 不可」を集めるツールです。",
+      asOf: AS_OF_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "会員登録は不要で、名前やメールアドレスを入れなくても全機能が使える、とトップにあります。",
+          [{ href: DENSUKE, label: "伝助のトップ" }],
+        ),
+        answer: fact(
+          "出欠は「○」「△」「×」のボタンです。会員登録やログインは必要ない、とトップにあります。",
+          [{ href: DENSUKE, label: "伝助のトップ" }],
+        ),
+        how: fact(
+          "ボタンで○△×を登録します。出席できる人数を日程ごとに表示し、いちばん多い日程をハイライトします。",
+          [{ href: DENSUKE, label: "伝助のトップ" }],
+        ),
+        tz: seeSite("ja", DENSUKE, "伝助"),
+        price: fact(
+          "料金はかからない、有料プランもない、とトップにあります。",
+          [{ href: DENSUKE, label: "伝助のトップ" }],
+        ),
+        after: fact(
+          "更新通知を設定すると、出欠が登録されたことをメールで知らせます。カレンダー招待については、確認したトップには書かれていません。イベントページにパスワードを設定できます。",
+          [{ href: DENSUKE, label: "伝助のトップ" }],
+        ),
+      }),
+      pickOtherHeading: "伝助を選ぶとき",
+      pickOther: [
+        "有料プランのない出欠表と、トップにそう書いてあることが大事なときです。カレンダーの日付をクリックして候補日を入れ、○△×のボタンで答えます。",
+        "誰かが答えたらメールがほしいときです。更新通知を設定すると、ページを開きに来なくても登録があったことが分かります。関係者以外に見せたくないときは、イベントページにパスワードを設定できます。あうときはメールを送らず、パスワードもありません。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "時刻のマスと「たぶん」がほしいときです。結果はヒートマップと人ごとの表です。伝助は日程ごとの○△×で、多い日をハイライトします。",
+        "参加者がそれぞれの現地時間で答えるときです。伝助のタイムゾーン表示は、確認したトップには書かれていないので比べていません。",
+        "通知メールもパスワードも要らないときです。リンクを自分で送り、選んだ時間は Google カレンダーか .ics で手元に残します。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "伝助は無料ですか？",
+          answer:
+            "伝助のトップには、料金はかからず、有料プランもない、とあります。あうときも無料で、有料プランはありません。",
+        },
+        {
+          question: "会員登録は必要ですか？",
+          answer:
+            "伝助のトップには、会員登録もログインも不要で、個人情報を入れなくても全機能が使える、とあります。あうときもアカウントはありません。表示名だけ入力します。",
+        },
+        {
+          question: "回答があるとメールは来ますか？",
+          answer:
+            "伝助は、更新通知を設定すると出欠登録のメールが届きます。あうときはメールを送りません。",
+        },
+        {
+          question: "伝助はいつからありますか？",
+          answer:
+            "確認したトップページには、サービス開始年は書かれていません。ここには書きません。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [{ label: "伝助 トップ", href: DENSUKE }],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
+  doodle: {
+    ja: {
+      htmlTitle: "Doodleの代わり — 登録不要の日程調整｜あうとき",
+      description:
+        "Doodleとあうときの違い。作成時のアカウント、無料プランの20枠、投票者のメール、カレンダー接続。2026年10月の公開情報です。",
+      h1: "Doodleとあうとき",
+      lead: "Doodleはグループの投票で日時を集めるサービスです。作成を終えるにはアカウントが必要で、無料プランには枠数の上限があります。あうときはアカウントなしで、時刻のマスに空きを集めます。",
+      asOf: AS_OF_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "アカウントなしで入力は始められます。作成を完了するには、無料または有料のアカウントが必要です（ヘルプ、2025年8月26日）。",
+          [{ href: DOODLE_ACCOUNT, label: "アカウントのヘルプ" }],
+        ),
+        answer: fact(
+          "投票する人にアカウントは不要です。名前とメールアドレスを入れて投票します。主催者が最終日時を選ぶと、確認メールが届きます（ヘルプ、2024年6月24日）。",
+          [{ href: DOODLE_VOTE, label: "参加者のヘルプ" }],
+        ),
+        how: fact(
+          "カレンダーまたは表で希望を示します。解説ページは2026年9月23日更新です。○×のような記号の名前は、確認したページにはありません。",
+          [{ href: DOODLE_POLL, label: "Doodleの解説" }],
+        ),
+        tz: fact(
+          "参加者ごとのタイムゾーン表示は、確認したページからは読み取れません。カレンダー接続は無料プランにも含まれる、とプラン比較にあります（2026年10月23日更新）。",
+          [{ href: DOODLE_PLANS, label: "プラン比較" }],
+        ),
+        price: fact(
+          "無料プランと有料プランがあります。グループ投票の時間枠は、無料が20まで、有料は無制限です。「主催者にも参加者にも広告を出さない」は、無料が対象外、有料が対象です。",
+          [{ href: DOODLE_PLANS, label: "プラン比較" }],
+        ),
+        after: fact(
+          "主催者が最終日時を選ぶと、投票した人に確認メールが届きます。期限と自動リマインドは有料プランの機能で、無料プランの列は対象外です。Google Meet と Zoom の接続は、無料プランにも含まれます。",
+          [
+            { href: DOODLE_VOTE, label: "参加者のヘルプ" },
+            { href: DOODLE_PLANS, label: "プラン比較" },
+          ],
+        ),
+      }),
+      pickOtherHeading: "Doodleを選ぶとき",
+      pickOther: [
+        "カレンダー接続や、Google Meet、Zoom を投票につなぎたいときです。プラン比較では、これらは無料プランにも含まれます。Microsoft Teams と Webex は有料プランの列だけが対象です。",
+        "最終日時が決まったら、Doodleから確認メールを出したいときです。無料のアカウントを作れて、時間枠が20までで足りるときもこちらです。枠を無制限にしたい、広告なしにしたい、自動リマインドがほしい、という場合は有料プランの機能として表に載っています。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "作成を終えるためにアカウントを作りたくないときです。あうときは登録画面がありません。答える人も表示名だけで、メールアドレスは聞きません。",
+        "20枠を超える時刻を、有料プランなしで出したいときです。あうときの画面には、枠数の上限はありません。",
+        "それぞれの現地時間で「行ける / たぶん / 不可」を集め、選んだ時間を自分で Google カレンダーか .ics に入れるときです。あうときは確認メールを送りません。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "Doodleはアカウントなしで作れますか？",
+          answer:
+            "入力は始められますが、作成を完了するには無料または有料のアカウントが必要、とDoodleのヘルプにあります。あうときは、作る人も答える人もアカウント不要です。",
+        },
+        {
+          question: "投票する人はアカウントが要りますか？",
+          answer:
+            "Doodleでは不要です。名前とメールアドレスを入れて投票します。あうときが聞くのは表示名だけで、メールアドレスは使いません。",
+        },
+        {
+          question: "無料プランの時間枠はいくつですか？",
+          answer:
+            "Doodleのプラン比較（2026年10月23日更新）では、グループ投票の時間枠は無料が20まで、有料は無制限です。あうときに枠数の上限はありません。",
+        },
+        {
+          question: "決まったらメールは届きますか？",
+          answer:
+            "Doodleは、主催者が最終日時を選ぶと投票者に確認メールを送ります。あうときはメールを送りません。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        { label: "アカウントなしでグループ投票を終える（Doodle ヘルプ）", href: DOODLE_ACCOUNT },
+        { label: "無料と有料の違い（Doodle ヘルプ）", href: DOODLE_PLANS },
+        { label: "投票にアカウントは要るか（Doodle ヘルプ）", href: DOODLE_VOTE },
+        { label: "Doodleのオンライン投票", href: DOODLE_POLL },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+    en: {
+      htmlTitle: "Free Doodle alternative — no account to create a poll | Autoki",
+      description:
+        "Doodle asks for an account to finish a poll and caps the free plan at 20 group-poll time slots. Autoki does not. Facts from public pages as of October 2026.",
+      h1: "Doodle compared with Autoki",
+      lead: "Doodle is a group poll for finding a time. Finishing one requires an account, and the free plan limits how many time slots you can offer. Autoki collects yes, maybe, and no on a time grid, with no account.",
+      asOf: AS_OF_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "You can start without an account. Completing creation requires a free or paid account (help center, 26 August 2025).",
+          [{ href: DOODLE_ACCOUNT, label: "Doodle help: account" }],
+        ),
+        answer: fact(
+          "Voters do not need an account. They enter a name and email. When the organizer picks the final time, they get a confirmation email (help center, 24 June 2024).",
+          [{ href: DOODLE_VOTE, label: "Doodle help: voting" }],
+        ),
+        how: fact(
+          "People mark preferences in a calendar or table view. That page was updated 23 September 2026. It does not name the choice labels.",
+          [{ href: DOODLE_POLL, label: "Doodle poll page" }],
+        ),
+        tz: fact(
+          "Whether each guest sees their own time zone is not stated on the pages we checked. Connecting calendars is listed on the free plan as well as the paid plan (plan table, updated 23 October 2026).",
+          [{ href: DOODLE_PLANS, label: "Doodle plan table" }],
+        ),
+        price: fact(
+          "There is a free plan and a paid plan. Group-poll time slots: 20 on the free plan, unlimited on the paid plan. “No ads for organizers or participants” is marked off for free and on for paid.",
+          [{ href: DOODLE_PLANS, label: "Doodle plan table" }],
+        ),
+        after: fact(
+          "Voters receive a confirmation email when the organizer selects the final time. Deadlines and automated reminders are on the paid plan only. Google Meet and Zoom are listed on the free plan too.",
+          [
+            { href: DOODLE_VOTE, label: "Doodle help: voting" },
+            { href: DOODLE_PLANS, label: "Doodle plan table" },
+          ],
+        ),
+      }),
+      pickOtherHeading: "When to pick Doodle",
+      pickOther: [
+        "You want the poll connected to calendars, Google Meet, or Zoom. Doodle’s plan table lists those on the free plan. Microsoft Teams and Webex are listed on the paid plan only.",
+        "You want Doodle to email voters when the time is final, or a free account is fine and 20 time slots is enough. Unlimited slots, no ads, and automated reminders are listed as paid-plan features.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You do not want an account to finish creating the poll. Voters on Autoki enter a display name and are not asked for an email address.",
+        "You want more than 20 time slots without a paid plan. Autoki does not show a slot cap.",
+        "You want yes / maybe / no in each person’s local time, then you add the chosen time to Google Calendar or download an .ics file yourself. Autoki does not send a confirmation email.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Can I create a Doodle poll without an account?",
+          answer:
+            "You can start, but Doodle’s help center says finishing the poll requires a free or paid account. Autoki has no sign-up for the organizer or the guests.",
+        },
+        {
+          question: "Do voters need a Doodle account?",
+          answer:
+            "No. They enter a name and email. Autoki asks for a display name and does not ask for an email address.",
+        },
+        {
+          question: "How many time slots are on Doodle’s free plan?",
+          answer:
+            "The plan table, updated 23 October 2026, lists 20 group-poll time slots on the free plan and unlimited on the paid plan. Autoki does not cap the number of slots.",
+        },
+        {
+          question: "Does anyone get an email when the time is chosen?",
+          answer:
+            "On Doodle, voters receive a confirmation email when the organizer selects the final time. Autoki does not send email.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [
+        { label: "Creating a group poll without an account (Doodle Help)", href: DOODLE_ACCOUNT },
+        { label: "Doodle Free and Doodle Professional (Doodle Help)", href: DOODLE_PLANS },
+        { label: "Do voters need an account? (Doodle Help)", href: DOODLE_VOTE },
+        { label: "Doodle’s online poll", href: DOODLE_POLL },
+      ],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
+  when2meet: {
+    ja: {
+      htmlTitle: "When2meetの代わり — 登録不要の日程調整｜あうとき",
+      description:
+        "When2meetのトップは作成フォームです。アカウント欄はありません。回答のしかたと料金は、確認したページには書かれていません。",
+      h1: "When2meetとあうとき",
+      lead: "When2meetのトップページは、イベントを作るフォームです。名前、日付、時間のメニュー、タイムゾーンを入れて作成します。あうときもアカウントなしでリンクを配ります。答え方はこちらが「行ける / たぶん / 不可」のマスです。",
+      asOf: AS_OF_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "トップのフォームに、アカウントやメールの入力欄はありません。イベント名、カレンダーの日付、時間のメニューが2つ、タイムゾーンを選んで Create Event します。送信したあとにアカウントを求められるかは、確認していません。",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        answer: seeSite("ja", WHEN2MEET, "When2meet"),
+        how: seeSite("ja", WHEN2MEET, "When2meet"),
+        tz: fact(
+          "作成フォームにタイムゾーンのメニューがあります。参加者ごとに表示が切り替わるかは、トップページには書かれていません。",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        price: seeSite("ja", WHEN2MEET, "When2meet"),
+        after: seeSite("ja", WHEN2MEET, "When2meet"),
+      }),
+      pickOtherHeading: "When2meetを選ぶとき",
+      pickOther: [
+        "開いたページで、イベント名と日付と時間帯を入れて作り始めたいときです。トップがそのフォームで、その画面にはアカウント欄がありません。",
+        "回答のしかた、料金、決めたあとの通知は、確認したトップには説明がありません。使う前に when2meet.com を見てください。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "「行ける / たぶん / 不可」、ヒートマップ、人ごとの表がほしいときです。参加者が自分の現地時間で答え、結果の表示タイムゾーンも切り替えられます。",
+        "日本語の画面と、保存されないデモがほしいときです。選んだ時間は Google カレンダーか .ics に自分で入れます。メールは送りません。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "When2meetに登録は要りますか？",
+          answer:
+            "トップの作成フォームには、アカウントやメールの欄がありません。送信後の画面は確認していないので、when2meet.com で見てください。あうときは登録がありません。",
+        },
+        {
+          question: "When2meetの料金はいくらですか？",
+          answer:
+            "確認したトップページには書かれていません。公式サイトで確認してください。あうときは無料です。",
+        },
+        {
+          question: "タイムゾーンは扱えますか？",
+          answer:
+            "When2meetの作成フォームにはタイムゾーンのメニューがあります。参加者ごとの表示は、トップには書かれていません。あうときは、答える人が自分の現地時間で選び、結果ページで表示ゾーンを切り替えられます。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [{ label: "When2meet トップ", href: WHEN2MEET }],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+    en: {
+      htmlTitle: "Free When2meet alternative — availability poll | Autoki",
+      description:
+        "When2meet’s homepage is a create form with no account field. How guests answer, and the price, are not stated there. Autoki is a free yes / maybe / no grid.",
+      h1: "When2meet compared with Autoki",
+      lead: "When2meet opens on a form: event name, dates, two time menus, and a time zone. Autoki is also a no-account link, and guests mark yes, maybe, or no on a time grid.",
+      asOf: AS_OF_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "The homepage form has no account or email field. You enter an event name, pick dates, set two time menus and a time zone, then Create Event. We did not check the page after submit.",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        answer: seeSite("en", WHEN2MEET, "When2meet"),
+        how: seeSite("en", WHEN2MEET, "When2meet"),
+        tz: fact(
+          "The create form includes a time zone menu. The homepage does not say whether each guest then sees their own zone.",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        price: seeSite("en", WHEN2MEET, "When2meet"),
+        after: seeSite("en", WHEN2MEET, "When2meet"),
+      }),
+      pickOtherHeading: "When to pick When2meet",
+      pickOther: [
+        "You want to start on a single page: name, dates, a time range, and a time zone, with no account field on that form.",
+        "How people mark times, what it costs, and what happens after you pick a slot are not explained on the homepage we checked. Look at when2meet.com before you rely on it.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You want yes / maybe / no, a heatmap, and a per-person table. Guests answer in their own time zone, and the results page can switch the display zone.",
+        "You want an English or Japanese screen, a demo that saves nothing, and a manual add to Google Calendar or an .ics download. Autoki does not send email.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Does When2meet require an account?",
+          answer:
+            "The homepage form does not include an account or email field. We did not check what happens after you submit. Autoki has no sign-up.",
+        },
+        {
+          question: "What does When2meet cost?",
+          answer:
+            "The homepage we checked does not say. See when2meet.com. Autoki is free and has no paid plan.",
+        },
+        {
+          question: "Can people answer in their own time zone?",
+          answer:
+            "When2meet’s create form has a time zone menu. It does not say that each guest sees their own zone. On Autoki, each person answers in their own zone, and the results page can change the display zone.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [{ label: "When2meet", href: WHEN2MEET }],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
+  rallly: {
+    en: {
+      htmlTitle: "Free Rallly alternative — group meeting poll | Autoki",
+      description:
+        "Rallly is a free poll with Yes, If need be, and No, time zones, and an email calendar invite when you finalize. Autoki does not email anyone. Facts as of October 2026.",
+      h1: "Rallly compared with Autoki",
+      lead: "Rallly is a meeting poll: propose times, share a link, and people vote Yes, If need be, or No. Autoki is a time grid with yes, maybe, and no. Both can be used without an account. Rallly emails a calendar invite when you finalize. Autoki does not.",
+      asOf: AS_OF_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "No account is required to create a poll. A free account lets you manage polls from any device and get notified when people respond (FAQ on the homepage).",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+        answer: fact(
+          "Participants do not need to sign up. The homepage says to send the link by email, Slack, or WhatsApp.",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+        how: fact(
+          "Yes, If need be, and No. The homepage says scheduling takes three steps and less than a minute.",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+        tz: fact(
+          "When the poll has specific times, each participant sees the options in their own time zone automatically (homepage FAQ).",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+        price: fact(
+          "Creating, sharing, and collecting votes is free, with no participant limit. Rallly Pro is a paid subscription for your own branding, removing Rallly attribution, and keeping polls indefinitely. The FAQ says 99% of people use it completely free, and free-plan polls are deleted once they are inactive.",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+        after: fact(
+          "Finalize the poll to lock the time and notify participants by email with a calendar invite (homepage FAQ).",
+          [{ href: RALLLY, label: "Rallly" }],
+        ),
+      }),
+      pickOtherHeading: "When to pick Rallly",
+      pickOther: [
+        "You want an email with a calendar invite when the time is locked, or you want each guest to see specific options in their own time zone without extra steps. The homepage also says the flow is three steps and under a minute.",
+        "You want the code to be open source, or you may want Rallly Pro later for branding and for keeping polls past the free plan’s inactivity deletion. On 24 October 2026 the homepage counter read 511,372 people voting on 93,767 polls in the last 30 days. That counter moves.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You want a grid of dates and times with yes, maybe, and no, a heatmap, and a per-person table — and you will paste the link yourself. Confirming a time does not email anyone. You can open that time in Google Calendar or download an .ics file.",
+        "You do not want a free-plan poll deleted for inactivity. Rallly’s FAQ says free-plan polls are deleted once inactive. This app’s code has no job that deletes events after a period of inactivity.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Is Rallly free?",
+          answer:
+            "The homepage FAQ says yes: creating, sharing, and voting cost nothing, with no participant limit, and 99% of people use it free. Rallly Pro is paid. Free-plan polls are deleted when they become inactive. Autoki is free and has no paid plan.",
+        },
+        {
+          question: "Does Rallly need an account?",
+          answer:
+            "No. You can create a poll and vote without signing up. An optional free account manages polls across devices and notifies you when people respond. Autoki has no account.",
+        },
+        {
+          question: "What happens when everyone has voted?",
+          answer:
+            "Rallly says you finalize the poll, and participants are notified by email with a calendar invite. Autoki lets the organizer confirm a time, and does not send that email. The organizer adds the time to Google Calendar or downloads an .ics file.",
+        },
+        {
+          question: "Is Rallly open source?",
+          answer:
+            "The homepage FAQ says it is open source, and the site links to github.com/lukevella/rallly. Autoki’s comparison pages do not make a claim about Autoki’s license.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [
+        { label: "Rallly", href: RALLLY },
+        { label: "Rallly on GitHub", href: RALLLY_GITHUB },
+      ],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
+  "crab-fit": {
+    en: {
+      htmlTitle: "Free Crab Fit alternative — group availability | Autoki",
+      description:
+        "Crab Fit’s homepage is the create form, with a live availability heatmap. Events are deleted after 3 months of inactivity. Autoki is a yes / maybe / no grid. Facts as of October 2026.",
+      h1: "Crab Fit compared with Autoki",
+      lead: "Crab Fit starts on the homepage: an optional name, dates you drag, and a time zone. Results are a live heatmap. Autoki is a separate free poll with yes, maybe, and no, and it does not update the heatmap live.",
+      asOf: AS_OF_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "The homepage form does not ask you to sign up. The name can be left blank and one is generated. You click and drag dates, or switch to days of the week, then drag a time range and pick a time zone.",
+          [{ href: CRAB, label: "Crab Fit" }],
+        ),
+        answer: fact(
+          "The homepage says you send the link and people enter availability. It does not say whether answering requires an account.",
+          [{ href: CRAB, label: "Crab Fit" }],
+        ),
+        how: fact(
+          "Results update live as a heatmap of when everyone is free (homepage). On 24 October 2026 that page showed 229,907 events created and 928,673 availabilities entered. Those totals change.",
+          [{ href: CRAB, label: "Crab Fit" }],
+        ),
+        tz: fact(
+          "The create form asks you to select a time zone. It does not say that each guest automatically sees their own zone.",
+          [{ href: CRAB, label: "Crab Fit" }],
+        ),
+        price: fact(
+          "The homepage asks for donations “so Crab Fit can stay free for everyone.” It does not list a paid plan on that page.",
+          [{ href: CRAB, label: "Crab Fit" }],
+        ),
+        after: fact(
+          "Events are deleted after 3 months of inactivity, and passwords are hashed (homepage). It does not describe a calendar invite. There is a link to an Android app and to the source repository.",
+          [
+            { href: CRAB, label: "Crab Fit" },
+            { href: CRAB_GITHUB, label: "Source repository" },
+          ],
+        ),
+      }),
+      pickOtherHeading: "When to pick Crab Fit",
+      pickOther: [
+        "You want the create form on the first screen, a name that can stay blank, drag to choose dates or whole weekdays, and a heatmap that updates live.",
+        "You are fine with events being deleted after 3 months of inactivity, and with an optional donation. The code is open source. The homepage also links to an Android app; this page does not describe what that app does.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You want explicit yes, maybe, and no on each cell, a per-person table, and each guest answering in their own time zone. The heatmap is what you see when the results page is opened. It does not refresh live.",
+        "You do not want the event removed after three quiet months. This app’s code does not delete events for inactivity. You confirm a time yourself and add it to Google Calendar or download an .ics file. Nobody is emailed.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Does Crab Fit require an account?",
+          answer:
+            "The homepage create form does not ask you to sign up, and the name can be blank. It does not say whether guests need an account to answer. Autoki has no sign-up.",
+        },
+        {
+          question: "Is Crab Fit free?",
+          answer:
+            "The homepage says donations help it stay free for everyone. It does not list a paid plan there. Autoki is free and has no paid plan.",
+        },
+        {
+          question: "How long does a Crab Fit event last?",
+          answer:
+            "The homepage says events are deleted after 3 months of inactivity. Autoki’s code does not delete an event for inactivity.",
+        },
+        {
+          question: "Does the heatmap update on its own?",
+          answer:
+            "Crab Fit’s homepage says results update live. Autoki shows the heatmap when you open the results page. It does not update live.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [
+        { label: "Crab Fit", href: CRAB },
+        { label: "Crab Fit source repository", href: CRAB_GITHUB },
+      ],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
+};
+
+const indexCopyJa: AlternativeIndexCopy = {
+  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet｜あうとき",
+  description:
+    "調整さん、伝助、Doodle、When2meetと、あうときを比べるページです。2026年10月に公開ページで確認したことだけをまとめています。",
+  h1: "日程調整ツールの比較",
+  lead: "いま使っているツールのページを開くと、アカウント、答え方、料金、決めたあとに何が起きるかが並びます。ここにあるのは、その要約です。",
+  asOf: AS_OF_JA,
+  tableHeading: "一覧",
+  columns: {
+    tool: "ツール",
+    create: "作成",
+    price: "料金",
+    answer: "答え方",
+  },
+  rows: [
+    {
+      id: "autoki",
+      name: "あうとき",
+      create: "アカウント不要",
+      price: "無料。有料プランなし",
+      answer: "時刻のマスをタップ（行ける / たぶん / 不可）",
+    },
+    {
+      id: "chouseisan",
+      name: "調整さん",
+      create: "ログインなしでも利用できる",
+      price: "トップに料金の記載なし",
+      answer: "候補日ごとに○×△",
+    },
+    {
+      id: "densuke",
+      name: "伝助",
+      create: "会員登録不要",
+      price: "無料。有料プランなし、と記載",
+      answer: "○△×のボタン",
+    },
+    {
+      id: "doodle",
+      name: "Doodle",
+      create: "完了にはアカウントが必要",
+      price: "無料プランはグループ投票20枠まで",
+      answer: "名前とメールで投票。アカウントは不要",
+    },
+    {
+      id: "when2meet",
+      name: "When2meet",
+      create: "作成フォームにアカウント欄なし",
+      price: "トップに料金の記載なし",
+      answer: "トップに説明なし",
+    },
+  ],
+  faqHeading: "よくある質問",
+  faqs: [
+    {
+      question: "どのページを見ればいいですか？",
+      answer:
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meetです。Rallly と Crab Fit の比較は英語のページにあります。",
+    },
+    {
+      question: "あうときは無料ですか？",
+      answer:
+        "無料です。作る人も答える人もアカウントは不要で、有料プランはありません。",
+    },
+    {
+      question: "この表はいつ時点ですか？",
+      answer:
+        "2026年10月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
+    },
+  ],
+  cta: "あうときでイベントを作る",
+  demo: "回答画面のデモを見る",
+  guidesHeading: "場面から作る",
+};
+
+const indexCopyEn: AlternativeIndexCopy = {
+  htmlTitle: "Free alternatives to Doodle, When2meet, Rallly, and Crab Fit | Autoki",
+  description:
+    "Short comparisons of Doodle, When2meet, Rallly, and Crab Fit with Autoki. Only what their public pages said in October 2026.",
+  h1: "Alternatives for group scheduling",
+  lead: "Open the tool you use now. Each page lists accounts, how people answer, price, and what happens after you pick a time. This page is the summary.",
+  asOf: AS_OF_EN,
+  tableHeading: "At a glance",
+  columns: {
+    tool: "Tool",
+    create: "Creating",
+    price: "Price",
+    answer: "Answering",
+  },
+  rows: [
+    {
+      id: "autoki",
+      name: "Autoki",
+      create: "No account",
+      price: "Free. No paid plan",
+      answer: "Tap a time cell: yes, maybe, or no",
+    },
+    {
+      id: "doodle",
+      name: "Doodle",
+      create: "An account is required to finish",
+      price: "Free plan: 20 group-poll time slots",
+      answer: "Name and email. No voter account",
+    },
+    {
+      id: "when2meet",
+      name: "When2meet",
+      create: "Homepage form has no account field",
+      price: "Not stated on the homepage",
+      answer: "Not explained on the homepage",
+    },
+    {
+      id: "rallly",
+      name: "Rallly",
+      create: "No account required",
+      price: "Free to use. Pro is paid",
+      answer: "Yes, If need be, or No",
+    },
+    {
+      id: "crab-fit",
+      name: "Crab Fit",
+      create: "Homepage form does not ask you to sign up",
+      price: "Described as staying free, with donations",
+      answer: "Live heatmap. Account for guests not stated",
+    },
+  ],
+  faqHeading: "Questions",
+  faqs: [
+    {
+      question: "Which page should I read?",
+      answer:
+        "Open the tool you already use. English pages cover Doodle, When2meet, Rallly, and Crab Fit. 調整さん and 伝助 are on the Japanese index.",
+    },
+    {
+      question: "Is Autoki free?",
+      answer:
+        "Yes. Creating and answering do not require an account, and there is no paid plan.",
+    },
+    {
+      question: "As of when?",
+      answer:
+        "October 2026, from each product’s public pages. Open the sources on the article before you decide. Details change.",
+    },
+  ],
+  cta: "Create an event on Autoki",
+  demo: "Try the answer screen",
+  guidesHeading: "Start from a plan",
+};
+
+/**
+ * Article copy for one competitor in one language.
+ *
+ * Returns null when that language has no page, so the route can 404
+ * instead of rendering the other language.
+ *
+ * @param id - Catalog id.
+ * @param locale - Page language.
+ * @returns Copy, or null when {@link ALTERNATIVES} has no side for that locale.
+ * @example
+ * ```ts
+ * alternativeCopy("doodle", "en");
+ * ```
+ */
+export function alternativeCopy(id: AlternativeId, locale: Locale): AlternativePageCopy | null {
+  const entry = getAlternative(id);
+  if (!entry?.[locale]) return null;
+  return pages[id][locale] ?? null;
+}
+
+/**
+ * Index copy for `/hikaku` or `/en/alternatives`.
+ *
+ * @param locale - Page language.
+ * @returns Headings, the summary table, and the FAQ.
+ * @example
+ * ```ts
+ * alternativeIndexCopy("ja");
+ * ```
+ */
+export function alternativeIndexCopy(locale: Locale): AlternativeIndexCopy {
+  return locale === "en" ? indexCopyEn : indexCopyJa;
+}

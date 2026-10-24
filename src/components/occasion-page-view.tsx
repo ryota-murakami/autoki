@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { Button } from "@/components/ui/button";
+import { comparisonsForOccasion } from "@/lib/alternatives/meta";
 import type { Locale } from "@/lib/i18n/messages";
 import {
   absoluteUrl,
+  alternativePath,
   createTemplatePath,
   homePath,
   occasionIndexPath,
@@ -35,6 +37,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
 
   const site = getSiteUrl();
   const url = absoluteUrl(site, occasionPath(slug, locale));
+  const comparisons = comparisonsForOccasion(occasion.id, locale);
   const related = occasion.related.flatMap((id) => {
     const other = getOccasion(id);
     const side = other?.[locale];
@@ -148,6 +151,26 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
             ))}
           </dl>
         </section>
+        {comparisons.length > 0 ? (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+              {locale === "en" ? "Compare with other tools" : "ほかのツールと比べる"}
+            </h2>
+            <ul className="mt-4 space-y-3">
+              {comparisons.map((tool) => (
+                <li key={tool.id}>
+                  <Link
+                    href={alternativePath(tool.slug, locale)}
+                    className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
+                  >
+                    {tool.label}
+                  </Link>
+                  <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">{tool.blurb}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {related.length > 0 ? (
           <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">

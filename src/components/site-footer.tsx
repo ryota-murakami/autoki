@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Locale } from "@/lib/i18n/messages";
 import { getMessages } from "@/lib/i18n/messages";
 import {
+  alternativeIndexPath,
   blogIndexPath,
   meetingPlannerPath,
   occasionIndexPath,
@@ -31,6 +32,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
       <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
         <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
           {t.landing.footerUseCases}
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href={alternativeIndexPath(locale)} className="hover:text-emerald-700">
+          {t.landing.footerCompare}
         </Link>
         <span aria-hidden="true">·</span>
         <Link href={timeDiffIndexPath(locale)} className="hover:text-emerald-700">

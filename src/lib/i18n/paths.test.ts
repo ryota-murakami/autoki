@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { ALTERNATIVES } from "@/lib/alternatives/meta";
 import { OCCASIONS } from "@/lib/occasions/meta";
 import { PAIRS } from "@/lib/time-diff/pairs";
 import {
@@ -27,6 +28,9 @@ describe("locale routing", () => {
       ["/jisa/tokyo-new-york", "/en/time-difference/tokyo-new-york"],
       ["/jisa/london-singapore", "/en/time-difference/london-singapore"],
       ["/tsukaikata", "/en/use-cases"],
+      ["/hikaku", "/en/alternatives"],
+      ["/hikaku/doodle", "/en/alternatives/doodle"],
+      ["/hikaku/when2meet", "/en/alternatives/when2meet"],
       ["/tsukaikata/bonenkai", "/en/use-cases/holiday-party"],
       ["/tsukaikata/meeting", "/en/use-cases/team-meeting"],
       ["/tsukaikata/ryokou", "/en/use-cases/trip"],
@@ -90,6 +94,9 @@ describe("locale routing", () => {
     );
     assert.equal(englishSuggestionHref("/jisa/not-a-city", ""), "/en");
     assert.equal(englishSuggestionHref("/tsukaikata", ""), "/en/use-cases");
+    assert.equal(englishSuggestionHref("/hikaku", ""), "/en/alternatives");
+    assert.equal(englishSuggestionHref("/hikaku/doodle", "ref=producthunt"), "/en/alternatives/doodle?ref=producthunt");
+    assert.equal(englishSuggestionHref("/hikaku/chouseisan", ""), "/en");
     assert.equal(
       englishSuggestionHref("/tsukaikata/bonenkai", ""),
       "/en/use-cases/holiday-party",
@@ -154,7 +161,11 @@ describe("hreflang alternates", () => {
   it("lists every English time-difference URL in the sitemap next to its Japanese pair", () => {
     // Arrange
     const stamped = new Date("2026-10-19T00:00:00.000Z");
-    const pairedBasics = 6 + PAIRS.length;
+    // Home, create, demo, time index, planner, use-case index, comparison index, plus city pairs.
+    const pairedBasics = 7 + PAIRS.length;
+    const altBoth = ALTERNATIVES.filter((item) => item.ja && item.en).length;
+    const altJaOnly = ALTERNATIVES.filter((item) => item.ja && !item.en).length;
+    const altEnOnly = ALTERNATIVES.filter((item) => item.en && !item.ja).length;
     const both = OCCASIONS.filter((occasion) => occasion.ja && occasion.en).length;
     const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
     const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
@@ -167,9 +178,15 @@ describe("hreflang alternates", () => {
     );
 
     // Assert
-    assert.equal(indexableRoutes().length, pairedBasics + OCCASIONS.length);
-    assert.equal(english.length, pairedBasics + both + enOnly);
-    assert.equal(entries.length, pairedBasics * 2 + both * 2 + jaOnly + enOnly);
+    assert.equal(altBoth, 2);
+    assert.equal(altJaOnly, 2);
+    assert.equal(altEnOnly, 2);
+    assert.equal(indexableRoutes().length, pairedBasics + OCCASIONS.length + ALTERNATIVES.length);
+    assert.equal(english.length, pairedBasics + both + enOnly + altBoth + altEnOnly);
+    assert.equal(
+      entries.length,
+      pairedBasics * 2 + both * 2 + jaOnly + enOnly + altBoth * 2 + altJaOnly + altEnOnly,
+    );
     assert.ok(tokyo);
     assert.equal(tokyo.alternates.languages.ja, "https://autoki.app/jisa/tokyo-new-york");
     assert.equal(
@@ -241,6 +258,61 @@ describe("hreflang alternates", () => {
     assert.equal(
       entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai")
         ?.alternates.languages.en,
+      undefined,
+    );
+  });
+
+  it("pairs Doodle and When2meet and leaves 調整さん and Rallly on one language", () => {
+    // Arrange
+    const stamped = new Date("2026-10-24T00:00:00.000Z");
+
+    // Act
+    const doodle = hreflangAlternates("/hikaku/doodle");
+    const chouseisan = hreflangAlternates("/hikaku/chouseisan");
+    const rallly = hreflangAlternates("/en/alternatives/rallly");
+    const entries = buildSitemapEntries("https://autoki.app", stamped);
+    const urls = entries.map((entry) => entry.url);
+
+    // Assert
+    assert.equal(doodle.canonical, "/hikaku/doodle");
+    assert.equal(doodle.languages.ja, "/hikaku/doodle");
+    assert.equal(doodle.languages.en, "/en/alternatives/doodle");
+    assert.equal(doodle.languages["x-default"], "/hikaku/doodle");
+    assert.deepEqual(hreflangAlternates("/en/alternatives/doodle").languages, doodle.languages);
+    assert.equal(chouseisan.languages.en, undefined);
+    assert.equal(chouseisan.languages["x-default"], "/hikaku/chouseisan");
+    assert.equal(rallly.languages.ja, undefined);
+    assert.equal(rallly.languages.en, "/en/alternatives/rallly");
+    assert.equal(pathForLocale("/hikaku/chouseisan", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/hikaku/densuke", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/en/alternatives/rallly", "ja"), "/hikaku");
+    assert.equal(pathForLocale("/en/alternatives/crab-fit", "ja"), "/hikaku");
+    assert.equal(
+      switchLocaleHref("/hikaku/when2meet", "ref=producthunt", "en"),
+      "/en/alternatives/when2meet?ref=producthunt",
+    );
+    for (const url of [
+      "https://autoki.app/hikaku",
+      "https://autoki.app/en/alternatives",
+      "https://autoki.app/hikaku/chouseisan",
+      "https://autoki.app/hikaku/densuke",
+      "https://autoki.app/hikaku/doodle",
+      "https://autoki.app/en/alternatives/doodle",
+      "https://autoki.app/hikaku/when2meet",
+      "https://autoki.app/en/alternatives/when2meet",
+      "https://autoki.app/en/alternatives/rallly",
+      "https://autoki.app/en/alternatives/crab-fit",
+    ]) {
+      assert.equal(urls.includes(url), true, url);
+    }
+    assert.equal(urls.includes("https://autoki.app/en/alternatives/chouseisan"), false);
+    assert.equal(urls.includes("https://autoki.app/hikaku/rallly"), false);
+    assert.equal(urls.includes("https://autoki.app/en/hikaku"), false);
+    const doodleEntry = entries.find((entry) => entry.url === "https://autoki.app/hikaku/doodle");
+    assert.equal(doodleEntry?.alternates.languages.en, "https://autoki.app/en/alternatives/doodle");
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/hikaku/chouseisan")?.alternates
+        .languages.en,
       undefined,
     );
   });
