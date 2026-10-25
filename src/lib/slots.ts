@@ -1,11 +1,5 @@
-import {
-  addDays,
-  eachDayOfInterval,
-  format,
-  parseISO,
-  startOfDay,
-} from "date-fns";
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { eachDayOfInterval, format, parseISO, startOfDay } from "date-fns";
+import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import {
   MAYBE_SCORE,
   YES_SCORE,
@@ -377,19 +371,117 @@ export function buildViewerSlotGrid(slots: DisplaySlot[]): ViewerSlotGrid {
 }
 
 /**
+ * `yyyy-MM-dd` for an instant in an IANA zone.
+ *
+ * The create form calls this for "today". Formatting through the zone
+ * string avoids a UTC date-only parse that shows yesterday in US timezones.
+ *
+ * @param timeZone - Zone whose calendar day is wanted.
+ * @param now - Instant to place. Defaults to the current time.
+ * @returns The calendar day in that zone.
+ * @example
+ * ```ts
+ * calendarDateInTimeZone("America/Indianapolis", new Date("2026-10-25T16:00:00Z"));
+ * ```
+ */
+export function calendarDateInTimeZone(timeZone: string, now = new Date()): string {
+  try {
+    return formatInTimeZone(now, timeZone, "yyyy-MM-dd");
+  } catch {
+    return formatInTimeZone(now, "UTC", "yyyy-MM-dd");
+  }
+}
+
+/**
+ * Add calendar days to a `yyyy-MM-dd` string.
+ *
+ * Specific-day chips and {@link getDefaultDateRange} call this. The math
+ * stays on the UTC calendar so a negative browser offset cannot rewind the day.
+ *
+ * @param isoDate - `yyyy-MM-dd`.
+ * @param days - Whole days to add. Negative values move backward.
+ * @returns The shifted `yyyy-MM-dd`, or `isoDate` when it is not a date.
+ * @example
+ * ```ts
+ * addCalendarDays("2026-10-25", 6);
+ * ```
+ */
+export function addCalendarDays(isoDate: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days),
+  );
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Inclusive run of calendar days starting at `startIso`.
+ *
+ * The create form's specific-day list calls this.
+ *
+ * @param startIso - First day, `yyyy-MM-dd`.
+ * @param count - How many days to return. Non-positive counts return none.
+ * @returns One `yyyy-MM-dd` per day, in order.
+ * @example
+ * ```ts
+ * listCalendarDays("2026-10-25", 14);
+ * ```
+ */
+export function listCalendarDays(startIso: string, count: number): string[] {
+  if (count <= 0) return [];
+  const days: string[] = [];
+  for (let index = 0; index < count; index++) {
+    days.push(addCalendarDays(startIso, index));
+  }
+  return days;
+}
+
+/**
+ * Days shown for "pick specific dates", never starting before today.
+ *
+ * {@link CreateEventForm} calls this in specific-day mode. A range start
+ * the visitor moved into the future is kept; a start already in the past
+ * is replaced with today in `timeZone`.
+ *
+ * @param timeZone - Organizer zone, normally the visitor's browser zone.
+ * @param rangeStart - Current range-mode start, `yyyy-MM-dd`.
+ * @param count - How many chips to offer.
+ * @param now - Clock used for "today".
+ * @returns Upcoming `yyyy-MM-dd` values.
+ * @example
+ * ```ts
+ * specificDayChoices("America/Indianapolis", "2026-10-24", 14, new Date("2026-10-25T16:00:00Z"));
+ * ```
+ */
+export function specificDayChoices(
+  timeZone: string,
+  rangeStart: string,
+  count = 14,
+  now = new Date(),
+): string[] {
+  const today = calendarDateInTimeZone(timeZone, now);
+  // A past anchor (including a stale default) must not offer yesterday.
+  const start = rangeStart >= today ? rangeStart : today;
+  return listCalendarDays(start, count);
+}
+
+/**
  * Default candidate range: today through 6 days ahead in organizer TZ.
  *
  * @param timezone - IANA zone.
+ * @param now - Clock used for "today".
  * @example getDefaultDateRange("Asia/Tokyo")
  */
-export function getDefaultDateRange(timezone: string): {
+export function getDefaultDateRange(timezone: string, now = new Date()): {
   start: string;
   end: string;
 } {
-  const now = toZonedTime(new Date(), timezone);
-  const start = format(now, "yyyy-MM-dd");
-  const end = format(addDays(now, 6), "yyyy-MM-dd");
-  return { start, end };
+  const start = calendarDateInTimeZone(timezone, now);
+  return { start, end: addCalendarDays(start, 6) };
 }
 
 /** Common timezone options for selectors. @example TIMEZONE_OPTIONS */
@@ -476,8 +568,9 @@ export type AvailabilityInput = {
  * Recommended time without attendee names.
  *
  * The public highlights route returns this. {@link toPublicBestSlot} builds
- * it from {@link SlotOverlap} so the answer page can add a calendar hold
- * without listing who is free.
+ * it from {@link SlotOverlap} so the answer page can rank times without
+ * listing who is free. `everyoneYes` is separate from `everyoneCanAttend`
+ * so a maybe-only slot is not labeled as everyone being free.
  */
 export type PublicBestSlot = {
   slotKey: string;
@@ -485,6 +578,7 @@ export type PublicBestSlot = {
   yesCount: number;
   maybeCount: number;
   everyoneCanAttend: boolean;
+  everyoneYes: boolean;
 };
 
 export type SlotOverlap = {
@@ -618,6 +712,30 @@ export function heatmapClass(count: number, maxCount: number): string {
  */
 export function formatScore(score: number): string {
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
+}
+
+/**
+ * Words for a slot everyone marked, distinguishing yes from maybe.
+ *
+ * Recommended rows and heatmap cells call this. "全員参加可" is only true
+ * when every answer is yes. A slot that is full only because of たぶん gets
+ * the maybe label instead.
+ *
+ * @param slot - Flags from {@link computeOverlap}.
+ * @param labels - Locale strings for the two full-attendance cases.
+ * @returns The label, or null when somebody is absent.
+ * @example
+ * ```ts
+ * overlapAttendanceLabel(slot, { allYes: "全員参加可", includingMaybe: "全員が行けるか、たぶん" });
+ * ```
+ */
+export function overlapAttendanceLabel(
+  slot: { everyoneYes: boolean; everyoneCanAttend: boolean },
+  labels: { allYes: string; includingMaybe: string },
+): string | null {
+  if (slot.everyoneYes) return labels.allYes;
+  if (slot.everyoneCanAttend) return labels.includingMaybe;
+  return null;
 }
 
 /**

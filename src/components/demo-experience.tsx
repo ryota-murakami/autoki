@@ -16,10 +16,8 @@ import { countAnsweredSlots, type SlotAnswers } from "@/lib/availability";
 import { buildDemoFixture, demoCreateHref, demoResults } from "@/lib/demo-event";
 import type { Locale } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/provider";
-import { absoluteEventUrl } from "@/lib/calendar";
 import { demoPath } from "@/lib/i18n/paths";
 import { detectTimezone, getDisplaySlots } from "@/lib/slots";
-import { useWindowOrigin } from "@/lib/use-window-origin";
 
 /**
  * List the sample guests in a sentence.
@@ -71,7 +69,6 @@ function serverTimezoneSnapshot() {
  */
 export function DemoExperience() {
   const { t, locale, format: fmt } = useI18n();
-  const origin = useWindowOrigin();
   const fixture = useMemo(() => buildDemoFixture(locale, new Date()), [locale]);
   const [displayName, setDisplayName] = useState("");
   const detectedZone = useSyncExternalStore(
@@ -157,9 +154,6 @@ export function DemoExperience() {
           responses={results.responses}
           timezone={timezone}
           calendar={{
-            eventId: null,
-            eventUrl: absoluteEventUrl(origin, demoPath(locale)),
-            title: fixture.title,
             durationMinutes: fixture.slotDurationMinutes,
           }}
         />

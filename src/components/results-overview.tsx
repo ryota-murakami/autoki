@@ -1,7 +1,6 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/provider";
-import { CalendarAddActions } from "@/components/calendar-add-actions";
 import { ResultsHeatmap } from "@/components/results-heatmap";
 import { ResultsPersonTable } from "@/components/results-person-table";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import { formatSlotRange } from "@/lib/calendar";
 import {
   bestTimeLabel,
   formatScore,
+  overlapAttendanceLabel,
   type DisplaySlot,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -53,9 +53,6 @@ export function ResultsOverview({
   responses: ResultsPerson[];
   timezone: string;
   calendar?: {
-    eventId: string | null;
-    eventUrl: string;
-    title: string;
     durationMinutes: number;
   };
   confirm?: {
@@ -83,13 +80,17 @@ export function ResultsOverview({
             bestSlots.map((slot) => {
               const isConfirmed = confirm?.confirmedSlot === slot.slotKey;
               const isPending = confirm?.pendingSlot === slot.slotKey;
+              const attendance = overlapAttendanceLabel(slot, {
+                allYes: t.results.everyoneCanAttend,
+                includingMaybe: t.results.everyoneMaybe,
+              });
               return (
                 <div
                   key={slot.slotKey}
                   className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${
                     isConfirmed
                       ? "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40"
-                      : slot.everyoneCanAttend
+                      : slot.everyoneYes
                         ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
                         : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
                   }`}
@@ -100,13 +101,14 @@ export function ResultsOverview({
                         className="break-words font-semibold text-slate-900 dark:text-slate-100"
                         data-best-time-zone={timezone}
                       >
-                        {/* Same instant as the heatmap, plus the slot length the calendar will use. */}
+                        {/* Same instant as the heatmap, plus the slot length a confirmed hold will use. */}
                         {calendar
                           ? formatSlotRange(
                               slot.slotKey,
                               organizerTimezone,
                               timezone,
                               calendar.durationMinutes,
+                              locale,
                             )
                           : bestTimeLabel(
                               displaySlots,
@@ -121,7 +123,7 @@ export function ResultsOverview({
                           yes: slot.yesCount,
                           maybe: slot.maybeCount,
                         })}
-                        {slot.everyoneCanAttend ? ` · ${t.results.everyoneCanAttend}` : ""}
+                        {attendance ? ` · ${attendance}` : ""}
                         {isConfirmed ? ` · ${t.calendar.confirmed}` : ""}
                       </p>
                     </div>
@@ -130,17 +132,6 @@ export function ResultsOverview({
                       {slot.maybeNames.length > 0 ? ` · △ ${slot.maybeNames.join(" · ")}` : ""}
                     </p>
                   </div>
-                  {calendar ? (
-                    <CalendarAddActions
-                      eventId={calendar.eventId}
-                      eventUrl={calendar.eventUrl}
-                      title={calendar.title}
-                      slotKey={slot.slotKey}
-                      organizerTimezone={organizerTimezone}
-                      viewerTimezone={timezone}
-                      durationMinutes={calendar.durationMinutes}
-                    />
-                  ) : null}
                   {confirm ? (
                     <Button
                       type="button"
@@ -175,7 +166,8 @@ export function ResultsOverview({
             displaySlots={displaySlots}
             overlaps={overlaps}
             locale={locale}
-            everyoneLabel={t.results.everyoneCanAttend}
+            everyoneYesLabel={t.results.everyoneCanAttend}
+            everyoneMaybeLabel={t.results.everyoneMaybe}
           />
         </CardContent>
       </Card>

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { createPath, homePath, timeDiffIndexPath } from "@/lib/i18n/paths";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -20,6 +21,9 @@ import { Button } from "@/components/ui/button";
  */
 export function SiteHeader() {
   const { t, locale } = useI18n();
+  const pathname = usePathname();
+  // The button's only job is to open this page, so it stays off while we are here.
+  const onCreatePage = pathname === createPath(locale);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
@@ -56,12 +60,14 @@ export function SiteHeader() {
             <span className="hidden sm:inline">{t.nav.timeDiff}</span>
           </Link>
           <LanguageSwitcher />
-          <Link href={createPath(locale)} className="inline-flex">
-            <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">
-              <span className="sm:hidden">{t.nav.createShort}</span>
-              <span className="hidden sm:inline">{t.nav.create}</span>
-            </Button>
-          </Link>
+          {onCreatePage ? null : (
+            <Link href={createPath(locale)} className="inline-flex">
+              <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">
+                <span className="sm:hidden">{t.nav.createShort}</span>
+                <span className="hidden sm:inline">{t.nav.create}</span>
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
     </header>

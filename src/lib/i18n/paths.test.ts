@@ -12,6 +12,7 @@ import {
   localeFromPathname,
   localizeReturnedPath,
   pathForLocale,
+  showsEnglishSuggestion,
   switchLocaleHref,
 } from "@/lib/i18n/paths";
 import { browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
@@ -114,6 +115,22 @@ describe("locale routing", () => {
     assert.equal(englishSuggestionHref("/blog/feed.xml", ""), "/en/blog/feed.xml");
     assert.equal(englishSuggestionHref("/e/abc/results", "key=secret"), "/en/e/abc/results?key=secret");
     assert.equal(englishSuggestionHref("/not-a-page", ""), "/en");
+  });
+
+  it("offers the English banner on marketing pages and hides it on create and event pages", () => {
+    // Arrange / Act / Assert
+    assert.equal(showsEnglishSuggestion("/"), true);
+    assert.equal(showsEnglishSuggestion("/tsukaikata/bonenkai"), true);
+    assert.equal(showsEnglishSuggestion("/jisa/tokyo-new-york"), true);
+    assert.equal(showsEnglishSuggestion("/jisa/keisan"), true);
+    assert.equal(showsEnglishSuggestion("/blog/2026-10-22-hello"), true);
+    assert.equal(showsEnglishSuggestion("/create"), false);
+    assert.equal(showsEnglishSuggestion("/create?template=bonenkai"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc/results?key=secret"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc/created"), false);
+    assert.equal(showsEnglishSuggestion("/demo"), false);
+    assert.equal(showsEnglishSuggestion("/hikaku"), false);
   });
 });
 

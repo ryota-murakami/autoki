@@ -41,8 +41,14 @@ export function ConfirmedSchedule({
   onClear,
   clearDisabled,
 }: ConfirmedScheduleProps) {
-  const { t } = useI18n();
-  const label = formatSlotRange(slotKey, organizerTimezone, viewerTimezone, durationMinutes);
+  const { t, locale } = useI18n();
+  const label = formatSlotRange(
+    slotKey,
+    organizerTimezone,
+    viewerTimezone,
+    durationMinutes,
+    locale,
+  );
 
   return (
     <Card

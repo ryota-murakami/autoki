@@ -4,6 +4,7 @@ import {
   buildViewerSlotGrid,
   formatScore,
   heatmapClass,
+  overlapAttendanceLabel,
   type DisplaySlot,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -12,10 +13,11 @@ import { cn } from "@/lib/utils";
 /**
  * Days (columns) × times (rows) overlap heatmap in the viewer timezone.
  *
- * Outlined cells are slots where everyone can attend (yes or maybe).
- * Three day columns fit inside a 390px viewport. The everyone-can-attend
- * mark is an inset ring so it cannot spill past the card. Wider grids scroll
- * horizontally, with a sticky time column.
+ * Outlined cells are slots where every respondent is yes or maybe.
+ * The caption says 全員参加可 only when every answer is yes.
+ * Three day columns fit inside a 390px viewport. The outline is an inset
+ * ring so it cannot spill past the card. Wider grids scroll horizontally,
+ * with a sticky time column.
  *
  * @param displaySlots - Viewer-mapped slots.
  * @param overlaps - Weighted scores from {@link computeOverlap}.
@@ -24,12 +26,14 @@ export function ResultsHeatmap({
   displaySlots,
   overlaps,
   locale,
-  everyoneLabel,
+  everyoneYesLabel,
+  everyoneMaybeLabel,
 }: {
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
-  everyoneLabel: string;
+  everyoneYesLabel: string;
+  everyoneMaybeLabel: string;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
   const byKey = new Map(overlaps.map((slot) => [slot.slotKey, slot]));
@@ -103,6 +107,12 @@ export function ResultsHeatmap({
                   const overlap = byKey.get(display.slotKey);
                   const score = overlap?.score ?? 0;
                   const everyone = overlap?.everyoneCanAttend ?? false;
+                  const attendance = overlap
+                    ? overlapAttendanceLabel(overlap, {
+                        allYes: everyoneYesLabel,
+                        includingMaybe: everyoneMaybeLabel,
+                      })
+                    : null;
 
                   return (
                     <td key={day} className="px-0.5 py-0.5">
@@ -127,9 +137,9 @@ export function ResultsHeatmap({
                         <div className="text-[10px] opacity-80">
                           ○{overlap?.yesCount ?? 0} △{overlap?.maybeCount ?? 0}
                         </div>
-                        {everyone ? (
+                        {attendance ? (
                           <div className="mt-0.5 text-[9px] font-semibold leading-tight break-words">
-                            {everyoneLabel}
+                            {attendance}
                           </div>
                         ) : null}
                       </div>

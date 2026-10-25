@@ -237,7 +237,6 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     return (
       <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         {confirmed}
-        <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
         <Card>
           <CardHeader>
             <CardTitle>
@@ -262,12 +261,10 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         </Card>
         <BestSlotCalendarList
           slots={bestSlots.filter((slot) => slot.slotKey !== event.confirmedSlot)}
-          title={event.title}
           organizerTimezone={event.organizerTimezone}
           viewerTimezone={timezone}
           durationMinutes={event.slotDurationMinutes}
-          eventId={event.id}
-          eventUrl={eventUrl}
+          awaitingConfirm={!event.confirmedSlot}
         />
         <ParticipantCreateCta />
       </ParticipantShell>

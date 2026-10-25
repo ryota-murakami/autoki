@@ -2,7 +2,6 @@
 
 import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { addDays, eachDayOfInterval, format, parseISO } from "date-fns";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -24,6 +23,7 @@ import {
   formatClockMinutes,
   getDefaultDateRange,
   listHalfHourMinutes,
+  specificDayChoices,
   SLOT_DURATION_MINUTES,
   type DateMode,
   type SlotDurationMinutes,
@@ -125,20 +125,18 @@ export function CreateEventForm() {
 
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
+    const today = getDefaultDateRange(timezone).start;
     // Template days can sit in December while "today" is October, outside the usual 14-day window.
     if (template && template.specificDays.length > 0) {
-      const extra = specificDays.filter((day) => !template.specificDays.includes(day));
-      return [...template.specificDays, ...extra];
+      const upcoming = template.specificDays.filter((day) => day >= today);
+      const extra = specificDays.filter(
+        (day) => day >= today && !template.specificDays.includes(day),
+      );
+      if (upcoming.length > 0 || extra.length > 0) return [...upcoming, ...extra];
     }
-    try {
-      return eachDayOfInterval({
-        start: parseISO(rangeStart),
-        end: addDays(parseISO(rangeStart), 13),
-      }).map((day) => format(day, "yyyy-MM-dd"));
-    } catch {
-      return [];
-    }
-  }, [dateMode, rangeStart, specificDays, template]);
+    // A past range start must not lead the list.
+    return specificDayChoices(timezone, rangeStart, 14);
+  }, [dateMode, rangeStart, specificDays, template, timezone]);
 
   const startOptions = listHalfHourMinutes(false);
   const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);

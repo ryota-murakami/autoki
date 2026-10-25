@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
-import { ParticipantCreateCta } from "@/components/participant-prompts";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -247,9 +246,6 @@ export function ResultsPageClient({
           responses={data.responses}
           timezone={timezone}
           calendar={{
-            eventId,
-            eventUrl,
-            title: data.event.title,
             durationMinutes: data.event.slotDurationMinutes,
           }}
           confirm={
@@ -264,7 +260,6 @@ export function ResultsPageClient({
           }
         />
       )}
-      <ParticipantCreateCta />
     </div>
   );
 }

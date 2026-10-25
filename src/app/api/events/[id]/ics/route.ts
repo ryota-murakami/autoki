@@ -6,6 +6,7 @@ import {
   buildIcsEvent,
   calendarDetails,
   endQueryMatches,
+  resolveIcsSlotKey,
   slotIntervalUtc,
 } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
@@ -17,18 +18,19 @@ type RouteContext = { params: Promise<{ id: string }> };
 /**
  * Download one candidate as a UTC `.ics` file.
  *
- * `start` is the organizer slot key. `end` must match that slot plus the
+ * `start` and `end` are UTC instants. `end` must match that slot plus the
  * event duration, so a crafted query cannot change the length. The calendar
  * buttons link here. No organizer key: the file only contains the public
- * title, time, and event URL.
+ * title, time, and event URL. A legacy `start` that is still a slot key
+ * is accepted by {@link resolveIcsSlotKey}.
  *
- * @example GET /api/events/[id]/ics?start=2026-10-28T18:00&end=2026-10-28T10:00:00.000Z&locale=ja
+ * @example GET /api/events/[id]/ics?start=2026-10-28T09:00:00.000Z&end=2026-10-28T10:00:00.000Z&locale=ja
  */
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const startKey = request.nextUrl.searchParams.get("start");
-    if (!startKey) {
+    const startParam = request.nextUrl.searchParams.get("start");
+    if (!startParam) {
       return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
     }
 
@@ -39,14 +41,21 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     const slotKeys = generateSlotKeys(event);
+    const durationMinutes = resolveSlotDuration(event);
     // Only a real candidate can be exported under this event's title.
-    if (!slotKeys.includes(startKey)) {
+    const startKey = resolveIcsSlotKey(
+      slotKeys,
+      event.organizerTimezone,
+      durationMinutes,
+      startParam,
+    );
+    if (!startKey) {
       return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
     }
 
     let range: { start: Date; end: Date };
     try {
-      range = slotIntervalUtc(startKey, event.organizerTimezone, resolveSlotDuration(event));
+      range = slotIntervalUtc(startKey, event.organizerTimezone, durationMinutes);
     } catch {
       return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
     }

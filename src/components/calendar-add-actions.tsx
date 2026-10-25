@@ -63,7 +63,7 @@ export function CalendarAddActions({
     timeZone: viewerTimezone,
   });
   const icsHref = eventId
-    ? icsDownloadPath(eventId, slotKey, range.end, locale)
+    ? icsDownloadPath(eventId, range.start, range.end, locale)
     : null;
 
   const track = (type: "google" | "ics") => {

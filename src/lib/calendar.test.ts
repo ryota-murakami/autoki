@@ -8,6 +8,7 @@ import {
   formatSlotRange,
   googleCalendarUrl,
   icsDownloadPath,
+  resolveIcsSlotKey,
   slotIntervalUtc,
 } from "./calendar";
 
@@ -129,26 +130,41 @@ describe("buildIcsEvent", () => {
 });
 
 describe("formatSlotRange", () => {
-  it("shows a late Tokyo slot ending the next morning", () => {
+  it("shows a late Tokyo slot in the locale's calendar style", () => {
     // Arrange / Act
-    const tokyo = formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60);
+    const tokyo = formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60, "ja");
     const newYork = formatSlotRange(
       "2026-10-28T23:30",
       "Asia/Tokyo",
       "America/New_York",
       60,
+      "en",
     );
 
     // Assert — 23:30 JST is 10:30 EDT the same calendar day
-    assert.equal(tokyo, "2026-10-28 23:30–2026-10-29 00:30 (Asia/Tokyo)");
-    assert.equal(newYork, "2026-10-28 10:30–11:30 (America/New_York)");
+    assert.equal(tokyo, "10月28日(水) 23:30–10月29日(木) 0:30 (日本標準時)");
+    assert.equal(newYork, "Wed, Oct 28, 10:30–11:30 AM (Eastern Time)");
+  });
+
+  it("labels an Indianapolis morning in English with one AM", () => {
+    // Arrange / Act — 10:00 EDT is 14:00 UTC
+    const label = formatSlotRange(
+      "2026-10-27T10:00",
+      "America/Indianapolis",
+      "America/Indianapolis",
+      60,
+      "en",
+    );
+
+    // Assert
+    assert.equal(label, "Tue, Oct 27, 10:00–11:00 AM (Eastern Time)");
   });
 });
 
 describe("ics download query", () => {
   it("accepts the computed UTC end and rejects a longer one", () => {
     // Arrange
-    const { end } = slotIntervalUtc("2026-10-28T18:00", "Asia/Tokyo", 60);
+    const { start, end } = slotIntervalUtc("2026-10-28T18:00", "Asia/Tokyo", 60);
 
     // Act / Assert
     assert.equal(endQueryMatches(end, end.toISOString()), true);
@@ -156,9 +172,23 @@ describe("ics download query", () => {
     assert.equal(endQueryMatches(end, "2026-10-28T12:00:00.000Z"), false);
     assert.equal(endQueryMatches(end, "not-a-date"), false);
     assert.equal(
-      icsDownloadPath("abc", "2026-10-28T18:00", end, "en"),
-      `/api/events/abc/ics?start=2026-10-28T18%3A00&end=${encodeURIComponent(end.toISOString())}&locale=en`,
+      icsDownloadPath("abc", start, end, "en"),
+      "/api/events/abc/ics?start=2026-10-28T09%3A00%3A00.000Z&end=2026-10-28T10%3A00%3A00.000Z&locale=en",
     );
+  });
+
+  it("matches a UTC start to the organizer slot and still accepts a legacy slot key", () => {
+    // Arrange
+    const keys = ["2026-10-28T18:00", "2026-10-28T19:00"];
+    const { start } = slotIntervalUtc("2026-10-28T18:00", "Asia/Tokyo", 60);
+
+    // Act / Assert
+    assert.equal(
+      resolveIcsSlotKey(keys, "Asia/Tokyo", 60, start.toISOString()),
+      "2026-10-28T18:00",
+    );
+    assert.equal(resolveIcsSlotKey(keys, "Asia/Tokyo", 60, "2026-10-28T18:00"), "2026-10-28T18:00");
+    assert.equal(resolveIcsSlotKey(keys, "Asia/Tokyo", 60, "2026-10-28T12:00:00.000Z"), null);
   });
 });
 

@@ -73,8 +73,8 @@ export async function loadEventResult(event: Event): Promise<EventResult> {
  * Drop attendee names before a public response.
  *
  * {@link loadEventResult} keeps names for the organizer heatmap. The
- * highlights route calls this so the answer page can offer calendar
- * buttons without listing who said yes.
+ * highlights route calls this so the answer page can rank times
+ * without listing who said yes.
  *
  * @param slot - One ranked overlap.
  * @returns Counts only.
@@ -90,5 +90,6 @@ export function toPublicBestSlot(slot: SlotOverlap): PublicBestSlot {
     yesCount: slot.yesCount,
     maybeCount: slot.maybeCount,
     everyoneCanAttend: slot.everyoneCanAttend,
+    everyoneYes: slot.everyoneYes,
   };
 }

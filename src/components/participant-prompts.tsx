@@ -9,9 +9,9 @@ import { footerHref, participantCtaHref } from "@/lib/share-links";
  * Quiet prompt for someone who just took part in a poll to host their own.
  *
  * {@link SharePageClient} shows it after an answer is stored.
- * {@link ResultsPageClient} shows it under the heatmap. The click is a
- * `cta_click` with placement `participant_cta`, and the href carries the
- * same medium so the next page view shows up in the utm breakdown.
+ * The organizer results page does not, because that viewer already has an event.
+ * The click is a `cta_click` with placement `participant_cta`, and the href
+ * carries the same medium so the next page view shows up in the utm breakdown.
  *
  * @example
  * ```tsx

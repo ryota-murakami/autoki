@@ -16,6 +16,8 @@ export function TimezoneSelect({
   onChange: (timezone: string) => void;
   extra?: string | null | Array<string | null | undefined>;
 }) {
+  const extras = Array.isArray(extra) ? extra : [extra];
+  // The selected zone must be an <option>, or the browser shows the first preset.
   return (
     <select
       id={id}
@@ -23,7 +25,7 @@ export function TimezoneSelect({
       onChange={(event) => onChange(event.target.value)}
       className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
     >
-      {timezoneSelectOptions(extra).map((option) => (
+      {timezoneSelectOptions([value, ...extras]).map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}
         </option>

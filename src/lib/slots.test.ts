@@ -10,8 +10,12 @@ import {
   formatSlotInTimezone,
   generateSlotKeys,
   getBestSlots,
+  getDefaultDateRange,
   getDisplaySlots,
   isLegacyHourlyEvent,
+  overlapAttendanceLabel,
+  specificDayChoices,
+  timezoneSelectOptions,
   parseSlotKey,
   parseSpecificDatetimes,
   type AvailabilityInput,
@@ -189,6 +193,83 @@ describe("computeOverlap", () => {
     // Act / Assert
     assert.equal(overlaps[0].everyoneCanAttend, false);
     assert.equal(overlaps[0].noCount, 1);
+  });
+
+  it("calls a slot 全員参加可 only when every respondent said yes", () => {
+    // Arrange
+    const maybeOnly = computeOverlap(
+      ["2026-10-27T10:00"],
+      [{ displayName: "A", answers: { "2026-10-27T10:00": "maybe" } }],
+      "America/Indianapolis",
+    );
+    const allYes = computeOverlap(
+      ["2026-10-27T10:00"],
+      [{ displayName: "A", answers: { "2026-10-27T10:00": "yes" } }],
+      "America/Indianapolis",
+    );
+    const labels = {
+      allYes: "全員参加可",
+      includingMaybe: "全員が行けるか、たぶん",
+    };
+
+    // Act / Assert — one たぶん is not "everyone can attend"
+    assert.equal(maybeOnly[0]?.yesCount, 0);
+    assert.equal(maybeOnly[0]?.maybeCount, 1);
+    assert.equal(maybeOnly[0]?.everyoneCanAttend, true);
+    assert.equal(maybeOnly[0]?.everyoneYes, false);
+    assert.equal(overlapAttendanceLabel(maybeOnly[0]!, labels), "全員が行けるか、たぶん");
+    assert.equal(overlapAttendanceLabel(allYes[0]!, labels), "全員参加可");
+    assert.equal(
+      overlapAttendanceLabel(
+        { everyoneYes: false, everyoneCanAttend: false },
+        { allYes: "Everyone can attend", includingMaybe: "Everyone is yes or maybe" },
+      ),
+      null,
+    );
+  });
+});
+
+describe("timezone select options", () => {
+  it("keeps the viewer zone selectable when it is not a preset", () => {
+    // Arrange / Act
+    const options = timezoneSelectOptions(["America/Indianapolis", "Asia/Tokyo"]);
+
+    // Assert — Asia/Tokyo is already a preset, Indianapolis has to be inserted
+    assert.equal(
+      options.some((option) => option.value === "America/Indianapolis"),
+      true,
+    );
+    assert.equal(options.filter((option) => option.value === "Asia/Tokyo").length, 1);
+  });
+});
+
+describe("specific day choices", () => {
+  it("starts on today in America/Indianapolis instead of the previous calendar day", () => {
+    // Arrange — noon in Indianapolis on 2026-10-25
+    const noon = new Date("2026-10-25T16:00:00.000Z");
+
+    // Act
+    const days = specificDayChoices("America/Indianapolis", "2026-10-24", 14, noon);
+    const range = getDefaultDateRange("America/Indianapolis", noon);
+
+    // Assert
+    assert.equal(days[0], "2026-10-25");
+    assert.equal(days[1], "2026-10-26");
+    assert.equal(days.length, 14);
+    assert.equal(days.at(-1), "2026-11-07");
+    assert.equal(range.start, "2026-10-25");
+    assert.equal(range.end, "2026-10-31");
+  });
+
+  it("keeps the evening before UTC midnight on the visitor's calendar day", () => {
+    // Arrange — 2026-10-25 02:30 UTC is still 2026-10-24 in Indianapolis
+    const evening = new Date("2026-10-25T02:30:00.000Z");
+
+    // Act — a stale anchor on the 23rd must not survive, and UTC's 25th is not today
+    const days = specificDayChoices("America/Indianapolis", "2026-10-23", 3, evening);
+
+    // Assert
+    assert.deepEqual(days, ["2026-10-24", "2026-10-25", "2026-10-26"]);
   });
 });
 

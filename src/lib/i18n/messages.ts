@@ -178,6 +178,7 @@ export type Messages = {
     timezoneLabel: string;
     personTable: string;
     everyoneCanAttend: string;
+    everyoneMaybe: string;
     everyoneYes: string;
     yesCount: string;
     maybeCount: string;
@@ -193,6 +194,7 @@ export type Messages = {
     confirmedTitle: string;
     clear: string;
     confirmFailed: string;
+    awaitingOrganizer: string;
   };
   growth: {
     participantCta: string;
@@ -442,6 +444,7 @@ export const ja: Messages = {
     timezoneLabel: "表示タイムゾーン",
     personTable: "参加者ごとの回答",
     everyoneCanAttend: "全員参加可",
+    everyoneMaybe: "全員が行けるか、たぶん",
     everyoneYes: "全員○",
     yesCount: "行ける",
     maybeCount: "たぶん",
@@ -457,6 +460,7 @@ export const ja: Messages = {
     confirmedTitle: "確定した日程",
     clear: "確定を解除",
     confirmFailed: "確定できませんでした。もう一度お試しください。",
+    awaitingOrganizer: "主催者が日程を確定すると、カレンダーに追加できます。",
   },
   common: {
     language: "言語",
@@ -699,6 +703,7 @@ export const en = {
     timezoneLabel: "Show times in",
     personTable: "Answers by person",
     everyoneCanAttend: "Everyone can attend",
+    everyoneMaybe: "Everyone is yes or maybe",
     everyoneYes: "Everyone yes",
     yesCount: "Yes",
     maybeCount: "Maybe",
@@ -714,6 +719,7 @@ export const en = {
     confirmedTitle: "Confirmed time",
     clear: "Clear confirmation",
     confirmFailed: "Could not confirm this time. Please try again.",
+    awaitingOrganizer: "You can add this to your calendar once the organizer confirms a time.",
   },
   common: {
     language: "Language",

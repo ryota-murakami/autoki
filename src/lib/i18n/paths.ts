@@ -106,6 +106,34 @@ export function englishSuggestionHref(
   return withSearch(target, search);
 }
 
+/**
+ * Whether the Japanese page should offer the English-version banner.
+ *
+ * {@link LocaleSuggestion} calls this. Marketing pages (home, use cases,
+ * time-difference, blog) keep the hint. Create and event pages do not:
+ * a respondent who opened a friend's link should not see a language promo.
+ *
+ * @param pathname - Current path, with or without a query string.
+ * @returns True only for the marketing routes.
+ * @example
+ * ```ts
+ * showsEnglishSuggestion("/e/abc");
+ * ```
+ */
+export function showsEnglishSuggestion(pathname: string): boolean {
+  const route = parseRoute(normalizePathname(pathname));
+  return (
+    route.kind === "home" ||
+    route.kind === "time-index" ||
+    route.kind === "planner" ||
+    route.kind === "time-pair" ||
+    route.kind === "use-index" ||
+    route.kind === "use-case" ||
+    route.kind === "blog-index" ||
+    route.kind === "blog-post"
+  );
+}
+
 function withSearch(path: string, search: string): string {
   const query = search.replace(/^\?/, "");
   if (!query) return path;

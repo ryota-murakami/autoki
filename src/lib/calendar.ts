@@ -1,3 +1,4 @@
+import { enUS, ja } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import type { Locale } from "@/lib/i18n/messages";
 import { parseSlotKey } from "@/lib/slots";
@@ -161,19 +162,51 @@ export function calendarDetails(eventUrl: string, locale: Locale): string {
 }
 
 /**
- * Viewer label for the confirmed hold, including the end when it crosses midnight.
+ * Short zone name such as "日本標準時" or "Eastern Time".
  *
- * The confirmed banner and each best-time row call this so the text matches
- * the event that will be written to the calendar.
+ * Recommended-slot and confirmed-time labels call this so the row does not
+ * end in a raw IANA id. `longGeneric` stays stable across daylight saving.
+ *
+ * @param timeZone - IANA zone the clock is shown in.
+ * @param at - Instant used to pick the name.
+ * @param locale - UI language.
+ * @returns A localized zone name, or the IANA id when Intl has no name.
+ * @example
+ * ```ts
+ * friendlyTimeZoneLabel("Asia/Tokyo", new Date("2026-10-27T01:00:00Z"), "ja");
+ * ```
+ */
+export function friendlyTimeZoneLabel(timeZone: string, at: Date, locale: Locale): string {
+  const language = locale === "ja" ? "ja" : "en";
+  for (const timeZoneName of ["longGeneric", "long", "short"] as const) {
+    try {
+      const name = new Intl.DateTimeFormat(language, { timeZone, timeZoneName })
+        .formatToParts(at)
+        .find((part) => part.type === "timeZoneName")?.value;
+      if (name && name !== timeZone) return name;
+    } catch {
+      // The next style may still be supported. An invalid zone falls through.
+    }
+  }
+  return timeZone;
+}
+
+/**
+ * Viewer label for one hold, in the UI language, including a friendly zone name.
+ *
+ * The confirmed banner and each recommended row call this so the text matches
+ * the rest of the calendar (`10月27日(火)`, `Tue, Oct 27`) instead of an ISO day.
+ * A hold that passes midnight in the viewer zone keeps the end date.
  *
  * @param slotKey - Organizer slot key.
  * @param organizerTimezone - Zone the key was written in.
  * @param viewerTimezone - Zone selected in "show times in". Invalid values fall back.
  * @param durationMinutes - Slot length passed to {@link slotIntervalUtc}.
- * @returns `yyyy-MM-dd HH:mm–HH:mm (Zone)` in the viewer zone.
+ * @param locale - UI language. Japanese is 24-hour; English uses AM/PM.
+ * @returns Localized range plus a friendly zone name.
  * @example
  * ```ts
- * formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60);
+ * formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60, "ja");
  * ```
  */
 export function formatSlotRange(
@@ -181,48 +214,109 @@ export function formatSlotRange(
   organizerTimezone: string,
   viewerTimezone: string,
   durationMinutes: number,
+  locale: Locale,
 ): string {
   const zone = isValidTimeZone(viewerTimezone) ? viewerTimezone : organizerTimezone;
   const { start, end } = slotIntervalUtc(slotKey, organizerTimezone, durationMinutes);
   const startDay = formatInTimeZone(start, zone, "yyyy-MM-dd");
   const endDay = formatInTimeZone(end, zone, "yyyy-MM-dd");
-  const startLabel = formatInTimeZone(start, zone, "yyyy-MM-dd HH:mm");
-  // A hold that passes midnight in the viewer zone keeps the end date.
-  const endLabel =
-    startDay === endDay
-      ? formatInTimeZone(end, zone, "HH:mm")
-      : formatInTimeZone(end, zone, "yyyy-MM-dd HH:mm");
-  return `${startLabel}–${endLabel} (${zone})`;
+  const sameDay = startDay === endDay;
+  const zoneLabel = friendlyTimeZoneLabel(zone, start, locale);
+
+  if (locale === "ja") {
+    const startLabel = formatInTimeZone(start, zone, "M月d日(E) H:mm", { locale: ja });
+    const endLabel = sameDay
+      ? formatInTimeZone(end, zone, "H:mm", { locale: ja })
+      : formatInTimeZone(end, zone, "M月d日(E) H:mm", { locale: ja });
+    return `${startLabel}–${endLabel} (${zoneLabel})`;
+  }
+
+  const startDate = formatInTimeZone(start, zone, "EEE, MMM d", { locale: enUS });
+  const endDate = formatInTimeZone(end, zone, "EEE, MMM d", { locale: enUS });
+  const startClock = formatInTimeZone(start, zone, "h:mm", { locale: enUS });
+  const endClock = formatInTimeZone(end, zone, "h:mm", { locale: enUS });
+  const startPeriod = formatInTimeZone(start, zone, "a", { locale: enUS });
+  const endPeriod = formatInTimeZone(end, zone, "a", { locale: enUS });
+  // Same meridiem reads "9:00–10:00 AM"; a range that crosses noon names both.
+  if (sameDay && startPeriod === endPeriod) {
+    return `${startDate}, ${startClock}–${endClock} ${endPeriod} (${zoneLabel})`;
+  }
+  if (sameDay) {
+    return `${startDate}, ${startClock} ${startPeriod}–${endClock} ${endPeriod} (${zoneLabel})`;
+  }
+  return `${startDate}, ${startClock} ${startPeriod}–${endDate}, ${endClock} ${endPeriod} (${zoneLabel})`;
 }
 
 /**
- * Same-origin `.ics` URL whose `end` the server recomputes and checks.
+ * Same-origin `.ics` URL whose instants the server recomputes and checks.
  *
- * The download button calls this. `start` is the organizer slot key;
- * `end` is the UTC instant from {@link slotIntervalUtc}.
+ * The download button calls this. Both `start` and `end` are UTC ISO strings
+ * from {@link slotIntervalUtc}, so the query does not mix a zoneless slot key
+ * with a UTC end.
  *
  * @param eventId - Public event id.
- * @param slotKey - Organizer slot key.
+ * @param start - UTC start of the hold.
  * @param end - UTC end of the hold.
  * @param locale - Language of the description inside the file.
  * @returns Path plus query, with no organizer key.
  * @example
  * ```ts
- * icsDownloadPath("abc", "2026-10-28T18:00", end, "ja");
+ * icsDownloadPath("abc", start, end, "ja");
  * ```
  */
 export function icsDownloadPath(
   eventId: string,
-  slotKey: string,
+  start: Date,
   end: Date,
   locale: Locale,
 ): string {
   const params = new URLSearchParams({
-    start: slotKey,
+    start: start.toISOString(),
     end: end.toISOString(),
     locale,
   });
   return `/api/events/${encodeURIComponent(eventId)}/ics?${params.toString()}`;
+}
+
+/**
+ * Match an `.ics` `start` query to one organizer slot key.
+ *
+ * New calendar links pass the UTC start from {@link slotIntervalUtc}. Older
+ * links passed the slot key itself. The download route calls this so both
+ * still name the same hold.
+ *
+ * @param slotKeys - Keys this event actually offers.
+ * @param organizerTimezone - Zone those keys were written in.
+ * @param durationMinutes - Event slot length. Only the start instant is compared.
+ * @param startParam - Raw `start` query value.
+ * @returns The matching slot key, or null when the query is not one of these slots.
+ * @example
+ * ```ts
+ * resolveIcsSlotKey(["2026-10-28T18:00"], "Asia/Tokyo", 60, "2026-10-28T09:00:00.000Z");
+ * ```
+ */
+export function resolveIcsSlotKey(
+  slotKeys: string[],
+  organizerTimezone: string,
+  durationMinutes: number,
+  startParam: string,
+): string | null {
+  // Links saved before both params were UTC still send the organizer slot key.
+  if (slotKeys.includes(startParam)) return startParam;
+
+  const instant = new Date(startParam);
+  if (Number.isNaN(instant.getTime())) return null;
+
+  for (const key of slotKeys) {
+    let range: { start: Date; end: Date };
+    try {
+      range = slotIntervalUtc(key, organizerTimezone, durationMinutes);
+    } catch {
+      continue;
+    }
+    if (range.start.getTime() === instant.getTime()) return key;
+  }
+  return null;
 }
 
 /**

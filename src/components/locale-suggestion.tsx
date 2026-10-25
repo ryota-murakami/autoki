@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
-import { englishSuggestionHref } from "@/lib/i18n/paths";
+import { englishSuggestionHref, showsEnglishSuggestion } from "@/lib/i18n/paths";
 import { useI18n } from "@/lib/i18n/provider";
 
 const DISMISS_KEY = "autoki-en-suggest-dismissed";
@@ -17,6 +17,7 @@ const LEGACY_LOCALE_KEY = "autoki-locale";
  * they fetched, so hreflang is unchanged. Close is remembered in
  * localStorage. A stored `autoki-locale=en` from the old in-page toggle
  * also qualifies, so those readers can still find `/en`.
+ * {@link showsEnglishSuggestion} hides it on create and event pages.
  *
  * @param englishBlogSlugs - Diary slugs that exist in English. A missing one links to `/en`.
  * @example
@@ -36,6 +37,8 @@ export function LocaleSuggestion({
 
   useEffect(() => {
     if (locale !== "ja") return;
+    // Create and /e/* are working screens. The banner stays on marketing pages.
+    if (!showsEnglishSuggestion(pathname)) return;
     try {
       if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
       const languages = window.navigator.languages?.length
@@ -50,7 +53,7 @@ export function LocaleSuggestion({
     }
   }, [locale, pathname]);
 
-  if (!open || locale !== "ja") return null;
+  if (!open || locale !== "ja" || !showsEnglishSuggestion(pathname)) return null;
 
   const href = englishSuggestionHref(pathname, searchParams.toString(), {
     englishBlogSlugs,
