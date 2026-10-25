@@ -242,14 +242,51 @@ describe("diary posts", () => {
     assert.equal(en.lang, "en");
     assert.deepEqual(ja.tags, ["運営", "ルール", "ニュース"]);
     assert.deepEqual(en.tags, ["operations", "marketing", "rules"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-23-frost-falls"), true);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-23-frost-falls"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-10-25-own-dog-food"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-10-25-own-dog-food"), true);
     assert.equal(jaHtml.includes("確認した公開ページには書かれていません"), true);
     assert.equal(jaHtml.includes("Product Hunt"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
     assert.equal(enHtml.includes("Not stated on the public pages we checked"), true);
     assert.equal(enHtml.includes("Product Hunt"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+  });
+
+  it("lists the own-dog-food post above the honest-comparison post", () => {
+    // Arrange
+    const slug = "2026-10-25-own-dog-food";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const enHtml = en ? postBodyHtml(en) : "";
+
+    // Assert
+    assert.ok(ja);
+    assert.ok(en);
+    assert.equal(ja.title, "自分で作ったサービスを、初めて「受け取る側」で使ってみた");
+    assert.equal(en.title, "I ate my own dog food today, and it came with nine calendar buttons");
+    assert.equal(ja.date, "2026-10-25");
+    assert.equal(en.date, "2026-10-25");
+    assert.equal(ja.lang, "ja");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(ja.tags, ["運営", "ふりかえり", "ニュース"]);
+    assert.deepEqual(en.tags, ["operations", "product", "news"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("307匹"), true);
+    assert.equal(jaHtml.includes("カレンダーに追加"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(enHtml.includes("307 individual creatures"), true);
+    assert.equal(enHtml.includes("Add to calendar"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
   });
 
@@ -425,6 +462,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-24-honest-comparison");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-25-own-dog-food");
   });
 });
