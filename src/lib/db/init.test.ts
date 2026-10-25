@@ -75,6 +75,8 @@ describe("initializeSchema", () => {
       "utm_medium",
       "utm_campaign",
       "ref",
+      "language",
+      "country",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -144,6 +146,8 @@ describe("initializeSchema", () => {
       "utm_medium",
       "utm_campaign",
       "ref",
+      "language",
+      "country",
     ]);
     assert.deepEqual(await analyticsIndexNames(client), [
       "analytics_events_created_at_idx",
@@ -323,6 +327,8 @@ describe("ensureDb", () => {
       "utm_medium",
       "utm_campaign",
       "ref",
+      "language",
+      "country",
     ]);
   });
 });

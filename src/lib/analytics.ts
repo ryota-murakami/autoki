@@ -4,7 +4,9 @@ import type { NextRequest } from "next/server";
 import type { AnalyticsPayload } from "@/lib/analytics-types";
 import {
   classifyUserAgent,
+  countryFromVercelHeader,
   INTERNAL_COOKIE_NAME,
+  primaryLanguageSubtag,
   REF_COOKIE_NAME,
   referrerHost,
   resolveVisitRef,
@@ -29,7 +31,10 @@ export {
 } from "@/lib/analytics-aggregate";
 export type {
   AnalyticsAggregate,
+  CountryBreakdown,
   DailySummary,
+  DeviceBreakdown,
+  LanguageBreakdown,
   PathBreakdown,
   ReferrerBreakdown,
   RefBreakdown,
@@ -57,10 +62,12 @@ export function readVisitorIdFromRequest(request: NextRequest): string | null {
 }
 
 /**
- * UA class, internal flag, and referrer UTM for one incoming request.
+ * UA class, internal flag, referrer UTM, language, and country for one request.
  *
  * Event routes and analytics ingest call this so server-side events use
  * the same columns as page views. Body UTM and `ref`, when present, are merged later.
+ * Language is the primary Accept-Language subtag. Country is Vercel's
+ * `x-vercel-ip-country` code only — the client IP is not read.
  *
  * @param request - App Router request.
  * @returns Fields ready to spread into {@link trackAnalytics}.
@@ -76,6 +83,8 @@ export function analyticsContextFromRequest(request: NextRequest): {
   utmMedium: string | null;
   utmCampaign: string | null;
   ref: string | null;
+  language: string | null;
+  country: string | null;
 } {
   const referer = request.headers.get("referer");
   let fromReferer: UtmFields | null = null;
@@ -106,6 +115,8 @@ export function analyticsContextFromRequest(request: NextRequest): {
       ],
       refererHostName,
     ),
+    language: primaryLanguageSubtag(request.headers.get("accept-language")),
+    country: countryFromVercelHeader(request.headers.get("x-vercel-ip-country")),
   };
 }
 
@@ -134,10 +145,10 @@ export function mergeUtm(
 /**
  * Persist one analytics event row, ignoring duplicate page views from remounts.
  *
- * Called from the ingest route and server actions. A second `page_view` with
- * the same {@link AnalyticsPayload.visitorId} + path inside
+ * Called from the ingest route and server actions. A second `page_view` or
+ * `page_engage` with the same {@link AnalyticsPayload.visitorId} + path inside
  * {@link PAGE_VIEW_SERVER_DEDUP_MS} is dropped so React remounts cannot
- * inflate the 100-visitors/day goal.
+ * inflate the 100-visitors/day goal. Engagement rows do not replace page views.
  *
  * @param payload - Event type plus optional visitor/path/referrer columns.
  * @returns Whether a new row was written.
@@ -155,14 +166,19 @@ export async function trackAnalytics(
   const createdAt = new Date().toISOString();
 
   // Server-side safety net for the client remount burst (same visitor + path).
-  if (payload.type === "page_view" && visitorId && path) {
+  // page_engage is deduped on its own type so it cannot suppress the page view.
+  if (
+    (payload.type === "page_view" || payload.type === "page_engage") &&
+    visitorId &&
+    path
+  ) {
     const cutoff = new Date(Date.now() - PAGE_VIEW_SERVER_DEDUP_MS).toISOString();
     const [recent] = await db
       .select({ id: analyticsEvents.id })
       .from(analyticsEvents)
       .where(
         and(
-          eq(analyticsEvents.type, "page_view"),
+          eq(analyticsEvents.type, payload.type),
           eq(analyticsEvents.visitorId, visitorId),
           eq(analyticsEvents.path, path),
           gte(analyticsEvents.createdAt, cutoff),
@@ -186,6 +202,8 @@ export async function trackAnalytics(
     utmMedium: payload.utmMedium ?? null,
     utmCampaign: payload.utmCampaign ?? null,
     ref: sanitizeRef(payload.ref),
+    language: primaryLanguageSubtag(payload.language),
+    country: countryFromVercelHeader(payload.country),
     createdAt,
   });
 

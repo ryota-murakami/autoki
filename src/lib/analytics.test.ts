@@ -8,9 +8,14 @@ import {
 } from "./analytics-aggregate";
 import {
   classifyUserAgent,
+  countryFromVercelHeader,
+  createEngagementScheduler,
   createPageViewDeduper,
+  ENGAGE_VISIBLE_MS,
   isBotUserAgent,
   PAGE_VIEW_DEDUP_MS,
+  primaryLanguageSubtag,
+  shouldScheduleEngagement,
   isProductHuntRef,
   refFromReferrerHost,
   refFromSearchParams,
@@ -72,6 +77,45 @@ describe("isBotUserAgent", () => {
       ),
       true,
     );
+  });
+
+  it("classifies preview fetchers and uptime checks as bots without flagging real browsers", () => {
+    // Arrange
+    const humans = [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) Gecko/20100101 Firefox/130.0",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36 Edg/129.0.0.0",
+      "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 10; CUBOT_X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 DuckDuckGo/5",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 YaBrowser/24.1.0.0 Safari/537.36",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21F90 [FBAN/FBIOS;FBDV/iPhone15,2]",
+    ];
+    const bots = [
+      "Mozilla/5.0 (compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
+      "Mozilla/5.0 (compatible; Pinterestbot/1.0; +http://www.pinterest.com/bot.html)",
+      "Mozilla/5.0 (compatible; redditbot/1.0; +http://www.reddit.com/feedback)",
+      "Mozilla/5.0 (compatible; vercel-screenshot/1.0; +https://vercel.com)",
+      "meta-externalfetcher/1.1",
+      "meta-externalagent/1.1",
+      "Slack-ImgProxy (+https://api.slack.com/robots)",
+      "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)",
+      "Checkly/1.0 (https://www.checklyhq.com)",
+      "GoogleHC/1.0",
+      "Site24x7",
+      "Mozilla/5.0 (compatible; Quora Link Preview/1.0; +https://www.quora.com)",
+      "Mozilla/5.0 (compatible; msnbot/2.0; +http://search.msn.com/msnbot.htm)",
+      "BetterUptimeBot/1.0 (+https://betteruptime.com/)",
+      "Mozilla/5.0 (compatible; vkShare; +http://vk.com/dev/Share)",
+    ];
+
+    // Act / Assert
+    for (const ua of humans) {
+      assert.equal(isBotUserAgent(ua), false, ua);
+    }
+    for (const ua of bots) {
+      assert.equal(isBotUserAgent(ua), true, ua);
+    }
   });
 });
 
@@ -249,8 +293,8 @@ describe("aggregateAnalytics", () => {
     assert.equal(jst.totals.uniqueVisitors, 2);
     assert.equal(jst.totals.eventsCreated, 1);
     assert.deepEqual(jst.paths, [
-      { path: "/", pageViews: 2, uniqueVisitors: 1 },
-      { path: "/create", pageViews: 2, uniqueVisitors: 2 },
+      { path: "/", pageViews: 2, uniqueVisitors: 1, engagedVisitors: 0 },
+      { path: "/create", pageViews: 2, uniqueVisitors: 2, engagedVisitors: 0 },
     ]);
     assert.deepEqual(jst.referrers, [
       { host: "(direct)", pageViews: 3, uniqueVisitors: 2 },
@@ -278,7 +322,7 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.pageViews, 1);
     assert.equal(summary.totals.uniqueVisitors, 0);
     assert.deepEqual(summary.paths, [
-      { path: "/e/legacy", pageViews: 1, uniqueVisitors: 0 },
+      { path: "/e/legacy", pageViews: 1, uniqueVisitors: 0, engagedVisitors: 0 },
     ]);
     assert.equal(summary.totals.bots, 0);
     assert.equal(summary.totals.internal, 0);
@@ -338,7 +382,9 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 1);
     assert.equal(summary.totals.bots, 1);
     assert.equal(summary.totals.internal, 2);
-    assert.deepEqual(summary.paths, [{ path: "/", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.paths, [
+      { path: "/", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
     assert.deepEqual(summary.utm, [
       {
         source: "newsletter",
@@ -598,5 +644,218 @@ describe("aggregateAnalytics", () => {
       summary.referrers.some((row) => row.host === "producthunt.com"),
       true,
     );
+  });
+
+  it("counts engaged visitors from the beacon without adding page views", () => {
+    // Arrange — two humans on /, only one stays; a bot beacon must not count
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-10-24T01:00:00.000Z",
+        visitorId: "visitor-bounce000001",
+        path: "/",
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-24T02:00:00.000Z",
+        visitorId: "visitor-engaged00001",
+        path: "/",
+        uaClass: "mobile",
+        language: "en-US",
+        country: "us",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-10-24T02:00:05.000Z",
+        visitorId: "visitor-engaged00001",
+        path: "/",
+        uaClass: "mobile",
+        language: "en-US",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-10-24T02:00:06.000Z",
+        visitorId: "visitor-engaged00001",
+        path: "/create",
+        uaClass: "mobile",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-10-25T01:00:00.000Z",
+        visitorId: "visitor-engaged00001",
+        path: "/",
+        uaClass: "mobile",
+        language: "en",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-10-24T03:00:00.000Z",
+        visitorId: "visitor-botbotbotbot11",
+        path: "/",
+        uaClass: "bot",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-10-24T03:01:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/",
+        uaClass: "desktop",
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.pageViews, 3);
+    assert.equal(summary.totals.uniqueVisitors, 2);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.total, 3);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.daily[0]?.date, "2026-10-24");
+    assert.equal(summary.daily[0]?.uniqueVisitors, 2);
+    assert.equal(summary.daily[0]?.engagedVisitors, 1);
+    assert.equal(summary.daily[1]?.date, "2026-10-25");
+    assert.equal(summary.daily[1]?.uniqueVisitors, 1);
+    assert.equal(summary.daily[1]?.engagedVisitors, 0);
+    assert.deepEqual(summary.paths, [
+      { path: "/", pageViews: 3, uniqueVisitors: 2, engagedVisitors: 1 },
+      { path: "/create", pageViews: 0, uniqueVisitors: 0, engagedVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.devices, [
+      { device: "mobile", pageViews: 2, uniqueVisitors: 1 },
+      { device: "desktop", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.languages, [
+      { language: "en", pageViews: 2, uniqueVisitors: 1 },
+      { language: "ja", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.countries, [
+      { country: "US", pageViews: 2, uniqueVisitors: 1 },
+      { country: "JP", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("buckets page views with no device, language, or country as unknown", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-10-24T01:00:00.000Z",
+        visitorId: "visitor-legacylegacy1",
+        path: "/",
+        uaClass: null,
+        language: null,
+        country: "XX",
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.deepEqual(summary.devices, [
+      { device: "(unknown)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.languages, [
+      { language: "(unknown)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.countries, [
+      { country: "(unknown)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+});
+
+describe("engagement beacon rules", () => {
+  it("sends after a continuous visible stretch or the first interaction, and only once", () => {
+    // Arrange
+    const gate = createEngagementScheduler();
+    const t0 = 1_000_000;
+
+    // Act
+    const hidden = gate.onVisibility(false, t0);
+    const shown = gate.onVisibility(true, t0);
+    const tooSoon = gate.onVisibility(true, t0 + ENGAGE_VISIBLE_MS - 1);
+    const stayed = gate.onVisibility(true, t0 + ENGAGE_VISIBLE_MS);
+    const again = gate.onInteraction();
+
+    // Assert
+    assert.equal(hidden, "wait");
+    assert.equal(shown, "wait");
+    assert.equal(tooSoon, "wait");
+    assert.equal(stayed, "send");
+    assert.equal(again, "ignore");
+  });
+
+  it("resets the visible clock when the page is hidden, and a gesture sends immediately", () => {
+    // Arrange
+    const visibleGate = createEngagementScheduler();
+    const gestureGate = createEngagementScheduler();
+    const t0 = 5_000;
+
+    // Act
+    visibleGate.onVisibility(true, t0);
+    const hidden = visibleGate.onVisibility(false, t0 + 2_000);
+    visibleGate.onVisibility(true, t0 + 2_000);
+    const stillShort = visibleGate.onVisibility(true, t0 + 2_000 + ENGAGE_VISIBLE_MS - 1);
+    const stayedAgain = visibleGate.onVisibility(true, t0 + 2_000 + ENGAGE_VISIBLE_MS);
+    const gesture = gestureGate.onInteraction();
+    const secondGesture = gestureGate.onInteraction();
+
+    // Assert
+    assert.equal(hidden, "wait");
+    assert.equal(stillShort, "wait");
+    assert.equal(stayedAgain, "send");
+    assert.equal(gesture, "send");
+    assert.equal(secondGesture, "ignore");
+    assert.equal(gestureGate.onVisibility(true, t0 + 60_000), "ignore");
+  });
+
+  it("does not arm engagement for webdriver or a known preview user agent", () => {
+    // Arrange
+    const chrome =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36";
+
+    // Act / Assert
+    assert.equal(shouldScheduleEngagement({ webdriver: false, userAgent: chrome }), true);
+    assert.equal(shouldScheduleEngagement({ webdriver: true, userAgent: chrome }), false);
+    assert.equal(
+      shouldScheduleEngagement({
+        webdriver: false,
+        userAgent: "Mozilla/5.0 (compatible; vercel-screenshot/1.0; +https://vercel.com)",
+      }),
+      false,
+    );
+    assert.equal(shouldScheduleEngagement({ webdriver: false, userAgent: "" }), true);
+  });
+});
+
+describe("language and country parsing", () => {
+  it("keeps a primary language subtag and a two-letter country code", () => {
+    // Arrange / Act / Assert
+    assert.equal(primaryLanguageSubtag("ja-JP,ja;q=0.9,en-US;q=0.8"), "ja");
+    assert.equal(primaryLanguageSubtag("en"), "en");
+    assert.equal(primaryLanguageSubtag("zh-Hans,zh;q=0.9"), "zh");
+    assert.equal(primaryLanguageSubtag("*"), null);
+    assert.equal(primaryLanguageSubtag(null), null);
+    assert.equal(countryFromVercelHeader("jp"), "JP");
+    assert.equal(countryFromVercelHeader("US"), "US");
+    assert.equal(countryFromVercelHeader("XX"), null);
+    assert.equal(countryFromVercelHeader("JPN"), null);
+    assert.equal(countryFromVercelHeader(null), null);
   });
 });

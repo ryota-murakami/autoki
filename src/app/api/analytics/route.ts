@@ -81,6 +81,8 @@ export async function POST(request: NextRequest) {
       utmMedium: utm.medium,
       utmCampaign: utm.campaign,
       ref,
+      language: context.language,
+      country: context.country,
     });
 
     const response = NextResponse.json({ ok: true });

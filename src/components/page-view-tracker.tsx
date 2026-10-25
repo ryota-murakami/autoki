@@ -2,14 +2,15 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { trackClientEvent } from "@/lib/analytics-client";
+import { trackPageView } from "@/lib/analytics-client";
 
 /**
- * Record exactly one `page_view` per client navigation.
+ * Record one page view per navigation, then arm the engagement beacon.
  *
  * Mounted once from the root layout so per-page inline `metadata={{ ... }}`
- * objects cannot retrigger the effect. Pathname is the only dependency;
- * {@link trackClientEvent} also short-window dedupes remounts.
+ * objects cannot retrigger the effect. Pathname is the only dependency.
+ * {@link trackPageView} short-window dedupes the page view and sends
+ * `page_engage` only after the page stays visible or the visitor interacts.
  *
  * @example
  * ```tsx
@@ -20,7 +21,7 @@ export function PageViewTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    trackClientEvent("page_view", { path: pathname });
+    return trackPageView(pathname);
   }, [pathname]);
 
   return null;

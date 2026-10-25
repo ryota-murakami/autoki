@@ -52,6 +52,10 @@ export const analyticsEvents = sqliteTable(
     utmCampaign: text("utm_campaign"),
     /** Landing `?ref=` or `producthunt` when the referrer is producthunt.com. */
     ref: text("ref"),
+    /** Primary Accept-Language subtag (`ja`, `en`). The raw header is not stored. */
+    language: text("language"),
+    /** ISO 3166-1 alpha-2 from `x-vercel-ip-country`. Never an IP address. */
+    country: text("country"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [

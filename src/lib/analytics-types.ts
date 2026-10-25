@@ -1,5 +1,7 @@
 export const ANALYTICS_TYPES = [
   "page_view",
+  /** Sent only after a few seconds visible, or the first interaction. Not a page view. */
+  "page_engage",
   "create_event",
   "share_open",
   "availability_submit",
@@ -26,6 +28,10 @@ export type AnalyticsPayload = {
   utmCampaign?: string | null;
   /** Landing `?ref=` or `producthunt` when the referrer host is producthunt.com. */
   ref?: string | null;
+  /** Primary Accept-Language subtag, e.g. `ja`. Never the raw header. */
+  language?: string | null;
+  /** ISO country code from `x-vercel-ip-country`. Never an IP address. */
+  country?: string | null;
 };
 
 /**

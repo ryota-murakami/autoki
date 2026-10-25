@@ -20,11 +20,21 @@ export const PRODUCT_HUNT_HOST = "producthunt.com";
 export const UA_CLASSES = ["bot", "mobile", "desktop"] as const;
 export type UaClass = (typeof UA_CLASSES)[number];
 
+// `bot/` matches names like Pinterestbot/1.0. A non-letter before `bot` used to
+// be required, so those preview fetchers were counted as people.
 const BOT_UA_RE =
-  /googlebot|bingbot|bingpreview|yandex(?:bot)?|baiduspider|duckduckbot|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|telegrambot|whatsapp|applebot|ia_archiver|crawler|spider|lighthouse|headless|playwright|puppeteer|phantomjs|selenium|wget|python-requests|go-http-client|scrapy|pingdom|gtmetrix|semrush|ahrefs|dotbot|mj12bot|petalbot|bytespider|gptbot|chatgpt|claudebot|anthropic|perplexity|amazonbot|ccbot|dataforseo|embedly|iframely|skypeuripreview|google-inspectiontool|storebot|adsbot|mediapartners-google|vercelbot|preview\/|(?:^|[^a-z])bot(?:\/|;|\)|\s|$)|(?:^|[^a-z])curl(?:\/|\s|$)/i;
+  /googlebot|bingbot|bingpreview|yandex(?:bot)?|baiduspider|duckduckbot|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|slack-imgproxy|discordbot|telegrambot|whatsapp|applebot|ia_archiver|crawler|spider|lighthouse|headless|playwright|puppeteer|phantomjs|selenium|wget|python-requests|python-httpx|go-http-client|scrapy|pingdom|gtmetrix|semrush|ahrefs|dotbot|mj12bot|petalbot|bytespider|gptbot|chatgpt|claudebot|anthropic|perplexity|amazonbot|ccbot|dataforseo|embedly|iframely|skypeuripreview|google-inspectiontool|storebot|adsbot|mediapartners-google|vercelbot|vercel-screenshot|vercelscreenshot|vercel-cron|uptimerobot|statuscake|site24x7|checkly|datadog|newrelic|kube-probe|googlehc|meta-externalagent|meta-externalfetcher|facebookcatalog|vkshare|kakaotalk-scrap|msnbot|feedfetcher|google-read-aloud|googleother|duplexweb-google|google-pagerenderer|node-fetch|undici|axios\/|okhttp|libwww-perl|qwantify|yeti\/|daum\/|freshping|hetrixtools|ohdear|betteruptime|snap url preview|ptst\/|webpagetest|fasthttp|aiohttp|guzzlehttp|postmanruntime|preview\/|bot(?:\/|;|\)|\s|$)|(?:^|[^a-z])curl(?:\/|\s|$)/i;
 
 const MOBILE_UA_RE =
   /mobile|iphone|ipod|android|windows phone|blackberry|opera mini|iemobile|ipad|tablet/i;
+
+/** How long a page must stay visible before it counts as engaged without a gesture. */
+export const ENGAGE_VISIBLE_MS = 4_000;
+
+export type EngagementDecision = "send" | "wait" | "ignore";
+
+const PRIMARY_LANGUAGE_RE = /^[a-z]{2,3}$/;
+const COUNTRY_CODE_RE = /^[A-Z]{2}$/;
 
 const UTM_PATTERN = /^[\w.~-]{1,80}$/;
 
@@ -101,6 +111,121 @@ export function classifyUserAgent(userAgent: string | null | undefined): UaClass
   if (isBotUserAgent(userAgent)) return "bot";
   if (userAgent && MOBILE_UA_RE.test(userAgent)) return "mobile";
   return "desktop";
+}
+
+/**
+ * Decide whether this browser should arm the engagement beacon.
+ *
+ * Headless checkers and `navigator.webdriver` sessions still record a
+ * page view (so unique visitor counts stay comparable) but must not
+ * become engaged visitors. Called from the client tracker before timers start.
+ *
+ * @param input - Webdriver flag and the browser user agent.
+ * @returns False when the beacon would only measure a bot or automation.
+ * @example
+ * ```ts
+ * shouldScheduleEngagement({ webdriver: false, userAgent: "Mozilla/5.0 Chrome/129" });
+ * ```
+ */
+export function shouldScheduleEngagement(input: {
+  webdriver: boolean;
+  userAgent: string | null | undefined;
+}): boolean {
+  // Playwright and preview browsers that execute JS still leave webdriver set.
+  if (input.webdriver) return false;
+  if (isBotUserAgent(input.userAgent)) return false;
+  return true;
+}
+
+/**
+ * Clock for one page view's engagement beacon.
+ *
+ * The beacon fires on the first interaction, or after the page has stayed
+ * visible for {@link ENGAGE_VISIBLE_MS}. Hiding the tab clears the clock
+ * so a prerender or an immediate bounce does not count. A second signal
+ * returns `ignore` so a double event cannot send twice.
+ *
+ * @param visibleMs - Continuous visible time required when there is no gesture.
+ * @returns Handlers the client tracker calls from visibility and input events.
+ * @example
+ * ```ts
+ * const gate = createEngagementScheduler();
+ * gate.onInteraction(); // "send"
+ * ```
+ */
+export function createEngagementScheduler(visibleMs = ENGAGE_VISIBLE_MS) {
+  let sent = false;
+  let visibleSince: number | null = null;
+
+  return {
+    onVisibility(visible: boolean, now: number): EngagementDecision {
+      if (sent) return "ignore";
+      // A hidden prerender or a tab switch must not accumulate visible time.
+      if (!visible) {
+        visibleSince = null;
+        return "wait";
+      }
+      if (visibleSince === null) visibleSince = now;
+      if (now - visibleSince >= visibleMs) {
+        sent = true;
+        return "send";
+      }
+      return "wait";
+    },
+    onInteraction(): EngagementDecision {
+      if (sent) return "ignore";
+      sent = true;
+      return "send";
+    },
+    msUntilVisibleSend(now: number): number | null {
+      if (sent || visibleSince === null) return null;
+      return Math.max(0, visibleMs - (now - visibleSince));
+    },
+  };
+}
+
+/**
+ * Keep the first language tag's primary subtag from an Accept-Language header.
+ *
+ * `ja-JP,en;q=0.9` becomes `ja`. The full header is not stored. Ingest
+ * calls this before the analytics row is written.
+ *
+ * @param header - Raw `Accept-Language` value, or null.
+ * @returns A 2–3 letter subtag, or null when the header is missing or `*`.
+ * @example
+ * ```ts
+ * primaryLanguageSubtag("ja-JP,ja;q=0.9,en;q=0.8");
+ * ```
+ */
+export function primaryLanguageSubtag(header: string | null | undefined): string | null {
+  if (!header) return null;
+  const first = header.split(",")[0]?.split(";")[0]?.trim().toLowerCase() ?? "";
+  // `*` is the wildcard, not a language.
+  if (!first || first === "*") return null;
+  const primary = first.split("-")[0] ?? "";
+  if (!PRIMARY_LANGUAGE_RE.test(primary)) return null;
+  return primary;
+}
+
+/**
+ * Keep a Vercel geo country code and drop everything else.
+ *
+ * Reads `x-vercel-ip-country` only. `XX` means Vercel could not resolve a
+ * country. The client IP is never accepted here.
+ *
+ * @param value - Header value from the incoming request.
+ * @returns Uppercase ISO 3166-1 alpha-2, or null.
+ * @example
+ * ```ts
+ * countryFromVercelHeader("jp");
+ * ```
+ */
+export function countryFromVercelHeader(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const code = value.trim().toUpperCase();
+  // XX is Vercel's unknown-country sentinel, not a place.
+  if (!COUNTRY_CODE_RE.test(code) || code === "XX") return null;
+  return code;
 }
 
 /**

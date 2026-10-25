@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import type { AnalyticsType } from "@/lib/analytics-types";
 import {
+  createEngagementScheduler,
+  createPageViewDeduper,
   pageViewDeduper,
   REF_COOKIE_NAME,
   REF_STORAGE_KEY,
@@ -11,12 +13,15 @@ import {
   sanitizePath,
   sanitizeUtm,
   sanitizeVisitorId,
+  shouldScheduleEngagement,
   UTM_STORAGE_KEY,
   utmFromSearchParams,
   VISITOR_COOKIE_NAME,
   VISITOR_STORAGE_KEY,
   type UtmFields,
 } from "@/lib/analytics-shared";
+
+const engagementDeduper = createPageViewDeduper();
 
 /**
  * Read or mint an anonymous first-party visitor id (localStorage + cookie).
@@ -130,10 +135,145 @@ export function usePageView(
   metadata?: Record<string, unknown>,
 ): void {
   useEffect(() => {
-    trackClientEvent("page_view", { path, ...metadata });
+    return trackPageView(path, metadata);
     // metadata is intentionally omitted so inline objects cannot re-fire.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- path is the navigation key
   }, [path]);
+}
+
+/**
+ * Record one page view and arm the engagement beacon for that path.
+ *
+ * {@link PageViewTracker} and {@link usePageView} call this on navigation.
+ * The beacon is a separate `page_engage` event: it fires after the page
+ * stays visible, or on the first trusted scroll / click / key press.
+ * The returned function cancels a pending beacon when the path changes.
+ *
+ * @param path - Pathname to record.
+ * @param metadata - Extra fields merged into the page view only.
+ * @returns Cleanup that drops listeners and the visible-time timer.
+ * @example
+ * ```ts
+ * const stop = trackPageView("/");
+ * ```
+ */
+export function trackPageView(
+  path: string,
+  metadata?: Record<string, unknown>,
+): () => void {
+  trackClientEvent("page_view", { path, ...metadata });
+  return scheduleEngagementBeacon(path);
+}
+
+/**
+ * Send at most one `page_engage` after real attention on this path.
+ *
+ * Skips webdriver and known bot user agents. A hidden document (prerender,
+ * background tab) does not start the visible-time clock. Fetch uses
+ * `keepalive` via {@link trackClientEvent}, same as other first-party events.
+ * No new cookie is written.
+ *
+ * @param path - Pathname for the beacon. Query strings are stripped.
+ * @returns Cleanup for the timer and input listeners.
+ * @example
+ * ```ts
+ * const stop = scheduleEngagementBeacon("/");
+ * ```
+ */
+export function scheduleEngagementBeacon(path: string): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const safePath = sanitizePath(path);
+  if (!safePath) return () => undefined;
+  // Automation and preview fetchers that run JS must not look engaged.
+  if (
+    !shouldScheduleEngagement({
+      webdriver: navigator.webdriver === true,
+      userAgent: navigator.userAgent,
+    })
+  ) {
+    return () => undefined;
+  }
+
+  const scheduler = createEngagementScheduler();
+  let timer: number | null = null;
+  let stopped = false;
+
+  const clearTimer = () => {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const removeListeners = () => {
+    document.removeEventListener("pointerdown", onInteract, listenerOptions);
+    document.removeEventListener("keydown", onInteract, listenerOptions);
+    window.removeEventListener("scroll", onInteract, listenerOptions);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+
+  const send = () => {
+    if (stopped) return;
+    stopped = true;
+    clearTimer();
+    removeListeners();
+    // Strict Mode can arm two timers; the second send inside the window is dropped.
+    if (!engagementDeduper.shouldRecord(safePath)) return;
+    trackClientEvent("page_engage", { path: safePath });
+  };
+
+  const armTimer = () => {
+    clearTimer();
+    const decision = scheduler.onVisibility(
+      document.visibilityState === "visible",
+      Date.now(),
+    );
+    if (decision === "send") {
+      send();
+      return;
+    }
+    if (decision !== "wait") return;
+    const delay = scheduler.msUntilVisibleSend(Date.now());
+    if (delay === null) return;
+    timer = window.setTimeout(() => {
+      timer = null;
+      const next = scheduler.onVisibility(
+        document.visibilityState === "visible",
+        Date.now(),
+      );
+      if (next === "send") {
+        send();
+        return;
+      }
+      // Browsers sometimes fire the timer a millisecond early. Arm the rest.
+      const remaining = scheduler.msUntilVisibleSend(Date.now());
+      if (next === "wait" && remaining !== null && remaining > 0) armTimer();
+    }, delay);
+  };
+
+  function onInteract(event: Event) {
+    // Synthetic events from the page itself are not a person.
+    if (!event.isTrusted) return;
+    if (scheduler.onInteraction() !== "send") return;
+    send();
+  }
+
+  function onVisibility() {
+    armTimer();
+  }
+
+  const listenerOptions = { passive: true, capture: true } as const;
+  document.addEventListener("pointerdown", onInteract, listenerOptions);
+  document.addEventListener("keydown", onInteract, listenerOptions);
+  window.addEventListener("scroll", onInteract, listenerOptions);
+  document.addEventListener("visibilitychange", onVisibility);
+  armTimer();
+
+  return () => {
+    stopped = true;
+    clearTimer();
+    removeListeners();
+  };
 }
 
 /**

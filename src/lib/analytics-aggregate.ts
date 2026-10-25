@@ -1,10 +1,19 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
-import { refFromReferrerHost, referrerHost, sanitizePath, sanitizeRef } from "./analytics-shared";
+import {
+  countryFromVercelHeader,
+  primaryLanguageSubtag,
+  refFromReferrerHost,
+  referrerHost,
+  sanitizePath,
+  sanitizeRef,
+} from "./analytics-shared";
 
 export const BREAKDOWN_LIMIT = 20;
 export const DIRECT_REFERRER_HOST = "(direct)";
 export const UNKNOWN_PATH = "(unknown)";
+/** Device, language, or country when the row has no usable value. */
+export const UNKNOWN_BREAKDOWN = "(unknown)";
 export const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export type AnalyticsRow = {
@@ -20,12 +29,18 @@ export type AnalyticsRow = {
   utmMedium?: string | null;
   utmCampaign?: string | null;
   ref?: string | null;
+  /** Primary language subtag already stored on the row, if any. */
+  language?: string | null;
+  /** Country code already stored on the row, if any. */
+  country?: string | null;
 };
 
 export type DailySummary = {
   date: string;
   pageViews: number;
   uniqueVisitors: number;
+  /** Distinct visitors with a human `page_engage` that day. */
+  engagedVisitors: number;
   eventsCreated: number;
   shareOpens: number;
   availabilitySubmissions: number;
@@ -48,6 +63,26 @@ export type SummaryTotals = Omit<DailySummary, "date"> & {
 
 export type PathBreakdown = {
   path: string;
+  pageViews: number;
+  uniqueVisitors: number;
+  /** Distinct visitors who engaged on this path. */
+  engagedVisitors: number;
+};
+
+export type DeviceBreakdown = {
+  device: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
+export type LanguageBreakdown = {
+  language: string;
+  pageViews: number;
+  uniqueVisitors: number;
+};
+
+export type CountryBreakdown = {
+  country: string;
   pageViews: number;
   uniqueVisitors: number;
 };
@@ -79,6 +114,9 @@ export type AnalyticsAggregate = {
   referrers: ReferrerBreakdown[];
   utm: UtmBreakdown[];
   refs: RefBreakdown[];
+  devices: DeviceBreakdown[];
+  languages: LanguageBreakdown[];
+  countries: CountryBreakdown[];
 };
 
 /**
@@ -156,15 +194,16 @@ export function analyticsRangeBounds(
  * Map a stored analytics type to the summary counter key.
  *
  * @param type - Valid {@link AnalyticsType}.
- * @returns Field on {@link DailySummary} excluding date/total/uniqueVisitors.
+ * @returns Field on {@link DailySummary} excluding date, totals, and visitor sets.
+ * `page_engage` is not a counter: it only feeds engaged-visitor sets.
  * @example
  * ```ts
  * typeToSummaryKey("share_open"); // "shareOpens"
  * ```
  */
 export function typeToSummaryKey(
-  type: AnalyticsType,
-): keyof Omit<DailySummary, "date" | "total" | "uniqueVisitors"> {
+  type: Exclude<AnalyticsType, "page_engage">,
+): keyof Omit<DailySummary, "date" | "total" | "uniqueVisitors" | "engagedVisitors"> {
   switch (type) {
     case "page_view":
       return "pageViews";
@@ -192,6 +231,7 @@ function emptyDaily(date: string): DailySummary {
     date,
     pageViews: 0,
     uniqueVisitors: 0,
+    engagedVisitors: 0,
     eventsCreated: 0,
     shareOpens: 0,
     availabilitySubmissions: 0,
@@ -252,10 +292,76 @@ export function referrerFromRow(row: AnalyticsRow): string {
 }
 
 type CountBucket = { pageViews: number; visitors: Set<string> };
+type PathCountBucket = CountBucket & { engaged: Set<string> };
+
+function dayBucket(
+  byDate: Map<string, { summary: DailySummary; visitors: Set<string>; engaged: Set<string> }>,
+  date: string,
+): { summary: DailySummary; visitors: Set<string>; engaged: Set<string> } {
+  const existing = byDate.get(date);
+  if (existing) return existing;
+  const created = {
+    summary: emptyDaily(date),
+    visitors: new Set<string>(),
+    engaged: new Set<string>(),
+  };
+  byDate.set(date, created);
+  return created;
+}
+
+function pathBucketFor(paths: Map<string, PathCountBucket>, path: string): PathCountBucket {
+  const existing = paths.get(path);
+  if (existing) return existing;
+  const created = { pageViews: 0, visitors: new Set<string>(), engaged: new Set<string>() };
+  paths.set(path, created);
+  return created;
+}
+
+function addCount(
+  buckets: Map<string, CountBucket>,
+  key: string,
+  visitorId: string | null | undefined,
+): void {
+  const bucket = buckets.get(key) ?? { pageViews: 0, visitors: new Set<string>() };
+  bucket.pageViews += 1;
+  if (visitorId) bucket.visitors.add(visitorId);
+  buckets.set(key, bucket);
+}
+
+function deviceKey(row: AnalyticsRow): string {
+  if (row.uaClass === "mobile" || row.uaClass === "desktop") return row.uaClass;
+  return UNKNOWN_BREAKDOWN;
+}
+
+function languageKey(row: AnalyticsRow): string {
+  return primaryLanguageSubtag(row.language) ?? UNKNOWN_BREAKDOWN;
+}
+
+function countryKey(row: AnalyticsRow): string {
+  return countryFromVercelHeader(row.country) ?? UNKNOWN_BREAKDOWN;
+}
+
+function toPathBreakdown(buckets: Map<string, PathCountBucket>): PathBreakdown[] {
+  return [...buckets.entries()]
+    .map(([path, bucket]) => ({
+      path,
+      pageViews: bucket.pageViews,
+      uniqueVisitors: bucket.visitors.size,
+      engagedVisitors: bucket.engaged.size,
+    }))
+    .sort((a, b) => {
+      const viewDiff = b.pageViews - a.pageViews;
+      if (viewDiff !== 0) return viewDiff;
+      const engagedDiff = b.engagedVisitors - a.engagedVisitors;
+      if (engagedDiff !== 0) return engagedDiff;
+      return a.path.localeCompare(b.path);
+    })
+    .slice(0, BREAKDOWN_LIMIT);
+}
 
 function toBreakdown(
   buckets: Map<string, CountBucket>,
-  keyName: "path" | "host" | "ref",
+  keyName: "host" | "ref" | "device" | "language" | "country",
 ): Array<Record<string, string | number>> {
   return [...buckets.entries()]
     .map(([key, bucket]) => ({
@@ -280,15 +386,18 @@ function toBreakdown(
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone used for day buckets.
- * Bot rows are omitted from pageViews, uniqueVisitors, paths, referrers, and
- * the human `total`. Internal rows (`internal = 1`) are omitted from every
- * human counter. Both are returned as separate totals. `utm` lists human
- * external page views that carried a campaign parameter. `refs` lists human
+ * Bot rows are omitted from pageViews, uniqueVisitors, engagedVisitors, paths,
+ * referrers, and the human `total`. Internal rows (`internal = 1`) are omitted
+ * from every human counter. Both are returned as separate totals. `utm` lists
+ * human external page views that carried a campaign parameter. `refs` lists human
  * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
+ * `page_engage` rows do not increment pageViews or `total`. They only add the
+ * visitor to `engagedVisitors` on the totals, the day, and the path.
+ * `devices`, `languages`, and `countries` count human page views only.
  *
- * @returns Daily series, range totals, and top path/referrer/utm tables.
+ * @returns Daily series, range totals, and top path/referrer/utm/device tables.
  * @example
  * ```ts
  * aggregateAnalytics([{ type: "page_view", createdAt: "2026-09-09T15:00:00.000Z", visitorId: "a", path: "/" }], "Asia/Tokyo");
@@ -298,12 +407,19 @@ export function aggregateAnalytics(
   rows: AnalyticsRow[],
   tz: string,
 ): AnalyticsAggregate {
-  const byDate = new Map<string, { summary: DailySummary; visitors: Set<string> }>();
+  const byDate = new Map<
+    string,
+    { summary: DailySummary; visitors: Set<string>; engaged: Set<string> }
+  >();
   const rangeVisitors = new Set<string>();
-  const paths = new Map<string, CountBucket>();
+  const rangeEngaged = new Set<string>();
+  const paths = new Map<string, PathCountBucket>();
   const referrers = new Map<string, CountBucket>();
   const utmBuckets = new Map<string, CountBucket & UtmBreakdown>();
   const refs = new Map<string, CountBucket>();
+  const devices = new Map<string, CountBucket>();
+  const languages = new Map<string, CountBucket>();
+  const countries = new Map<string, CountBucket>();
   const totals = emptyDaily("");
   let bots = 0;
   let internal = 0;
@@ -319,16 +435,26 @@ export function aggregateAnalytics(
       continue;
     }
 
+    // Engagement is a separate beacon. It must not inflate page views or total.
+    if (row.type === "page_engage") {
+      const date = bucketDate(row.createdAt, tz);
+      const day = dayBucket(byDate, date);
+      const pathBucket = pathBucketFor(paths, pathFromRow(row));
+      if (row.visitorId) {
+        day.engaged.add(row.visitorId);
+        rangeEngaged.add(row.visitorId);
+        pathBucket.engaged.add(row.visitorId);
+      }
+      continue;
+    }
+
     const date = bucketDate(row.createdAt, tz);
-    const day = byDate.get(date) ?? {
-      summary: emptyDaily(date),
-      visitors: new Set<string>(),
-    };
+    const day = dayBucket(byDate, date);
 
     day.summary.total += 1;
     totals.total += 1;
 
-    if (isAnalyticsType(row.type)) {
+    if (isAnalyticsType(row.type) && row.type !== "page_engage") {
       const key = typeToSummaryKey(row.type);
       day.summary[key] += 1;
       totals[key] += 1;
@@ -338,7 +464,7 @@ export function aggregateAnalytics(
     if (row.type === "page_view") {
       const path = pathFromRow(row);
       const host = referrerFromRow(row);
-      const pathBucket = paths.get(path) ?? { pageViews: 0, visitors: new Set() };
+      const pathBucket = pathBucketFor(paths, path);
       const referrerBucket = referrers.get(host) ?? {
         pageViews: 0,
         visitors: new Set(),
@@ -353,19 +479,20 @@ export function aggregateAnalytics(
         referrerBucket.visitors.add(row.visitorId);
       }
 
-      paths.set(path, pathBucket);
       referrers.set(host, referrerBucket);
+      addCount(devices, deviceKey(row), row.visitorId);
+      addCount(languages, languageKey(row), row.visitorId);
+      addCount(countries, countryKey(row), row.visitorId);
       addUtmBucket(utmBuckets, row);
       addRefBucket(refs, row);
     }
-
-    byDate.set(date, day);
   }
 
   const daily = [...byDate.values()]
-    .map(({ summary, visitors }) => ({
+    .map(({ summary, visitors, engaged }) => ({
       ...summary,
       uniqueVisitors: visitors.size,
+      engagedVisitors: engaged.size,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -374,6 +501,7 @@ export function aggregateAnalytics(
     totals: {
       pageViews: totals.pageViews,
       uniqueVisitors: rangeVisitors.size,
+      engagedVisitors: rangeEngaged.size,
       eventsCreated: totals.eventsCreated,
       shareOpens: totals.shareOpens,
       availabilitySubmissions: totals.availabilitySubmissions,
@@ -386,10 +514,13 @@ export function aggregateAnalytics(
       bots,
       internal,
     },
-    paths: toBreakdown(paths, "path") as PathBreakdown[],
+    paths: toPathBreakdown(paths),
     referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
     utm: toUtmBreakdown(utmBuckets),
     refs: toBreakdown(refs, "ref") as RefBreakdown[],
+    devices: toBreakdown(devices, "device") as DeviceBreakdown[],
+    languages: toBreakdown(languages, "language") as LanguageBreakdown[],
+    countries: toBreakdown(countries, "country") as CountryBreakdown[],
   };
 }
 
