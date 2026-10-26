@@ -12,7 +12,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { createPageViewDeduper } from "@/lib/analytics-shared";
-import { countAnsweredSlots, type SlotAnswers } from "@/lib/availability";
+import {
+  countAnsweredSlots,
+  markUntouchedAsUnanswered,
+  type SlotAnswers,
+} from "@/lib/availability";
 import { buildDemoFixture, demoCreateHref, demoResults } from "@/lib/demo-event";
 import type { Locale } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/provider";
@@ -117,7 +121,10 @@ export function DemoExperience() {
   };
 
   if (submittedName) {
-    const results = demoResults(fixture, { displayName: submittedName, answers });
+    const results = demoResults(fixture, {
+      displayName: submittedName,
+      answers: markUntouchedAsUnanswered(answers, fixture.slotKeys),
+    });
     return (
       <div className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
         <DemoNotice lead={t.demo.resultsLead} savedNote={t.demo.savedNote} badge={t.demo.badge} />

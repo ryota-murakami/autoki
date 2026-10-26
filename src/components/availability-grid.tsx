@@ -12,26 +12,42 @@ function cellClass(state: AnswerState | undefined): string {
   if (state === "maybe") {
     return "border-amber-400 bg-amber-400 text-amber-950";
   }
-  return "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-950 dark:hover:bg-emerald-950/30";
+  if (state === "no") {
+    return "border-slate-300 bg-white text-slate-800 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100";
+  }
+  // Untouched. Grey, and not the same white cell as an explicit 不可.
+  return "border-slate-200 bg-slate-100 text-slate-400 hover:border-slate-300 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-500 dark:hover:bg-slate-800";
 }
 
 function stateLabel(
   state: AnswerState | undefined,
-  labels: { yes: string; maybe: string; no: string },
+  labels: { yes: string; maybe: string; no: string; unanswered: string },
 ): string {
   if (state === "yes") return labels.yes;
   if (state === "maybe") return labels.maybe;
-  return labels.no;
+  if (state === "no") return labels.no;
+  return labels.unanswered;
+}
+
+/** Glyph on the cell. Unanswered stays a dash so it has no yes/maybe/no icon. */
+function stateGlyph(
+  state: AnswerState | undefined,
+  labels: { yes: string; maybe: string; no: string },
+): string {
+  if (state === "yes" || state === "maybe" || state === "no") {
+    return stateLabel(state, { ...labels, unanswered: "—" });
+  }
+  return "—";
 }
 
 /**
  * Days × times answer grid in the viewer's timezone.
  *
- * Click cycles empty → yes → maybe → empty. Horizontal scroll at 375px
- * with a sticky time column.
+ * Untapped cells start grey (未回答). A tap cycles yes → maybe → no → yes.
+ * Horizontal scroll at 375px with a sticky time column.
  *
  * @param displaySlots - {@link getDisplaySlots} rows.
- * @param answers - Current yes/maybe map.
+ * @param answers - Current mark map. A missing key renders as unanswered.
  * @param onChange - Full map after one cell cycles.
  */
 export function AvailabilityGrid({
@@ -44,20 +60,14 @@ export function AvailabilityGrid({
   displaySlots: DisplaySlot[];
   answers: SlotAnswers;
   locale: Locale;
-  labels: { yes: string; maybe: string; no: string };
+  labels: { yes: string; maybe: string; no: string; unanswered: string };
   onChange: (next: SlotAnswers) => void;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
 
   const cycle = (slot: DisplaySlot) => {
     const nextState = cycleAnswerState(answers[slot.slotKey]);
-    const next = { ...answers };
-    if (nextState) {
-      next[slot.slotKey] = nextState;
-    } else {
-      delete next[slot.slotKey];
-    }
-    onChange(next);
+    onChange({ ...answers, [slot.slotKey]: nextState });
   };
 
   return (
@@ -95,11 +105,13 @@ export function AvailabilityGrid({
                 }
 
                 const state = answers[slot.slotKey];
+                const unanswered = state === undefined || state === "unanswered";
                 return (
                   <td key={day} className="px-0.5 py-0.5">
                     <button
                       type="button"
                       onClick={() => cycle(slot)}
+                      data-answer-state={unanswered ? "unanswered" : state}
                       aria-label={`${slot.viewerLabel}: ${stateLabel(state, labels)}`}
                       className={cn(
                         "flex min-h-11 w-full min-w-[5.25rem] scroll-mb-32 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors sm:min-w-[6.25rem]",
@@ -107,13 +119,13 @@ export function AvailabilityGrid({
                       )}
                     >
                       <span className="font-semibold">
-                        {stateLabel(state, labels)}
+                        {stateGlyph(state, labels)}
                       </span>
                       <span
                         className={cn(
                           "text-[10px] opacity-80",
                           state === "yes" && "text-emerald-100",
-                          state === undefined && "text-slate-500",
+                          unanswered && "text-slate-500",
                         )}
                       >
                         {slot.organizerLabel.split(" ")[1]}

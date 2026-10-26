@@ -18,7 +18,9 @@ import {
   writeStoredAnswer,
 } from "@/lib/answer-storage";
 import {
+  ANSWER_GRID_VERSION,
   countAnsweredSlots,
+  markUntouchedAsUnanswered,
   type SlotAnswers,
 } from "@/lib/availability";
 import { useWindowOrigin } from "@/lib/use-window-origin";
@@ -162,16 +164,21 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       return;
     }
 
+    if (!event) return;
+
     setSubmitting(true);
 
     try {
+      // Grey cells are stored as 未回答, not omitted (omission still means 不可 on old rows).
+      const submittedAnswers = markUntouchedAsUnanswered(answers, event.slotKeys);
       const response = await fetch(`/api/events/${eventId}/availability`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: answerId ?? undefined,
           displayName,
-          answers,
+          answers: submittedAnswers,
+          answersVersion: ANSWER_GRID_VERSION,
         }),
       });
 
@@ -189,8 +196,9 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         writeStoredAnswer(eventId, {
           id: data.id,
           displayName,
-          answers,
+          answers: submittedAnswers,
         });
+        setAnswers(submittedAnswers);
       }
 
       setHasStoredAnswer(true);

@@ -12,6 +12,7 @@ import {
   getBestSlots,
   getDefaultDateRange,
   getDisplaySlots,
+  hydrateStoredAnswers,
   isLegacyHourlyEvent,
   overlapAttendanceLabel,
   specificDayChoices,
@@ -195,6 +196,47 @@ describe("computeOverlap", () => {
     assert.equal(overlaps[0].noCount, 1);
   });
 
+  it("counts an explicit unanswered mark as neither yes nor no", () => {
+    // Arrange
+    const overlaps = computeOverlap(
+      ["2026-10-19T09:00", "2026-10-19T10:00"],
+      [
+        {
+          displayName: "田中",
+          answers: {
+            "2026-10-19T09:00": "yes",
+            "2026-10-19T10:00": "unanswered",
+          },
+        },
+        {
+          displayName: "Alex",
+          answers: {
+            "2026-10-19T09:00": "yes",
+            "2026-10-19T10:00": "no",
+          },
+        },
+      ],
+      "Asia/Tokyo",
+    );
+
+    // Act
+    const nine = overlaps[0];
+    const ten = overlaps[1];
+
+    // Assert — 全員参加可 still needs every person on yes for that slot
+    assert.equal(nine?.yesCount, 2);
+    assert.equal(nine?.noCount, 0);
+    assert.equal(nine?.unansweredCount, 0);
+    assert.equal(nine?.everyoneYes, true);
+    assert.equal(ten?.score, 0);
+    assert.equal(ten?.noCount, 1);
+    assert.equal(ten?.unansweredCount, 1);
+    assert.equal(ten?.everyoneCanAttend, false);
+    assert.equal(ten?.everyoneYes, false);
+    assert.deepEqual(ten?.unansweredNames, ["田中"]);
+    assert.deepEqual(ten?.noNames, ["Alex"]);
+  });
+
   it("calls a slot 全員参加可 only when every respondent said yes", () => {
     // Arrange
     const maybeOnly = computeOverlap(
@@ -226,6 +268,48 @@ describe("computeOverlap", () => {
       ),
       null,
     );
+  });
+});
+
+describe("hydrateStoredAnswers", () => {
+  it("shows a saved legacy blank as no and a later addition as unanswered", () => {
+    // Arrange
+    const stored = { "2026-10-28T18:00": "yes" as const };
+
+    // Act
+    const hydrated = hydrateStoredAnswers(
+      stored,
+      ["2026-10-28T18:00", "2026-10-28T19:00", "2026-11-02T19:00"],
+      "2026-10-21T00:00:00.000Z",
+      { "2026-11-02T19:00": "2026-10-26T01:00:00.000Z" },
+    );
+
+    // Assert — old 不可 stays 不可; the hour added afterwards stays grey
+    assert.deepEqual(hydrated, {
+      "2026-10-28T18:00": "yes",
+      "2026-10-28T19:00": "no",
+      "2026-11-02T19:00": "unanswered",
+    });
+  });
+
+  it("keeps explicit unanswered and no when that person edits", () => {
+    // Arrange
+    const stored = {
+      "2026-10-28T18:00": "yes" as const,
+      "2026-10-28T19:00": "unanswered" as const,
+      "2026-10-28T20:00": "no" as const,
+    };
+
+    // Act
+    const hydrated = hydrateStoredAnswers(
+      stored,
+      ["2026-10-28T18:00", "2026-10-28T19:00", "2026-10-28T20:00"],
+      "2026-10-27T00:00:00.000Z",
+    );
+
+    // Assert
+    assert.equal(hydrated["2026-10-28T19:00"], "unanswered");
+    assert.equal(hydrated["2026-10-28T20:00"], "no");
   });
 });
 

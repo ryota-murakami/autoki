@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  answersForStorage,
   countAnsweredSlots,
   cycleAnswerState,
   filterAnswersToEvent,
+  markUntouchedAsUnanswered,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
   scoreAnswer,
@@ -26,24 +28,30 @@ describe("parseAvailabilitySlots", () => {
     assert.equal(scoreAnswer(answers, "2026-10-19T09"), 1);
   });
 
-  it("reads maybe from the v2 object map without dropping yes keys", () => {
+  it("keeps yes, maybe, no, and unanswered, and drops a value that is not a mark", () => {
     // Arrange
     const raw = JSON.stringify({
       "2026-10-19T09:00": "yes",
       "2026-10-19T09:30": "maybe",
       "2026-10-19T10:00": "no",
+      "2026-10-19T10:30": "unanswered",
+      "2026-10-19T11:00": "later",
     });
 
     // Act
     const answers = parseAvailabilitySlots(raw);
 
-    // Assert
+    // Assert — explicit 不可 stays 不可 and still weighs 0; 未回答 is not deleted
     assert.deepEqual(answers, {
       "2026-10-19T09:00": "yes",
       "2026-10-19T09:30": "maybe",
+      "2026-10-19T10:00": "no",
+      "2026-10-19T10:30": "unanswered",
     });
     assert.equal(scoreAnswer(answers, "2026-10-19T09:30"), 0.5);
     assert.equal(scoreAnswer(answers, "2026-10-19T10:00"), 0);
+    assert.equal(scoreAnswer(answers, "2026-10-19T10:30"), 0);
+    assert.equal(scoreAnswer(answers, "2026-10-19T11:00"), 0);
   });
 
   it("returns an empty map for corrupt JSON so results never throw", () => {
@@ -66,6 +74,21 @@ describe("serializeAvailabilitySlots", () => {
     // Assert
     assert.equal(raw, '{"2026-10-19T09:00":"maybe"}');
   });
+
+  it("writes no and unanswered so a reload does not turn grey cells into 不可", () => {
+    // Arrange
+    const answers = {
+      "2026-10-19T09:00": "yes" as const,
+      "2026-10-19T10:00": "no" as const,
+      "2026-10-19T11:00": "unanswered" as const,
+    };
+
+    // Act
+    const raw = serializeAvailabilitySlots(answers);
+
+    // Assert
+    assert.deepEqual(parseAvailabilitySlots(raw), answers);
+  });
 });
 
 describe("normalizeSubmitAnswers", () => {
@@ -82,11 +105,13 @@ describe("normalizeSubmitAnswers", () => {
 });
 
 describe("cycleAnswerState", () => {
-  it("cycles empty → yes → maybe → empty so one tap reaches たぶん", () => {
-    // Arrange / Act / Assert
+  it("opens a grey cell on yes, then maybe, no, and back to yes", () => {
+    // Arrange / Act / Assert — 未回答 is only the start, not a later stop
     assert.equal(cycleAnswerState(undefined), "yes");
+    assert.equal(cycleAnswerState("unanswered"), "yes");
     assert.equal(cycleAnswerState("yes"), "maybe");
-    assert.equal(cycleAnswerState("maybe"), undefined);
+    assert.equal(cycleAnswerState("maybe"), "no");
+    assert.equal(cycleAnswerState("no"), "yes");
   });
 });
 
@@ -100,6 +125,99 @@ describe("countAnsweredSlots", () => {
 
     // Act / Assert
     assert.equal(countAnsweredSlots(answers), 2);
+  });
+
+  it("ignores unanswered and no so a fully grey grid cannot submit", () => {
+    // Arrange
+    const answers = {
+      a: "unanswered" as const,
+      b: "no" as const,
+      c: "maybe" as const,
+    };
+
+    // Act / Assert
+    assert.equal(countAnsweredSlots(answers), 1);
+    assert.equal(countAnsweredSlots({ a: "unanswered", b: "no" }), 0);
+  });
+});
+
+describe("markUntouchedAsUnanswered", () => {
+  it("fills grey cells and leaves a hydrated 不可 in place", () => {
+    // Arrange
+    const answers = {
+      "2026-10-19T09:00": "yes" as const,
+      "2026-10-19T10:00": "no" as const,
+    };
+
+    // Act
+    const next = markUntouchedAsUnanswered(answers, [
+      "2026-10-19T09:00",
+      "2026-10-19T10:00",
+      "2026-10-19T11:00",
+    ]);
+
+    // Assert
+    assert.deepEqual(next, {
+      "2026-10-19T09:00": "yes",
+      "2026-10-19T10:00": "no",
+      "2026-10-19T11:00": "unanswered",
+    });
+  });
+});
+
+describe("answersForStorage", () => {
+  it("stores untouched slots as unanswered when the grey-start grid submits", () => {
+    // Arrange
+    const submitted = { "2026-10-19T09:00": "yes" as const };
+
+    // Act
+    const stored = answersForStorage(
+      submitted,
+      ["2026-10-19T09:00", "2026-10-19T10:00"],
+      3,
+    );
+
+    // Assert
+    assert.deepEqual(stored, {
+      "2026-10-19T09:00": "yes",
+      "2026-10-19T10:00": "unanswered",
+    });
+  });
+
+  it("leaves a legacy client's omissions absent so a missing key still means 不可", () => {
+    // Arrange
+    const submitted = { "2026-10-19T09:00": "yes" as const };
+
+    // Act
+    const stored = answersForStorage(submitted, [
+      "2026-10-19T09:00",
+      "2026-10-19T10:00",
+    ]);
+
+    // Assert
+    assert.deepEqual(stored, { "2026-10-19T09:00": "yes" });
+  });
+
+  it("keeps an explicit no when the rest of the grid is still unanswered", () => {
+    // Arrange
+    const submitted = {
+      "2026-10-19T09:00": "no" as const,
+      "2026-10-19T10:00": "yes" as const,
+    };
+
+    // Act
+    const stored = answersForStorage(
+      submitted,
+      ["2026-10-19T09:00", "2026-10-19T10:00", "2026-10-19T11:00"],
+      3,
+    );
+
+    // Assert
+    assert.deepEqual(stored, {
+      "2026-10-19T09:00": "no",
+      "2026-10-19T10:00": "yes",
+      "2026-10-19T11:00": "unanswered",
+    });
   });
 });
 
@@ -119,5 +237,26 @@ describe("filterAnswersToEvent", () => {
 
     // Assert
     assert.deepEqual(filtered, { "2026-10-19T09:00": "yes" });
+  });
+
+  it("keeps no and unanswered on keys that are still on the event", () => {
+    // Arrange
+    const answers = {
+      "2026-10-19T09:00": "no" as const,
+      "2026-10-19T10:00": "unanswered" as const,
+      "2026-10-99T09:00": "unanswered" as const,
+    };
+
+    // Act
+    const filtered = filterAnswersToEvent(
+      answers,
+      new Set(["2026-10-19T09:00", "2026-10-19T10:00"]),
+    );
+
+    // Assert
+    assert.deepEqual(filtered, {
+      "2026-10-19T09:00": "no",
+      "2026-10-19T10:00": "unanswered",
+    });
   });
 });

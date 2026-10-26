@@ -208,6 +208,31 @@ describe("computeOverlap after a slot is added", () => {
     assert.equal(overlaps[0]?.noCount, 1);
     assert.equal(overlaps[0]?.unansweredCount, 0);
   });
+
+  it("keeps an explicit unanswered mark out of the no count after they submit again", () => {
+    // Arrange / Act
+    const overlaps = computeOverlap(
+      ["2026-11-02T19:00"],
+      [
+        {
+          displayName: "田中",
+          createdAt: "2026-10-27T00:00:00.000Z",
+          answers: {
+            "2026-10-28T18:00": "yes",
+            "2026-11-02T19:00": "unanswered",
+          },
+        },
+      ],
+      "Asia/Tokyo",
+      { "2026-11-02T19:00": "2026-10-26T01:00:00.000Z" },
+    );
+
+    // Assert — submitting again does not turn a grey cell into 不可
+    assert.equal(overlaps[0]?.noCount, 0);
+    assert.equal(overlaps[0]?.unansweredCount, 1);
+    assert.equal(overlaps[0]?.everyoneYes, false);
+    assert.deepEqual(overlaps[0]?.unansweredNames, ["田中"]);
+  });
 });
 
 describe("POST /api/events/[id]/slots", () => {

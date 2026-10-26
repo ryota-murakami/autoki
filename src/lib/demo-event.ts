@@ -170,8 +170,9 @@ function demoParticipants(locale: Locale, slotKeys: string[]): DemoParticipant[]
 /**
  * Yes/maybe marks keyed by day index and slot index within that day.
  *
- * Missing cells stay unanswered (shown as no). A shorter evening simply
- * skips indexes that do not exist.
+ * Cells these guests never mark stay absent, which still counts as 不可.
+ * Only a new visitor's untouched cells are stored as 未回答. A shorter
+ * evening simply skips indexes that do not exist.
  *
  * @param slotKeys - Chronological organizer keys.
  * @returns Answer maps for guest 0, 1, and 2.

@@ -145,6 +145,7 @@ export type Messages = {
     yes: string;
     maybe: string;
     no: string;
+    unanswered: string;
     legend: string;
     success: {
       title: string;
@@ -328,7 +329,7 @@ export const ja: Messages = {
       title: "回答のしかた",
       steps: [
         "表示名とタイムゾーンを確認",
-        "各時間を「行ける / たぶん / 不可」で選ぶ（タップで切替）",
+        "灰色の未回答をタップして「行ける / たぶん / 不可」にする。付けないマスは未回答のまま送れます",
         "送信後、同じブラウザなら「回答済み・変更する」から直せます",
       ],
     },
@@ -415,12 +416,12 @@ export const ja: Messages = {
     loading: "読み込み中…",
     notFound: "イベントが見つかりません",
     title: "空き時間を選択",
-    subtitle: "タップで「行ける → たぶん → 不可」と切り替わります",
+    subtitle: "灰色は未回答です。タップで「行ける → たぶん → 不可」と切り替わります",
     nameLabel: "表示名",
     namePlaceholder: "例: 田中",
     timezoneLabel: "あなたのタイムゾーン",
     selectedCount: "{count} 件回答中",
-    selectedSummary: "○{yes}  /  たぶん{maybe}",
+    selectedSummary: "○{yes}  /  たぶん{maybe}  /  未回答{unanswered}",
     submit: "回答を送信",
     submitting: "送信中…",
     updateSubmit: "回答を更新",
@@ -429,6 +430,7 @@ export const ja: Messages = {
     yes: "行ける",
     maybe: "たぶん",
     no: "不可",
+    unanswered: "未回答",
     legend: "凡例",
     success: {
       title: "回答を送信しました",
@@ -612,7 +614,7 @@ export const en = {
       title: "How to answer",
       steps: [
         "Enter your name and check your timezone",
-        "Tap each slot to cycle Yes → Maybe → No",
+        "Grey slots are unanswered. Tap Yes → Maybe → No. You can submit with some still grey",
         "On this browser you can reopen “Answered · edit” later",
       ],
     },
@@ -696,12 +698,12 @@ export const en = {
     loading: "Loading…",
     notFound: "Event not found",
     title: "Pick your availability",
-    subtitle: "Tap a slot to cycle Yes → Maybe → No",
+    subtitle: "Grey slots are unanswered. Tap to cycle Yes → Maybe → No",
     nameLabel: "Display name",
     namePlaceholder: "e.g. Alex",
     timezoneLabel: "Your timezone",
     selectedCount: "{count} answered",
-    selectedSummary: "Yes {yes}  /  Maybe {maybe}",
+    selectedSummary: "Yes {yes}  /  Maybe {maybe}  /  Unanswered {unanswered}",
     submit: "Submit availability",
     submitting: "Submitting…",
     updateSubmit: "Update availability",
@@ -710,6 +712,7 @@ export const en = {
     yes: "Yes",
     maybe: "Maybe",
     no: "No",
+    unanswered: "Unanswered",
     legend: "Legend",
     success: {
       title: "Availability submitted",

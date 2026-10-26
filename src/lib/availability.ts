@@ -1,29 +1,58 @@
 /**
  * Invitee answer states and the JSON shapes stored in `availabilities.slots`.
  *
- * Legacy rows are a `string[]` of yes-only slot keys. New rows are a map of
- * slot key → `"yes" | "maybe"`. Parsers accept both so production Turso data
- * keeps working without a rewrite.
+ * Legacy rows are a `string[]` of yes-only slot keys, or a map of
+ * slot key → `"yes" | "maybe"` where a missing key means 不可.
+ * New rows also store `"no"` and `"unanswered"` so an untouched cell is not
+ * 不可. Parsers accept every shape so production Turso data keeps working
+ * without a rewrite.
  */
 
-export type AnswerState = "yes" | "maybe";
+export type AnswerState = "yes" | "maybe" | "no" | "unanswered";
 export type SlotAnswers = Record<string, AnswerState>;
+
+/**
+ * POST body flag for the grey-start grid.
+ *
+ * Older clients omit it and still mean "missing key = 不可".
+ * {@link answersForStorage} reads this so a new submit can store 未回答.
+ */
+export const ANSWER_GRID_VERSION = 3;
 
 export const YES_SCORE = 1;
 export const MAYBE_SCORE = 0.5;
 
 /**
- * Read one availability `slots` column into a yes/maybe map.
+ * True when a JSON value is one of the four stored marks.
  *
- * Arrays become all-yes (pre-maybe schema). Objects keep `"yes"` / `"maybe"`.
- * Invalid JSON or unknown values become an empty map so results never 500.
+ * {@link parseAvailabilitySlots} uses this so a typo cannot become a mark.
  *
- * @param raw - JSON text from {@link availabilities.slots}.
- * @returns Slot key → state. Missing keys are treated as no.
+ * @param value - One entry from the `slots` object.
+ * @returns Whether it is safe to keep.
+ */
+function isAnswerState(value: unknown): value is AnswerState {
+  return (
+    value === "yes" ||
+    value === "maybe" ||
+    value === "no" ||
+    value === "unanswered"
+  );
+}
+
+/**
+ * Read one availability `slots` column into a mark map.
+ *
+ * Arrays become all-yes (pre-maybe schema). Objects keep yes, maybe, no,
+ * and unanswered. A missing key is left missing: legacy readers still treat
+ * that as 不可, except a slot added after the submit.
+ * Invalid JSON or unknown values are dropped so results never 500.
+ *
+ * @param raw - JSON text from the `availabilities.slots` column.
+ * @returns Slot key → state. Omissions are not filled in here.
  * @example
  * ```ts
  * parseAvailabilitySlots('["2026-10-19T09"]');
- * parseAvailabilitySlots('{"2026-10-19T09:00":"maybe"}');
+ * parseAvailabilitySlots('{"2026-10-19T09:00":"unanswered"}');
  * ```
  */
 export function parseAvailabilitySlots(raw: string): SlotAnswers {
@@ -32,7 +61,7 @@ export function parseAvailabilitySlots(raw: string): SlotAnswers {
     if (Array.isArray(parsed)) {
       const answers: SlotAnswers = {};
       for (const key of parsed) {
-        // Legacy yes-only list.
+        // Legacy yes-only list. Those rows never stored 未回答.
         if (typeof key === "string" && key.length > 0) {
           answers[key] = "yes";
         }
@@ -43,7 +72,7 @@ export function parseAvailabilitySlots(raw: string): SlotAnswers {
     if (parsed && typeof parsed === "object") {
       const answers: SlotAnswers = {};
       for (const [key, value] of Object.entries(parsed)) {
-        if (value === "yes" || value === "maybe") {
+        if (isAnswerState(value)) {
           answers[key] = value;
         }
       }
@@ -91,15 +120,18 @@ export function stripAnswerKey(raw: string, slotKey: string): string | null {
 }
 
 /**
- * Persist answers as the v2 object map (never a legacy array).
+ * Persist answers as an object map (never a legacy array).
  *
- * @param answers - Current picker state; `"no"` / empty keys are omitted.
+ * Yes, maybe, no, and unanswered are all written. Dropping unanswered would
+ * make the next read treat that cell as 不可.
+ *
+ * @param answers - Marks to store. Unknown values are omitted.
  * @returns JSON for `availabilities.slots`.
  */
 export function serializeAvailabilitySlots(answers: SlotAnswers): string {
   const cleaned: SlotAnswers = {};
   for (const [key, value] of Object.entries(answers)) {
-    if (value === "yes" || value === "maybe") {
+    if (isAnswerState(value)) {
       cleaned[key] = value;
     }
   }
@@ -132,9 +164,12 @@ export function normalizeSubmitAnswers(body: {
 /**
  * Rank weight for one person on one slot.
  *
+ * Unanswered weighs 0, same as 不可, but {@link computeOverlap} does not
+ * put it in the no count. This helper is only the numeric weight.
+ *
  * @param answers - That person's map.
  * @param slotKey - Organizer slot key.
- * @returns `1` yes, `0.5` maybe, `0` no / absent.
+ * @returns `1` yes, `0.5` maybe, `0` no / unanswered / absent.
  */
 export function scoreAnswer(answers: SlotAnswers, slotKey: string): number {
   const state = answers[slotKey];
@@ -146,8 +181,11 @@ export function scoreAnswer(answers: SlotAnswers, slotKey: string): number {
 /**
  * How many slots the invitee marked yes or maybe.
  *
+ * Unanswered and 不可 do not count. The share form and the POST handler
+ * use this to require at least one real mark while still allowing grey cells.
+ *
  * @param answers - Picker state.
- * @returns Count used to require at least one answer.
+ * @returns Count of yes and maybe cells.
  */
 export function countAnsweredSlots(answers: SlotAnswers): number {
   return Object.values(answers).filter(
@@ -156,21 +194,107 @@ export function countAnsweredSlots(answers: SlotAnswers): number {
 }
 
 /**
- * Cycle empty → yes → maybe → empty on the answer grid.
+ * Cycle unanswered → yes → maybe → no → yes on the answer grid.
  *
- * @param current - Existing state or unset (no).
- * @returns Next state, or `undefined` when returning to no.
+ * The grey start is not part of the repeat. After the first tap the cell
+ * stays on the three marks, matching the previous 行ける → たぶん → 不可 order.
+ * {@link AvailabilityGrid} calls this on each tap.
+ *
+ * @param current - Existing state, or unset when the cell is still grey.
+ * @returns The next mark. Never returns to unanswered.
+ * @example
+ * ```ts
+ * cycleAnswerState("unanswered");
+ * ```
  */
-export function cycleAnswerState(
-  current: AnswerState | undefined,
-): AnswerState | undefined {
-  if (current === undefined) return "yes";
+export function cycleAnswerState(current: AnswerState | undefined): AnswerState {
+  // Grey and a missing key both open on 行ける.
+  if (current === undefined || current === "unanswered") return "yes";
   if (current === "yes") return "maybe";
-  return undefined;
+  if (current === "maybe") return "no";
+  return "yes";
+}
+
+/**
+ * Copy a picker map and mark every untouched candidate as unanswered.
+ *
+ * The share form and the demo call this at submit time. Keys already set
+ * to yes, maybe, or no are kept, so an edited legacy response (blanks
+ * hydrated to 不可) is not rewritten as 未回答.
+ *
+ * @param answers - Current taps. Missing keys are still grey.
+ * @param slotKeys - Candidates on screen, organizer slot keys.
+ * @returns A map that stores 未回答 distinctly from 不可.
+ * @example
+ * ```ts
+ * markUntouchedAsUnanswered({ "2026-10-19T09:00": "yes" }, ["2026-10-19T09:00", "2026-10-19T10:00"]);
+ * ```
+ */
+export function markUntouchedAsUnanswered(
+  answers: SlotAnswers,
+  slotKeys: readonly string[],
+): SlotAnswers {
+  const next: SlotAnswers = { ...answers };
+  for (const key of slotKeys) {
+    // Already tapped, including an explicit 不可 from an older response.
+    if (next[key] !== undefined) continue;
+    next[key] = "unanswered";
+  }
+  return next;
+}
+
+/**
+ * Decide which marks to write for one submit.
+ *
+ * A version-3 body, or any body that already contains no / unanswered,
+ * stores every current candidate. A slot the client left out becomes
+ * unanswered (a candidate added while the form was open). Older clients
+ * omit the version and only send yes / maybe; those omissions stay absent
+ * so existing "blank means 不可" rows do not change meaning.
+ *
+ * The availability POST handler calls this after it knows the event's keys.
+ *
+ * @param submitted - Normalized body from {@link normalizeSubmitAnswers}.
+ * @param validSlots - {@link generateSlotKeys} for this event.
+ * @param version - {@link ANSWER_GRID_VERSION} from the new grid, or omitted.
+ * @returns The map {@link serializeAvailabilitySlots} should store.
+ * @example
+ * ```ts
+ * answersForStorage({ "2026-10-19T09:00": "yes" }, ["2026-10-19T09:00", "2026-10-19T10:00"], 3);
+ * ```
+ */
+export function answersForStorage(
+  submitted: SlotAnswers,
+  validSlots: Iterable<string>,
+  version?: number,
+): SlotAnswers {
+  const explicitBlank = Object.values(submitted).some(
+    (state) => state === "no" || state === "unanswered",
+  );
+  // Old clients never send the version or an explicit blank.
+  const storeBlanks = version === ANSWER_GRID_VERSION || explicitBlank;
+  const next: SlotAnswers = {};
+
+  for (const key of validSlots) {
+    const value = submitted[key];
+    if (isAnswerState(value)) {
+      next[key] = value;
+      continue;
+    }
+    if (storeBlanks) {
+      next[key] = "unanswered";
+    }
+  }
+
+  return next;
 }
 
 /**
  * Keep only keys that exist on this event.
+ *
+ * {@link answersForStorage} is what the POST handler uses, because it also
+ * fills untouched slots. This helper only drops stale keys, and it keeps
+ * no and unanswered so a filtered map cannot turn 未回答 back into a blank.
  *
  * @param answers - Submitted map.
  * @param validSlots - `generateSlotKeys` result.
@@ -182,7 +306,7 @@ export function filterAnswersToEvent(
 ): SlotAnswers {
   const next: SlotAnswers = {};
   for (const [key, value] of Object.entries(answers)) {
-    if (validSlots.has(key) && (value === "yes" || value === "maybe")) {
+    if (validSlots.has(key) && isAnswerState(value)) {
       next[key] = value;
     }
   }

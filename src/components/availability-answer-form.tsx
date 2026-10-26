@@ -13,6 +13,8 @@ import type { DisplaySlot } from "@/lib/slots";
 /**
  * The invitee answer form: name, timezone, and the yes / maybe / no grid.
  *
+ * Untapped cells start grey (未回答). 不可 is only what someone taps to.
+ *
  * {@link SharePageClient} posts this to the API. {@link DemoExperience} uses
  * the same form and keeps the submission in memory, so the demo cannot drift
  * into a lookalike grid.
@@ -58,6 +60,10 @@ export function AvailabilityAnswerForm({
   const { t, locale, format: fmt } = useI18n();
   const yesCount = Object.values(answers).filter((state) => state === "yes").length;
   const maybeCount = Object.values(answers).filter((state) => state === "maybe").length;
+  const unansweredCount = displaySlots.filter((slot) => {
+    const state = answers[slot.slotKey];
+    return state === undefined || state === "unanswered";
+  }).length;
 
   return (
     <>
@@ -98,9 +104,12 @@ export function AvailabilityAnswerForm({
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <span className="font-medium">{t.share.legend}:</span>
+          <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+            {t.share.unanswered} —
+          </span>
           <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-white">{t.share.yes}</span>
           <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
-          <span className="rounded-md border border-slate-200 px-2 py-0.5 dark:border-slate-700">
+          <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-slate-800 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100">
             {t.share.no}
           </span>
           <span className="ml-auto text-slate-500">
@@ -112,7 +121,12 @@ export function AvailabilityAnswerForm({
           displaySlots={displaySlots}
           answers={answers}
           locale={locale}
-          labels={{ yes: t.share.yes, maybe: t.share.maybe, no: t.share.no }}
+          labels={{
+            yes: t.share.yes,
+            maybe: t.share.maybe,
+            no: t.share.no,
+            unanswered: t.share.unanswered,
+          }}
           onChange={onAnswersChange}
         />
 
@@ -121,7 +135,11 @@ export function AvailabilityAnswerForm({
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
               {fmt(t.share.selectedCount, { count: countAnsweredSlots(answers) })}
               {" · "}
-              {fmt(t.share.selectedSummary, { yes: yesCount, maybe: maybeCount })}
+              {fmt(t.share.selectedSummary, {
+                yes: yesCount,
+                maybe: maybeCount,
+                unanswered: unansweredCount,
+              })}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
               {submitting ? t.share.submitting : submitLabel}

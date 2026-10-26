@@ -14,7 +14,8 @@ type PersonRow = {
 function mark(state: SlotAnswers[string] | undefined, unanswered: boolean): string {
   if (state === "yes") return "○";
   if (state === "maybe") return "△";
-  if (unanswered) return "—";
+  // Explicit 未回答, or a slot added after they answered.
+  if (state === "unanswered" || unanswered) return "—";
   return "×";
 }
 
@@ -73,20 +74,30 @@ export function ResultsPersonTable({
               </th>
               {displaySlots.map((slot) => {
                 const state = person.answers[slot.slotKey];
-                const unanswered = isUnansweredAddedSlot(
-                  slot.slotKey,
-                  person.answers,
-                  person.createdAt,
-                  addedAtBySlot,
-                );
+                const unanswered =
+                  state === "unanswered" ||
+                  isUnansweredAddedSlot(
+                    slot.slotKey,
+                    person.answers,
+                    person.createdAt,
+                    addedAtBySlot,
+                  );
                 return (
                   <td
                     key={slot.slotKey}
+                    data-answer-state={
+                      state === "yes" || state === "maybe" || state === "no"
+                        ? state
+                        : unanswered
+                          ? "unanswered"
+                          : "no"
+                    }
                     className={cn(
                       "px-1 py-2 text-center text-sm font-semibold",
                       state === "yes" && "text-emerald-700 dark:text-emerald-300",
                       state === "maybe" && "text-amber-700 dark:text-amber-300",
-                      (state === undefined || unanswered) && "text-slate-400",
+                      (state === undefined || state === "no" || unanswered) &&
+                        "text-slate-400",
                       everyoneKeys.has(slot.slotKey) &&
                         "bg-amber-50/80 dark:bg-amber-950/20",
                     )}

@@ -301,14 +301,16 @@ export function addedAtForSlots(
  * True when this person has not seen a slot that was added after they answered.
  *
  * The results table and {@link computeOverlap} both call this. A blank cell
- * on an original slot stays "no". A blank cell on a later addition stays
- * unanswered until they submit again (`createdAt` moves forward).
+ * on an original slot stays 不可. A blank cell on a later addition stays
+ * unanswered until they submit again (`createdAt` moves forward). An explicit
+ * `"unanswered"` or `"no"` mark is not this case — callers read that value
+ * itself.
  *
  * @param slotKey - Candidate being rendered.
- * @param answered - Their stored yes/maybe map.
- * @param createdAt - When they last submitted. Missing keeps the old "blank means no".
+ * @param answered - Their stored mark map.
+ * @param createdAt - When they last submitted. Missing keeps the old "blank means 不可".
  * @param addedAtBySlot - From {@link addedAtForSlots}.
- * @returns Whether to show the cell as unanswered.
+ * @returns Whether a missing key should show as unanswered.
  */
 export function isUnansweredAddedSlot(
   slotKey: string,
@@ -320,6 +322,46 @@ export function isUnansweredAddedSlot(
   const addedAt = addedAtBySlot?.[slotKey];
   if (!addedAt || !createdAt) return false;
   return createdAt < addedAt;
+}
+
+/**
+ * Fill the answer grid for someone reopening a saved response.
+ *
+ * The availability GET handler calls this before the form renders. A legacy
+ * row only stored yes / maybe, so a missing original slot becomes 不可 and
+ * still looks like 不可. A slot added after that submit becomes unanswered,
+ * the same rule {@link isUnansweredAddedSlot} uses on the results table.
+ * Explicit no and unanswered marks are kept as stored.
+ *
+ * @param stored - {@link parseAvailabilitySlots} output. Omissions are legacy blanks.
+ * @param slotKeys - Current candidates from {@link generateSlotKeys}.
+ * @param createdAt - When they last submitted.
+ * @param addedAtBySlot - From {@link addedAtForSlots}.
+ * @returns One mark per current slot, safe to show and to submit again.
+ * @example
+ * ```ts
+ * hydrateStoredAnswers({ "2026-10-19T09:00": "yes" }, ["2026-10-19T09:00", "2026-10-19T10:00"], "2026-10-01T00:00:00.000Z");
+ * ```
+ */
+export function hydrateStoredAnswers(
+  stored: SlotAnswers,
+  slotKeys: readonly string[],
+  createdAt: string | undefined,
+  addedAtBySlot?: Record<string, string>,
+): SlotAnswers {
+  const next: SlotAnswers = {};
+  for (const key of slotKeys) {
+    const value = stored[key];
+    // Already stored, including an explicit 不可 or 未回答.
+    if (value === "yes" || value === "maybe" || value === "no" || value === "unanswered") {
+      next[key] = value;
+      continue;
+    }
+    next[key] = isUnansweredAddedSlot(key, stored, createdAt, addedAtBySlot)
+      ? "unanswered"
+      : "no";
+  }
+  return next;
 }
 
 /**
@@ -829,9 +871,10 @@ function answersOf(response: AvailabilityInput): SlotAnswers {
 /**
  * Aggregate yes=1 / maybe=0.5 scores per slot for ranking and the heatmap.
  *
- * A slot added after someone answered does not count them as "no".
- * {@link loadEventResult} passes `addedAtBySlot` for that. Callers that omit
- * it keep the original rule: a missing answer is no.
+ * A slot added after someone answered does not count them as 不可.
+ * {@link loadEventResult} passes `addedAtBySlot` for that. An explicit
+ * `"unanswered"` mark also stays out of the no count and out of the score.
+ * Callers that omit `addedAtBySlot` keep the original rule: a missing answer is 不可.
  *
  * @param slotKeys - Event slots.
  * @param responses - Invitees with answers or legacy `slots` arrays.
@@ -858,12 +901,16 @@ export function computeOverlap(
         yesNames.push(response.displayName);
       } else if (state === "maybe") {
         maybeNames.push(response.displayName);
+      } else if (state === "unanswered") {
+        // Touched the grid but left this cell grey. Not a 不可.
+        unansweredNames.push(response.displayName);
       } else if (
         isUnansweredAddedSlot(slotKey, answers, response.createdAt, addedAtBySlot)
       ) {
         // They never saw this time. Leave it out of the no count.
         unansweredNames.push(response.displayName);
       } else {
+        // Explicit 不可, or a legacy blank on a slot they could have marked.
         noNames.push(response.displayName);
       }
     }

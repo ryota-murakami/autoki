@@ -46,7 +46,7 @@ const autokiRows = {
     create:
       "不要です。アカウント登録もログインもありません。",
     answer: "不要です。表示名を入れて、時間を選びます。",
-    how: "日付と時刻のマスをタップします。空欄 → 行ける → たぶん → 空欄（不可）の順です。ドラッグでは選びません。",
+    how: "日付と時刻のマスをタップします。最初は灰色の未回答で、行ける → たぶん → 不可 → 行けるの順です。ドラッグでは選びません。",
     tz: "答える人は、自分のタイムゾーンの現地時間で選びます。結果ページでは、表示するタイムゾーンを切り替えられます。",
     price: "無料です。有料プランはありません。",
     after:
@@ -55,7 +55,7 @@ const autokiRows = {
   en: {
     create: "Not required. There is no sign-up and no login.",
     answer: "Not required. Someone enters a display name and marks times.",
-    how: "Tap a date-and-time cell. It cycles empty → yes → maybe → empty (no). It is not a drag-to-paint grid.",
+    how: "Tap a date-and-time cell. It starts grey (unanswered), then cycles yes → maybe → no → yes. It is not a drag-to-paint grid.",
     tz: "Each person answers in their own time zone. The results page can show the same grid in another zone.",
     price: "Free. There is no paid plan.",
     after:

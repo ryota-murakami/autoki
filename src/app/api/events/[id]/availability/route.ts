@@ -9,13 +9,18 @@ import {
   trackAnalyticsSafe,
 } from "@/lib/analytics";
 import {
+  answersForStorage,
   countAnsweredSlots,
-  filterAnswersToEvent,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
   serializeAvailabilitySlots,
+  type AnswerState,
 } from "@/lib/availability";
-import { generateSlotKeys } from "@/lib/slots";
+import {
+  addedAtForSlots,
+  generateSlotKeys,
+  hydrateStoredAnswers,
+} from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -23,7 +28,13 @@ export type SubmitAvailabilityBody = {
   id?: string;
   displayName: string;
   slots?: string[];
-  answers?: Record<string, "yes" | "maybe">;
+  answers?: Record<string, AnswerState>;
+  /**
+   * `3` when the grey-start grid submitted.
+   * Omitted by older clients, which still mean a missing key is 不可.
+   * {@link answersForStorage} branches on this.
+   */
+  answersVersion?: number;
 };
 
 /**
@@ -55,8 +66,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
 
-    const validSlots = new Set(generateSlotKeys(event));
-    const answers = filterAnswersToEvent(submitted, validSlots);
+    const validSlots = generateSlotKeys(event);
+    const answers = answersForStorage(submitted, validSlots, body.answersVersion);
 
     if (countAnsweredSlots(answers) === 0) {
       return NextResponse.json({ error: "slots_required" }, { status: 400 });
@@ -149,10 +160,25 @@ export async function GET(request: NextRequest, context: RouteContext) {
         return NextResponse.json({ error: "not_found" }, { status: 404 });
       }
 
+      const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+      if (!event) {
+        return NextResponse.json({ error: "not_found" }, { status: 404 });
+      }
+
+      const stored = parseAvailabilitySlots(row.slots);
+      const slotKeys = generateSlotKeys(event);
+      // Legacy blanks come back as 不可. Slots added later come back grey.
+      const answers = hydrateStoredAnswers(
+        stored,
+        slotKeys,
+        row.createdAt,
+        addedAtForSlots(event, slotKeys),
+      );
+
       return NextResponse.json({
         id: row.id,
         displayName: row.displayName,
-        answers: parseAvailabilitySlots(row.slots),
+        answers,
       });
     }
 
