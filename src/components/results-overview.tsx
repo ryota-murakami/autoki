@@ -19,6 +19,7 @@ type ResultsPerson = {
   id?: string;
   displayName: string;
   answers: SlotAnswers;
+  createdAt?: string;
 };
 
 /**
@@ -45,6 +46,7 @@ export function ResultsOverview({
   timezone,
   calendar,
   confirm,
+  addedAtBySlot,
 }: {
   organizerTimezone: string;
   displaySlots: DisplaySlot[];
@@ -61,6 +63,7 @@ export function ResultsOverview({
     error: string | null;
     onConfirm: (slotKey: string) => void;
   };
+  addedAtBySlot?: Record<string, string>;
 }) {
   const { t, locale, format: fmt } = useI18n();
 
@@ -124,6 +127,9 @@ export function ResultsOverview({
                           maybe: slot.maybeCount,
                         })}
                         {attendance ? ` · ${attendance}` : ""}
+                        {slot.unansweredCount > 0
+                          ? ` · ${fmt(t.results.candidates.unansweredCount, { count: slot.unansweredCount })}`
+                          : ""}
                         {isConfirmed ? ` · ${t.calendar.confirmed}` : ""}
                       </p>
                     </div>
@@ -176,7 +182,7 @@ export function ResultsOverview({
         <CardHeader>
           <CardTitle>{t.results.personTable}</CardTitle>
           <CardDescription>
-            ○ {t.results.yesCount} · △ {t.results.maybeCount} · × {t.results.noCount}
+            ○ {t.results.yesCount} · △ {t.results.maybeCount} · × {t.results.noCount} · — {t.results.unanswered}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -185,6 +191,7 @@ export function ResultsOverview({
             displaySlots={displaySlots}
             overlaps={overlaps}
             locale={locale}
+            addedAtBySlot={addedAtBySlot}
           />
         </CardContent>
       </Card>

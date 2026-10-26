@@ -32,7 +32,7 @@ const jaIndex: OccasionPageCopy = {
     {
       question: "候補日はあとから変えられますか？",
       answer:
-        "作成する前なら、入っている日付も時間も自由に変えられます。作成したあとの候補日の追加は、新しいイベントを作ってリンクを送り直す形になります。",
+        "作成する前なら、入っている日付も時間も自由に変えられます。作成したあとは、結果ページから候補日時を足せます。いらない候補も外せます。",
     },
   ],
   cta: "空の状態で作る",
@@ -69,7 +69,7 @@ const enIndex: OccasionPageCopy = {
     {
       question: "Can I change the dates that were filled in?",
       answer:
-        "Yes, before you create the event. After it is created, start a new one if the candidate dates need to change, and send the new link.",
+        "Yes. Before you create the event, change the filled-in dates and hours on the form. After it is created, add or remove candidate times on the results page (the link with the secret key).",
     },
   ],
   cta: "Start with a blank form",
@@ -360,7 +360,7 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = 
         {
           question: "毎週同じリンクを使えますか？",
           answer:
-            "一つのイベントの候補日は、作成したときに決めた日だけです。次の週は新しいイベントを作って、新しいリンクを送ってください。",
+            "次の週は、新しいイベントを作ってリンクを送り直すと分かりやすいです。同じリンクに日を足すことも、結果ページからできます。",
         },
         {
           question: "顧問や保護者にも送ってよいですか？",
@@ -395,7 +395,7 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = 
         {
           question: "Can I reuse the link every week?",
           answer:
-            "Each event has the dates you set when you create it. Make a new one for the next week and send the new link.",
+            "A new week is clearer as a new event and a new link. You can also add dates to the same link from the results page.",
         },
         {
           question: "Does this assign shifts?",

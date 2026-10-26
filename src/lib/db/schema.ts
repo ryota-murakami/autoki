@@ -19,6 +19,16 @@ export const events = sqliteTable("events", {
   organizerKey: text("organizer_key").notNull(),
   /** Organizer-local slot key (`YYYY-MM-DDTHH` or `YYYY-MM-DDTHH:mm`), or null. */
   confirmedSlot: text("confirmed_slot"),
+  /**
+   * JSON array of `{ slotKey, addedAt }` for candidates added after creation.
+   * Null on events that have never been edited.
+   */
+  addedSlots: text("added_slots"),
+  /**
+   * JSON array of original slot keys the organizer removed.
+   * Null until the first removal of a generated slot.
+   */
+  removedSlots: text("removed_slots"),
   createdAt: text("created_at").notNull(),
 });
 

@@ -199,6 +199,8 @@ describe("initializeSchema events columns", () => {
       "time_end_minutes",
       "specific_datetimes",
       "confirmed_slot",
+      "added_slots",
+      "removed_slots",
     ]) {
       assert.equal(names.includes(column), true, `missing ${column}`);
     }
@@ -216,6 +218,15 @@ describe("initializeSchema events columns", () => {
     assert.equal(row.slot_duration_minutes, null);
     assert.equal(row.time_start_minutes, null);
     assert.equal(row.specific_datetimes, null);
+    const edits = await client.execute(
+      "SELECT added_slots, removed_slots FROM events WHERE id = 'oldEvent01'",
+    );
+    const editRow = edits.rows[0] as {
+      added_slots?: unknown;
+      removed_slots?: unknown;
+    };
+    assert.equal(editRow.added_slots, null);
+    assert.equal(editRow.removed_slots, null);
 
     const keys = generateSlotKeys({
       organizerTimezone: "Asia/Tokyo",

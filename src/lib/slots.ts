@@ -78,6 +78,21 @@ export type EventSlotConfig = {
   slotDurationMinutes?: number | null;
   timeStartMinutes?: number | null;
   timeEndMinutes?: number | null;
+  /** JSON from `events.added_slots`, or already parsed. Null on rows created before edits. */
+  addedSlots?: string | AddedSlotRecord[] | null;
+  /** JSON from `events.removed_slots`. Keys listed here drop out of the base grid. */
+  removedSlots?: string | string[] | null;
+};
+
+/**
+ * One candidate appended after the event was created.
+ *
+ * `addedAt` is the UTC instant the organizer added it. Overlap uses it so
+ * people who answered earlier stay unanswered on that slot.
+ */
+export type AddedSlotRecord = {
+  slotKey: string;
+  addedAt: string;
 };
 
 /**
@@ -155,13 +170,172 @@ export function parseSpecificDatetimes(
   return [...new Set(keys)].sort();
 }
 
+const STORED_SLOT_KEY = /^(\d{4}-\d{2}-\d{2})T(\d{2})(?::(\d{2}))?$/;
+
 /**
- * Build ordered slot keys from event config in organizer TZ.
+ * True for `YYYY-MM-DD` that exists on the calendar.
+ *
+ * Day-add and slot canonicalization both call this so `2026-02-31` never
+ * becomes a candidate.
+ *
+ * @param value - Date portion of a slot key.
+ * @returns Whether that civil day exists.
+ */
+export function isCalendarDay(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * Order slot keys by organizer wall-clock, legacy `THH` and `THH:mm` together.
+ *
+ * {@link generateSlotKeys} calls this after merging post-create additions.
+ *
+ * @param a - Slot key.
+ * @param b - Slot key.
+ * @returns Negative when `a` is earlier.
+ */
+export function compareSlotKeys(a: string, b: string): number {
+  const left = parseSlotKey(a);
+  const right = parseSlotKey(b);
+  if (left.date !== right.date) return left.date < right.date ? -1 : 1;
+  if (left.hour !== right.hour) return left.hour - right.hour;
+  return left.minute - right.minute;
+}
+
+/**
+ * Read `added_slots` JSON into records.
+ *
+ * {@link generateSlotKeys} and the organizer edit API both call this.
+ * Bad JSON or unknown shapes become an empty list so an old row still loads.
+ *
+ * @param raw - Column text or an already-parsed list.
+ * @returns Deduped records. The last duplicate key wins.
+ */
+export function parseAddedSlots(
+  raw: string | AddedSlotRecord[] | null | undefined,
+): AddedSlotRecord[] {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+
+  const byKey = new Map<string, AddedSlotRecord>();
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const slotKey = (item as { slotKey?: unknown }).slotKey;
+    const addedAt = (item as { addedAt?: unknown }).addedAt;
+    if (typeof slotKey !== "string" || typeof addedAt !== "string") continue;
+    if (!STORED_SLOT_KEY.test(slotKey)) continue;
+    if (Number.isNaN(Date.parse(addedAt))) continue;
+    byKey.set(slotKey, { slotKey, addedAt });
+  }
+  return [...byKey.values()];
+}
+
+/**
+ * Read `removed_slots` JSON into slot keys.
+ *
+ * @param raw - Column text or an already-parsed list.
+ * @returns Keys the organizer removed from the original grid.
+ */
+export function parseRemovedSlots(
+  raw: string | string[] | null | undefined,
+): string[] {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+
+  const keys: string[] = [];
+  for (const item of list) {
+    if (typeof item !== "string" || !STORED_SLOT_KEY.test(item)) continue;
+    if (!keys.includes(item)) keys.push(item);
+  }
+  return keys;
+}
+
+/**
+ * Map of slot key → when the organizer added it, limited to slots still shown.
+ *
+ * {@link loadEventResult} passes this into {@link computeOverlap} so a person
+ * who answered before the add is unanswered, not "no".
+ *
+ * @param config - Event row.
+ * @param slotKeys - Current candidates from {@link generateSlotKeys}.
+ * @returns Added instants for slots that are still on the event.
+ */
+export function addedAtForSlots(
+  config: EventSlotConfig,
+  slotKeys: string[],
+): Record<string, string> {
+  const current = new Set(slotKeys);
+  const map: Record<string, string> = {};
+  for (const item of parseAddedSlots(config.addedSlots)) {
+    if (!current.has(item.slotKey)) continue;
+    map[item.slotKey] = item.addedAt;
+  }
+  return map;
+}
+
+/**
+ * True when this person has not seen a slot that was added after they answered.
+ *
+ * The results table and {@link computeOverlap} both call this. A blank cell
+ * on an original slot stays "no". A blank cell on a later addition stays
+ * unanswered until they submit again (`createdAt` moves forward).
+ *
+ * @param slotKey - Candidate being rendered.
+ * @param answered - Their stored yes/maybe map.
+ * @param createdAt - When they last submitted. Missing keeps the old "blank means no".
+ * @param addedAtBySlot - From {@link addedAtForSlots}.
+ * @returns Whether to show the cell as unanswered.
+ */
+export function isUnansweredAddedSlot(
+  slotKey: string,
+  answered: SlotAnswers | undefined,
+  createdAt: string | undefined,
+  addedAtBySlot: Record<string, string> | undefined,
+): boolean {
+  if (answered?.[slotKey]) return false;
+  const addedAt = addedAtBySlot?.[slotKey];
+  if (!addedAt || !createdAt) return false;
+  return createdAt < addedAt;
+}
+
+/**
+ * Build the original candidate keys, ignoring later adds and removals.
+ *
+ * Create-time validation and {@link generateSlotKeys} call this. Post-create
+ * edits must not change keys that were stored with the first answers.
  *
  * @param config - Event row or in-memory create payload.
- * @example generateSlotKeys(config)
+ * @returns Organizer slot keys in wall-clock order.
+ * @example
+ * ```ts
+ * generateBaseSlotKeys(config);
+ * ```
  */
-export function generateSlotKeys(config: EventSlotConfig): string[] {
+export function generateBaseSlotKeys(config: EventSlotConfig): string[] {
   if (config.dateMode === "datetimes") {
     return parseSpecificDatetimes(config.specificDatetimes);
   }
@@ -194,6 +368,44 @@ export function generateSlotKeys(config: EventSlotConfig): string[] {
   }
 
   return slots;
+}
+
+/**
+ * Build ordered slot keys, including ones the organizer added later.
+ *
+ * Every reader of an event (answer grid, results, confirm, calendar) calls
+ * this. Rows from before slot edits have null `addedSlots` / `removedSlots`
+ * and keep the original keys.
+ *
+ * @param config - Event row or in-memory create payload.
+ * @returns Candidates in organizer wall-clock order.
+ * @example
+ * ```ts
+ * generateSlotKeys(event);
+ * ```
+ */
+export function generateSlotKeys(config: EventSlotConfig): string[] {
+  const base = generateBaseSlotKeys(config);
+  const removed = new Set(parseRemovedSlots(config.removedSlots));
+  const added = parseAddedSlots(config.addedSlots);
+  // Null edit columns take the original path with no extra allocations of keys.
+  if (removed.size === 0 && added.length === 0) return base;
+
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const key of base) {
+    if (removed.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(key);
+  }
+  for (const item of added) {
+    // A removed key stays hidden even if it is also listed as added.
+    if (removed.has(item.slotKey) || seen.has(item.slotKey)) continue;
+    seen.add(item.slotKey);
+    merged.push(item.slotKey);
+  }
+  merged.sort(compareSlotKeys);
+  return merged;
 }
 
 /**
@@ -562,6 +774,8 @@ export type AvailabilityInput = {
   displayName: string;
   answers?: SlotAnswers;
   slots?: string[];
+  /** Last submit time. Compared with {@link AddedSlotRecord.addedAt} for unanswered cells. */
+  createdAt?: string;
 };
 
 /**
@@ -588,9 +802,12 @@ export type SlotOverlap = {
   yesCount: number;
   maybeCount: number;
   noCount: number;
+  /** People who answered before this slot existed and have not updated. */
+  unansweredCount: number;
   yesNames: string[];
   maybeNames: string[];
   noNames: string[];
+  unansweredNames: string[];
   names: string[];
   everyoneCanAttend: boolean;
   everyoneYes: boolean;
@@ -612,27 +829,40 @@ function answersOf(response: AvailabilityInput): SlotAnswers {
 /**
  * Aggregate yes=1 / maybe=0.5 scores per slot for ranking and the heatmap.
  *
+ * A slot added after someone answered does not count them as "no".
+ * {@link loadEventResult} passes `addedAtBySlot` for that. Callers that omit
+ * it keep the original rule: a missing answer is no.
+ *
  * @param slotKeys - Event slots.
  * @param responses - Invitees with answers or legacy `slots` arrays.
  * @param organizerTimezone - For labels.
+ * @param addedAtBySlot - When each post-create slot appeared.
  * @example computeOverlap(keys, responses, tz)
  */
 export function computeOverlap(
   slotKeys: string[],
   responses: AvailabilityInput[],
   organizerTimezone: string,
+  addedAtBySlot?: Record<string, string>,
 ): SlotOverlap[] {
   return slotKeys.map((slotKey) => {
     const yesNames: string[] = [];
     const maybeNames: string[] = [];
     const noNames: string[] = [];
+    const unansweredNames: string[] = [];
 
     for (const response of responses) {
-      const state = answersOf(response)[slotKey];
+      const answers = answersOf(response);
+      const state = answers[slotKey];
       if (state === "yes") {
         yesNames.push(response.displayName);
       } else if (state === "maybe") {
         maybeNames.push(response.displayName);
+      } else if (
+        isUnansweredAddedSlot(slotKey, answers, response.createdAt, addedAtBySlot)
+      ) {
+        // They never saw this time. Leave it out of the no count.
+        unansweredNames.push(response.displayName);
       } else {
         noNames.push(response.displayName);
       }
@@ -641,6 +871,7 @@ export function computeOverlap(
     const yesCount = yesNames.length;
     const maybeCount = maybeNames.length;
     const noCount = noNames.length;
+    const unansweredCount = unansweredNames.length;
     const score = yesCount * YES_SCORE + maybeCount * MAYBE_SCORE;
     const { date, hour, minute } = parseSlotKey(slotKey);
     const responseCount = responses.length;
@@ -652,9 +883,11 @@ export function computeOverlap(
       yesCount,
       maybeCount,
       noCount,
+      unansweredCount,
       yesNames,
       maybeNames,
       noNames,
+      unansweredNames,
       names: [...yesNames, ...maybeNames],
       everyoneCanAttend: responseCount > 0 && yesCount + maybeCount === responseCount,
       everyoneYes: responseCount > 0 && yesCount === responseCount,

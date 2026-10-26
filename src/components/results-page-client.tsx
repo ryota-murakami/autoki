@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
+import { CandidateSlotsEditor } from "@/components/candidate-slots-editor";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -23,9 +24,14 @@ type ResultsData = {
     id: string;
     title: string;
     organizerTimezone: string;
+    dateMode: string;
+    legacyHourly: boolean;
+    windowStart: number | null;
+    windowEnd: number | null;
     slotKeys: string[];
     slotDurationMinutes: number;
     confirmedSlot: string | null;
+    addedAtBySlot: Record<string, string>;
   };
   responseCount: number;
   responses: Array<{
@@ -58,6 +64,7 @@ export function ResultsPageClient({
   const [copied, setCopied] = useState(false);
   const [pendingSlot, setPendingSlot] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const origin = useWindowOrigin();
   const [timezone, setTimezone] = useState(() => detectTimezone());
 
@@ -65,6 +72,7 @@ export function ResultsPageClient({
     if (!organizerKey) return;
 
     const key = organizerKey;
+    let cancelled = false;
 
     async function loadResults() {
       try {
@@ -72,31 +80,45 @@ export function ResultsPageClient({
           `/api/events/${eventId}/results?key=${encodeURIComponent(key)}`,
         );
 
+        if (cancelled) return;
+
         if (response.status === 401 || response.status === 403) {
           setErrorState("unauthorized");
           return;
         }
 
-        if (response.status === 404) {
+        if (response.status === 404 || !response.ok) {
           setErrorState("not_found");
           return;
         }
 
-        if (!response.ok) {
-          setErrorState("not_found");
-          return;
-        }
-
-        setData((await response.json()) as ResultsData);
+        const payload = (await response.json()) as ResultsData;
+        setErrorState(null);
+        setData({
+          ...payload,
+          event: {
+            ...payload.event,
+            dateMode: payload.event.dateMode ?? "range",
+            legacyHourly: payload.event.legacyHourly ?? false,
+            windowStart: payload.event.windowStart ?? null,
+            windowEnd: payload.event.windowEnd ?? null,
+            addedAtBySlot: payload.event.addedAtBySlot ?? {},
+            slotDurationMinutes: payload.event.slotDurationMinutes ?? 60,
+            confirmedSlot: payload.event.confirmedSlot ?? null,
+          },
+        });
       } catch {
-        setErrorState("not_found");
+        if (!cancelled) setErrorState("not_found");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
-    loadResults();
-  }, [eventId, organizerKey]);
+    void loadResults();
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, organizerKey, reloadToken]);
 
   const displaySlots = useMemo(() => {
     if (!data) return [];
@@ -231,6 +253,26 @@ export function ResultsPageClient({
         </div>
       </div>
 
+      {organizerKey ? (
+        <CandidateSlotsEditor
+          eventId={eventId}
+          organizerKey={organizerKey}
+          organizerTimezone={data.event.organizerTimezone}
+          viewerTimezone={timezone}
+          dateMode={data.event.dateMode}
+          legacyHourly={data.event.legacyHourly}
+          windowStart={data.event.windowStart}
+          windowEnd={data.event.windowEnd}
+          slotDurationMinutes={data.event.slotDurationMinutes}
+          confirmedSlot={data.event.confirmedSlot}
+          displaySlots={displaySlots}
+          overlaps={data.overlaps}
+          onChanged={async () => {
+            setReloadToken((token) => token + 1);
+          }}
+        />
+      ) : null}
+
       {data.responseCount === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-slate-500">
@@ -258,6 +300,7 @@ export function ResultsPageClient({
                 }
               : undefined
           }
+          addedAtBySlot={data.event.addedAtBySlot}
         />
       )}
     </div>

@@ -57,6 +57,40 @@ export function parseAvailabilitySlots(raw: string): SlotAnswers {
 }
 
 /**
+ * Drop one slot from a stored answer document.
+ *
+ * The organizer remove path calls this. Legacy yes-only arrays are rewritten
+ * as a v2 map only when that slot was actually in the array. Other rows are
+ * returned unchanged via null so a removal does not rewrite every response.
+ *
+ * @param raw - JSON text from `availabilities.slots`.
+ * @param slotKey - Key to delete.
+ * @returns Next JSON, or null when the key was not stored.
+ * @example
+ * ```ts
+ * stripAnswerKey('["2026-10-19T09","2026-10-19T10"]', "2026-10-19T09");
+ * ```
+ */
+export function stripAnswerKey(raw: string, slotKey: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+
+  const answers = parseAvailabilitySlots(raw);
+  if (!answers[slotKey]) return null;
+  delete answers[slotKey];
+
+  // Keep a legacy array's other yes keys, but store the v2 map from here on.
+  if (Array.isArray(parsed) || (parsed && typeof parsed === "object")) {
+    return serializeAvailabilitySlots(answers);
+  }
+  return null;
+}
+
+/**
  * Persist answers as the v2 object map (never a legacy array).
  *
  * @param answers - Current picker state; `"no"` / empty keys are omitted.

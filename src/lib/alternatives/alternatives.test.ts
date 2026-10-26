@@ -77,6 +77,9 @@ describe("comparison pages", () => {
     assert.match(whenText, /when2meet\.com/);
     assert.match(chouseiText, /確認/);
     assert.match(chouseiText, /2023年3月/);
+    assert.match(chouseiText, /幹事メニュー/);
+    assert.equal(chouseiText.includes("作成後に候補日を足せません"), false);
+    assert.match(chouseiText, /結果ページから候補日時を足せます/);
     assert.match(ralllyText, /511,372/);
     assert.match(ralllyText, /93,767/);
     assert.match(ralllyText, /calendar invite/);

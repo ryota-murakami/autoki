@@ -8,6 +8,7 @@ import {
   trackAnalyticsSafe,
 } from "@/lib/analytics";
 import { loadEventResult } from "@/lib/event-results";
+import { isLegacyHourlyEvent, resolveTimeWindow } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -42,14 +43,22 @@ export async function GET(request: NextRequest, context: RouteContext) {
       ...analyticsContextFromRequest(request),
     });
 
+    const window =
+      event.dateMode === "datetimes" ? null : resolveTimeWindow(event);
+
     return NextResponse.json({
       event: {
         id: event.id,
         title: event.title,
         organizerTimezone: event.organizerTimezone,
+        dateMode: event.dateMode,
+        legacyHourly: isLegacyHourlyEvent(event),
+        windowStart: window?.start ?? null,
+        windowEnd: window?.end ?? null,
         slotKeys: result.slotKeys,
         slotDurationMinutes: result.durationMinutes,
         confirmedSlot: result.confirmedSlot,
+        addedAtBySlot: result.addedAtBySlot,
       },
       responseCount: result.responses.length,
       responses: result.responses,

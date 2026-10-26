@@ -78,7 +78,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
       if (existing) {
         await db
           .update(availabilities)
-          .set({ displayName, slots: slotsJson })
+          .set({
+            displayName,
+            slots: slotsJson,
+            // Last submit is the moment they saw the current candidates.
+            // Slots added after this stay unanswered instead of counting as no.
+            createdAt: new Date().toISOString(),
+          })
           .where(eq(availabilities.id, existing.id));
       } else {
         // Stale localStorage id — insert a fresh row instead of 404.

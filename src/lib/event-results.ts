@@ -3,6 +3,7 @@ import { ensureDb } from "@/lib/db";
 import { availabilities, type Event } from "@/lib/db/schema";
 import { parseAvailabilitySlots, type SlotAnswers } from "@/lib/availability";
 import {
+  addedAtForSlots,
   computeOverlap,
   generateSlotKeys,
   getBestSlots,
@@ -27,6 +28,8 @@ export type EventResult = {
   responses: ParsedResponse[];
   durationMinutes: number;
   confirmedSlot: string | null;
+  /** Slot key → ISO time it was added. Original slots are absent. */
+  addedAtBySlot: Record<string, string>;
 };
 
 /**
@@ -57,7 +60,13 @@ export async function loadEventResult(event: Event): Promise<EventResult> {
     createdAt: row.createdAt,
   }));
   const slotKeys = generateSlotKeys(event);
-  const overlaps = computeOverlap(slotKeys, responses, event.organizerTimezone);
+  const addedAtBySlot = addedAtForSlots(event, slotKeys);
+  const overlaps = computeOverlap(
+    slotKeys,
+    responses,
+    event.organizerTimezone,
+    addedAtBySlot,
+  );
 
   return {
     slotKeys,
@@ -66,6 +75,7 @@ export async function loadEventResult(event: Event): Promise<EventResult> {
     responses,
     durationMinutes: resolveSlotDuration(event),
     confirmedSlot: event.confirmedSlot ?? null,
+    addedAtBySlot,
   };
 }
 

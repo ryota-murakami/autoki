@@ -117,6 +117,7 @@ export type Messages = {
       copyInvite: string;
       openShare: string;
       openResults: string;
+      editCandidates: string;
       createAnother: string;
     };
     errors: {
@@ -184,6 +185,27 @@ export type Messages = {
     maybeCount: string;
     noCount: string;
     score: string;
+    unanswered: string;
+    candidates: {
+      title: string;
+      hint: string;
+      date: string;
+      time: string;
+      addSlot: string;
+      addDay: string;
+      addDayHint: string;
+      remove: string;
+      confirmRemove: string;
+      confirmRemoveYes: string;
+      cancel: string;
+      confirmedLocked: string;
+      failed: string;
+      lastSlot: string;
+      invalid: string;
+      exists: string;
+      pending: string;
+      unansweredCount: string;
+    };
   };
   calendar: {
     addGoogle: string;
@@ -379,6 +401,7 @@ export const ja: Messages = {
       copyInvite: "文面をコピー",
       openShare: "共有ページを開く",
       openResults: "結果を見る",
+      editCandidates: "候補日時の追加と削除は、結果ページでできます。",
       createAnother: "別のイベントを作成",
     },
     errors: {
@@ -450,6 +473,27 @@ export const ja: Messages = {
     maybeCount: "たぶん",
     noCount: "不可",
     score: "スコア",
+    unanswered: "未回答",
+    candidates: {
+      title: "候補日時",
+      hint: "同じリンクのまま、候補を足せます。あとから足した時間は、まだ更新していない人には未回答と出ます。",
+      date: "日付",
+      time: "時刻",
+      addSlot: "この時間を追加",
+      addDay: "この日の時間帯をまとめて追加",
+      addDayHint: "作成時と同じ {start}–{end}、{duration}分（{zone}）です。",
+      remove: "外す",
+      confirmRemove: "この時間の回答だけ消して外します。ほかの時間の回答はそのままです。",
+      confirmRemoveYes: "外す",
+      cancel: "キャンセル",
+      confirmedLocked: "確定した時間は外せません。先に確定を解除してください。",
+      failed: "候補を更新できませんでした。もう一度お試しください。",
+      lastSlot: "最後の候補は外せません。",
+      invalid: "その日時は追加できません。",
+      exists: "その候補はすでにあります。",
+      pending: "更新しています…",
+      unansweredCount: "未回答 {count}",
+    },
   },
   calendar: {
     addGoogle: "Googleカレンダーに追加",
@@ -638,6 +682,7 @@ export const en = {
       copyInvite: "Copy message",
       openShare: "Open share page",
       openResults: "View results",
+      editCandidates: "Add or remove candidate times on the results page.",
       createAnother: "Create another event",
     },
     errors: {
@@ -709,6 +754,27 @@ export const en = {
     maybeCount: "Maybe",
     noCount: "No",
     score: "Score",
+    unanswered: "Unanswered",
+    candidates: {
+      title: "Candidate times",
+      hint: "Add times on this same link. People who already answered see a new time as unanswered until they update.",
+      date: "Date",
+      time: "Time",
+      addSlot: "Add this time",
+      addDay: "Add this day's hours",
+      addDayHint: "Same {start}–{end}, {duration} min slots ({zone}) as when this event was created.",
+      remove: "Remove",
+      confirmRemove: "Remove this time and delete only its answers? Other answers stay.",
+      confirmRemoveYes: "Remove",
+      cancel: "Cancel",
+      confirmedLocked: "This time is confirmed. Clear the confirmation before removing it.",
+      failed: "Could not update the candidates. Please try again.",
+      lastSlot: "The last candidate has to stay.",
+      invalid: "That date and time cannot be added.",
+      exists: "That candidate is already on the event.",
+      pending: "Updating…",
+      unansweredCount: "{count} unanswered",
+    },
   },
   calendar: {
     addGoogle: "Add to Google Calendar",

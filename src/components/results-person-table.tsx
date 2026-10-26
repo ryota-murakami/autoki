@@ -1,18 +1,20 @@
 import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import type { SlotAnswers } from "@/lib/availability";
-import type { DisplaySlot, SlotOverlap } from "@/lib/slots";
+import { isUnansweredAddedSlot, type DisplaySlot, type SlotOverlap } from "@/lib/slots";
 import { cn } from "@/lib/utils";
 
 type PersonRow = {
   id?: string;
   displayName: string;
   answers: SlotAnswers;
+  createdAt?: string;
 };
 
-function mark(state: SlotAnswers[string] | undefined): string {
+function mark(state: SlotAnswers[string] | undefined, unanswered: boolean): string {
   if (state === "yes") return "○";
   if (state === "maybe") return "△";
+  if (unanswered) return "—";
   return "×";
 }
 
@@ -28,11 +30,13 @@ export function ResultsPersonTable({
   displaySlots,
   overlaps,
   locale,
+  addedAtBySlot,
 }: {
   people: PersonRow[];
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
+  addedAtBySlot?: Record<string, string>;
 }) {
   const everyoneKeys = new Set(
     overlaps.filter((slot) => slot.everyoneCanAttend).map((slot) => slot.slotKey),
@@ -69,6 +73,12 @@ export function ResultsPersonTable({
               </th>
               {displaySlots.map((slot) => {
                 const state = person.answers[slot.slotKey];
+                const unanswered = isUnansweredAddedSlot(
+                  slot.slotKey,
+                  person.answers,
+                  person.createdAt,
+                  addedAtBySlot,
+                );
                 return (
                   <td
                     key={slot.slotKey}
@@ -76,12 +86,12 @@ export function ResultsPersonTable({
                       "px-1 py-2 text-center text-sm font-semibold",
                       state === "yes" && "text-emerald-700 dark:text-emerald-300",
                       state === "maybe" && "text-amber-700 dark:text-amber-300",
-                      state === undefined && "text-slate-400",
+                      (state === undefined || unanswered) && "text-slate-400",
                       everyoneKeys.has(slot.slotKey) &&
                         "bg-amber-50/80 dark:bg-amber-950/20",
                     )}
                   >
-                    {mark(state)}
+                    {mark(state, unanswered)}
                   </td>
                 );
               })}

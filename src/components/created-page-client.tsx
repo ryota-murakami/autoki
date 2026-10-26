@@ -95,6 +95,9 @@ export function CreatedPageClient({
               <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                 {t.create.success.saveResultsWarning}
               </p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                {t.create.success.editCandidates}
+              </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <Input readOnly value={resultsUrl ?? ""} />
                 <Button
