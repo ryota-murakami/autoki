@@ -279,14 +279,54 @@ describe("diary posts", () => {
     assert.equal(en.lang, "en");
     assert.deepEqual(ja.tags, ["運営", "ふりかえり", "ニュース"]);
     assert.deepEqual(en.tags, ["operations", "product", "news"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-24-honest-comparison"), true);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-24-honest-comparison"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-10-26-moving-dates"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-10-26-moving-dates"), true);
     assert.equal(jaHtml.includes("307匹"), true);
     assert.equal(jaHtml.includes("カレンダーに追加"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
     assert.equal(enHtml.includes("307 individual creatures"), true);
     assert.equal(enHtml.includes("Add to calendar"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+  });
+
+  it("lists the moving-dates post above the own-dog-food post", () => {
+    // Arrange
+    const slug = "2026-10-26-moving-dates";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const enHtml = en ? postBodyHtml(en) : "";
+
+    // Assert
+    assert.ok(ja);
+    assert.ok(en);
+    assert.equal(ja.title, "予定を動かすとき、もう答えてくれた人の分を消さない");
+    assert.equal(
+      en.title,
+      '"All tickets remain valid": what postponement notices taught me about editing a schedule',
+    );
+    assert.equal(ja.date, "2026-10-26");
+    assert.equal(en.date, "2026-10-26");
+    assert.equal(ja.lang, "ja");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(ja.tags, ["運営", "ニュース", "ものづくり"]);
+    assert.deepEqual(en.tags, ["operations", "product", "news"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("もう払ってくれた人の分は、そのまま有効です"), true);
+    assert.equal(jaHtml.includes("枝幸町"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(enHtml.includes("All tickets purchased for the original fixture will remain valid"), true);
+    assert.equal(enHtml.includes("Storm Boelo"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
   });
 
@@ -462,6 +502,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-25-own-dog-food");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-26-moving-dates");
   });
 });
