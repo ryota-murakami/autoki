@@ -1,54 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import {
-  createPath,
-  demoPath,
-  occasionIndexPath,
-  occasionPath,
-  timeDiffIndexPath,
-  timeDiffPairPath,
-} from "@/lib/i18n/paths";
-import { OCCASIONS } from "@/lib/occasions/meta";
+import { createPath, demoPath } from "@/lib/i18n/paths";
+import { CtaLink } from "@/components/cta-link";
 import { SiteFooter } from "@/components/site-footer";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /**
- * Six cells standing in for the answer grid, small enough to sit under the CTA.
+ * Marketing landing UI. JSON-LD and metadata live on the server page.
  *
- * Decorative. The link text is the accessible name.
+ * The hero keeps one create button and one demo button. “See how it works”
+ * is a text link in {@link SiteFooter}. Use-case and city-pair lists live
+ * in that footer too, so this body stays the product story.
  */
-function AnswerScreenPreview() {
-  const cells = [
-    "bg-emerald-600",
-    "bg-emerald-500",
-    "bg-slate-200 dark:bg-slate-700",
-    "bg-amber-400",
-    "bg-emerald-600",
-    "bg-slate-200 dark:bg-slate-700",
-  ];
-  return (
-    <span className="inline-grid grid-cols-3 gap-0.5" aria-hidden="true">
-      {cells.map((tone, index) => (
-        <span key={index} className={`h-2 w-2 rounded-[2px] ${tone}`} />
-      ))}
-    </span>
-  );
-}
-
-/** Marketing landing UI. JSON-LD and metadata live on the server page. */
-const POPULAR_TIME_DIFFS = [
-  { slug: "tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York" },
-  { slug: "tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London" },
-  { slug: "tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore" },
-  { slug: "tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney" },
-  { slug: "tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul" },
-  { slug: "london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York" },
-] as const;
-
 export function HomePage() {
   const { t, locale } = useI18n();
 
@@ -73,26 +40,24 @@ export function HomePage() {
             {t.landing.timezoneNote}
           </p>
           <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
-            <Link href={createPath(locale)} className="w-full sm:w-auto">
-              <Button size="lg" className="w-full sm:min-w-44">
-                {t.landing.cta}
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Button>
-            </Link>
-            <a href="#how-it-works" className="w-full sm:w-auto">
-              <Button variant="outline" size="lg" className="w-full sm:min-w-44">
-                {t.landing.ctaSecondary}
-              </Button>
-            </a>
-          </div>
-          <div className="mt-4 flex justify-center">
-            <Link
-              href={demoPath(locale)}
-              className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-300"
+            <CtaLink
+              href={createPath(locale)}
+              placement="hero_create"
+              className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto sm:min-w-44")}
             >
-              <AnswerScreenPreview />
+              {t.landing.cta}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </CtaLink>
+            <CtaLink
+              href={demoPath(locale)}
+              placement="hero_demo"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "w-full sm:w-auto sm:min-w-44",
+              )}
+            >
               {t.landing.tryAnswer}
-            </Link>
+            </CtaLink>
           </div>
         </div>
       </section>
@@ -162,65 +127,6 @@ export function HomePage() {
             </div>
           </CardContent>
         </Card>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-950">
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-            {t.landing.useCasesTitle}
-          </h2>
-          <p className="mt-3 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
-            {t.landing.useCasesBody}
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {OCCASIONS.map((occasion) => {
-              const side = occasion[locale];
-              if (!side) return null;
-              return (
-                <li key={occasion.id}>
-                  <Link
-                    href={occasionPath(side.slug, locale)}
-                    className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
-                  >
-                    {side.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <Link
-            href={occasionIndexPath(locale)}
-            className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline"
-          >
-            {t.landing.useCasesAll}
-          </Link>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-950">
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
-            {t.landing.timeDiffTitle}
-          </h2>
-          <p className="mt-3 max-w-2xl leading-7 text-slate-600 dark:text-slate-300">
-            {t.landing.timeDiffBody}
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {POPULAR_TIME_DIFFS.map((item) => (
-              <li key={item.slug}>
-                <Link
-                  href={timeDiffPairPath(item.slug, locale)}
-                  className="inline-flex rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-200"
-                >
-                  {item[locale]}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href={timeDiffIndexPath(locale)} className="mt-5 inline-flex text-sm font-medium text-emerald-700 hover:underline">
-            {t.landing.timeDiffAll}
-          </Link>
-        </div>
       </section>
 
       <SiteFooter locale={locale} />
