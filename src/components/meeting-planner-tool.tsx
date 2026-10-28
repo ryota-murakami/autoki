@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";
+import { DateField } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/messages";
 import { meetingPlannerPath } from "@/lib/i18n/paths";
+import { todayInTimeZone } from "@/lib/meeting-planner/time";
 import { dayOffsetLabel } from "@/lib/time-diff/copy";
 import { formatUtcOffset } from "@/lib/time-diff/compute";
 import { labelForZone } from "@/lib/time-diff/cities";
@@ -88,17 +90,14 @@ export function MeetingPlannerTool({
       <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="planner-date">
           {copy.dateLabel}
-          <input
-            id="planner-date"
-            type="date"
-            value={state.date}
-            onChange={(event) => {
-              if (!event.target.value) return;
-              commit({ ...state, date: event.target.value });
-            }}
-            className="mt-1 flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
-          />
         </label>
+        <DateField
+          id="planner-date"
+          className="mt-1"
+          value={state.date}
+          today={todayInTimeZone(state.timeZones[0] ?? "Asia/Tokyo")}
+          onChange={(date) => commit({ ...state, date })}
+        />
         <p className="mt-2 text-xs leading-5 text-slate-500">{copy.referenceHint}</p>
         <ul className="mt-4 space-y-3">
           {state.timeZones.map((zone, index) => (

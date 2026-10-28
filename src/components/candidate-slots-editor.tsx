@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
+import { DateField } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
@@ -74,7 +74,8 @@ export function CandidateSlotsEditor({
 }) {
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.candidates;
-  const [date, setDate] = useState(() => calendarDateInTimeZone(organizerTimezone));
+  const today = calendarDateInTimeZone(organizerTimezone);
+  const [date, setDate] = useState(today);
   const [timeMinutes, setTimeMinutes] = useState(10 * 60);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,12 +155,7 @@ export function CandidateSlotsEditor({
             <Label htmlFor="candidate-date">
               {copy.date} ({zoneLabel})
             </Label>
-            <Input
-              id="candidate-date"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
+            <DateField id="candidate-date" value={date} today={today} onChange={setDate} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="candidate-time">{copy.time}</Label>

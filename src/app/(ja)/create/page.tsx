@@ -7,6 +7,7 @@ import { PageGuide } from "@/components/page-guide";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateField, DateRangeField } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseCreatePrefill } from "@/lib/create-prefill";
@@ -387,28 +388,19 @@ export function CreateEventForm() {
           </div>
 
           {dateMode === "range" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="rangeStart">{t.create.form.rangeStart}</Label>
-                <Input
-                  id="rangeStart"
-                  type="date"
-                  value={rangeStart}
-                  onChange={(e) => setRangeStartOverride(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="rangeEnd">{t.create.form.rangeEnd}</Label>
-                <Input
-                  id="rangeEnd"
-                  type="date"
-                  value={rangeEnd}
-                  onChange={(e) => setRangeEndOverride(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
+            <DateRangeField
+              startId="rangeStart"
+              endId="rangeEnd"
+              startLabel={t.create.form.rangeStart}
+              endLabel={t.create.form.rangeEnd}
+              start={rangeStart}
+              end={rangeEnd}
+              today={suggestedRange.start}
+              onChange={(nextStart, nextEnd) => {
+                setRangeStartOverride(nextStart);
+                setRangeEndOverride(nextEnd);
+              }}
+            />
           ) : null}
 
           {dateMode === "specific" ? (
@@ -446,11 +438,11 @@ export function CreateEventForm() {
               <div className="grid gap-3 sm:grid-cols-[1fr_8rem_auto]">
                 <div className="space-y-2">
                   <Label htmlFor="newDate">{t.create.form.datetimeDate}</Label>
-                  <Input
+                  <DateField
                     id="newDate"
-                    type="date"
                     value={newDate}
-                    onChange={(e) => setNewDateOverride(e.target.value)}
+                    today={suggestedRange.start}
+                    onChange={setNewDateOverride}
                   />
                 </div>
                 <div className="space-y-2">

@@ -225,6 +225,18 @@ export type Messages = {
     participantCta: string;
     footerBrand: string;
   };
+  datePicker: {
+    prevMonth: string;
+    nextMonth: string;
+    dialogLabel: string;
+    rangeDialogLabel: string;
+    rangeHint: string;
+    rangePending: string;
+    chooseEnd: string;
+    done: string;
+    close: string;
+    today: string;
+  };
   common: {
     language: string;
     ja: string;
@@ -512,6 +524,18 @@ export const ja: Messages = {
     confirmFailed: "確定できませんでした。もう一度お試しください。",
     awaitingOrganizer: "主催者が日程を確定すると、カレンダーに追加できます。",
   },
+  datePicker: {
+    prevMonth: "前の月",
+    nextMonth: "次の月",
+    dialogLabel: "日付を選択",
+    rangeDialogLabel: "期間を選択",
+    rangeHint: "開始日をタップして、次に終了日をタップします。",
+    rangePending: "終了日をタップしてください。",
+    chooseEnd: "終了日を選択",
+    done: "決定",
+    close: "閉じる",
+    today: "今日",
+  },
   common: {
     language: "言語",
     ja: "日本語",
@@ -795,6 +819,18 @@ export const en = {
     clear: "Clear confirmation",
     confirmFailed: "Could not confirm this time. Please try again.",
     awaitingOrganizer: "You can add this to your calendar once the organizer confirms a time.",
+  },
+  datePicker: {
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    dialogLabel: "Choose a date",
+    rangeDialogLabel: "Choose a date range",
+    rangeHint: "Tap the start date, then the end date.",
+    rangePending: "Now tap the end date.",
+    chooseEnd: "Choose the end date",
+    done: "Done",
+    close: "Close",
+    today: "Today",
   },
   common: {
     language: "Language",
