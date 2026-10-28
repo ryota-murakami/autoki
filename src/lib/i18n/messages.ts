@@ -124,6 +124,8 @@ export type Messages = {
       titleRequired: string;
       datesRequired: string;
       timeInvalid: string;
+      windowTooShort: string;
+      timesPassed: string;
       generic: string;
     };
   };
@@ -409,6 +411,8 @@ export const ja: Messages = {
       titleRequired: "イベント名を入力してください",
       datesRequired: "候補日を指定してください",
       timeInvalid: "終了時間は開始時間より後にしてください",
+      windowTooShort: "時間帯が1枠の長さより短いです",
+      timesPassed: "今日の時間はすでに過ぎています",
       generic: "作成に失敗しました。もう一度お試しください。",
     },
   },
@@ -691,6 +695,8 @@ export const en = {
       titleRequired: "Please enter an event title",
       datesRequired: "Please select candidate dates",
       timeInvalid: "End time must be after start time",
+      windowTooShort: "The time range is shorter than the slot length",
+      timesPassed: "Today's times have already passed",
       generic: "Failed to create event. Please try again.",
     },
   },

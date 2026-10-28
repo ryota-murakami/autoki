@@ -19,6 +19,8 @@ import { localizeReturnedPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
 import {
+  createSlotFailure,
+  defaultTimeEndMinutes,
   detectTimezone,
   formatClockMinutes,
   getDefaultDateRange,
@@ -26,8 +28,38 @@ import {
   specificDayChoices,
   SLOT_DURATION_MINUTES,
   type DateMode,
+  type EventSlotConfig,
   type SlotDurationMinutes,
 } from "@/lib/slots";
+
+/**
+ * Map a create-API error code onto the locale string.
+ *
+ * {@link CreateEventForm} calls this for the client check and the response.
+ * Unknown codes stay on the generic failure.
+ *
+ * @param code - `dates_required`, `window_too_short`, `times_passed`, or another API code.
+ * @param errors - Locale strings from the create form.
+ * @returns The sentence to show above the submit button.
+ */
+function createErrorText(
+  code: string,
+  errors: {
+    titleRequired: string;
+    datesRequired: string;
+    timeInvalid: string;
+    windowTooShort: string;
+    timesPassed: string;
+    generic: string;
+  },
+): string {
+  if (code === "title_required") return errors.titleRequired;
+  if (code === "dates_required") return errors.datesRequired;
+  if (code === "time_invalid") return errors.timeInvalid;
+  if (code === "window_too_short") return errors.windowTooShort;
+  if (code === "times_passed") return errors.timesPassed;
+  return errors.generic;
+}
 
 /** Browser zone does not change during a visit, so nothing needs to re-subscribe. */
 function subscribeBrowserTimezone() {
@@ -119,7 +151,11 @@ export function CreateEventForm() {
   const [timeStartOverride, setTimeStartOverride] = useState<number | null>(null);
   const [timeEndOverride, setTimeEndOverride] = useState<number | null>(null);
   const timeStartMinutes = timeStartOverride ?? template?.timeStartMinutes ?? 9 * 60;
-  const timeEndMinutes = timeEndOverride ?? template?.timeEndMinutes ?? 18 * 60;
+  // An untouched end is one slot after the start. Templates keep their own end.
+  const timeEndMinutes =
+    timeEndOverride ??
+    template?.timeEndMinutes ??
+    defaultTimeEndMinutes(timeStartMinutes, slotDuration);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -182,6 +218,27 @@ export function CreateEventForm() {
       return;
     }
 
+    const draft: EventSlotConfig = {
+      organizerTimezone: timezone,
+      dateMode,
+      rangeStart: dateMode === "range" ? rangeStart : null,
+      rangeEnd: dateMode === "range" ? rangeEnd : null,
+      specificDays: dateMode === "specific" ? JSON.stringify(specificDays) : null,
+      specificDatetimes:
+        dateMode === "datetimes" ? JSON.stringify(specificDatetimes) : null,
+      timeStart: 0,
+      timeEnd: 24,
+      timeStartMinutes: dateMode === "datetimes" ? null : timeStartMinutes,
+      timeEndMinutes: dateMode === "datetimes" ? null : timeEndMinutes,
+      slotDurationMinutes: slotDuration,
+    };
+    // Same rule as POST /api/events, so a short window or a finished day fails here.
+    const failure = createSlotFailure(draft, new Date());
+    if (failure) {
+      setError(createErrorText(failure, t.create.errors));
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -205,10 +262,7 @@ export function CreateEventForm() {
       const data = await response.json();
 
       if (!response.ok) {
-        if (data.error === "title_required") setError(t.create.errors.titleRequired);
-        else if (data.error === "dates_required") setError(t.create.errors.datesRequired);
-        else if (data.error === "time_invalid") setError(t.create.errors.timeInvalid);
-        else setError(t.create.errors.generic);
+        setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
         return;
       }
 
@@ -461,7 +515,21 @@ export function CreateEventForm() {
                     <button
                       key={minutes}
                       type="button"
-                      onClick={() => setSlotDurationOverride(minutes)}
+                      onClick={() => {
+                        setSlotDurationOverride(minutes);
+                        setTimeEndOverride((current) => {
+                          // Untouched end follows the new length. A manual end stays.
+                          if (current == null && template == null) return null;
+                          const end =
+                            current ??
+                            template?.timeEndMinutes ??
+                            defaultTimeEndMinutes(timeStartMinutes, minutes);
+                          if (end <= timeStartMinutes) {
+                            return defaultTimeEndMinutes(timeStartMinutes, minutes);
+                          }
+                          return current;
+                        });
+                      }}
                       className={`min-h-11 rounded-xl border text-sm font-medium ${
                         slotDuration === minutes
                           ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
@@ -486,7 +554,18 @@ export function CreateEventForm() {
                     <select
                       id="timeStart"
                       value={timeStartMinutes}
-                      onChange={(e) => setTimeStartOverride(Number(e.target.value))}
+                      onChange={(e) => {
+                        const next = Number(e.target.value);
+                        setTimeStartOverride(next);
+                        setTimeEndOverride((current) => {
+                          const auto = defaultTimeEndMinutes(next, slotDuration);
+                          // Untouched end is derived from start + slot length.
+                          if (current == null && template == null) return null;
+                          const end = current ?? template?.timeEndMinutes ?? auto;
+                          if (end <= next) return auto;
+                          return current;
+                        });
+                      }}
                       className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                     >
                       {startOptions.map((minutes) => (

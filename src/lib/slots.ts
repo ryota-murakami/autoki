@@ -110,14 +110,109 @@ export function isLegacyHourlyEvent(config: EventSlotConfig): boolean {
 }
 
 /**
- * Slot length for generation; old rows default to 60.
+ * Length of one generated slot, in minutes.
+ *
+ * Old rows with no stored length stay 60. A window shorter than the chosen
+ * length shrinks to that window, so 20:00–20:30 with a 60-minute choice is
+ * stored as one 30-minute slot. {@link generateBaseSlotKeys} and the create
+ * API both read this. Datetime events and legacy hourly rows keep the chosen
+ * length. A longer window still drops a trailing piece that is shorter than
+ * one full slot, because an event has a single length.
  *
  * @param config - Event row or create payload.
+ * @returns Positive minute length, at most one day.
+ * @example
+ * ```ts
+ * resolveSlotDuration({
+ *   organizerTimezone: "Asia/Tokyo",
+ *   dateMode: "range",
+ *   timeStart: 20,
+ *   timeEnd: 21,
+ *   slotDurationMinutes: 60,
+ *   timeStartMinutes: 20 * 60,
+ *   timeEndMinutes: 20 * 60 + 30,
+ * });
+ * ```
  */
-export function resolveSlotDuration(config: EventSlotConfig): SlotDurationMinutes {
-  return isSlotDuration(config.slotDurationMinutes)
-    ? config.slotDurationMinutes
-    : 60;
+export function resolveSlotDuration(config: EventSlotConfig): number {
+  const chosen = chosenSlotDuration(config);
+  // Individual clocks and pre-migration hours are not clipped to a window.
+  if (config.dateMode === "datetimes" || isLegacyHourlyEvent(config)) {
+    return chosen;
+  }
+  const { start, end } = resolveTimeWindow(config);
+  return durationThatFitsWindow(start, end, chosen);
+}
+
+/**
+ * Slot length the visitor picked, before a short window clips it.
+ *
+ * {@link resolveSlotDuration} calls this. Empty or non-preset values stay 60
+ * so a legacy row and a bad payload do not invent a new length. A fitted
+ * length that is not 30, 60, 90, or 120 (a 45-minute window) is kept so the
+ * stored column still matches the window.
+ *
+ * @param config - Event row or create payload.
+ * @returns Minutes, falling back to 60 only when nothing usable is stored.
+ */
+export function chosenSlotDuration(config: EventSlotConfig): number {
+  const value = config.slotDurationMinutes;
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return Math.min(24 * 60, Math.round(value));
+  }
+  return 60;
+}
+
+/**
+ * Shrink a slot so it ends at the window when the choice does not fit.
+ *
+ * {@link resolveSlotDuration} calls this for range and specific-day events.
+ * A longer window returns `durationMinutes` unchanged, so a leftover tail
+ * shorter than one full slot is not turned into an extra candidate.
+ *
+ * @param startMinutes - Window start, minutes from midnight.
+ * @param endMinutes - Window end, exclusive, minutes from midnight.
+ * @param durationMinutes - Chosen slot length.
+ * @returns The length to step and to store.
+ * @example
+ * ```ts
+ * durationThatFitsWindow(20 * 60, 20 * 60 + 30, 60);
+ * ```
+ */
+export function durationThatFitsWindow(
+  startMinutes: number,
+  endMinutes: number,
+  durationMinutes: number,
+): number {
+  const span = endMinutes - startMinutes;
+  if (!(span > 0) || !(durationMinutes > 0)) return durationMinutes;
+  // The whole window is the slot. 20:00–20:30 with 60 minutes becomes 30.
+  if (span < durationMinutes) return span;
+  return durationMinutes;
+}
+
+/**
+ * End of a fresh time window: one slot after the start.
+ *
+ * {@link CreateEventForm} calls this while the visitor has not picked an end.
+ * The result is capped at 24:00 so a 23:30 start with a 60-minute slot stays
+ * on the clock. A manual end, or an occasion template, replaces this.
+ *
+ * @param startMinutes - Window start, minutes from midnight.
+ * @param slotDurationMinutes - Chosen slot length. Non-presets count as 60.
+ * @returns Minutes from midnight, at most 1440.
+ * @example
+ * ```ts
+ * defaultTimeEndMinutes(20 * 60, 60);
+ * ```
+ */
+export function defaultTimeEndMinutes(
+  startMinutes: number,
+  slotDurationMinutes: number,
+): number {
+  const start = Number.isFinite(startMinutes) ? Math.max(0, Math.round(startMinutes)) : 9 * 60;
+  const span = isSlotDuration(slotDurationMinutes) ? slotDurationMinutes : 60;
+  return Math.min(24 * 60, start + span);
 }
 
 /**
@@ -401,7 +496,8 @@ export function generateBaseSlotKeys(config: EventSlotConfig): string[] {
 
   for (const day of days) {
     const date = format(day, "yyyy-MM-dd");
-    // A slot must fit entirely inside the window (exclusive-style end).
+    // Step by the fitted length. A short window is one slot that ends at `end`.
+    // A longer window still drops a tail shorter than one full slot.
     for (let minutes = start; minutes + duration <= end; minutes += duration) {
       const hour = Math.floor(minutes / 60);
       const minute = minutes % 60;
@@ -472,6 +568,135 @@ export function getEventDays(config: EventSlotConfig): Date[] {
   }
 
   return [];
+}
+
+export type CreateSlotError = "dates_required" | "window_too_short" | "times_passed";
+
+/**
+ * UTC end of one organizer slot.
+ *
+ * {@link createSlotFailure} uses this to see whether every candidate has
+ * already ended. An unreadable zone or key returns null so the caller can
+ * still allow the event.
+ *
+ * @param slotKey - Organizer key (`YYYY-MM-DDTHH` or `YYYY-MM-DDTHH:mm`).
+ * @param timeZone - IANA zone the key was written in.
+ * @param durationMinutes - Fitted slot length.
+ * @returns Exclusive end, or null when the instant cannot be resolved.
+ */
+function slotEndUtc(
+  slotKey: string,
+  timeZone: string,
+  durationMinutes: number,
+): Date | null {
+  const { date, hour, minute } = parseSlotKey(slotKey);
+  if (!isCalendarDay(date) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    return null;
+  }
+  try {
+    const start = fromZonedTime(
+      `${date}T${pad2(hour)}:${pad2(minute)}:00`,
+      timeZone,
+    );
+    if (Number.isNaN(start.getTime())) return null;
+    return new Date(start.getTime() + durationMinutes * 60_000);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when at least one candidate has not ended yet.
+ *
+ * {@link createSlotFailure} calls this. Slots that already ended stay in the
+ * grid when a later one is still open; this only answers "is anything left".
+ * A key that cannot be placed in the zone counts as open so a bad zone does
+ * not block creation.
+ *
+ * @param config - Event row. Duration comes from {@link resolveSlotDuration}.
+ * @param keys - Candidates from {@link generateSlotKeys}.
+ * @param now - Instant compared with each slot end.
+ * @returns Whether an answerable slot remains.
+ */
+function hasOpenSlot(config: EventSlotConfig, keys: string[], now: Date): boolean {
+  const duration = resolveSlotDuration(config);
+  for (const key of keys) {
+    const end = slotEndUtc(key, config.organizerTimezone, duration);
+    if (!end || end.getTime() > now.getTime()) return true;
+  }
+  return false;
+}
+
+/**
+ * Why generation produced no keys.
+ *
+ * `POST /api/events` calls this only after {@link generateSlotKeys} is empty.
+ * Missing days stay {@link CreateSlotError} `dates_required`. A window that
+ * is shorter than the chosen length is `window_too_short` — the clamp in
+ * {@link resolveSlotDuration} normally emits a slot before this runs.
+ *
+ * @param config - Create payload.
+ * @returns The error code to show.
+ */
+export function emptyCandidateReason(config: EventSlotConfig): Exclude<CreateSlotError, "times_passed"> {
+  if (config.dateMode === "datetimes") return "dates_required";
+  let days: Date[] = [];
+  try {
+    days = getEventDays(config);
+  } catch {
+    return "dates_required";
+  }
+  if (days.length === 0) return "dates_required";
+  const { start, end } = resolveTimeWindow(config);
+  const requested = isSlotDuration(config.slotDurationMinutes)
+    ? config.slotDurationMinutes
+    : chosenSlotDuration(config);
+  // Days were chosen, but the window cannot hold the slot the visitor picked.
+  if (end > start && end - start < requested) return "window_too_short";
+  return "dates_required";
+}
+
+/**
+ * Block creation when there is nothing left to answer.
+ *
+ * The create form and `POST /api/events` call this after the title and the
+ * time order are valid. A short window is not an error: {@link resolveSlotDuration}
+ * clamps it to one slot. Past slots on today are not removed when a later
+ * slot is still open. Creation fails with `times_passed` only when every
+ * generated slot has already ended.
+ *
+ * @param config - Create payload. Duration may still be the unfitted choice.
+ * @param now - Clock used for "already ended".
+ * @returns A stable error code, or null when the event can be saved.
+ * @example
+ * ```ts
+ * createSlotFailure(config, new Date("2026-10-28T09:28:00.000Z"));
+ * ```
+ */
+export function createSlotFailure(
+  config: EventSlotConfig,
+  now = new Date(),
+): CreateSlotError | null {
+  if (
+    config.dateMode === "range" &&
+    config.rangeStart &&
+    config.rangeEnd &&
+    config.rangeStart > config.rangeEnd
+  ) {
+    return "dates_required";
+  }
+
+  let keys: string[];
+  try {
+    keys = generateSlotKeys(config);
+  } catch {
+    return "dates_required";
+  }
+
+  if (keys.length === 0) return emptyCandidateReason(config);
+  // Every candidate has ended. A mix of past and open slots still saves.
+  if (!hasOpenSlot(config, keys, now)) return "times_passed";
+  return null;
 }
 
 export type DisplaySlot = {

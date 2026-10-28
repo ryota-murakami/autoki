@@ -8,10 +8,12 @@ import {
   trackAnalyticsSafe,
 } from "@/lib/analytics";
 import {
+  createSlotFailure,
   generateSlotKeys,
   hoursFromMinuteWindow,
   isSlotDuration,
   parseSpecificDatetimes,
+  resolveSlotDuration,
   type DateMode,
 } from "@/lib/slots";
 
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "dates_required" }, { status: 400 });
     }
 
-    const slotDurationMinutes = isSlotDuration(body.slotDurationMinutes)
+    const requestedDuration = isSlotDuration(body.slotDurationMinutes)
       ? body.slotDurationMinutes
       : 60;
 
@@ -89,6 +91,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "time_invalid" }, { status: 400 });
     }
 
+    // A 20:00–20:30 window with a 60-minute choice is stored as 30 minutes.
+    const slotDurationMinutes =
+      dateMode === "datetimes"
+        ? requestedDuration
+        : resolveSlotDuration({
+            organizerTimezone: body.organizerTimezone,
+            dateMode,
+            timeStart: 0,
+            timeEnd: 24,
+            slotDurationMinutes: requestedDuration,
+            timeStartMinutes,
+            timeEndMinutes,
+          });
+
     const { timeStart, timeEnd } = hoursFromMinuteWindow(
       timeStartMinutes,
       timeEndMinutes,
@@ -119,10 +135,12 @@ export async function POST(request: NextRequest) {
       createdAt,
     };
 
-    const slotKeys = generateSlotKeys(record);
-    if (slotKeys.length === 0) {
-      return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    const failure = createSlotFailure(record, new Date());
+    if (failure) {
+      return NextResponse.json({ error: failure }, { status: 400 });
     }
+
+    const slotKeys = generateSlotKeys(record);
 
     await db.insert(events).values(record);
 

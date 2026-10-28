@@ -8,6 +8,10 @@ import {
   formatClockMinutes,
   formatScore,
   formatSlotInTimezone,
+  createSlotFailure,
+  defaultTimeEndMinutes,
+  durationThatFitsWindow,
+  emptyCandidateReason,
   generateSlotKeys,
   getBestSlots,
   getDefaultDateRange,
@@ -15,6 +19,7 @@ import {
   hydrateStoredAnswers,
   isLegacyHourlyEvent,
   overlapAttendanceLabel,
+  resolveSlotDuration,
   specificDayChoices,
   timezoneSelectOptions,
   parseSlotKey,
@@ -88,6 +93,83 @@ describe("generateSlotKeys", () => {
     ]);
   });
 
+  it("turns a 20:00–20:30 window with a 60-minute choice into one 30-minute slot", () => {
+    // Arrange — the length does not fit, so the window itself is the slot
+    const config: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-28",
+      rangeEnd: "2026-10-28",
+      timeStart: 20,
+      timeEnd: 21,
+      slotDurationMinutes: 60,
+      timeStartMinutes: 20 * 60,
+      timeEndMinutes: 20 * 60 + 30,
+    };
+
+    // Act
+    const keys = generateSlotKeys(config);
+    const specific = generateSlotKeys({
+      ...config,
+      dateMode: "specific",
+      rangeStart: null,
+      rangeEnd: null,
+      specificDays: JSON.stringify(["2026-10-28"]),
+    });
+
+    // Assert — one start, and the stored length matches 20:30
+    assert.equal(durationThatFitsWindow(20 * 60, 20 * 60 + 30, 60), 30);
+    assert.equal(resolveSlotDuration(config), 30);
+    assert.deepEqual(keys, ["2026-10-28T20:00"]);
+    assert.deepEqual(specific, ["2026-10-28T20:00"]);
+  });
+
+  it("drops a trailing partial when the window already holds a full slot", () => {
+    // Arrange — 90 minutes is longer than 60, so 21:00–21:30 is not its own slot
+    const config: EventSlotConfig = {
+      ...hourlyLegacy,
+      rangeStart: "2026-10-28",
+      rangeEnd: "2026-10-28",
+      slotDurationMinutes: 60,
+      timeStartMinutes: 20 * 60,
+      timeEndMinutes: 21 * 60 + 30,
+    };
+
+    // Act
+    const keys = generateSlotKeys(config);
+
+    // Assert
+    assert.equal(resolveSlotDuration(config), 60);
+    assert.deepEqual(keys, ["2026-10-28T20:00"]);
+  });
+
+  it("keeps a morning slot that already ended when a later slot that day is still open", () => {
+    // Arrange — 11:30 in Tokyo on 2026-10-28. 11:00–12:00 has not ended.
+    const config: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-28",
+      rangeEnd: "2026-10-28",
+      timeStart: 9,
+      timeEnd: 12,
+      slotDurationMinutes: 60,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 12 * 60,
+    };
+    const now = new Date("2026-10-28T02:30:00.000Z");
+
+    // Act
+    const keys = generateSlotKeys(config);
+
+    // Assert — past hours stay. Creation is allowed because 11:00 is still open.
+    assert.deepEqual(keys, [
+      "2026-10-28T09:00",
+      "2026-10-28T10:00",
+      "2026-10-28T11:00",
+    ]);
+    assert.equal(createSlotFailure(config, now), null);
+  });
+
   it("steps 90-minute slots from a :30 start and drops a slot that would overrun the window", () => {
     // Arrange
     const config: EventSlotConfig = {
@@ -129,6 +211,82 @@ describe("generateSlotKeys", () => {
 
     // Assert
     assert.deepEqual(keys, ["2026-10-19T14:00", "2026-10-20T10:30"]);
+  });
+});
+
+describe("create slot failure", () => {
+  const shortEvening: EventSlotConfig = {
+    organizerTimezone: "Asia/Tokyo",
+    dateMode: "range",
+    rangeStart: "2026-10-28",
+    rangeEnd: "2026-10-28",
+    timeStart: 20,
+    timeEnd: 21,
+    slotDurationMinutes: 60,
+    timeStartMinutes: 20 * 60,
+    timeEndMinutes: 20 * 60 + 30,
+  };
+
+  it("allows 20:00–20:30 on a 60-minute choice while that slot is still ahead", () => {
+    // Arrange — 18:28 in Tokyo, before the clamped 20:00–20:30 slot ends
+    const now = new Date("2026-10-28T09:28:00.000Z");
+
+    // Act
+    const failure = createSlotFailure(shortEvening, now);
+
+    // Assert
+    assert.equal(failure, null);
+  });
+
+  it("says today's times have passed only when every slot has already ended", () => {
+    // Arrange — 21:00 in Tokyo, after the only slot's 20:30 end
+    const now = new Date("2026-10-28T12:00:00.000Z");
+    const withTomorrow: EventSlotConfig = {
+      ...shortEvening,
+      rangeEnd: "2026-10-29",
+    };
+
+    // Act
+    const todayOnly = createSlotFailure(shortEvening, now);
+    const tomorrowStillOpen = createSlotFailure(withTomorrow, now);
+    const tomorrowKeys = generateSlotKeys(withTomorrow);
+
+    // Assert — tomorrow keeps today's past slot in the grid
+    assert.equal(todayOnly, "times_passed");
+    assert.equal(tomorrowStillOpen, null);
+    assert.deepEqual(tomorrowKeys, ["2026-10-28T20:00", "2026-10-29T20:00"]);
+  });
+
+  it("names a short window when generation still produced nothing", () => {
+    // Arrange — message selection for the empty-key path. Clamping normally emits a slot first.
+    const noDays: EventSlotConfig = {
+      ...shortEvening,
+      rangeStart: null,
+      rangeEnd: null,
+    };
+
+    // Act
+    const shortWindow = emptyCandidateReason(shortEvening);
+    const missingDays = emptyCandidateReason(noDays);
+    const reversed = createSlotFailure(
+      { ...shortEvening, rangeStart: "2026-10-29", rangeEnd: "2026-10-28" },
+      new Date("2026-10-28T09:28:00.000Z"),
+    );
+
+    // Assert
+    assert.equal(shortWindow, "window_too_short");
+    assert.equal(missingDays, "dates_required");
+    assert.equal(reversed, "dates_required");
+  });
+});
+
+describe("default time end", () => {
+  it("places the end one slot after the start and stops at 24:00", () => {
+    // Arrange / Act / Assert
+    assert.equal(defaultTimeEndMinutes(9 * 60, 60), 10 * 60);
+    assert.equal(defaultTimeEndMinutes(20 * 60, 60), 21 * 60);
+    assert.equal(defaultTimeEndMinutes(20 * 60, 30), 20 * 60 + 30);
+    assert.equal(defaultTimeEndMinutes(23 * 60 + 30, 60), 24 * 60);
   });
 });
 
