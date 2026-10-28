@@ -57,6 +57,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (event.organizerKey !== body.key) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
+    // A decided time is not a candidate grid. Adding hours would split it.
+    if (event.dateMode === "fixed") {
+      return NextResponse.json({ error: "invalid_slot" }, { status: 400 });
+    }
 
     const nowIso = new Date().toISOString();
     let planned: { ok: true; plan: SlotEditPlan } | { ok: false; error: SlotEditError };

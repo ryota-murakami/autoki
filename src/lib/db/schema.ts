@@ -5,7 +5,7 @@ export const events = sqliteTable("events", {
   title: text("title").notNull(),
   organizerTimezone: text("organizer_timezone").notNull(),
   dateMode: text("date_mode", {
-    enum: ["range", "specific", "datetimes"],
+    enum: ["range", "specific", "datetimes", "fixed"],
   }).notNull(),
   rangeStart: text("range_start"),
   rangeEnd: text("range_end"),

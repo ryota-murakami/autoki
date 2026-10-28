@@ -18,8 +18,14 @@ import {
 } from "@/lib/create-timezone";
 import { localizeReturnedPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
+import {
+  MAX_FIXED_BLOCKS,
+  readFixedBlocks,
+  serializeFixedBlocks,
+} from "@/lib/fixed-attendance";
 import { labelForZone } from "@/lib/time-diff/cities";
 import {
+  addCalendarDays,
   createSlotFailure,
   defaultTimeEndMinutes,
   detectTimezone,
@@ -130,6 +136,13 @@ export function CreateEventForm() {
   // The Change control opens the picker; city-pair links open it on their own.
   const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
   const timezoneOpen = revealFromLink || timezoneForcedOpen;
+  const [intent, setIntent] = useState<"schedule" | "fixed">("schedule");
+  const [fixedOverride, setFixedOverride] = useState<
+    { date: string; startMinutes: number; endMinutes: number }[] | null
+  >(null);
+  const fixedBlocks = fixedOverride ?? [
+    { date: suggestedRange.start, startMinutes: 9 * 60, endMinutes: 11 * 60 },
+  ];
   const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(null);
   const dateMode = dateModeOverride ?? template?.dateMode ?? "range";
   const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(null);
@@ -201,6 +214,62 @@ export function CreateEventForm() {
 
     if (!title.trim()) {
       setError(t.create.errors.titleRequired);
+      return;
+    }
+
+    if (intent === "fixed") {
+      const read = readFixedBlocks(fixedBlocks);
+      if (!read.ok) {
+        setError(createErrorText(read.error, t.create.errors));
+        return;
+      }
+      const first = read.blocks[0];
+      const fixedDraft: EventSlotConfig = {
+        organizerTimezone: timezone,
+        dateMode: "fixed",
+        specificDatetimes: serializeFixedBlocks(read.blocks),
+        timeStart: 0,
+        timeEnd: 24,
+        timeStartMinutes: first?.startMinutes ?? null,
+        timeEndMinutes: first?.endMinutes ?? null,
+        slotDurationMinutes: first ? first.endMinutes - first.startMinutes : null,
+      };
+      const fixedFailure = createSlotFailure(fixedDraft, new Date());
+      if (fixedFailure) {
+        setError(createErrorText(fixedFailure, t.create.errors));
+        return;
+      }
+      setLoading(true);
+      try {
+        const response = await fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            organizerTimezone: timezone,
+            dateMode: "fixed",
+            fixedBlocks: read.blocks.map((block) => ({
+              date: block.date,
+              startMinutes: block.startMinutes,
+              endMinutes: block.endMinutes,
+            })),
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
+          return;
+        }
+        const createdPath =
+          typeof data.createdPath === "string"
+            ? data.createdPath
+            : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey)}`;
+        router.replace(localizeReturnedPath(createdPath, locale));
+      } catch {
+        setError(t.create.errors.generic);
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -294,6 +363,31 @@ export function CreateEventForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["schedule", t.create.form.intentSchedule, t.create.form.intentScheduleHint],
+                ["fixed", t.create.form.intentFixed, t.create.form.intentFixedHint],
+              ] as const
+            ).map(([id, label, hint]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={intent === id}
+                onClick={() => setIntent(id)}
+                className={`min-h-12 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  intent === id
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
+                }`}
+              >
+                <span className="block text-sm font-semibold leading-snug">{label}</span>
+                <span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  {hint}
+                </span>
+              </button>
+            ))}
+          </div>
           <div className="space-y-2">
             <Label htmlFor="title">{t.create.form.titleLabel}</Label>
             <Input
@@ -367,6 +461,8 @@ export function CreateEventForm() {
             )}
           </div>
 
+          {intent === "schedule" ? (
+          <>
           <div className="space-y-3">
             <Label>{t.create.form.dateModeLabel}</Label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -586,6 +682,118 @@ export function CreateEventForm() {
               </div>
             </>
           ) : null}
+          </>
+          ) : (
+            <div className="space-y-4">
+              {fixedBlocks.map((block, index) => {
+                const endChoices = listHalfHourMinutes(true).filter(
+                  (minutes) => minutes > block.startMinutes,
+                );
+                return (
+                  <div
+                    key={`${block.date}-${index}`}
+                    className="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700"
+                  >
+                    <div className="space-y-2">
+                      <Label htmlFor={`fixed-date-${index}`}>{t.create.form.fixedDate}</Label>
+                      <DateField
+                        id={`fixed-date-${index}`}
+                        value={block.date}
+                        today={suggestedRange.start}
+                        onChange={(date) => {
+                          setFixedOverride(
+                            fixedBlocks.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, date } : item,
+                            ),
+                          );
+                        }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor={`fixed-start-${index}`}>{t.create.form.fixedStart}</Label>
+                        <select
+                          id={`fixed-start-${index}`}
+                          value={block.startMinutes}
+                          onChange={(event) => {
+                            const startMinutes = Number(event.target.value);
+                            setFixedOverride(
+                              fixedBlocks.map((item, itemIndex) => {
+                                if (itemIndex !== index) return item;
+                                const endMinutes =
+                                  item.endMinutes > startMinutes
+                                    ? item.endMinutes
+                                    : Math.min(24 * 60, startMinutes + 120);
+                                return { ...item, startMinutes, endMinutes };
+                              }),
+                            );
+                          }}
+                          className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                        >
+                          {listHalfHourMinutes(false).map((minutes) => (
+                            <option key={minutes} value={minutes}>
+                              {formatClockMinutes(minutes)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`fixed-end-${index}`}>{t.create.form.fixedEnd}</Label>
+                        <select
+                          id={`fixed-end-${index}`}
+                          value={block.endMinutes}
+                          onChange={(event) => {
+                            const endMinutes = Number(event.target.value);
+                            setFixedOverride(
+                              fixedBlocks.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, endMinutes } : item,
+                              ),
+                            );
+                          }}
+                          className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                        >
+                          {endChoices.map((minutes) => (
+                            <option key={minutes} value={minutes}>
+                              {formatClockMinutes(minutes)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    {fixedBlocks.length > 1 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full"
+                        onClick={() => {
+                          setFixedOverride(fixedBlocks.filter((_, itemIndex) => itemIndex !== index));
+                        }}
+                      >
+                        {t.create.form.removeFixed}
+                      </Button>
+                    ) : null}
+                  </div>
+                );
+              })}
+              {fixedBlocks.length < MAX_FIXED_BLOCKS ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => {
+                    const last = fixedBlocks[fixedBlocks.length - 1];
+                    if (!last) return;
+                    setFixedOverride([
+                      ...fixedBlocks,
+                      { ...last, date: addCalendarDays(last.date, 1) },
+                    ]);
+                  }}
+                >
+                  {t.create.form.addFixed}
+                </Button>
+              ) : null}
+            </div>
+          )}
 
           {error && (
             <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">

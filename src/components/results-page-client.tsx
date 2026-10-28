@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
 import { CandidateSlotsEditor } from "@/components/candidate-slots-editor";
+import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -13,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
+import type { FixedBlock } from "@/lib/fixed-attendance";
 import { absoluteEventUrl } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
 import { eventShareUrl } from "@/lib/share-links";
@@ -32,6 +34,7 @@ type ResultsData = {
     slotDurationMinutes: number;
     confirmedSlot: string | null;
     addedAtBySlot: Record<string, string>;
+    fixedBlocks: FixedBlock[];
   };
   responseCount: number;
   responses: Array<{
@@ -105,6 +108,7 @@ export function ResultsPageClient({
             addedAtBySlot: payload.event.addedAtBySlot ?? {},
             slotDurationMinutes: payload.event.slotDurationMinutes ?? 60,
             confirmedSlot: payload.event.confirmedSlot ?? null,
+            fixedBlocks: payload.event.fixedBlocks ?? [],
           },
         });
       } catch {
@@ -195,7 +199,7 @@ export function ResultsPageClient({
 
   return (
     <div className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      {data.event.confirmedSlot ? (
+      {data.event.dateMode !== "fixed" && data.event.confirmedSlot ? (
         <ConfirmedSchedule
           title={data.event.title}
           slotKey={data.event.confirmedSlot}
@@ -208,14 +212,18 @@ export function ResultsPageClient({
           onClear={() => confirmSlot(null)}
         />
       ) : null}
-      <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
+      {data.event.dateMode === "fixed" ? null : (
+        <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
+      )}
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-emerald-600">{data.event.title}</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
             {t.results.title}
           </h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">{t.results.subtitle}</p>
+          <p className="mt-2 text-slate-600 dark:text-slate-400">
+            {data.event.dateMode === "fixed" ? t.share.fixed.lead : t.results.subtitle}
+          </p>
         </div>
         <div className="rounded-xl bg-slate-100 px-4 py-3 text-sm dark:bg-slate-900">
           {t.results.responses}:{" "}
@@ -253,7 +261,7 @@ export function ResultsPageClient({
         </div>
       </div>
 
-      {organizerKey ? (
+      {organizerKey && data.event.dateMode !== "fixed" ? (
         <CandidateSlotsEditor
           eventId={eventId}
           organizerKey={organizerKey}
@@ -273,7 +281,14 @@ export function ResultsPageClient({
         />
       ) : null}
 
-      {data.responseCount === 0 ? (
+      {data.event.dateMode === "fixed" ? (
+        <FixedAttendanceResults
+          blocks={data.event.fixedBlocks}
+          overlaps={data.overlaps}
+          organizerTimezone={data.event.organizerTimezone}
+          viewerTimezone={timezone}
+        />
+      ) : data.responseCount === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-slate-500">
             {t.results.noResponses}

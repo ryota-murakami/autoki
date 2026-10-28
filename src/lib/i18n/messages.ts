@@ -74,6 +74,15 @@ export type Messages = {
       timezoneChange: string;
       timezoneClose: string;
       timezoneHint: string;
+      intentSchedule: string;
+      intentFixed: string;
+      intentScheduleHint: string;
+      intentFixedHint: string;
+      fixedDate: string;
+      fixedStart: string;
+      fixedEnd: string;
+      addFixed: string;
+      removeFixed: string;
       dateModeLabel: string;
       dateModeRange: string;
       dateModeSpecific: string;
@@ -161,6 +170,15 @@ export type Messages = {
     };
     organizerTime: string;
     yourTime: string;
+    fixed: {
+      lead: string;
+      yes: string;
+      no: string;
+      maybe: string;
+      yourTime: string;
+      needChoice: string;
+      submit: string;
+    };
   };
   results: {
     loading: string;
@@ -208,6 +226,12 @@ export type Messages = {
       exists: string;
       pending: string;
       unansweredCount: string;
+    };
+    attendance: {
+      yes: string;
+      no: string;
+      maybe: string;
+      empty: string;
     };
   };
   calendar: {
@@ -367,6 +391,15 @@ export const ja: Messages = {
       timezoneChange: "変更する",
       timezoneClose: "閉じる",
       timezoneHint: "同じ地域ならそのままで大丈夫。海外の人がいるときだけ変更してください。",
+      intentSchedule: "日程を調整する",
+      intentFixed: "日時を決めて出欠を聞く",
+      intentScheduleHint: "候補日から、重なる時間を集めます。",
+      intentFixedHint: "日時は決まっています。参加できるかだけ聞きます。",
+      fixedDate: "日付",
+      fixedStart: "開始",
+      fixedEnd: "終了",
+      addFixed: "別の日時を追加",
+      removeFixed: "この日時を外す",
       dateModeLabel: "候補の選び方",
       dateModeRange: "期間で指定",
       dateModeSpecific: "日付を個別に選択",
@@ -460,6 +493,15 @@ export const ja: Messages = {
     },
     organizerTime: "主催者時間",
     yourTime: "あなたの時間",
+    fixed: {
+      lead: "この日時に参加できますか？",
+      yes: "参加",
+      no: "不参加",
+      maybe: "未定",
+      yourTime: "あなたの時間: {range}",
+      needChoice: "参加、不参加、未定のどれかを選んでください。",
+      submit: "出欠を送る",
+    },
   },
   growth: {
     participantCta: "あなたも日程調整を作る（無料・登録不要）",
@@ -511,6 +553,12 @@ export const ja: Messages = {
       exists: "その候補はすでにあります。",
       pending: "更新しています…",
       unansweredCount: "未回答 {count}",
+    },
+    attendance: {
+      yes: "参加",
+      no: "不参加",
+      maybe: "未定",
+      empty: "まだいません",
     },
   },
   calendar: {
@@ -666,6 +714,15 @@ export const en = {
       timezoneChange: "Change",
       timezoneClose: "Hide",
       timezoneHint: "Leave this if everyone is in the same time zone. Change it only when someone is abroad.",
+      intentSchedule: "Find a time",
+      intentFixed: "Ask who can attend",
+      intentScheduleHint: "Collect the times that overlap.",
+      intentFixedHint: "The time is already set. Ask who can come.",
+      fixedDate: "Date",
+      fixedStart: "From",
+      fixedEnd: "To",
+      addFixed: "Add another date",
+      removeFixed: "Remove this date",
       dateModeLabel: "How to pick candidates",
       dateModeRange: "Date range",
       dateModeSpecific: "Specific days",
@@ -756,6 +813,15 @@ export const en = {
     },
     organizerTime: "Organizer time",
     yourTime: "Your time",
+    fixed: {
+      lead: "Can you attend?",
+      yes: "Going",
+      no: "Not going",
+      maybe: "Undecided",
+      yourTime: "Your time: {range}",
+      needChoice: "Choose going, not going, or undecided.",
+      submit: "Send attendance",
+    },
   },
   growth: {
     participantCta: "Create your own poll — free, no sign-up",
@@ -807,6 +873,12 @@ export const en = {
       exists: "That candidate is already on the event.",
       pending: "Updating…",
       unansweredCount: "{count} unanswered",
+    },
+    attendance: {
+      yes: "Going",
+      no: "Not going",
+      maybe: "Undecided",
+      empty: "No one yet",
     },
   },
   calendar: {

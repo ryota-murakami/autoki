@@ -5,10 +5,11 @@ import {
   YES_SCORE,
   type SlotAnswers,
 } from "@/lib/availability";
+import { fixedBlockDuration, parseFixedBlocks } from "@/lib/fixed-attendance";
 
 export const SLOT_DURATION_MINUTES = [30, 60, 90, 120] as const;
 export type SlotDurationMinutes = (typeof SLOT_DURATION_MINUTES)[number];
-export type DateMode = "range" | "specific" | "datetimes";
+export type DateMode = "range" | "specific" | "datetimes" | "fixed";
 
 const DATETIME_KEY = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/;
 
@@ -103,6 +104,7 @@ export type AddedSlotRecord = {
 export function isLegacyHourlyEvent(config: EventSlotConfig): boolean {
   return (
     config.dateMode !== "datetimes" &&
+    config.dateMode !== "fixed" &&
     config.slotDurationMinutes == null &&
     config.timeStartMinutes == null &&
     config.timeEndMinutes == null
@@ -473,6 +475,10 @@ export function hydrateStoredAnswers(
  * ```
  */
 export function generateBaseSlotKeys(config: EventSlotConfig): string[] {
+  // A decided block is the whole visit, not a row of slot-length cells.
+  if (config.dateMode === "fixed") {
+    return parseFixedBlocks(config.specificDatetimes).map((block) => block.slotKey);
+  }
   if (config.dateMode === "datetimes") {
     return parseSpecificDatetimes(config.specificDatetimes);
   }
@@ -618,10 +624,16 @@ function slotEndUtc(
  * @param now - Instant compared with each slot end.
  * @returns Whether an answerable slot remains.
  */
+function durationForSlot(config: EventSlotConfig, slotKey: string): number {
+  if (config.dateMode !== "fixed") return resolveSlotDuration(config);
+  const block = parseFixedBlocks(config.specificDatetimes).find((item) => item.slotKey === slotKey);
+  if (!block) return resolveSlotDuration(config);
+  return fixedBlockDuration(block);
+}
+
 function hasOpenSlot(config: EventSlotConfig, keys: string[], now: Date): boolean {
-  const duration = resolveSlotDuration(config);
   for (const key of keys) {
-    const end = slotEndUtc(key, config.organizerTimezone, duration);
+    const end = slotEndUtc(key, config.organizerTimezone, durationForSlot(config, key));
     if (!end || end.getTime() > now.getTime()) return true;
   }
   return false;
@@ -639,7 +651,7 @@ function hasOpenSlot(config: EventSlotConfig, keys: string[], now: Date): boolea
  * @returns The error code to show.
  */
 export function emptyCandidateReason(config: EventSlotConfig): Exclude<CreateSlotError, "times_passed"> {
-  if (config.dateMode === "datetimes") return "dates_required";
+  if (config.dateMode === "datetimes" || config.dateMode === "fixed") return "dates_required";
   let days: Date[] = [];
   try {
     days = getEventDays(config);

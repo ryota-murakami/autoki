@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
+import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { PageGuide } from "@/components/page-guide";
@@ -20,9 +21,11 @@ import {
 import {
   ANSWER_GRID_VERSION,
   countAnsweredSlots,
+  countChosenAnswers,
   markUntouchedAsUnanswered,
   type SlotAnswers,
 } from "@/lib/availability";
+import type { FixedBlock } from "@/lib/fixed-attendance";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
   detectTimezone,
@@ -34,6 +37,8 @@ type EventData = {
   id: string;
   title: string;
   organizerTimezone: string;
+  dateMode: string;
+  fixedBlocks: FixedBlock[];
   slotKeys: string[];
   slotDurationMinutes: number;
   confirmedSlot: string | null;
@@ -74,6 +79,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         const data = (await response.json()) as EventData;
         setEvent({
           ...data,
+          dateMode: data.dateMode ?? "range",
+          fixedBlocks: data.fixedBlocks ?? [],
           slotDurationMinutes: data.slotDurationMinutes ?? 60,
           confirmedSlot: data.confirmedSlot ?? null,
         });
@@ -159,7 +166,17 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       return;
     }
 
-    if (countAnsweredSlots(answers) === 0) {
+    const fixed = event?.dateMode === "fixed";
+    if (fixed) {
+      const missing = (event?.fixedBlocks ?? []).some((block) => {
+        const state = answers[block.slotKey];
+        return state !== "yes" && state !== "no" && state !== "maybe";
+      });
+      if (missing || countChosenAnswers(answers) === 0) {
+        setError(t.share.fixed.needChoice);
+        return;
+      }
+    } else if (countAnsweredSlots(answers) === 0) {
       setError(t.share.errors.slotsRequired);
       return;
     }
@@ -267,14 +284,37 @@ export function SharePageClient({ eventId }: { eventId: string }) {
             </Button>
           </CardContent>
         </Card>
-        <BestSlotCalendarList
-          slots={bestSlots.filter((slot) => slot.slotKey !== event.confirmedSlot)}
+        {event.dateMode === "fixed" ? null : (
+          <BestSlotCalendarList
+            slots={bestSlots.filter((slot) => slot.slotKey !== event.confirmedSlot)}
+            organizerTimezone={event.organizerTimezone}
+            viewerTimezone={timezone}
+            durationMinutes={event.slotDurationMinutes}
+            awaitingConfirm={!event.confirmedSlot}
+          />
+        )}
+        <ParticipantCreateCta />
+      </ParticipantShell>
+    );
+  }
+
+  if (event.dateMode === "fixed") {
+    return (
+      <ParticipantShell className="mx-auto max-w-lg px-4 py-6 sm:px-6 sm:py-10">
+        <FixedAttendanceForm
+          eventTitle={event.title}
+          blocks={event.fixedBlocks}
           organizerTimezone={event.organizerTimezone}
           viewerTimezone={timezone}
-          durationMinutes={event.slotDurationMinutes}
-          awaitingConfirm={!event.confirmedSlot}
+          onViewerTimezoneChange={setTimezone}
+          displayName={displayName}
+          onDisplayNameChange={setDisplayName}
+          answers={answers}
+          onAnswersChange={setAnswers}
+          submitting={submitting}
+          error={error}
+          onSubmit={handleSubmit}
         />
-        <ParticipantCreateCta />
       </ParticipantShell>
     );
   }

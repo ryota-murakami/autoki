@@ -194,6 +194,22 @@ export function countAnsweredSlots(answers: SlotAnswers): number {
 }
 
 /**
+ * How many fixed-time options the invitee actually chose.
+ *
+ * 不参加 counts. The attendance form uses this so "not going" is a finished
+ * answer. The scheduling grid still uses {@link countAnsweredSlots}, which
+ * ignores 不可.
+ *
+ * @param answers - Marks for the decided blocks.
+ * @returns Count of yes, no, and maybe. Unanswered is left out.
+ */
+export function countChosenAnswers(answers: SlotAnswers): number {
+  return Object.values(answers).filter(
+    (state) => state === "yes" || state === "no" || state === "maybe",
+  ).length;
+}
+
+/**
  * Cycle unanswered → yes → maybe → no → yes on the answer grid.
  *
  * The grey start is not part of the repeat. After the first tap the cell

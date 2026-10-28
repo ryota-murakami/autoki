@@ -7,6 +7,7 @@ import {
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
+import { readFixedBlocks, serializeFixedBlocks } from "@/lib/fixed-attendance";
 import {
   createSlotFailure,
   generateSlotKeys,
@@ -25,6 +26,7 @@ export type CreateEventBody = {
   rangeEnd?: string;
   specificDays?: string[];
   specificDatetimes?: string[];
+  fixedBlocks?: unknown;
   timeStart?: number;
   timeEnd?: number;
   timeStartMinutes?: number;
@@ -49,9 +51,16 @@ export async function POST(request: NextRequest) {
     if (
       dateMode !== "range" &&
       dateMode !== "specific" &&
-      dateMode !== "datetimes"
+      dateMode !== "datetimes" &&
+      dateMode !== "fixed"
     ) {
       return NextResponse.json({ error: "dates_required" }, { status: 400 });
+    }
+
+    const fixed =
+      dateMode === "fixed" ? readFixedBlocks(body.fixedBlocks) : null;
+    if (fixed && !fixed.ok) {
+      return NextResponse.json({ error: fixed.error }, { status: 400 });
     }
 
     const requestedDuration = isSlotDuration(body.slotDurationMinutes)
@@ -78,16 +87,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "dates_required" }, { status: 400 });
     }
 
+    const firstFixed = fixed?.ok ? fixed.blocks[0] : null;
     const timeStartMinutes =
       dateMode === "datetimes"
         ? 0
-        : (body.timeStartMinutes ?? (body.timeStart ?? 9) * 60);
+        : firstFixed
+          ? firstFixed.startMinutes
+          : (body.timeStartMinutes ?? (body.timeStart ?? 9) * 60);
     const timeEndMinutes =
       dateMode === "datetimes"
         ? 24 * 60
-        : (body.timeEndMinutes ?? (body.timeEnd ?? 18) * 60);
+        : firstFixed
+          ? firstFixed.endMinutes
+          : (body.timeEndMinutes ?? (body.timeEnd ?? 18) * 60);
 
-    if (dateMode !== "datetimes" && timeEndMinutes <= timeStartMinutes) {
+    if (dateMode !== "datetimes" && dateMode !== "fixed" && timeEndMinutes <= timeStartMinutes) {
       return NextResponse.json({ error: "time_invalid" }, { status: 400 });
     }
 
@@ -95,7 +109,9 @@ export async function POST(request: NextRequest) {
     const slotDurationMinutes =
       dateMode === "datetimes"
         ? requestedDuration
-        : resolveSlotDuration({
+        : firstFixed
+          ? firstFixed.endMinutes - firstFixed.startMinutes
+          : resolveSlotDuration({
             organizerTimezone: body.organizerTimezone,
             dateMode,
             timeStart: 0,
@@ -125,7 +141,11 @@ export async function POST(request: NextRequest) {
       specificDays:
         dateMode === "specific" ? JSON.stringify(body.specificDays) : null,
       specificDatetimes:
-        dateMode === "datetimes" ? JSON.stringify(specificDatetimes) : null,
+        dateMode === "datetimes"
+          ? JSON.stringify(specificDatetimes)
+          : fixed?.ok
+            ? serializeFixedBlocks(fixed.blocks)
+            : null,
       timeStart,
       timeEnd,
       slotDurationMinutes,

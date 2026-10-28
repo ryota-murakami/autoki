@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createSlotFailure, generateSlotKeys, type EventSlotConfig } from "./slots";
+import {
+  encodeFixedBlock,
+  fixedClockLabel,
+  parseFixedBlocks,
+  readFixedBlocks,
+  serializeFixedBlocks,
+} from "./fixed-attendance";
+
+const base: EventSlotConfig = {
+  organizerTimezone: "Asia/Tokyo",
+  dateMode: "fixed",
+  timeStart: 9,
+  timeEnd: 11,
+  slotDurationMinutes: 120,
+  timeStartMinutes: 9 * 60,
+  timeEndMinutes: 11 * 60,
+};
+
+describe("fixed attendance blocks", () => {
+  it("stores 9:00–11:00 as one block and does not slice it into slots", () => {
+    // Arrange
+    const encoded = encodeFixedBlock("2026-11-02", 9 * 60, 11 * 60);
+    const config: EventSlotConfig = {
+      ...base,
+      specificDatetimes: JSON.stringify([encoded]),
+    };
+
+    // Act
+    const blocks = parseFixedBlocks(config.specificDatetimes);
+    const keys = generateSlotKeys(config);
+
+    // Assert
+    assert.equal(encoded, "2026-11-02T09:00/11:00");
+    assert.equal(blocks.length, 1);
+    assert.equal(blocks[0]?.slotKey, "2026-11-02T09:00");
+    assert.equal(blocks[0]?.endMinutes, 11 * 60);
+    assert.deepEqual(keys, ["2026-11-02T09:00"]);
+  });
+
+  it("rejects a backwards clock and a fourth date, and keeps a range event on its own keys", () => {
+    // Arrange
+    const backwards = readFixedBlocks([
+      { date: "2026-11-02", startMinutes: 11 * 60, endMinutes: 9 * 60 },
+    ]);
+    const tooMany = readFixedBlocks([
+      { date: "2026-11-02", startMinutes: 9 * 60, endMinutes: 11 * 60 },
+      { date: "2026-11-03", startMinutes: 9 * 60, endMinutes: 11 * 60 },
+      { date: "2026-11-04", startMinutes: 9 * 60, endMinutes: 11 * 60 },
+      { date: "2026-11-05", startMinutes: 9 * 60, endMinutes: 11 * 60 },
+    ]);
+    const range: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-28",
+      rangeEnd: "2026-10-28",
+      timeStart: 9,
+      timeEnd: 11,
+      slotDurationMinutes: 60,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 11 * 60,
+    };
+
+    // Act
+    const rangeKeys = generateSlotKeys(range);
+
+    // Assert
+    assert.equal(backwards.ok, false);
+    if (!backwards.ok) assert.equal(backwards.error, "time_invalid");
+    assert.equal(tooMany.ok, false);
+    if (!tooMany.ok) assert.equal(tooMany.error, "dates_required");
+    assert.deepEqual(rangeKeys, ["2026-10-28T09:00", "2026-10-28T10:00"]);
+  });
+
+  it("fails creation only after the decided block has ended", () => {
+    // Arrange
+    const config: EventSlotConfig = {
+      ...base,
+      specificDatetimes: serializeFixedBlocks(
+        parseFixedBlocks(JSON.stringify(["2026-10-28T09:00/11:00"])),
+      ),
+    };
+
+    // Act
+    const stillOpen = createSlotFailure(config, new Date("2026-10-28T01:00:00.000Z"));
+    const ended = createSlotFailure(config, new Date("2026-10-28T02:30:00.000Z"));
+
+    // Assert — 11:00 JST is 02:00 UTC
+    assert.equal(stillOpen, null);
+    assert.equal(ended, "times_passed");
+  });
+
+  it("shows the viewer's clocks only when the zone is not the organizer's", () => {
+    // Arrange
+    const [block] = parseFixedBlocks(JSON.stringify(["2026-11-02T09:00/11:00"]));
+
+    // Act
+    const same = fixedClockLabel(block!, "Asia/Tokyo", "Asia/Tokyo");
+    const london = fixedClockLabel(block!, "Asia/Tokyo", "Europe/London");
+
+    // Assert
+    assert.equal(same.organizerRange, "09:00–11:00");
+    assert.equal(same.viewerRange, null);
+    assert.equal(london.organizerRange, "09:00–11:00");
+    assert.equal(london.viewerRange, "00:00–02:00");
+  });
+});

@@ -11,6 +11,7 @@ import {
 import {
   answersForStorage,
   countAnsweredSlots,
+  countChosenAnswers,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
   serializeAvailabilitySlots,
@@ -55,9 +56,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const submitted = normalizeSubmitAnswers(body);
-    if (countAnsweredSlots(submitted) === 0) {
-      return NextResponse.json({ error: "slots_required" }, { status: 400 });
-    }
 
     const db = await ensureDb();
     const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
@@ -68,8 +66,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const validSlots = generateSlotKeys(event);
     const answers = answersForStorage(submitted, validSlots, body.answersVersion);
+    // 不参加 is a complete answer on a decided time. A scheduling grid still
+    // needs at least one yes or maybe.
+    const answered =
+      event.dateMode === "fixed" ? countChosenAnswers(answers) : countAnsweredSlots(answers);
 
-    if (countAnsweredSlots(answers) === 0) {
+    if (answered === 0) {
       return NextResponse.json({ error: "slots_required" }, { status: 400 });
     }
 

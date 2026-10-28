@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
+import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import { generateSlotKeys, parseSpecificDatetimes, resolveSlotDuration } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -28,6 +29,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       rangeEnd: event.rangeEnd,
       specificDays: event.specificDays ? JSON.parse(event.specificDays) : [],
       specificDatetimes: parseSpecificDatetimes(event.specificDatetimes),
+      fixedBlocks: event.dateMode === "fixed" ? parseFixedBlocks(event.specificDatetimes) : [],
       timeStart: event.timeStart,
       timeEnd: event.timeEnd,
       slotDurationMinutes: resolveSlotDuration(event),

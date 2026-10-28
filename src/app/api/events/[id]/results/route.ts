@@ -8,6 +8,7 @@ import {
   trackAnalyticsSafe,
 } from "@/lib/analytics";
 import { loadEventResult } from "@/lib/event-results";
+import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import { isLegacyHourlyEvent, resolveTimeWindow } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -44,7 +45,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
     });
 
     const window =
-      event.dateMode === "datetimes" ? null : resolveTimeWindow(event);
+      event.dateMode === "datetimes" || event.dateMode === "fixed"
+        ? null
+        : resolveTimeWindow(event);
 
     return NextResponse.json({
       event: {
@@ -59,6 +62,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         slotDurationMinutes: result.durationMinutes,
         confirmedSlot: result.confirmedSlot,
         addedAtBySlot: result.addedAtBySlot,
+        fixedBlocks: event.dateMode === "fixed" ? parseFixedBlocks(event.specificDatetimes) : [],
       },
       responseCount: result.responses.length,
       responses: result.responses,

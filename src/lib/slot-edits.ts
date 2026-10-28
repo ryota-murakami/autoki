@@ -104,7 +104,7 @@ export function slotKeysForDays(
   config: EventSlotConfig,
   days: string[],
 ): string[] | null {
-  if (config.dateMode === "datetimes") return null;
+  if (config.dateMode === "datetimes" || config.dateMode === "fixed") return null;
   if (days.length === 0) return null;
 
   const keys: string[] = [];
