@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
@@ -134,6 +135,9 @@ export function ResultsPageClient({
   }, [data, timezone]);
 
   const sharePath = eventPath(eventId, locale);
+  const editPath = organizerKey
+    ? `${eventPath(eventId, locale, "/edit")}?key=${encodeURIComponent(organizerKey)}`
+    : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const eventUrl = absoluteEventUrl(origin, eventPath(eventId, locale));
 
@@ -233,6 +237,24 @@ export function ResultsPageClient({
           </span>
         </div>
       </div>
+
+      {editPath ? (
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row">
+          <Link href={editPath} className="sm:flex-1">
+            <Button variant="outline" className="w-full">
+              {t.results.editSettings}
+            </Button>
+          </Link>
+          {data.event.dateMode !== "fixed" ? (
+            <a
+              href="#candidates"
+              className="inline-flex h-11 min-h-11 w-full items-center justify-center rounded-xl bg-slate-100 px-4 text-sm font-medium text-slate-900 hover:bg-slate-200 sm:flex-1 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              {t.results.jumpToCandidates}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">

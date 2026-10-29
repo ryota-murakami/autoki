@@ -335,7 +335,7 @@ export function timeDiffPairPath(slug: string, locale: Locale): string {
  *
  * @param id - Event id.
  * @param locale - UI locale. English links are what the English UI copies.
- * @param tail - `""`, `/results`, or `/created`.
+ * @param tail - `""`, `/results`, `/created`, or `/edit`.
  * @returns Locale-specific event path without a query.
  * @example
  * ```ts
@@ -345,7 +345,7 @@ export function timeDiffPairPath(slug: string, locale: Locale): string {
 export function eventPath(
   id: string,
   locale: Locale,
-  tail: "" | "/results" | "/created" = "",
+  tail: "" | "/results" | "/created" | "/edit" = "",
 ): string {
   return pathForLocale(`/e/${id}${tail}`, locale);
 }
@@ -584,7 +584,7 @@ type Route =
   | { kind: "use-case"; slug: string; locale: Locale }
   | { kind: "compare-index" }
   | { kind: "compare"; slug: string; locale: Locale }
-  | { kind: "event"; id: string; tail: "" | "/results" | "/created" }
+  | { kind: "event"; id: string; tail: "" | "/results" | "/created" | "/edit" }
   | { kind: "blog-index" }
   | { kind: "blog-post"; slug: string }
   | { kind: "raw"; pathname: string };
@@ -627,12 +627,12 @@ function parseRoute(path: string): Route {
   const blogPost = /^\/(?:en\/)?blog\/([^/]+)$/.exec(path);
   if (blogPost?.[1]) return { kind: "blog-post", slug: blogPost[1] };
 
-  const event = /^\/(?:en\/)?e\/([^/]+)(\/results|\/created)?$/.exec(path);
+  const event = /^\/(?:en\/)?e\/([^/]+)(\/results|\/created|\/edit)?$/.exec(path);
   if (event) {
     return {
       kind: "event",
       id: event[1],
-      tail: (event[2] as "" | "/results" | "/created" | undefined) ?? "",
+      tail: (event[2] as "" | "/results" | "/created" | "/edit" | undefined) ?? "",
     };
   }
 

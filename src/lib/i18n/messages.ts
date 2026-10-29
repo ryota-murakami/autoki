@@ -62,6 +62,7 @@ export type Messages = {
     share: { title: string; steps: [string, string, string] };
     answer: { title: string; steps: [string, string, string] };
     results: { title: string; steps: [string, string, string] };
+    edit: { title: string; steps: [string, string, string] };
   };
   create: {
     title: string;
@@ -103,6 +104,26 @@ export type Messages = {
       timeEnd: string;
       submit: string;
       submitting: string;
+      previewLead: string;
+      previewCount: string;
+      previewMoreDays: string;
+      previewMoreTimes: string;
+      previewEmpty: string;
+    };
+    edit: {
+      title: string;
+      subtitle: string;
+      unlocked: string;
+      locked: string;
+      lockedFixed: string;
+      resetHint: string;
+      openCandidates: string;
+      save: string;
+      saveTitle: string;
+      saving: string;
+      previewLead: string;
+      previewCurrent: string;
+      confirmedCleared: string;
     };
     prefill: string;
     prefillWith: string;
@@ -127,6 +148,7 @@ export type Messages = {
       openShare: string;
       openResults: string;
       editCandidates: string;
+      editSettings: string;
       createAnother: string;
     };
     errors: {
@@ -135,6 +157,7 @@ export type Messages = {
       timeInvalid: string;
       windowTooShort: string;
       timesPassed: string;
+      answersExist: string;
       generic: string;
     };
   };
@@ -207,6 +230,8 @@ export type Messages = {
     noCount: string;
     score: string;
     unanswered: string;
+    editSettings: string;
+    jumpToCandidates: string;
     candidates: {
       title: string;
       hint: string;
@@ -379,6 +404,14 @@ export const ja: Messages = {
         "参加者ごとの表で ○ / たぶん / × を確認",
       ],
     },
+    edit: {
+      title: "設定の直し方",
+      steps: [
+        "まだ回答がなければ、日付も時間も枠の長さも直せます",
+        "保存しても、参加者に送ったURLはそのままです",
+        "回答が来たあとは、タイトルと候補の追加・削除だけです",
+      ],
+    },
   },
   create: {
     title: "イベントを作成",
@@ -420,6 +453,28 @@ export const ja: Messages = {
       timeEnd: "終了",
       submit: "イベントを作成",
       submitting: "作成中…",
+      previewLead: "送信すると、この候補が作られます",
+      previewCount: "{days}日・{count}枠",
+      previewMoreDays: "ほか{count}日",
+      previewMoreTimes: "ほか{count}枠",
+      previewEmpty: "日付と時間を選ぶと、ここに候補の一覧が出ます。",
+    },
+    edit: {
+      title: "設定を直す",
+      subtitle: "共有リンクはそのままです。新しいイベントは作りません。",
+      unlocked: "まだ回答がないので、作成したときの設定をすべて直せます。",
+      locked:
+        "回答が届いているので、タイトル以外は変えられません。時間の追加と削除は、結果ページの「候補日時を追加・削除」からできます。",
+      lockedFixed: "回答が届いているので、タイトル以外は変えられません。",
+      resetHint:
+        "日付・時間帯・枠の長さを変えて保存すると、結果ページで足したり外したりした候補はいったん戻ります。",
+      openCandidates: "候補日時を追加・削除",
+      save: "この内容で保存",
+      saveTitle: "タイトルを保存",
+      saving: "保存中…",
+      previewLead: "保存すると、この候補になります",
+      previewCurrent: "いま参加者に見えている候補",
+      confirmedCleared: "確定していた時間は新しい候補に含まれないため、解除しました。",
     },
     prefill: "{zone} を主催者のタイムゾーンに設定しました。",
     prefillWith:
@@ -449,7 +504,9 @@ export const ja: Messages = {
       copyInvite: "文面をコピー",
       openShare: "共有ページを開く",
       openResults: "結果を見る",
-      editCandidates: "候補日時の追加と削除は、結果ページでできます。",
+      editCandidates:
+        "日付や時間を間違えたときは、新しいイベントを作らず「設定を直す」を使ってください。リンクはそのままです。",
+      editSettings: "設定を直す",
       createAnother: "別のイベントを作成",
     },
     errors: {
@@ -458,6 +515,8 @@ export const ja: Messages = {
       timeInvalid: "終了時間は開始時間より後にしてください",
       windowTooShort: "時間帯が1枠の長さより短いです",
       timesPassed: "今日の時間はすでに過ぎています",
+      answersExist:
+        "回答が届いているため、日付・時間帯・枠の長さは変えられません。タイトルだけ保存できます。",
       generic: "作成に失敗しました。もう一度お試しください。",
     },
   },
@@ -534,9 +593,11 @@ export const ja: Messages = {
     noCount: "不可",
     score: "スコア",
     unanswered: "未回答",
+    editSettings: "設定を直す",
+    jumpToCandidates: "候補を追加・削除",
     candidates: {
-      title: "候補日時",
-      hint: "同じリンクのまま、候補を足せます。あとから足した時間は、まだ更新していない人には未回答と出ます。",
+      title: "候補日時を追加・削除",
+      hint: "同じリンクのまま、候補を足せます。あとから足した時間は、まだ更新していない人には未回答と出ます。枠の長さや期間そのものを変えるのは、回答が来る前なら「設定を直す」です。",
       date: "日付",
       time: "時刻",
       addSlot: "この時間を追加",
@@ -702,6 +763,14 @@ export const en = {
         "Use the per-person table for Yes / Maybe / No",
       ],
     },
+    edit: {
+      title: "How to fix settings",
+      steps: [
+        "With no answers yet, you can change dates, hours, and slot length",
+        "Saving keeps the URL you already shared",
+        "After someone answers, only the title and add/remove stay open",
+      ],
+    },
   },
   create: {
     title: "Create event",
@@ -743,6 +812,28 @@ export const en = {
       timeEnd: "To",
       submit: "Create event",
       submitting: "Creating…",
+      previewLead: "This is the grid that will be created",
+      previewCount: "{days} days · {count} slots",
+      previewMoreDays: "{count} more days",
+      previewMoreTimes: "{count} more",
+      previewEmpty: "Pick dates and hours to see the candidate list here.",
+    },
+    edit: {
+      title: "Edit settings",
+      subtitle: "The share link stays the same. This does not create a new event.",
+      unlocked: "Nobody has answered yet, so every setting from creation can change.",
+      locked:
+        "People have already answered, so only the title can change. Add or remove times from “Add or remove times” on the results page.",
+      lockedFixed: "People have already answered, so only the title can change.",
+      resetHint:
+        "Saving a new date range, time window, or slot length clears times you added or removed on the results page.",
+      openCandidates: "Add or remove times",
+      save: "Save these settings",
+      saveTitle: "Save title",
+      saving: "Saving…",
+      previewLead: "Saving will use this grid",
+      previewCurrent: "Candidates people see now",
+      confirmedCleared: "The confirmed time is no longer a candidate, so it was cleared.",
     },
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
@@ -769,7 +860,9 @@ export const en = {
       copyInvite: "Copy message",
       openShare: "Open share page",
       openResults: "View results",
-      editCandidates: "Add or remove candidate times on the results page.",
+      editCandidates:
+        "If a date or time is wrong, use Edit settings instead of creating another event. The link stays the same.",
+      editSettings: "Edit settings",
       createAnother: "Create another event",
     },
     errors: {
@@ -778,6 +871,8 @@ export const en = {
       timeInvalid: "End time must be after start time",
       windowTooShort: "The time range is shorter than the slot length",
       timesPassed: "Today's times have already passed",
+      answersExist:
+        "People have already answered, so dates, hours, and slot length stay as they are. You can still save the title.",
       generic: "Failed to create event. Please try again.",
     },
   },
@@ -854,9 +949,11 @@ export const en = {
     noCount: "No",
     score: "Score",
     unanswered: "Unanswered",
+    editSettings: "Edit settings",
+    jumpToCandidates: "Add or remove times",
     candidates: {
-      title: "Candidate times",
-      hint: "Add times on this same link. People who already answered see a new time as unanswered until they update.",
+      title: "Add or remove times",
+      hint: "Add times on this same link. People who already answered see a new time as unanswered until they update. Slot length and the date range change from Edit settings, before anyone answers.",
       date: "Date",
       time: "Time",
       addSlot: "Add this time",

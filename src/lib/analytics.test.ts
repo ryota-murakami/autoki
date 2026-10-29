@@ -533,6 +533,36 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 2);
     assert.equal(summary.daily[0]?.calendarAdds, 2);
     assert.equal(summary.totals.ctaClicks, 0);
+    assert.equal(summary.totals.eventEdits, 0);
+  });
+
+  it("counts organizer edits apart from events created", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "create_event",
+        createdAt: "2026-10-28T01:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/create",
+      },
+      {
+        type: "event_edit",
+        createdAt: "2026-10-28T01:05:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/edit",
+        metadata: '{"eventId":"abc","structural":true,"answerCount":0}',
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert — an edit must not look like a second event.
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.eventEdits, 1);
+    assert.equal(summary.totals.total, 2);
+    assert.equal(summary.daily[0]?.eventEdits, 1);
+    assert.equal(summary.daily[0]?.eventsCreated, 1);
   });
 
   it("breaks page views down by ref and leaves bots, internal traffic, and direct visits out", () => {

@@ -1,0 +1,282 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { buildCandidatePreview } from "./candidate-preview";
+import { isTitleOnlyEdit, readEventDraft } from "./event-draft";
+import { buildEventEditView, planEventEdit } from "./event-edit";
+import type { EventSlotConfig } from "./slots";
+
+const NOW = new Date("2026-10-28T00:00:00.000Z");
+
+const rangeBody = {
+  title: "火曜の打ち合わせ",
+  organizerTimezone: "Asia/Tokyo",
+  dateMode: "range" as const,
+  rangeStart: "2026-11-02",
+  rangeEnd: "2026-11-06",
+  timeStartMinutes: 10 * 60,
+  timeEndMinutes: 12 * 60,
+  slotDurationMinutes: 30,
+};
+
+function rangeEvent(overrides: Partial<EventSlotConfig> = {}): EventSlotConfig {
+  return {
+    organizerTimezone: "Asia/Tokyo",
+    dateMode: "range",
+    rangeStart: "2026-11-02",
+    rangeEnd: "2026-11-06",
+    specificDays: null,
+    specificDatetimes: null,
+    timeStart: 10,
+    timeEnd: 12,
+    slotDurationMinutes: 30,
+    timeStartMinutes: 10 * 60,
+    timeEndMinutes: 12 * 60,
+    addedSlots: null,
+    removedSlots: null,
+    ...overrides,
+  };
+}
+
+describe("organizer edit", () => {
+  it("keeps the same grid when the title changes after answers exist", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft({ ...rangeBody, title: "水曜に変更" }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 14,
+      confirmedSlot: "2026-11-02T10:00",
+    });
+
+    // Assert
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, false);
+    assert.equal(plan.plan.title, "水曜に変更");
+    assert.equal(plan.plan.confirmedCleared, false);
+    assert.equal(plan.plan.confirmedSlot, "2026-11-02T10:00");
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
+  });
+
+  it("refuses a longer date range once someone has answered", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft({ ...rangeBody, rangeEnd: "2026-11-13" }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 1,
+      confirmedSlot: null,
+    });
+
+    // Assert
+    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
+  });
+
+  it("replaces the date range on the same event when nobody has answered", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft(
+      { ...rangeBody, rangeEnd: "2026-11-13", slotDurationMinutes: 60 },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 0,
+      confirmedSlot: null,
+    });
+
+    // Assert
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, true);
+    assert.equal(plan.plan.draft.rangeEnd, "2026-11-13");
+    assert.equal(plan.plan.draft.slotDurationMinutes, 60);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-13T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:30"), false);
+  });
+
+  it("switches a range into specific days before any answers", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft(
+      {
+        title: "火曜の打ち合わせ",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "specific",
+        specificDays: ["2026-11-04", "2026-11-06"],
+        timeStartMinutes: 10 * 60,
+        timeEndMinutes: 12 * 60,
+        slotDurationMinutes: 30,
+      },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 0,
+      confirmedSlot: null,
+    });
+
+    // Assert
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, true);
+    assert.equal(plan.plan.draft.dateMode, "specific");
+    assert.equal(plan.plan.slotKeys.includes("2026-11-03T10:00"), false);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-04T10:00"), true);
+  });
+
+  it("drops a confirmation that the new dates no longer include", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft({ ...rangeBody, rangeStart: "2026-11-04", rangeEnd: "2026-11-06" }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 0,
+      confirmedSlot: "2026-11-02T10:00",
+    });
+
+    // Assert
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.confirmedCleared, true);
+    assert.equal(plan.plan.confirmedSlot, null);
+  });
+
+  it("keeps a legacy hourly grid distinct from a minute rewrite when answers exist", () => {
+    // Arrange — pre-migration rows store T09 keys and null minute columns.
+    const current = rangeEvent({
+      slotDurationMinutes: null,
+      timeStartMinutes: null,
+      timeEndMinutes: null,
+      timeStart: 10,
+      timeEnd: 12,
+    });
+    const read = readEventDraft(rangeBody, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 2,
+      confirmedSlot: "2026-11-02T10",
+    });
+
+    // Assert — rewriting T10 into T10:00 would stop matching stored answers.
+    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
+  });
+
+  it("reopens a saved range as the same settings the form would send back", () => {
+    // Arrange
+    const stored = {
+      ...rangeEvent(),
+      title: "火曜の打ち合わせ",
+      confirmedSlot: null,
+    };
+    const view = buildEventEditView(stored, 0);
+    const read = readEventDraft(
+      {
+        title: view.title,
+        organizerTimezone: view.organizerTimezone,
+        dateMode: view.dateMode,
+        rangeStart: view.rangeStart ?? undefined,
+        rangeEnd: view.rangeEnd ?? undefined,
+        timeStartMinutes: view.timeStartMinutes ?? undefined,
+        timeEndMinutes: view.timeEndMinutes ?? undefined,
+        slotDurationMinutes: view.slotDurationMinutes ?? undefined,
+      },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current: stored,
+      draft: { ...read.draft, title: "名前だけ" },
+      answerCount: 3,
+      confirmedSlot: null,
+    });
+
+    // Assert
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, false);
+    assert.equal(plan.plan.title, "名前だけ");
+    assert.deepEqual(view.slotKeys, read.slotKeys);
+  });
+});
+
+describe("title-only edit", () => {
+  it("treats a title payload as not a grid change", () => {
+    // Arrange / Act / Assert
+    assert.equal(isTitleOnlyEdit({ title: "Dinner" }), true);
+    assert.equal(isTitleOnlyEdit({ title: "Dinner", dateMode: "range" }), false);
+  });
+
+  it("rejects an empty title before any columns change", () => {
+    // Arrange / Act
+    const read = readEventDraft({ ...rangeBody, title: "   " }, NOW);
+
+    // Assert
+    assert.deepEqual(read, { ok: false, error: "title_required" });
+  });
+});
+
+describe("candidate preview", () => {
+  it("shows the first days and clocks and keeps the full count", () => {
+    // Arrange
+    const read = readEventDraft(
+      { ...rangeBody, rangeEnd: "2026-11-13", slotDurationMinutes: 30 },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const preview = buildCandidatePreview(read.slotKeys, { maxDays: 2, maxTimes: 3 });
+
+    // Assert — 11/02–11/13 is 12 days, 10:00–12:00 at 30 minutes is 4 clocks a day.
+    assert.equal(preview.dayCount, 12);
+    assert.equal(preview.slotCount, 48);
+    assert.equal(preview.hiddenDays, 10);
+    assert.equal(preview.days[0]?.date, "2026-11-02");
+    assert.deepEqual(preview.days[0]?.times, ["10:00", "10:30", "11:00"]);
+    assert.equal(preview.days[0]?.hiddenTimes, 1);
+  });
+
+  it("labels a legacy hourly key as a clock with minutes", () => {
+    // Arrange / Act
+    const preview = buildCandidatePreview(["2026-11-02T10", "2026-11-02T11"]);
+
+    // Assert
+    assert.deepEqual(preview.days[0]?.times, ["10:00", "11:00"]);
+    assert.equal(preview.slotCount, 2);
+  });
+});

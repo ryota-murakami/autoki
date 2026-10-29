@@ -22,9 +22,12 @@ import { Label } from "@/components/ui/label";
 export function CreatedPageClient({
   eventId,
   organizerKey,
+  notice,
 }: {
   eventId: string;
   organizerKey: string | null;
+  /** Set when a settings save dropped a confirmation the new grid no longer contains. */
+  notice?: "confirmed-cleared" | null;
 }) {
   const { t, locale } = useI18n();
   const origin = useWindowOrigin();
@@ -50,6 +53,9 @@ export function CreatedPageClient({
   const resultsPath = organizerKey
     ? `${eventPath(eventId, locale, "/results")}?key=${organizerKey}`
     : null;
+  const editPath = organizerKey
+    ? `${eventPath(eventId, locale, "/edit")}?key=${encodeURIComponent(organizerKey)}`
+    : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const resultsUrl = resultsPath ? `${origin}${resultsPath}` : null;
 
@@ -68,6 +74,21 @@ export function CreatedPageClient({
           <CardDescription>{title || eventId}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {notice === "confirmed-cleared" ? (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              {t.create.edit.confirmedCleared}
+            </p>
+          ) : null}
+          {editPath ? (
+            <div className="space-y-2">
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {t.create.success.editCandidates}
+              </p>
+              <Link href={editPath} className="block">
+                <Button className="w-full">{t.create.success.editSettings}</Button>
+              </Link>
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
             <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
@@ -94,9 +115,6 @@ export function CreatedPageClient({
               <Label>{t.create.success.resultsLabel}</Label>
               <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                 {t.create.success.saveResultsWarning}
-              </p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {t.create.success.editCandidates}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <Input readOnly value={resultsUrl ?? ""} />

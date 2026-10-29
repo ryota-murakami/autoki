@@ -10,6 +10,8 @@ export const ANALYTICS_TYPES = [
   "demo_complete",
   "cta_click",
   "calendar_add",
+  /** Organizer saved settings on an existing event. Not a new event. */
+  "event_edit",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

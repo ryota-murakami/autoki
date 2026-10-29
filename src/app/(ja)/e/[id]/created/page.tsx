@@ -5,7 +5,7 @@ import { getEventById } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ key?: string }>;
+  searchParams: Promise<{ key?: string; notice?: string }>;
 };
 
 /**
@@ -27,6 +27,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Organizer “save these links” page after create. @example /e/[id]/created?key=... */
 export default async function EventCreatedPage({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const { key } = await searchParams;
-  return <CreatedPageClient eventId={id} organizerKey={key ?? null} />;
+  const { key, notice } = await searchParams;
+  return (
+    <CreatedPageClient
+      eventId={id}
+      organizerKey={key ?? null}
+      notice={notice === "confirmed-cleared" ? "confirmed-cleared" : null}
+    />
+  );
 }

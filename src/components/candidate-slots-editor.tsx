@@ -144,7 +144,7 @@ export function CandidateSlotsEditor({
   };
 
   return (
-    <Card className="mb-6">
+    <Card id="candidates" className="mb-6 scroll-mt-24">
       <CardHeader>
         <CardTitle>{copy.title}</CardTitle>
         <CardDescription>{copy.hint}</CardDescription>

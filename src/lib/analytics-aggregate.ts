@@ -51,6 +51,8 @@ export type DailySummary = {
   ctaClicks: number;
   /** Google Calendar and .ics downloads (`metadata.type` is `google` or `ics`). */
   calendarAdds: number;
+  /** Organizer edits of an existing event (`event_edit`). Not counted as created. */
+  eventEdits: number;
   total: number;
 };
 
@@ -223,6 +225,8 @@ export function typeToSummaryKey(
       return "ctaClicks";
     case "calendar_add":
       return "calendarAdds";
+    case "event_edit":
+      return "eventEdits";
   }
 }
 
@@ -240,6 +244,7 @@ function emptyDaily(date: string): DailySummary {
     demoCompletions: 0,
     ctaClicks: 0,
     calendarAdds: 0,
+    eventEdits: 0,
     total: 0,
   };
 }
@@ -393,6 +398,7 @@ function toBreakdown(
  * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
+ * `eventEdits` counts `event_edit` (an organizer changed an existing event).
  * `page_engage` rows do not increment pageViews or `total`. They only add the
  * visitor to `engagedVisitors` on the totals, the day, and the path.
  * `devices`, `languages`, and `countries` count human page views only.
@@ -510,6 +516,7 @@ export function aggregateAnalytics(
       demoCompletions: totals.demoCompletions,
       ctaClicks: totals.ctaClicks,
       calendarAdds: totals.calendarAdds,
+      eventEdits: totals.eventEdits,
       total: totals.total,
       bots,
       internal,

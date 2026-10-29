@@ -41,6 +41,7 @@ describe("locale routing", () => {
       ["/e/abc", "/en/e/abc"],
       ["/e/abc/results", "/en/e/abc/results"],
       ["/e/abc/created", "/en/e/abc/created"],
+      ["/e/abc/edit", "/en/e/abc/edit"],
     ] as const;
 
     // Act / Assert

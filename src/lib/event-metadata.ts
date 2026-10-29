@@ -14,7 +14,7 @@ import { ogImage } from "@/lib/seo";
  *
  * @param event - Event row or null when not found.
  * @param path - Canonical path without secrets (`/e/:id` or `/en/e/:id/results`).
- * @param kind - `"share"`, `"results"`, or `"created"` copy for the description.
+ * @param kind - `"share"`, `"results"`, `"created"`, or `"edit"` copy for the description.
  * @returns Next.js {@link Metadata} for the event route.
  * @example
  * ```ts
@@ -24,7 +24,7 @@ import { ogImage } from "@/lib/seo";
 export function eventPageMetadata(
   event: Pick<Event, "title"> | null,
   path: string,
-  kind: "share" | "results" | "created",
+  kind: "share" | "results" | "created" | "edit",
 ): Metadata {
   const locale: Locale = localeFromPathname(path);
   const fallback = locale === "en" ? "Autoki" : "あうとき";
@@ -63,7 +63,7 @@ export function eventPageMetadata(
 
 function eventDescription(
   title: string,
-  kind: "share" | "results" | "created",
+  kind: "share" | "results" | "created" | "edit",
   locale: Locale,
 ): string {
   if (locale === "en") {
@@ -73,6 +73,9 @@ function eventDescription(
     if (kind === "created") {
       return `${title} — Your share link is ready. Save the results URL; it contains a secret key.`;
     }
+    if (kind === "edit") {
+      return `${title} — Change the event settings. The share link stays the same.`;
+    }
     return `${title} — See which hours overlap on Autoki.`;
   }
 
@@ -81,6 +84,9 @@ function eventDescription(
   }
   if (kind === "created") {
     return `${title} — あうとき (Autoki) の共有リンク。結果URLは必ず保存してください。`;
+  }
+  if (kind === "edit") {
+    return `${title} — あうとき (Autoki) の設定。共有リンクはそのままです。`;
   }
   return `${title} — あうとき (Autoki) の集計結果`;
 }

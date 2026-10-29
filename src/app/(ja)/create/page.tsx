@@ -10,13 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DateField, DateRangeField } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { buildCandidatePreview } from "@/lib/candidate-preview";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import { readEventDraft } from "@/lib/event-draft";
+import { eventSettingsSignature, type EventEditView } from "@/lib/event-edit";
 import { resolveOccasionTemplate } from "@/lib/occasions/dates";
 import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
 } from "@/lib/create-timezone";
-import { localizeReturnedPath } from "@/lib/i18n/paths";
+import { eventPath, localizeReturnedPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import {
   MAX_FIXED_BLOCKS,
@@ -36,7 +39,6 @@ import {
   SLOT_DURATION_MINUTES,
   type DateMode,
   type EventSlotConfig,
-  type SlotDurationMinutes,
 } from "@/lib/slots";
 
 /**
@@ -57,6 +59,7 @@ function createErrorText(
     timeInvalid: string;
     windowTooShort: string;
     timesPassed: string;
+    answersExist: string;
     generic: string;
   },
 ): string {
@@ -65,7 +68,75 @@ function createErrorText(
   if (code === "time_invalid") return errors.timeInvalid;
   if (code === "window_too_short") return errors.windowTooShort;
   if (code === "times_passed") return errors.timesPassed;
+  if (code === "answers_exist") return errors.answersExist;
   return errors.generic;
+}
+
+type EventEditForm = EventEditView & {
+  eventId: string;
+  organizerKey: string;
+};
+
+/**
+ * Compact list of the grid the form would save.
+ *
+ * Shown above the submit button on create and on edit so a wrong slot
+ * length is visible before a second event gets created.
+ */
+function CandidateGridPreview({
+  lead,
+  error,
+  keys,
+}: {
+  lead: string;
+  error: string | null;
+  keys: string[];
+}) {
+  const { t, locale, format: fmt } = useI18n();
+  if (error) {
+    return (
+      <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+        {error}
+      </p>
+    );
+  }
+  if (keys.length === 0) {
+    return (
+      <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+        {t.create.form.previewEmpty}
+      </p>
+    );
+  }
+  const preview = buildCandidatePreview(keys);
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40">
+      <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-50">{lead}</p>
+      <p
+        className="mt-1 text-sm font-medium text-emerald-800 dark:text-emerald-200"
+        aria-live="polite"
+      >
+        {fmt(t.create.form.previewCount, { days: preview.dayCount, count: preview.slotCount })}
+      </p>
+      <ul className="mt-2 space-y-1.5">
+        {preview.days.map((day) => (
+          <li key={day.date} className="text-sm leading-6 text-slate-700 dark:text-slate-200">
+            <span className="font-medium">{formatLocalizedDate(day.date, locale)}</span>
+            <span className="mt-0.5 block text-slate-600 dark:text-slate-300">
+              {day.times.join(" · ")}
+              {day.hiddenTimes > 0
+                ? ` · ${fmt(t.create.form.previewMoreTimes, { count: day.hiddenTimes })}`
+                : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {preview.hiddenDays > 0 ? (
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          {fmt(t.create.form.previewMoreDays, { count: preview.hiddenDays })}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 /** Browser zone does not change during a visit, so nothing needs to re-subscribe. */
@@ -94,16 +165,40 @@ function serverTimezoneSnapshot() {
  * On success, {@link useRouter} replaces to `/e/:id/created?key=` so a
  * refresh still shows the share and results links.
  *
+ * Pass `edit` to save onto an existing id. That path does not read the URL,
+ * so the edit page does not suspend on {@link useSearchParams}.
+ *
  * @example <CreateEventForm />
  */
-export function CreateEventForm() {
+export function CreateEventForm({ edit }: { edit?: EventEditForm } = {}) {
+  // The edit form is already seeded. Search params would suspend the page.
+  if (edit) return <CreateEventFormBody edit={edit} search="" />;
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500">…</div>
+      }
+    >
+      <CreateEventFormFromQuery />
+    </Suspense>
+  );
+}
+
+function CreateEventFormFromQuery() {
+  const searchParams = useSearchParams();
+  return <CreateEventFormBody search={searchParams.toString()} />;
+}
+
+function CreateEventFormBody({
+  edit,
+  search,
+}: {
+  edit?: EventEditForm;
+  search: string;
+}) {
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const prefill = useMemo(
-    () => parseCreatePrefill(searchParams.toString()),
-    [searchParams],
-  );
+  const prefill = useMemo(() => parseCreatePrefill(search), [search]);
   // Server snapshot is UTC. After hydration the client snapshot is the browser zone.
   const detectedZone = useSyncExternalStore(
     subscribeBrowserTimezone,
@@ -118,7 +213,9 @@ export function CreateEventForm() {
     withTimezone: prefill.withTimezone,
   });
 
-  const [timezoneOverride, setTimezoneOverride] = useState<string | null>(null);
+  const [timezoneOverride, setTimezoneOverride] = useState<string | null>(
+    edit?.organizerTimezone ?? null,
+  );
   const timezone = timezoneOverride ?? suggestedZone;
   // `?template=` fills title, days, and hours. A normal /create visit leaves this null.
   const template = useMemo(
@@ -128,7 +225,7 @@ export function CreateEventForm() {
         : null,
     [prefill.template, locale, timezone],
   );
-  const [titleOverride, setTitleOverride] = useState<string | null>(null);
+  const [titleOverride, setTitleOverride] = useState<string | null>(edit ? edit.title : null);
   // An explicit `?title=` from a time-difference link wins over the template.
   const title = titleOverride ?? prefill.title ?? template?.formTitle ?? "";
   // Untouched dates follow the zone that will be saved, including the post-hydration browser zone.
@@ -136,34 +233,50 @@ export function CreateEventForm() {
   // The Change control opens the picker; city-pair links open it on their own.
   const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
   const timezoneOpen = revealFromLink || timezoneForcedOpen;
-  const [intent, setIntent] = useState<"schedule" | "fixed">("schedule");
+  const [intent, setIntent] = useState<"schedule" | "fixed">(
+    edit?.dateMode === "fixed" ? "fixed" : "schedule",
+  );
   const [fixedOverride, setFixedOverride] = useState<
     { date: string; startMinutes: number; endMinutes: number }[] | null
-  >(null);
-  const fixedBlocks = fixedOverride ?? [
-    { date: suggestedRange.start, startMinutes: 9 * 60, endMinutes: 11 * 60 },
-  ];
-  const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(null);
+  >(edit?.dateMode === "fixed" ? edit.fixedBlocks : null);
+  const defaultFixedBlocks = useMemo(
+    () => [{ date: suggestedRange.start, startMinutes: 9 * 60, endMinutes: 11 * 60 }],
+    [suggestedRange.start],
+  );
+  const fixedBlocks = fixedOverride ?? defaultFixedBlocks;
+  const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(
+    edit && edit.dateMode !== "fixed" ? edit.dateMode : null,
+  );
   const dateMode = dateModeOverride ?? template?.dateMode ?? "range";
-  const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(null);
-  const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(null);
+  const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(
+    edit?.rangeStart ?? null,
+  );
+  const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(edit?.rangeEnd ?? null);
   const rangeStart = rangeStartOverride ?? suggestedRange.start;
   const rangeEnd = rangeEndOverride ?? suggestedRange.end;
-  const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(null);
+  const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(
+    edit ? edit.specificDays : null,
+  );
   const specificDays = useMemo(
     () => specificDaysOverride ?? template?.specificDays ?? [],
     [specificDaysOverride, template],
   );
-  const [specificDatetimes, setSpecificDatetimes] = useState<string[]>([]);
+  const [specificDatetimes, setSpecificDatetimes] = useState<string[]>(
+    edit?.specificDatetimes ?? [],
+  );
   const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
   const newDate = newDateOverride ?? suggestedRange.start;
   const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
-  const [slotDurationOverride, setSlotDurationOverride] = useState<SlotDurationMinutes | null>(
-    null,
+  const [slotDurationOverride, setSlotDurationOverride] = useState<number | null>(
+    edit?.slotDurationMinutes ?? null,
   );
   const slotDuration = slotDurationOverride ?? template?.slotDurationMinutes ?? 60;
-  const [timeStartOverride, setTimeStartOverride] = useState<number | null>(null);
-  const [timeEndOverride, setTimeEndOverride] = useState<number | null>(null);
+  const [timeStartOverride, setTimeStartOverride] = useState<number | null>(
+    edit?.timeStartMinutes ?? null,
+  );
+  const [timeEndOverride, setTimeEndOverride] = useState<number | null>(
+    edit?.timeEndMinutes ?? null,
+  );
   const timeStartMinutes = timeStartOverride ?? template?.timeStartMinutes ?? 9 * 60;
   // An untouched end is one slot after the start. Templates keep their own end.
   const timeEndMinutes =
@@ -176,17 +289,16 @@ export function CreateEventForm() {
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
     const today = getDefaultDateRange(timezone).start;
-    // Template days can sit in December while "today" is October, outside the usual 14-day window.
-    if (template && template.specificDays.length > 0) {
-      const upcoming = template.specificDays.filter((day) => day >= today);
-      const extra = specificDays.filter(
-        (day) => day >= today && !template.specificDays.includes(day),
-      );
-      if (upcoming.length > 0 || extra.length > 0) return [...upcoming, ...extra];
+    // Template days and a saved edit can sit outside the usual 14-day window.
+    const pinned = template?.specificDays ?? edit?.specificDays ?? [];
+    if (pinned.length > 0) {
+      const upcoming = pinned.filter((day) => day >= today || specificDays.includes(day));
+      const extra = specificDays.filter((day) => !pinned.includes(day));
+      if (upcoming.length > 0 || extra.length > 0) return [...new Set([...upcoming, ...extra])].sort();
     }
     // A past range start must not lead the list.
     return specificDayChoices(timezone, rangeStart, 14);
-  }, [dateMode, rangeStart, specificDays, template, timezone]);
+  }, [dateMode, edit, rangeStart, specificDays, template, timezone]);
 
   const startOptions = listHalfHourMinutes(false);
   const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);
@@ -208,12 +320,63 @@ export function CreateEventForm() {
     );
   };
 
+  const locked = (edit?.answerCount ?? 0) > 0;
+
+  const saveEvent = async (body: Record<string, unknown>) => {
+    const response = await fetch(edit ? `/api/events/${edit.eventId}/edit` : "/api/events", {
+      method: edit ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(edit ? { key: edit.organizerKey, ...body } : body),
+    });
+    const data = (await response.json()) as {
+      error?: string;
+      createdPath?: string;
+      id?: string;
+      organizerKey?: string;
+      confirmedCleared?: boolean;
+    };
+    if (!response.ok) {
+      setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
+      return;
+    }
+    // Edit keeps the id already shared. Create still opens the new event.
+    if (edit) {
+      const notice = data.confirmedCleared ? "&notice=confirmed-cleared" : "";
+      router.replace(
+        localizeReturnedPath(
+          `/e/${edit.eventId}/created?key=${encodeURIComponent(edit.organizerKey)}${notice}`,
+          locale,
+        ),
+      );
+      return;
+    }
+    const createdPath =
+      typeof data.createdPath === "string"
+        ? data.createdPath
+        : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey ?? "")}`;
+    // The API returns the Japanese path. English UI shares `/en/e/...`.
+    router.replace(localizeReturnedPath(createdPath, locale));
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
 
     if (!title.trim()) {
       setError(t.create.errors.titleRequired);
+      return;
+    }
+
+    // Answers stay attached to the current slot keys. Only the title is writable.
+    if (edit && locked) {
+      setLoading(true);
+      try {
+        await saveEvent({ title });
+      } catch {
+        setError(t.create.errors.generic);
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -241,30 +404,16 @@ export function CreateEventForm() {
       }
       setLoading(true);
       try {
-        const response = await fetch("/api/events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title,
-            organizerTimezone: timezone,
-            dateMode: "fixed",
-            fixedBlocks: read.blocks.map((block) => ({
-              date: block.date,
-              startMinutes: block.startMinutes,
-              endMinutes: block.endMinutes,
-            })),
-          }),
+        await saveEvent({
+          title,
+          organizerTimezone: timezone,
+          dateMode: "fixed",
+          fixedBlocks: read.blocks.map((block) => ({
+            date: block.date,
+            startMinutes: block.startMinutes,
+            endMinutes: block.endMinutes,
+          })),
         });
-        const data = await response.json();
-        if (!response.ok) {
-          setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
-          return;
-        }
-        const createdPath =
-          typeof data.createdPath === "string"
-            ? data.createdPath
-            : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey)}`;
-        router.replace(localizeReturnedPath(createdPath, locale));
       } catch {
         setError(t.create.errors.generic);
       } finally {
@@ -312,42 +461,82 @@ export function CreateEventForm() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          organizerTimezone: timezone,
-          dateMode,
-          rangeStart: dateMode === "range" ? rangeStart : undefined,
-          rangeEnd: dateMode === "range" ? rangeEnd : undefined,
-          specificDays: dateMode === "specific" ? specificDays : undefined,
-          specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
-          timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
-          timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
-          slotDurationMinutes: slotDuration,
-        }),
+      await saveEvent({
+        title,
+        organizerTimezone: timezone,
+        dateMode,
+        rangeStart: dateMode === "range" ? rangeStart : undefined,
+        rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+        specificDays: dateMode === "specific" ? specificDays : undefined,
+        specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+        timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
+        timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
+        slotDurationMinutes: slotDuration,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
-        return;
-      }
-
-      const createdPath =
-        typeof data.createdPath === "string"
-          ? data.createdPath
-          : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey)}`;
-      // The API returns the Japanese path. English UI shares `/en/e/...`.
-      router.replace(localizeReturnedPath(createdPath, locale));
     } catch {
       setError(t.create.errors.generic);
     } finally {
       setLoading(false);
     }
   };
+
+  const previewModel = useMemo(() => {
+    const body =
+      intent === "fixed"
+        ? {
+            title: title.trim() || "preview",
+            organizerTimezone: timezone,
+            dateMode: "fixed" as const,
+            fixedBlocks: fixedBlocks.map((block) => ({
+              date: block.date,
+              startMinutes: block.startMinutes,
+              endMinutes: block.endMinutes,
+            })),
+          }
+        : {
+            title: title.trim() || "preview",
+            organizerTimezone: timezone,
+            dateMode,
+            rangeStart: dateMode === "range" ? rangeStart : undefined,
+            rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+            specificDays: dateMode === "specific" ? specificDays : undefined,
+            specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+            timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
+            timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
+            slotDurationMinutes: slotDuration,
+          };
+    const read = readEventDraft(body, new Date());
+    // An empty day list is the empty preview, not a warning, until they submit.
+    if (!read.ok) {
+      if (read.error === "dates_required" || read.error === "title_required") {
+        return { error: null as string | null, keys: [] as string[] };
+      }
+      return { error: read.error, keys: [] as string[] };
+    }
+    // Unchanged settings keep candidates that were added or removed later.
+    const structural = edit
+      ? eventSettingsSignature(edit.current) !== eventSettingsSignature(read.draft)
+      : true;
+    return {
+      error: null as string | null,
+      keys: edit && !structural ? edit.slotKeys : read.slotKeys,
+      structural,
+    };
+  }, [
+    dateMode,
+    edit,
+    fixedBlocks,
+    intent,
+    rangeEnd,
+    rangeStart,
+    slotDuration,
+    specificDatetimes,
+    specificDays,
+    timeEndMinutes,
+    timeStartMinutes,
+    timezone,
+    title,
+  ]);
 
   const modes: { id: DateMode; label: string }[] = [
     { id: "range", label: t.create.form.dateModeRange },
@@ -358,11 +547,29 @@ export function CreateEventForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t.create.title}</CardTitle>
-        <CardDescription>{t.create.subtitle}</CardDescription>
+        <CardTitle>{edit ? t.create.edit.title : t.create.title}</CardTitle>
+        <CardDescription>{edit ? t.create.edit.subtitle : t.create.subtitle}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
+          {edit ? (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50">
+              {locked
+                ? edit.dateMode === "fixed"
+                  ? t.create.edit.lockedFixed
+                  : t.create.edit.locked
+                : t.create.edit.unlocked}
+            </p>
+          ) : null}
+          {edit && !locked && previewModel.structural ? (
+            <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {t.create.edit.resetHint}
+            </p>
+          ) : null}
+          <fieldset
+            disabled={locked}
+            className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
+          >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {(
               [
@@ -388,6 +595,7 @@ export function CreateEventForm() {
               </button>
             ))}
           </div>
+          </fieldset>
           <div className="space-y-2">
             <Label htmlFor="title">{t.create.form.titleLabel}</Label>
             <Input
@@ -404,6 +612,10 @@ export function CreateEventForm() {
             ) : null}
           </div>
 
+          <fieldset
+            disabled={locked}
+            className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
+          >
           <div className="space-y-2">
             {timezoneOpen ? (
               <>
@@ -794,6 +1006,32 @@ export function CreateEventForm() {
               ) : null}
             </div>
           )}
+          </fieldset>
+
+          <CandidateGridPreview
+            lead={
+              edit
+                ? locked
+                  ? t.create.edit.previewCurrent
+                  : t.create.edit.previewLead
+                : t.create.form.previewLead
+            }
+            error={
+              previewModel.error
+                ? createErrorText(previewModel.error, t.create.errors)
+                : null
+            }
+            keys={previewModel.keys}
+          />
+
+          {edit && locked && edit.dateMode !== "fixed" ? (
+            <a
+              href={`${eventPath(edit.eventId, locale, "/results")}?key=${encodeURIComponent(edit.organizerKey)}#candidates`}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-600 px-4 text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-950"
+            >
+              {t.create.edit.openCandidates}
+            </a>
+          ) : null}
 
           {error && (
             <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
@@ -802,7 +1040,15 @@ export function CreateEventForm() {
           )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? t.create.form.submitting : t.create.form.submit}
+            {loading
+              ? edit
+                ? t.create.edit.saving
+                : t.create.form.submitting
+              : edit
+                ? locked
+                  ? t.create.edit.saveTitle
+                  : t.create.edit.save
+                : t.create.form.submit}
           </Button>
         </form>
       </CardContent>
