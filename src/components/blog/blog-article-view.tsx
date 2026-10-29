@@ -1,19 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlogProse } from "@/components/blog/blog-prose";
+import { BlogShare } from "@/components/blog/blog-share";
 import { SiteFooter } from "@/components/site-footer";
 import { blogCopy, blogCtaHref, formatBlogDate } from "@/lib/blog/copy";
 import { articleJsonLd } from "@/lib/blog/metadata";
 import { getPost } from "@/lib/blog/posts";
+import { blogSharePageUrl, blogShareTargets } from "@/lib/blog/share";
 import type { Locale } from "@/lib/i18n/messages";
 import { getMessages } from "@/lib/i18n/messages";
 import { blogIndexPath, homePath } from "@/lib/i18n/paths";
 
 /**
- * One diary article: title, body, sign-off, and a small create link.
+ * One diary article: title, body, sign-off, create link, and share buttons.
  *
  * `/blog/[slug]` and `/en/blog/[slug]` render this. Unknown slugs 404.
  * The sign-off and the `utm_source=blog` link are added here, not in the file.
+ * Share buttons use {@link blogSharePageUrl}, so a preview query is not the link that gets shared.
  *
  * @param slug - Filename without an extension.
  * @param locale - Page language.
@@ -29,6 +32,8 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
   const copy = blogCopy(locale);
   const home = getMessages(locale).nav.home;
   const jsonLd = articleJsonLd(post, locale);
+  const pageUrl = blogSharePageUrl(post.slug, locale);
+  const shareTargets = blogShareTargets({ pageUrl, title: post.title, locale });
 
   return (
     <div>
@@ -83,6 +88,7 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
             {copy.cta}
           </Link>
         </p>
+        <BlogShare pageUrl={pageUrl} title={post.title} locale={locale} targets={shareTargets} />
       </article>
       <SiteFooter locale={locale} />
     </div>
