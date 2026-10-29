@@ -33,11 +33,30 @@ const POPULAR_TIME_DIFFS = [
 ] as const;
 
 /**
+ * Official account links. Both locales use the same accessible names
+ * because the brand in the label is あうとき.
+ */
+const SOCIAL_LINKS = [
+  {
+    href: "https://x.com/autoki_app",
+    label: "あうとき on X",
+    Icon: XMark,
+  },
+  {
+    href: "https://bsky.app/profile/autoki-app.bsky.social",
+    label: "あうとき on Bluesky",
+    Icon: BlueskyMark,
+  },
+] as const;
+
+/**
  * Quiet links under the landing page and the blog.
  *
  * Use-case and city-pair lists live here, grouped, instead of in the
  * landing body. Each group still links to its index, and the indexes
- * stay in the sitemap. {@link HomePage} and the blog views render this.
+ * stay in the sitemap. X and Bluesky sit on their own centered row, above
+ * the copyright, with the same gap as the text links. {@link HomePage} and
+ * the blog views render this.
  *
  * @param locale - Which labels and paths to use.
  * @example
@@ -104,7 +123,51 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           {t.landing.footerBlog}
         </Link>
       </p>
+      <ul className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4">
+        {/* Same gap and hover color as the text links above. */}
+        {SOCIAL_LINKS.map(({ href, label, Icon }) => (
+          <li key={href}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label={label}
+              className={`inline-flex ${linkClass}`}
+            >
+              <Icon />
+            </a>
+          </li>
+        ))}
+      </ul>
       <p className="mt-2 text-center">{t.landing.footer}</p>
     </footer>
+  );
+}
+
+/**
+ * X mark drawn inline so the footer does not take an icon dependency.
+ *
+ * {@link SiteFooter} paints this inside the account anchor. The svg is
+ * `aria-hidden` because the anchor carries the accessible name.
+ */
+function XMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="currentColor">
+      <path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z" />
+    </svg>
+  );
+}
+
+/**
+ * Bluesky butterfly drawn inline so the footer does not take an icon dependency.
+ *
+ * {@link SiteFooter} paints this inside the account anchor. The svg is
+ * `aria-hidden` because the anchor carries the accessible name.
+ */
+function BlueskyMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="currentColor">
+      <path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026" />
+    </svg>
   );
 }
