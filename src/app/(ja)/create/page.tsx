@@ -60,6 +60,9 @@ function createErrorText(
     windowTooShort: string;
     timesPassed: string;
     answersExist: string;
+    titleTooLong: string;
+    tooMany: string;
+    rateLimited: string;
     generic: string;
   },
 ): string {
@@ -69,6 +72,9 @@ function createErrorText(
   if (code === "window_too_short") return errors.windowTooShort;
   if (code === "times_passed") return errors.timesPassed;
   if (code === "answers_exist") return errors.answersExist;
+  if (code === "title_too_long") return errors.titleTooLong;
+  if (code === "too_many") return errors.tooMany;
+  if (code === "rate_limited") return errors.rateLimited;
   return errors.generic;
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { analyticsSummaryAllowed } from "./analytics";
 import {
   aggregateAnalytics,
   analyticsRangeBounds,
@@ -21,6 +22,7 @@ import {
   refFromSearchParams,
   referrerHost,
   resolveVisitRef,
+  sanitizeAnalyticsMetadata,
   sanitizePath,
   sanitizeRef,
   sanitizeUtm,
@@ -887,5 +889,71 @@ describe("language and country parsing", () => {
     assert.equal(countryFromVercelHeader("XX"), null);
     assert.equal(countryFromVercelHeader("JPN"), null);
     assert.equal(countryFromVercelHeader(null), null);
+  });
+});
+
+describe("analytics ingest limits", () => {
+  it("keeps flat metadata and drops nested values and over-long strings", () => {
+    // Arrange
+    const input = {
+      placement: "footer",
+      eventId: "abc",
+      structural: true,
+      slotCount: 4,
+      nested: { secret: "nope" },
+      note: "x".repeat(500),
+    };
+
+    // Act
+    const stored = sanitizeAnalyticsMetadata(input);
+
+    // Assert
+    assert.deepEqual(stored, {
+      placement: "footer",
+      eventId: "abc",
+      structural: true,
+      slotCount: 4,
+      note: "x".repeat(200),
+    });
+  });
+
+  it("closes the summary in production when the key is unset", () => {
+    // Arrange / Act / Assert
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: undefined,
+        authorization: null,
+        queryKey: null,
+        nodeEnv: "production",
+      }),
+      false,
+    );
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: undefined,
+        authorization: null,
+        queryKey: null,
+        nodeEnv: "development",
+      }),
+      true,
+    );
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: "summary-secret",
+        authorization: "Bearer summary-secret",
+        queryKey: null,
+        nodeEnv: "production",
+      }),
+      true,
+    );
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: "summary-secret",
+        authorization: "Bearer wrong-secret",
+        queryKey: "also-wrong",
+        nodeEnv: "production",
+      }),
+      false,
+    );
   });
 });

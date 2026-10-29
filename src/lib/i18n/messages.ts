@@ -158,6 +158,9 @@ export type Messages = {
       windowTooShort: string;
       timesPassed: string;
       answersExist: string;
+      titleTooLong: string;
+      tooMany: string;
+      rateLimited: string;
       generic: string;
     };
   };
@@ -188,7 +191,9 @@ export type Messages = {
     };
     errors: {
       nameRequired: string;
+      nameTooLong: string;
       slotsRequired: string;
+      rateLimited: string;
       generic: string;
     };
     organizerTime: string;
@@ -517,6 +522,9 @@ export const ja: Messages = {
       timesPassed: "今日の時間はすでに過ぎています",
       answersExist:
         "回答が届いているため、日付・時間帯・枠の長さは変えられません。タイトルだけ保存できます。",
+      titleTooLong: "イベント名は200文字以内にしてください",
+      tooMany: "候補が多すぎます。日付か時間帯を短くしてください。",
+      rateLimited: "送信が多すぎます。少し待ってからもう一度お試しください。",
       generic: "作成に失敗しました。もう一度お試しください。",
     },
   },
@@ -547,7 +555,9 @@ export const ja: Messages = {
     },
     errors: {
       nameRequired: "表示名を入力してください",
+      nameTooLong: "表示名は80文字以内にしてください",
       slotsRequired: "少なくとも1つの時間帯を選んでください",
+      rateLimited: "送信が多すぎます。少し待ってからもう一度お試しください。",
       generic: "送信に失敗しました。もう一度お試しください。",
     },
     organizerTime: "主催者時間",
@@ -873,6 +883,9 @@ export const en = {
       timesPassed: "Today's times have already passed",
       answersExist:
         "People have already answered, so dates, hours, and slot length stay as they are. You can still save the title.",
+      titleTooLong: "Event title must be 200 characters or fewer",
+      tooMany: "Too many time slots. Shorten the dates or the time range.",
+      rateLimited: "Too many requests. Please wait a moment and try again.",
       generic: "Failed to create event. Please try again.",
     },
   },
@@ -903,7 +916,9 @@ export const en = {
     },
     errors: {
       nameRequired: "Please enter your display name",
+      nameTooLong: "Display name must be 80 characters or fewer",
       slotsRequired: "Please select at least one time slot",
+      rateLimited: "Too many requests. Please wait a moment and try again.",
       generic: "Failed to submit. Please try again.",
     },
     organizerTime: "Organizer time",

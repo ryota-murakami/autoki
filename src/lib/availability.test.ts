@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   answersForStorage,
+  readDisplayName,
   countAnsweredSlots,
   cycleAnswerState,
   filterAnswersToEvent,
@@ -11,6 +12,20 @@ import {
   scoreAnswer,
   serializeAvailabilitySlots,
 } from "./availability";
+
+describe("display names", () => {
+  it("stores a trimmed name and rejects an empty or 81-character name", () => {
+    // Arrange / Act
+    const stored = readDisplayName("  田中\n ");
+    const empty = readDisplayName("   ");
+    const long = readDisplayName("あ".repeat(81));
+
+    // Assert
+    assert.deepEqual(stored, { ok: true, name: "田中" });
+    assert.deepEqual(empty, { ok: false, error: "name_required" });
+    assert.deepEqual(long, { ok: false, error: "name_too_long" });
+  });
+});
 
 describe("parseAvailabilitySlots", () => {
   it("treats a legacy string array as yes so existing Turso answers keep ranking 1", () => {

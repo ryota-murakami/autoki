@@ -10,6 +10,7 @@ import {
   slotIntervalUtc,
 } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
+import { isPublicId } from "@/lib/public-id";
 import { getSiteUrl } from "@/lib/site";
 import { generateSlotKeys, resolveSlotDuration } from "@/lib/slots";
 
@@ -29,6 +30,9 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const startParam = request.nextUrl.searchParams.get("start");
     if (!startParam) {
       return NextResponse.json({ error: "invalid_slot" }, { status: 400 });

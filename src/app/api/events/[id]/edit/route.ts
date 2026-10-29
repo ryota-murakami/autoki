@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { count, eq } from "drizzle-orm";
+import { guardWrite } from "@/lib/api-guard";
 import {
   analyticsContextFromRequest,
   readVisitorIdFromRequest,
@@ -7,8 +8,15 @@ import {
 } from "@/lib/analytics";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
-import { isTitleOnlyEdit, readEventDraft, type EventDraftInput } from "@/lib/event-draft";
+import {
+  EVENT_TITLE_MAX,
+  isTitleOnlyEdit,
+  readEventDraft,
+  type EventDraftInput,
+} from "@/lib/event-draft";
 import { buildEventEditView, planEventEdit } from "@/lib/event-edit";
+import { isPublicId } from "@/lib/public-id";
+import { organizerKeyMatches } from "@/lib/secrets";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -24,6 +32,9 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const key = request.nextUrl.searchParams.get("key");
     if (!key) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -34,7 +45,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (!event) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    if (event.organizerKey !== key) {
+    if (!organizerKeyMatches(event.organizerKey, key)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 
@@ -63,7 +74,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as EventDraftInput & { key?: unknown };
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    const guarded = await guardWrite(request, "edit", 60, 32_768);
+    if (!guarded.ok) return guarded.response;
+    const body = guarded.value as EventDraftInput & { key?: unknown };
     if (typeof body.key !== "string" || !body.key) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
@@ -73,7 +89,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!event) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    if (event.organizerKey !== body.key) {
+    if (!organizerKeyMatches(event.organizerKey, body.key)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 
@@ -85,9 +101,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // Title-only is the path once answers exist. It never touches slot keys.
     if (isTitleOnlyEdit(body)) {
-      const title = body.title?.trim() ?? "";
+      const title = body.title?.replace(/[\u0000-\u001f\u007f]/g, "").trim() ?? "";
       if (!title) {
         return NextResponse.json({ error: "title_required" }, { status: 400 });
+      }
+      if (title.length > EVENT_TITLE_MAX) {
+        return NextResponse.json({ error: "title_too_long" }, { status: 400 });
       }
       await db.update(events).set({ title }).where(eq(events.id, id));
       trackEdit(request, id, false, answerCount);

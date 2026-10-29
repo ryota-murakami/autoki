@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardWrite } from "@/lib/api-guard";
 import {
   analyticsContextFromRequest,
   mergeUtm,
@@ -9,6 +10,7 @@ import { isAnalyticsType } from "@/lib/analytics-types";
 import {
   referrerHost,
   resolveVisitRef,
+  sanitizeAnalyticsMetadata,
   sanitizePath,
   sanitizeVisitorId,
   VISITOR_COOKIE_NAME,
@@ -26,7 +28,9 @@ import { getSiteUrl } from "@/lib/site";
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as {
+    const guarded = await guardWrite(request, "analytics", 180, 8_192);
+    if (!guarded.ok) return guarded.response;
+    const body = guarded.value as {
       type?: string;
       visitorId?: string;
       metadata?: Record<string, unknown>;
@@ -71,7 +75,7 @@ export async function POST(request: NextRequest) {
 
     await trackAnalytics({
       type: body.type,
-      metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
+      metadata: sanitizeAnalyticsMetadata(metadata),
       visitorId,
       path,
       referrerHost: host,

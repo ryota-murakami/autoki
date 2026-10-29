@@ -5,13 +5,14 @@ import { analyticsEvents } from "@/lib/db/schema";
 import {
   aggregateAnalytics,
   analyticsRangeBounds,
+  analyticsSummaryAllowed,
   resolveTimeZone,
 } from "@/lib/analytics";
 
 /**
  * Return daily analytics aggregates for cron/automation fetch.
  *
- * Bearer / `?key=` auth is unchanged. Optional `tz` (e.g. `Asia/Tokyo`)
+ * Bearer / `?key=` auth is required in production. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
  * `bots`, `internal`, `utm`, `refs`, `ctaClicks`, `engagedVisitors`,
  * `devices`, `languages`, and `countries` without removing existing
@@ -23,15 +24,15 @@ import {
  * @example GET /api/analytics/summary?from=2026-09-01&tz=Asia/Tokyo
  */
 export async function GET(request: NextRequest) {
-  const apiKey = process.env.ANALYTICS_API_KEY;
-  const authHeader = request.headers.get("authorization");
-  const queryKey = request.nextUrl.searchParams.get("key");
-
-  if (apiKey) {
-    const bearer = authHeader?.replace(/^Bearer\s+/i, "");
-    if (bearer !== apiKey && queryKey !== apiKey) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
+  if (
+    !analyticsSummaryAllowed({
+      apiKey: process.env.ANALYTICS_API_KEY,
+      authorization: request.headers.get("authorization"),
+      queryKey: request.nextUrl.searchParams.get("key"),
+      nodeEnv: process.env.NODE_ENV,
+    })
+  ) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   try {

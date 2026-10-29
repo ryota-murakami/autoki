@@ -20,6 +20,7 @@ import {
   type UtmFields,
 } from "@/lib/analytics-shared";
 import { ensureDb } from "@/lib/db";
+import { secretsEqual } from "@/lib/secrets";
 import { analyticsEvents } from "@/lib/db/schema";
 
 export { ANALYTICS_TYPES, isAnalyticsType } from "@/lib/analytics-types";
@@ -223,4 +224,31 @@ export function trackAnalyticsSafe(payload: AnalyticsPayload): void {
   trackAnalytics(payload).catch((error) => {
     console.error("analytics track failed", error);
   });
+}
+
+/**
+ * Decide whether the analytics summary may be returned.
+ *
+ * The summary route calls this before reading rows. Production, including
+ * Vercel preview and `next start`, requires `ANALYTICS_API_KEY`. `next dev`
+ * stays open when the key is unset. A configured key is compared with
+ * {@link secretsEqual} against the bearer token or the `key` query.
+ *
+ * @param input - Env, header, query, and `NODE_ENV`.
+ * @returns Whether the handler should aggregate.
+ * @example
+ * ```ts
+ * analyticsSummaryAllowed({ apiKey: "secret", authorization: "Bearer secret", queryKey: null, nodeEnv: "production" });
+ * ```
+ */
+export function analyticsSummaryAllowed(input: {
+  apiKey: string | undefined;
+  authorization: string | null;
+  queryKey: string | null;
+  nodeEnv: string | undefined;
+}): boolean {
+  const apiKey = input.apiKey?.trim() ?? "";
+  if (!apiKey) return input.nodeEnv !== "production";
+  const bearer = input.authorization?.replace(/^Bearer\s+/i, "") ?? "";
+  return secretsEqual(bearer, apiKey) || secretsEqual(input.queryKey ?? "", apiKey);
 }

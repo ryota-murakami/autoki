@@ -8,6 +8,8 @@ import {
   trackAnalyticsSafe,
 } from "@/lib/analytics";
 import { loadEventResult } from "@/lib/event-results";
+import { isPublicId } from "@/lib/public-id";
+import { organizerKeyMatches } from "@/lib/secrets";
 import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import { isLegacyHourlyEvent, resolveTimeWindow } from "@/lib/slots";
 
@@ -17,6 +19,9 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const key = request.nextUrl.searchParams.get("key");
 
     if (!key) {
@@ -30,7 +35,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
 
-    if (event.organizerKey !== key) {
+    if (!organizerKeyMatches(event.organizerKey, key)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 

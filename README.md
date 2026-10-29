@@ -39,7 +39,7 @@ Copy `.env.example` to `.env.local`:
 |----------|----------|-------------|
 | `TURSO_DATABASE_URL` | Production | libSQL database URL from [Turso](https://turso.tech) |
 | `TURSO_AUTH_TOKEN` | Production | Turso auth token for remote database |
-| `ANALYTICS_API_KEY` | Recommended | Secret to protect `/api/analytics/summary` in production |
+| `ANALYTICS_API_KEY` | Production | Secret for `/api/analytics/summary`. Required when `NODE_ENV=production` (Vercel and `next start`). `next dev` stays open if unset |
 | `NEXT_PUBLIC_SITE_URL` | Optional | Canonical origin for sitemap, robots, OG, and JSON-LD. Defaults to `https://autoki.app` |
 
 ### Turso setup (production / Vercel)
@@ -182,7 +182,7 @@ npm run indexnow
 
 That reads `/sitemap.xml` on `NEXT_PUBLIC_SITE_URL` (default `https://autoki.app`) and POSTs the URL list to `https://api.indexnow.org/indexnow`. A `200` or `202` means the submission was accepted.
 
-If `ANALYTICS_API_KEY` is unset, the summary endpoint is open (fine for local dev only).
+If `ANALYTICS_API_KEY` is unset, the summary endpoint is open only while `NODE_ENV` is not `production`. Production and Vercel preview return 401 until the key is set.
 
 ## Deploy to Vercel
 

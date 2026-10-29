@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import { loadEventResult, toPublicBestSlot } from "@/lib/event-results";
+import { isPublicId } from "@/lib/public-id";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -17,6 +18,9 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const db = await ensureDb();
     const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
     if (!event) {

@@ -19,6 +19,33 @@ export type SlotAnswers = Record<string, AnswerState>;
  */
 export const ANSWER_GRID_VERSION = 3;
 
+/** Display names stored on an answer. Longer text is rejected. */
+export const DISPLAY_NAME_MAX = 80;
+
+/**
+ * Normalize an invitee name before it is stored.
+ *
+ * `POST /api/events/[id]/availability` calls this. Control characters are
+ * removed so a name cannot break a log line. Empty and over-long names fail
+ * with a stable code the share form already understands.
+ *
+ * @param value - Raw `displayName` from the JSON body.
+ * @returns The stored name, or why it was rejected.
+ * @example
+ * ```ts
+ * readDisplayName("  田中  ");
+ * ```
+ */
+export function readDisplayName(
+  value: unknown,
+): { ok: true; name: string } | { ok: false; error: "name_required" | "name_too_long" } {
+  if (typeof value !== "string") return { ok: false, error: "name_required" };
+  const name = value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (!name) return { ok: false, error: "name_required" };
+  if (name.length > DISPLAY_NAME_MAX) return { ok: false, error: "name_too_long" };
+  return { ok: true, name };
+}
+
 export const YES_SCORE = 1;
 export const MAYBE_SCORE = 0.5;
 

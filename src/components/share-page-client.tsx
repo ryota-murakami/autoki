@@ -203,7 +203,9 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
       if (!response.ok) {
         if (data.error === "name_required") setError(t.share.errors.nameRequired);
+        else if (data.error === "name_too_long") setError(t.share.errors.nameTooLong);
         else if (data.error === "slots_required") setError(t.share.errors.slotsRequired);
+        else if (data.error === "rate_limited") setError(t.share.errors.rateLimited);
         else setError(t.share.errors.generic);
         return;
       }

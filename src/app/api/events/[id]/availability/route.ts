@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { guardWrite } from "@/lib/api-guard";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
 import {
@@ -8,12 +9,14 @@ import {
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
+import { isPublicId } from "@/lib/public-id";
 import {
   answersForStorage,
   countAnsweredSlots,
   countChosenAnswers,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
+  readDisplayName,
   serializeAvailabilitySlots,
   type AnswerState,
 } from "@/lib/availability";
@@ -49,10 +52,17 @@ export type SubmitAvailabilityBody = {
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as SubmitAvailabilityBody;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
 
-    if (!body.displayName?.trim()) {
-      return NextResponse.json({ error: "name_required" }, { status: 400 });
+    const guarded = await guardWrite(request, "answer", 120, 65_536);
+    if (!guarded.ok) return guarded.response;
+    const body = guarded.value as SubmitAvailabilityBody;
+
+    const name = readDisplayName(body.displayName);
+    if (!name.ok) {
+      return NextResponse.json({ error: name.error }, { status: 400 });
     }
 
     const submitted = normalizeSubmitAnswers(body);
@@ -76,8 +86,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const slotsJson = serializeAvailabilitySlots(answers);
-    const displayName = body.displayName.trim();
-    let answerId = typeof body.id === "string" && body.id.length > 0 ? body.id : null;
+    const displayName = name.name;
+    // A client id is only a lookup key. Anything this app did not mint is ignored.
+    let answerId = typeof body.id === "string" && isPublicId(body.id) ? body.id : null;
 
     if (answerId) {
       const [existing] = await db
@@ -146,7 +157,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const answerId = request.nextUrl.searchParams.get("answerId");
+    if (answerId && !isPublicId(answerId)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     const db = await ensureDb();
 
     if (answerId) {

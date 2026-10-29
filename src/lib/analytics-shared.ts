@@ -453,3 +453,46 @@ export function createPageViewDeduper(windowMs = PAGE_VIEW_DEDUP_MS) {
 }
 
 export const pageViewDeduper = createPageViewDeduper();
+
+const MAX_METADATA_KEYS = 16;
+const MAX_METADATA_KEY = 40;
+const MAX_METADATA_STRING = 200;
+
+/**
+ * Keep analytics metadata small and flat.
+ *
+ * The ingest route calls this after it has copied path, referrer, and UTM
+ * onto columns. Nested objects and long strings are dropped so a client
+ * cannot store an arbitrary document.
+ *
+ * @param value - Remaining `metadata` object from the request.
+ * @returns A bounded record, or undefined when nothing safe remains.
+ * @example
+ * ```ts
+ * sanitizeAnalyticsMetadata({ placement: "footer", extra: { nested: true } });
+ * ```
+ */
+export function sanitizeAnalyticsMetadata(
+  value: unknown,
+): Record<string, string | number | boolean> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  let count = 0;
+  for (const [key, raw] of Object.entries(value)) {
+    if (count >= MAX_METADATA_KEYS) break;
+    if (key.length === 0 || key.length > MAX_METADATA_KEY) continue;
+    if (typeof raw === "string") {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      out[key] = trimmed.slice(0, MAX_METADATA_STRING);
+      count += 1;
+    } else if (typeof raw === "number" && Number.isFinite(raw)) {
+      out[key] = raw;
+      count += 1;
+    } else if (typeof raw === "boolean") {
+      out[key] = raw;
+      count += 1;
+    }
+  }
+  return count > 0 ? out : undefined;
+}

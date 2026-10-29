@@ -233,6 +233,35 @@ describe("organizer edit", () => {
   });
 });
 
+describe("create body limits", () => {
+  it("rejects a title longer than 200 characters", () => {
+    // Arrange / Act
+    const read = readEventDraft({ ...rangeBody, title: "あ".repeat(201) }, NOW);
+
+    // Assert
+    assert.deepEqual(read, { ok: false, error: "title_too_long" });
+  });
+
+  it("rejects a multi-year range before building every slot", () => {
+    // Arrange / Act
+    const read = readEventDraft(
+      { ...rangeBody, rangeStart: "2020-01-01", rangeEnd: "2026-12-31" },
+      NOW,
+    );
+
+    // Assert
+    assert.deepEqual(read, { ok: false, error: "too_many" });
+  });
+
+  it("rejects a timezone that is not an IANA zone", () => {
+    // Arrange / Act
+    const read = readEventDraft({ ...rangeBody, organizerTimezone: "Not/AZone" }, NOW);
+
+    // Assert
+    assert.deepEqual(read, { ok: false, error: "timezone_invalid" });
+  });
+});
+
 describe("title-only edit", () => {
   it("treats a title payload as not a grid change", () => {
     // Arrange / Act / Assert

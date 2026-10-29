@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { guardWrite } from "@/lib/api-guard";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
+import { isPublicId } from "@/lib/public-id";
+import { organizerKeyMatches } from "@/lib/secrets";
 import { generateSlotKeys } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -18,7 +21,12 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as { key?: unknown; slotKey?: unknown };
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    const guarded = await guardWrite(request, "edit", 60, 8_192);
+    if (!guarded.ok) return guarded.response;
+    const body = guarded.value as { key?: unknown; slotKey?: unknown };
 
     if (typeof body.key !== "string" || !body.key) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -29,7 +37,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!event) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    if (event.organizerKey !== body.key) {
+    if (!organizerKeyMatches(event.organizerKey, body.key)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 

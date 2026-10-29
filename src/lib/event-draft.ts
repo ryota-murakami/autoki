@@ -3,11 +3,29 @@ import {
   createSlotFailure,
   generateSlotKeys,
   hoursFromMinuteWindow,
+  isCalendarDay,
   isSlotDuration,
   parseSpecificDatetimes,
   resolveSlotDuration,
   type DateMode,
 } from "@/lib/slots";
+
+/** Organizer titles stored on `events.title`. Longer text is rejected. */
+export const EVENT_TITLE_MAX = 200;
+
+/**
+ * Longest range or specific-day list accepted on create and structural edit.
+ *
+ * Checked before slot generation so a multi-year range never walks every day.
+ */
+export const MAX_RANGE_DAYS = 366;
+
+/**
+ * Hard stop for candidates produced from one create or structural edit.
+ *
+ * A month of 30-minute business hours fits. A year of half-hour slots does not.
+ */
+export const MAX_CANDIDATE_SLOTS = 2_500;
 
 /**
  * Body shared by create and by a full settings edit.
@@ -33,10 +51,13 @@ export type EventDraftInput = {
 
 export type EventDraftError =
   | "title_required"
+  | "title_too_long"
   | "dates_required"
+  | "timezone_invalid"
   | "time_invalid"
   | "window_too_short"
-  | "times_passed";
+  | "times_passed"
+  | "too_many";
 
 /**
  * Columns written on insert and on a structural edit.
@@ -60,11 +81,49 @@ export type EventDraft = {
 };
 
 /**
+ * True for an IANA zone `Intl` can resolve.
+ *
+ * {@link readEventDraft} calls this so a multi-kilobyte timezone string is
+ * not stored. Empty input is handled by the caller as a missing field.
+ *
+ * @param value - Trimmed `organizerTimezone`.
+ * @returns Whether the zone is usable for slot math.
+ */
+function isIanaTimeZone(value: string): boolean {
+  if (value.length > 64) return false;
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Inclusive civil-day count for a `yyyy-MM-dd` range.
+ *
+ * {@link readEventDraft} uses this before {@link generateSlotKeys}. A reversed
+ * or impossible day returns null so the caller can answer `dates_required`.
+ *
+ * @param start - Range start.
+ * @param end - Range end.
+ * @returns Day count, or null when either day is not a real calendar day.
+ */
+function inclusiveDaySpan(start: string, end: string): number | null {
+  if (!isCalendarDay(start) || !isCalendarDay(end) || start > end) return null;
+  const startMs = Date.parse(`${start}T00:00:00Z`);
+  const endMs = Date.parse(`${end}T00:00:00Z`);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return null;
+  return Math.round((endMs - startMs) / 86_400_000) + 1;
+}
+
+/**
  * Turn a create or edit body into the columns `events` stores.
  *
  * `POST /api/events` and `PATCH /api/events/:id/edit` both call this so the
  * two forms cannot drift. The clock passed in is the one {@link createSlotFailure}
- * uses to reject a grid that has already ended.
+ * uses to reject a grid that has already ended. Titles, zones, and day counts
+ * are capped here so a huge body never becomes a huge slot list.
  *
  * @param body - JSON body. Title-only edits must not call this.
  * @param now - Instant compared with the end of every generated slot.
@@ -79,9 +138,13 @@ export function readEventDraft(
   now = new Date(),
 ): { ok: true; draft: EventDraft; slotKeys: string[] } | { ok: false; error: EventDraftError } {
   const dateMode = body.dateMode;
+  const title = body.title?.replace(/[\u0000-\u001f\u007f]/g, "").trim() ?? "";
 
-  if (!body.title?.trim()) {
+  if (!title) {
     return { ok: false, error: "title_required" };
+  }
+  if (title.length > EVENT_TITLE_MAX) {
+    return { ok: false, error: "title_too_long" };
   }
 
   if (
@@ -93,8 +156,12 @@ export function readEventDraft(
     return { ok: false, error: "dates_required" };
   }
 
-  if (!body.organizerTimezone?.trim()) {
+  const organizerTimezone = body.organizerTimezone?.trim() ?? "";
+  if (!organizerTimezone) {
     return { ok: false, error: "dates_required" };
+  }
+  if (!isIanaTimeZone(organizerTimezone)) {
+    return { ok: false, error: "timezone_invalid" };
   }
 
   const fixed = dateMode === "fixed" ? readFixedBlocks(body.fixedBlocks) : null;
@@ -107,19 +174,46 @@ export function readEventDraft(
     ? body.slotDurationMinutes
     : 60;
 
+  // Cap the raw list before parsing so a million junk strings never get walked.
+  if (
+    dateMode === "datetimes" &&
+    Array.isArray(body.specificDatetimes) &&
+    body.specificDatetimes.length > MAX_CANDIDATE_SLOTS
+  ) {
+    return { ok: false, error: "too_many" };
+  }
+
   const specificDatetimes =
     dateMode === "datetimes" ? parseSpecificDatetimes(body.specificDatetimes) : [];
 
   if (dateMode === "datetimes" && specificDatetimes.length === 0) {
     return { ok: false, error: "dates_required" };
   }
-
-  if (dateMode === "range" && (!body.rangeStart || !body.rangeEnd)) {
-    return { ok: false, error: "dates_required" };
+  if (dateMode === "datetimes" && specificDatetimes.length > MAX_CANDIDATE_SLOTS) {
+    return { ok: false, error: "too_many" };
   }
 
-  if (dateMode === "specific" && (!body.specificDays || body.specificDays.length === 0)) {
-    return { ok: false, error: "dates_required" };
+  let rangeDays = 0;
+  if (dateMode === "range") {
+    if (!body.rangeStart || !body.rangeEnd) {
+      return { ok: false, error: "dates_required" };
+    }
+    const span = inclusiveDaySpan(body.rangeStart, body.rangeEnd);
+    if (span == null) return { ok: false, error: "dates_required" };
+    if (span > MAX_RANGE_DAYS) return { ok: false, error: "too_many" };
+    rangeDays = span;
+  }
+
+  if (dateMode === "specific") {
+    if (!body.specificDays || body.specificDays.length === 0) {
+      return { ok: false, error: "dates_required" };
+    }
+    if (body.specificDays.length > MAX_RANGE_DAYS) {
+      return { ok: false, error: "too_many" };
+    }
+    if (body.specificDays.some((day) => !isCalendarDay(day))) {
+      return { ok: false, error: "dates_required" };
+    }
   }
 
   const firstFixed = fixed?.ok ? fixed.blocks[0] : null;
@@ -140,6 +234,17 @@ export function readEventDraft(
     return { ok: false, error: "time_invalid" };
   }
 
+  // Estimate the grid before generateSlotKeys allocates it.
+  if (dateMode === "range" || dateMode === "specific") {
+    const days = dateMode === "range" ? rangeDays : (body.specificDays?.length ?? 0);
+    const minutes = timeEndMinutes - timeStartMinutes;
+    const fitted = Math.min(requestedDuration, minutes);
+    const perDay = Math.max(1, Math.floor(minutes / fitted));
+    if (days * perDay > MAX_CANDIDATE_SLOTS) {
+      return { ok: false, error: "too_many" };
+    }
+  }
+
   // A 20:00–20:30 window with a 60-minute choice is stored as 30 minutes.
   const slotDurationMinutes =
     dateMode === "datetimes"
@@ -147,7 +252,7 @@ export function readEventDraft(
       : firstFixed
         ? firstFixed.endMinutes - firstFixed.startMinutes
         : resolveSlotDuration({
-            organizerTimezone: body.organizerTimezone,
+            organizerTimezone,
             dateMode,
             timeStart: 0,
             timeEnd: 24,
@@ -159,8 +264,8 @@ export function readEventDraft(
   const { timeStart, timeEnd } = hoursFromMinuteWindow(timeStartMinutes, timeEndMinutes);
 
   const draft: EventDraft = {
-    title: body.title.trim(),
-    organizerTimezone: body.organizerTimezone,
+    title,
+    organizerTimezone,
     dateMode,
     rangeStart: dateMode === "range" ? body.rangeStart ?? null : null,
     rangeEnd: dateMode === "range" ? body.rangeEnd ?? null : null,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import { guardWrite } from "@/lib/api-guard";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
 import {
@@ -10,6 +11,8 @@ import {
   type SlotEditError,
   type SlotEditPlan,
 } from "@/lib/slot-edits";
+import { isPublicId } from "@/lib/public-id";
+import { organizerKeyMatches } from "@/lib/secrets";
 import { generateSlotKeys } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -37,7 +40,12 @@ const ERROR_STATUS: Record<SlotEditError, number> = {
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const body = (await request.json()) as {
+    if (!isPublicId(id)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    const guarded = await guardWrite(request, "edit", 60, 16_384);
+    if (!guarded.ok) return guarded.response;
+    const body = guarded.value as {
       key?: unknown;
       action?: unknown;
       slotKeys?: unknown;
@@ -54,7 +62,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!event) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    if (event.organizerKey !== body.key) {
+    if (!organizerKeyMatches(event.organizerKey, body.key)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
     // A decided time is not a candidate grid. Adding hours would split it.
