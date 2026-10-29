@@ -1,4 +1,5 @@
 {
+  "buildCommand": "export PATH=\"/pnpm10/node_modules/.bin:/pnpm9/node_modules/.bin:/pnpm8/node_modules/.bin:$PATH\" && pnpm typecheck && pnpm lint && pnpm test && next build",
   "redirects": [
     {
       "source": "/",

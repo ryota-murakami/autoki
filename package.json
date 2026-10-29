@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 43123",
-    "build": "next build",
+    "build": "pnpm typecheck && pnpm lint && pnpm test && next build",
     "start": "next start --port 43123",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
