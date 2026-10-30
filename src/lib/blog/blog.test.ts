@@ -428,7 +428,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-10-29");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["ニュース", "個人情報", "運営"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 10-30 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-28-shared-links"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-10-30-hachiko-fence"), true);
     assert.equal(jaHtml.includes("漏洩疲れ"), true);
     assert.equal(jaHtml.includes("423万8242件"), true);
     assert.equal(jaHtml.includes("まだ誰も答えていなければ"), true);
@@ -449,8 +452,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -459,7 +460,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-10-29");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "news", "operations"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 10-30 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-28-shared-links"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-10-30-gong-rehearsals"), true);
     assert.equal(enHtml.includes("Europe's largest Halloween festival"), true);
     assert.equal(enHtml.includes("Count Dracula's Secret Shop"), true);
     assert.equal(enHtml.includes("155 unique visitors"), true);
@@ -468,7 +472,66 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-10-29-festival-tickets");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-29-festival-tickets");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-10-29-festival-tickets");
+  });
+
+  it("lists the Japanese hachiko-fence post above leak-fatigue, with no English pair", () => {
+    // Arrange
+    const slug = "2026-10-30-hachiko-fence";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(ja.title, "「29日以前か11月1日以降に」と渋谷区が日程変更を頼む週末");
+    assert.equal(ja.date, "2026-10-30");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["ニュース", "地域", "運営"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("ハチ公像"), true);
+    assert.equal(jaHtml.includes("延べ約185人"), true);
+    assert.equal(jaHtml.includes("これまで0回です"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-10-30-hachiko-fence");
+    assert.equal(alternates.languages.ja, "/blog/2026-10-30-hachiko-fence");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-30-hachiko-fence");
+  });
+
+  it("lists the English gong-rehearsals post above festival-tickets, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-10-30-gong-rehearsals";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(en.title, "Forty women, one communal house, every evening");
+    assert.equal(en.date, "2026-10-30");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "news", "operations"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("diligently practice every evening"), true);
+    assert.equal(enHtml.includes("Forty female artisans"), true);
+    assert.equal(enHtml.includes("102 unique visitors"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-10-30-gong-rehearsals");
+    assert.equal(alternates.languages.en, "/en/blog/2026-10-30-gong-rehearsals");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-30-gong-rehearsals");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-10-30-gong-rehearsals");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -643,6 +706,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-29-leak-fatigue");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-30-hachiko-fence");
   });
 });
