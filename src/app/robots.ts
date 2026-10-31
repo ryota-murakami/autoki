@@ -6,6 +6,8 @@ import { getSiteUrl } from "@/lib/site";
  *
  * `/media/` is listed explicitly so crawlers that treat `Allow` as a
  * whitelist still fetch files such as `/media/autoki-demo-vertical.mp4`.
+ * `/llms.txt` is on that list for the same reason: it is not under the
+ * marketing prefixes above, and agents need to read it.
  *
  * @returns robots.txt rules plus the sitemap URL.
  * @example GET /robots.txt
@@ -16,7 +18,18 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/create", "/demo", "/jisa", "/tsukaikata", "/hikaku", "/blog", "/en", "/media/"],
+      allow: [
+        "/",
+        "/create",
+        "/demo",
+        "/jisa",
+        "/tsukaikata",
+        "/hikaku",
+        "/blog",
+        "/en",
+        "/media/",
+        "/llms.txt",
+      ],
       disallow: ["/api/", "/e/", "/en/e/"],
     },
     sitemap: `${site}/sitemap.xml`,

@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     "/en/blog": ["./content/blog/**/*"],
     "/en/blog/*": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],
+    "/llms.txt": ["./content/blog/**/*"],
   },
   async redirects() {
     return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [

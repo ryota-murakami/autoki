@@ -10,6 +10,7 @@ import {
   REF_STORAGE_KEY,
   referrerHost,
   resolveVisitRef,
+  isUntrackedDocumentPath,
   sanitizePath,
   sanitizeUtm,
   sanitizeVisitorId,
@@ -82,6 +83,14 @@ export function trackClientEvent(
 
   const path =
     sanitizePath(metadata?.path) ?? sanitizePath(window.location.pathname);
+  // The agent file is not a screen. Drop the event before cookies or beacons.
+  if (
+    path &&
+    isUntrackedDocumentPath(path) &&
+    (type === "page_view" || type === "page_engage")
+  ) {
+    return;
+  }
   // Persist before dedupe so a dropped remount still keeps the launch ref.
   const ref = rememberVisitRef();
   if (type === "page_view") {
@@ -161,6 +170,8 @@ export function trackPageView(
   path: string,
   metadata?: Record<string, unknown>,
 ): () => void {
+  // Skip before the engagement listeners exist. The text response has no UI.
+  if (isUntrackedDocumentPath(path)) return () => undefined;
   trackClientEvent("page_view", { path, ...metadata });
   return scheduleEngagementBeacon(path);
 }

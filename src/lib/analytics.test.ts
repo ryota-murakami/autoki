@@ -23,6 +23,7 @@ import {
   referrerHost,
   resolveVisitRef,
   sanitizeAnalyticsMetadata,
+  isUntrackedDocumentPath,
   sanitizePath,
   sanitizeRef,
   sanitizeUtm,
@@ -55,6 +56,22 @@ describe("sanitizePath", () => {
     assert.equal(path, "/e/abc/results");
     assert.equal(sanitizePath("https://evil.example/"), null);
     assert.equal(sanitizePath("/"), "/");
+  });
+});
+
+describe("page-view tracking", () => {
+  it("leaves /llms.txt out of page-view tracking", () => {
+    // Arrange
+    const agentFile = "/llms.txt";
+    const slashed = "/llms.txt/";
+
+    // Act / Assert
+    assert.equal(isUntrackedDocumentPath(agentFile), true);
+    assert.equal(isUntrackedDocumentPath(slashed), true);
+    assert.equal(isUntrackedDocumentPath("/"), false);
+    assert.equal(isUntrackedDocumentPath("/create"), false);
+    assert.equal(isUntrackedDocumentPath("/en"), false);
+    assert.equal(isUntrackedDocumentPath("/en/create"), false);
   });
 });
 

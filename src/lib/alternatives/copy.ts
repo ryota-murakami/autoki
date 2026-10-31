@@ -63,6 +63,23 @@ const autokiRows = {
   },
 } as const;
 
+/**
+ * Facts the comparison tables already state about Autoki.
+ *
+ * {@link renderLlmsTxt} quotes these so the agent file cannot grow a
+ * sign-up, a paid plan, or a confirmation email that the tables deny.
+ *
+ * @param locale - `ja` on the Japanese table, `en` on the English table.
+ * @returns The cells for creating, answering, the grid, time zones, price, and what happens after confirm.
+ * @example
+ * ```ts
+ * autokiFact("en").after;
+ * ```
+ */
+export function autokiFact(locale: Locale): (typeof autokiRows)["ja"] | (typeof autokiRows)["en"] {
+  return locale === "en" ? autokiRows.en : autokiRows.ja;
+}
+
 function fact(text: string, links?: ComparisonFact["links"]): ComparisonFact {
   return links ? { text, links } : { text };
 }
@@ -73,6 +90,76 @@ function seeSite(locale: Locale, href: string, label: string): ComparisonFact {
       ? "確認した公開ページには書かれていません。公式サイトで確認してください。"
       : "Not stated on the public pages we checked. See their site.";
   return fact(text, [{ href, label }]);
+}
+
+/**
+ * Row labels for the Autoki column on a comparison page.
+ *
+ * {@link table} and {@link autokiLabeledFacts} share this so the overview
+ * file uses the same subject as the table. "不要です" only makes sense
+ * next to "回答にアカウント".
+ *
+ * @param locale - Table language.
+ * @returns The feature names, including the two column headings.
+ */
+function comparisonLabels(locale: Locale): {
+  create: string;
+  answer: string;
+  how: string;
+  tz: string;
+  price: string;
+  after: string;
+  feature: string;
+  autoki: string;
+} {
+  if (locale === "en") {
+    return {
+      create: "Account to create",
+      answer: "Account to answer",
+      how: "How people answer",
+      tz: "Time zones",
+      price: "Price",
+      after: "After a time is chosen",
+      feature: "Topic",
+      autoki: "Autoki",
+    };
+  }
+  return {
+    create: "作成にアカウント",
+    answer: "回答にアカウント",
+    how: "回答のしかた",
+    tz: "タイムゾーン",
+    price: "料金",
+    after: "決めたあと",
+    feature: "項目",
+    autoki: "あうとき",
+  };
+}
+
+/**
+ * Comparison-table facts with the row label in front.
+ *
+ * {@link renderLlmsTxt} prints these. The label is required because several
+ * cells start with "不要です" / "Not required".
+ *
+ * @param locale - `ja` or `en`.
+ * @returns One `label: fact` string per row, in table order.
+ * @example
+ * ```ts
+ * autokiLabeledFacts("ja")[0];
+ * ```
+ */
+export function autokiLabeledFacts(locale: Locale): string[] {
+  const ours = autokiFact(locale);
+  const labels = comparisonLabels(locale);
+  return [
+    `${labels.create}: ${ours.create}`,
+    `${labels.answer}: ${ours.answer}`,
+    `${labels.how}: ${ours.how}`,
+    `${labels.tz}: ${ours.tz}`,
+    `${labels.price}: ${ours.price}`,
+    `${labels.after}: ${ours.after}`,
+  ];
 }
 
 function table(
@@ -87,28 +174,7 @@ function table(
   },
 ): { featureColumn: string; autokiColumn: string; rows: ComparisonRow[] } {
   const ours = autokiRows[locale];
-  const labels =
-    locale === "ja"
-      ? {
-          create: "作成にアカウント",
-          answer: "回答にアカウント",
-          how: "回答のしかた",
-          tz: "タイムゾーン",
-          price: "料金",
-          after: "決めたあと",
-          feature: "項目",
-          autoki: "あうとき",
-        }
-      : {
-          create: "Account to create",
-          answer: "Account to answer",
-          how: "How people answer",
-          tz: "Time zones",
-          price: "Price",
-          after: "After a time is chosen",
-          feature: "Topic",
-          autoki: "Autoki",
-        };
+  const labels = comparisonLabels(locale);
 
   const pair = (feature: string, autoki: string, them: ComparisonFact): ComparisonRow => ({
     feature,
