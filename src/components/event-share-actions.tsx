@@ -46,25 +46,29 @@ function shareSupportServerSnapshot(): boolean {
 /**
  * LINE, X, the device share sheet, and a paste-ready invite.
  *
- * The created page renders this under the share field. Each channel gets
- * its own `utm_source` so a later visit is not just `(direct)`. The invite
- * text uses the copy URL, because pasting into a chat is a copy.
+ * The created page renders this under the share field. The results page
+ * passes `messages` after the organizer confirms a time, so the same buttons
+ * send the decided-time wording. Each channel gets its own `utm_source`.
+ * The invite text uses the copy URL, because pasting into a chat is a copy.
  *
  * @param path - Locale event path without a query, from {@link eventPath}.
- * @param title - Event name. Empty until the created page has loaded it.
- * @param messages - Replaces the “when are you free” lines. {@link ConfirmedSchedule} passes the decided-time wording.
+ * @param title - Event name. Empty only when the event has no title.
+ * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times. Ignored when `messages` is set.
+ * @param messages - Replaces the invite lines. {@link ConfirmedSchedule} passes the decided-time wording.
  * @example
  * ```tsx
- * <EventShareActions path="/e/abc" title="忘年会" />
+ * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" />
  * ```
  */
 export function EventShareActions({
   path,
   title,
+  intent = "schedule",
   messages,
 }: {
   path: string;
   title: string;
+  intent?: "schedule" | "fixed";
   messages?: {
     shareText: string;
     invite: string;
@@ -81,18 +85,33 @@ export function EventShareActions({
 
   const copyUrl = eventShareUrl(origin, path, "copy");
   const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
+  // A confirmed time replaces both the schedule and the attendance invite.
+  const fixed = !messages && intent === "fixed";
   const shareText =
     messages?.shareText ??
     (title
-      ? formatMessage(t.create.success.shareText, { title })
-      : t.create.success.shareTextPlain);
+      ? formatMessage(fixed ? t.create.success.shareTextFixed : t.create.success.shareText, {
+          title,
+        })
+      : fixed
+        ? t.create.success.shareTextFixedPlain
+        : t.create.success.shareTextPlain);
   const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
   const invite =
     messages?.invite ??
-    formatMessage(title ? t.create.success.inviteWithTitle : t.create.success.invite, {
-      title,
-      url: copyUrl,
-    });
+    formatMessage(
+      title
+        ? fixed
+          ? t.create.success.inviteWithTitleFixed
+          : t.create.success.inviteWithTitle
+        : fixed
+          ? t.create.success.inviteFixed
+          : t.create.success.invite,
+      {
+        title,
+        url: copyUrl,
+      },
+    );
   const inviteLabel = messages?.inviteLabel ?? t.create.success.inviteLabel;
 
   const shareNative = async () => {

@@ -70,7 +70,7 @@ export function FixedAttendanceForm({
         const selected = answers[block.slotKey];
         return (
           <Card key={block.slotKey}>
-            <CardContent className="space-y-4 pt-5">
+            <CardContent className="space-y-4 p-5 sm:p-6">
               <div>
                 <p className="text-lg font-semibold text-slate-900 dark:text-white">
                   {formatLocalizedDate(block.date, locale)}

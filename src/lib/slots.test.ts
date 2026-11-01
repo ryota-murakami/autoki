@@ -20,6 +20,7 @@ import {
   isLegacyHourlyEvent,
   overlapAttendanceLabel,
   resolveSlotDuration,
+  editSpecificDayChoices,
   specificDayChoices,
   timezoneSelectOptions,
   parseSlotKey,
@@ -512,6 +513,32 @@ describe("specific day choices", () => {
 
     // Assert
     assert.deepEqual(days, ["2026-10-24", "2026-10-25", "2026-10-26"]);
+  });
+});
+
+describe("edit specific day choices", () => {
+  it("offers upcoming days on an existing event so a new day can be added", () => {
+    // Arrange
+    const windowDays = ["2026-11-01", "2026-11-02", "2026-11-03"];
+
+    // Act
+    const days = editSpecificDayChoices(windowDays, ["2026-11-05"], ["2026-11-05"], "2026-11-01");
+
+    // Assert — Nov 5 stays, and Nov 1–3 are new choices
+    assert.deepEqual(days, ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-05"]);
+  });
+
+  it("keeps a checked day that sits outside the upcoming window", () => {
+    // Arrange / Act
+    const days = editSpecificDayChoices(
+      ["2026-11-01", "2026-11-02"],
+      ["2026-12-24"],
+      ["2026-12-24", "2026-12-25"],
+      "2026-11-01",
+    );
+
+    // Assert
+    assert.deepEqual(days, ["2026-11-01", "2026-11-02", "2026-12-24", "2026-12-25"]);
   });
 });
 

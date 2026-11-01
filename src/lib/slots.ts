@@ -961,6 +961,34 @@ export function specificDayChoices(
 }
 
 /**
+ * Days the edit form can offer when an event already picked specific dates.
+ *
+ * Create-from-template keeps only the template days. Edit must also offer
+ * the upcoming window, or a new day cannot be added. Days already chosen
+ * stay listed even when they sit outside that window.
+ *
+ * @param windowDays - Upcoming chips from {@link specificDayChoices}.
+ * @param pinned - Days stored on the event.
+ * @param selected - Days currently checked, including ones just added.
+ * @param today - `yyyy-MM-dd` in the organizer zone.
+ * @returns Sorted unique `yyyy-MM-dd` values.
+ * @example
+ * ```ts
+ * editSpecificDayChoices(["2026-11-01"], ["2026-12-24"], ["2026-12-24"], "2026-11-01");
+ * ```
+ */
+export function editSpecificDayChoices(
+  windowDays: string[],
+  pinned: string[],
+  selected: string[],
+  today: string,
+): string[] {
+  // A past saved day stays only while it is still checked.
+  const keptPinned = pinned.filter((day) => day >= today || selected.includes(day));
+  return [...new Set([...windowDays, ...keptPinned, ...selected])].sort();
+}
+
+/**
  * Default candidate range: today through 6 days ahead in organizer TZ.
  *
  * @param timezone - IANA zone.

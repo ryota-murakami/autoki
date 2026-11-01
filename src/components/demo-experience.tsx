@@ -4,10 +4,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
-import { PageGuide } from "@/components/page-guide";
 import { ResultsOverview } from "@/components/results-overview";
 import { TimezoneSelect } from "@/components/timezone-select";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { trackClientEvent } from "@/lib/analytics-client";
@@ -188,8 +187,9 @@ export function DemoExperience() {
         savedNote={t.demo.savedNote}
         badge={t.demo.badge}
         extra={fmt(t.demo.answeredBy, { names: guestNames })}
+        stepsTitle={t.demo.stepsTitle}
+        steps={t.demo.steps}
       />
-      <PageGuide title={t.demo.stepsTitle} steps={t.demo.steps} />
       <AvailabilityAnswerForm
         eventTitle={fixture.title}
         organizerTimezone={fixture.organizerTimezone}
@@ -222,21 +222,38 @@ function DemoNotice({
   lead,
   savedNote,
   extra,
+  stepsTitle,
+  steps,
 }: {
   badge: string;
   lead: string;
   savedNote: string;
   extra?: string;
+  stepsTitle?: string;
+  steps?: readonly string[];
 }) {
   return (
     <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 sm:mb-6 sm:px-4 dark:border-amber-900 dark:bg-amber-950/40">
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-200">
         {badge}
       </p>
-      <p className="mt-1 text-sm font-medium text-amber-950 dark:text-amber-50">{lead}</p>
-      <p className="mt-1 text-sm leading-6 text-amber-900/80 dark:text-amber-100/80">{savedNote}</p>
+      <p className="mt-1 text-sm font-medium text-amber-950 dark:text-amber-50">
+        {lead} {savedNote}
+      </p>
       {extra ? (
         <p className="mt-1 text-sm leading-6 text-amber-900/80 dark:text-amber-100/80">{extra}</p>
+      ) : null}
+      {steps && stepsTitle ? (
+        <div className="mt-2">
+          <p className="text-xs font-semibold text-amber-900 dark:text-amber-100">{stepsTitle}</p>
+          <ol className="mt-1 space-y-0.5">
+            {steps.map((step, index) => (
+              <li key={step} className="text-sm leading-6 text-amber-900/80 dark:text-amber-100/80">
+                {index + 1}. {step}
+              </li>
+            ))}
+          </ol>
+        </div>
       ) : null}
     </section>
   );
@@ -254,11 +271,9 @@ function DemoCreateCta({ href, label, hint }: { href: string; label: string; hin
     <Card className="mt-6">
       <CardContent className="flex flex-col gap-3 py-6">
         <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{hint}</p>
-        <Link href={href} className="w-full sm:w-auto">
-          <Button className="w-full sm:w-auto">
-            {label}
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Button>
+        <Link href={href} className={buttonVariants({ className: "w-full sm:w-auto" })}>
+          {label}
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </CardContent>
     </Card>

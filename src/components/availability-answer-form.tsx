@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { countAnsweredSlots, type SlotAnswers } from "@/lib/availability";
+import { summarizeAnswerGrid, type SlotAnswers } from "@/lib/availability";
 import type { DisplaySlot } from "@/lib/slots";
 
 /**
@@ -58,12 +58,10 @@ export function AvailabilityAnswerForm({
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
-  const yesCount = Object.values(answers).filter((state) => state === "yes").length;
-  const maybeCount = Object.values(answers).filter((state) => state === "maybe").length;
-  const unansweredCount = displaySlots.filter((slot) => {
-    const state = answers[slot.slotKey];
-    return state === undefined || state === "unanswered";
-  }).length;
+  const tally = summarizeAnswerGrid(
+    displaySlots.map((slot) => slot.slotKey),
+    answers,
+  );
 
   return (
     <>
@@ -77,7 +75,7 @@ export function AvailabilityAnswerForm({
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-6">
+      <form onSubmit={onSubmit} className="space-y-6 sm:pb-28">
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
             <div className="space-y-2">
@@ -133,12 +131,13 @@ export function AvailabilityAnswerForm({
         <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:sticky sm:bottom-4 sm:z-30 sm:bg-white/95 sm:p-4 sm:shadow-lg sm:backdrop-blur dark:border-slate-700 dark:bg-slate-950 sm:dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
-              {fmt(t.share.selectedCount, { count: countAnsweredSlots(answers) })}
+              {fmt(t.share.selectedCount, { count: tally.answered })}
               {" · "}
               {fmt(t.share.selectedSummary, {
-                yes: yesCount,
-                maybe: maybeCount,
-                unanswered: unansweredCount,
+                yes: tally.yes,
+                maybe: tally.maybe,
+                no: tally.no,
+                unanswered: tally.unanswered,
               })}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
