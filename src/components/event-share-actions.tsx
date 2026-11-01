@@ -52,12 +52,25 @@ function shareSupportServerSnapshot(): boolean {
  *
  * @param path - Locale event path without a query, from {@link eventPath}.
  * @param title - Event name. Empty until the created page has loaded it.
+ * @param messages - Replaces the “when are you free” lines. {@link ConfirmedSchedule} passes the decided-time wording.
  * @example
  * ```tsx
  * <EventShareActions path="/e/abc" title="忘年会" />
  * ```
  */
-export function EventShareActions({ path, title }: { path: string; title: string }) {
+export function EventShareActions({
+  path,
+  title,
+  messages,
+}: {
+  path: string;
+  title: string;
+  messages?: {
+    shareText: string;
+    invite: string;
+    inviteLabel: string;
+  };
+}) {
   const { t } = useI18n();
   const origin = useWindowOrigin();
   const canWebShare = useSyncExternalStore(
@@ -68,14 +81,19 @@ export function EventShareActions({ path, title }: { path: string; title: string
 
   const copyUrl = eventShareUrl(origin, path, "copy");
   const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
-  const shareText = title
-    ? formatMessage(t.create.success.shareText, { title })
-    : t.create.success.shareTextPlain;
+  const shareText =
+    messages?.shareText ??
+    (title
+      ? formatMessage(t.create.success.shareText, { title })
+      : t.create.success.shareTextPlain);
   const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
-  const invite = formatMessage(title ? t.create.success.inviteWithTitle : t.create.success.invite, {
-    title,
-    url: copyUrl,
-  });
+  const invite =
+    messages?.invite ??
+    formatMessage(title ? t.create.success.inviteWithTitle : t.create.success.invite, {
+      title,
+      url: copyUrl,
+    });
+  const inviteLabel = messages?.inviteLabel ?? t.create.success.inviteLabel;
 
   const shareNative = async () => {
     const url = eventShareUrl(window.location.origin, path, "webshare");
@@ -111,7 +129,7 @@ export function EventShareActions({ path, title }: { path: string; title: string
       </div>
 
       <div className="space-y-2">
-        <Label>{t.create.success.inviteLabel}</Label>
+        <Label>{inviteLabel}</Label>
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
           {invite}
         </p>
@@ -119,6 +137,8 @@ export function EventShareActions({ path, title }: { path: string; title: string
           text={invite}
           label={t.create.success.copyInvite}
           copiedLabel={t.create.success.copied}
+          variant={messages ? "default" : "secondary"}
+          className={messages ? "w-full" : undefined}
         />
       </div>
     </div>

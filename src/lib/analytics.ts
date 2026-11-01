@@ -212,18 +212,26 @@ export async function trackAnalytics(
 }
 
 /**
- * Fire-and-forget analytics from server actions/routes.
+ * Record an analytics event without failing the request that triggered it.
+ *
+ * Most routes ignore the returned promise. The confirm route awaits it so
+ * the `slot_confirm` row is stored before the response, and a tracking
+ * failure still does not fail the confirm.
  *
  * @param payload - Same shape as {@link trackAnalytics}.
+ * @returns Resolves when the write finished or was logged and swallowed.
  * @example
  * ```ts
- * trackAnalyticsSafe({ type: "create_event", metadata: { eventId: "x" } });
+ * await trackAnalyticsSafe({ type: "create_event", metadata: { eventId: "x" } });
  * ```
  */
-export function trackAnalyticsSafe(payload: AnalyticsPayload): void {
-  trackAnalytics(payload).catch((error) => {
-    console.error("analytics track failed", error);
-  });
+export function trackAnalyticsSafe(payload: AnalyticsPayload): Promise<void> {
+  return trackAnalytics(payload).then(
+    () => undefined,
+    (error) => {
+      console.error("analytics track failed", error);
+    },
+  );
 }
 
 /**
