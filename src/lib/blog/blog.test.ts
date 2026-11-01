@@ -557,7 +557,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-10-31");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["ニュース", "地域", "運営"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-01 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-30-hachiko-fence"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-01-coal-mochi"), true);
     assert.equal(jaHtml.includes("原子力防災訓練"), true);
     assert.equal(jaHtml.includes("chatgpt.com 経由の人は24人"), true);
     assert.equal(jaHtml.includes("確定した回数はまだ0回"), true);
@@ -578,8 +581,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -591,7 +592,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-10-31");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "news", "operations"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-01 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-30-gong-rehearsals"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-01-giant-kites"), true);
     assert.equal(enHtml.includes("event between the worlds"), true);
     assert.equal(enHtml.includes("24 of those 67 arrived from chatgpt.com"), true);
     assert.equal(enHtml.includes("nobody has yet pressed"), true);
@@ -600,7 +604,87 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-10-31-between-the-worlds");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-31-between-the-worlds");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-10-31-between-the-worlds");
+  });
+
+  it("lists the Japanese coal-mochi post above ai-calls-first, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-01-coal-mochi";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(
+      ja.title,
+      "黒い餅を配る祭り。宇部の「石炭餅」と、町が覚えておくと決めたもの",
+    );
+    assert.equal(ja.date, "2026-11-01");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["地域", "カルチャー", "運営"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("石炭餅振舞い"), true);
+    assert.equal(jaHtml.includes("竹炭パウダー"), true);
+    assert.equal(jaHtml.includes("284回見られ"), true);
+    assert.equal(jaHtml.includes("https://ube-matsuri.com/"), true);
+    assert.equal(jaHtml.includes("https://ubenippo.co.jp/2026/10/30/7768257/"), true);
+    assert.equal(jaHtml.includes("https://ubenippo.co.jp/2023/11/04/2847197/"), true);
+    assert.equal(jaHtml.includes("https://www2.city.ube.yamaguchi.jp/script/100th/history/"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-01-coal-mochi");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-01-coal-mochi");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-01-coal-mochi");
+  });
+
+  it("lists the English giant-kites post above between-the-worlds, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-01-giant-kites";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(en.title, "Kites for the dead, built by groups that plan for months");
+    assert.equal(en.date, "2026-11-01");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "news", "operations"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("Festival de Barriletes Gigantes"), true);
+    assert.equal(enHtml.includes("Trazos con historia"), true);
+    assert.equal(enHtml.includes("284 times"), true);
+    assert.equal(
+      enHtml.includes(
+        "https://www.prensalibre.com/vida/escenario/barriletes-gigantes-de-sumpango-sacatepequez-horarios-actividades-y-detalles-del-evento-que-reune-cultura-tradicion-y-legado/",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes("https://www.soy502.com/articulo/asi-puedes-disfrutar-barriletes-gigantes-sumpango-102084"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes("https://guatemala.gob.gt/barrilete-gigante-sera-dedicado-a-miguel-angel-asturias/"),
+      true,
+    );
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-01-giant-kites");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-01-giant-kites");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-01-giant-kites");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-01-giant-kites");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -775,6 +859,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-10-31-ai-calls-first");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-01-coal-mochi");
   });
 });
