@@ -59,6 +59,7 @@ export type Messages = {
   };
   guide: {
     create: { title: string; steps: [string, string, string] };
+    createFixed: { title: string; steps: [string, string, string] };
     share: { title: string; steps: [string, string, string] };
     answer: { title: string; steps: [string, string, string] };
     results: { title: string; steps: [string, string, string] };
@@ -67,6 +68,7 @@ export type Messages = {
   create: {
     title: string;
     subtitle: string;
+    subtitleFixed: string;
     form: {
       titleLabel: string;
       titlePlaceholder: string;
@@ -131,7 +133,6 @@ export type Messages = {
     success: {
       title: string;
       shareLabel: string;
-      shareHint: string;
       resultsLabel: string;
       saveResultsWarning: string;
       copy: string;
@@ -141,15 +142,20 @@ export type Messages = {
       shareNative: string;
       shareText: string;
       shareTextPlain: string;
+      shareTextFixed: string;
+      shareTextFixedPlain: string;
       inviteLabel: string;
       inviteWithTitle: string;
       invite: string;
+      inviteWithTitleFixed: string;
+      inviteFixed: string;
       copyInvite: string;
       openShare: string;
       openResults: string;
       editCandidates: string;
       editSettings: string;
       createAnother: string;
+      saved: string;
     };
     errors: {
       titleRequired: string;
@@ -385,6 +391,14 @@ export const ja: Messages = {
         "作成後、結果リンクを必ず保存する",
       ],
     },
+    createFixed: {
+      title: "出欠の作り方",
+      steps: [
+        "イベント名と日時を入れる",
+        "時刻はあなたのタイムゾーンのまま",
+        "作成後、結果リンクを必ず保存する",
+      ],
+    },
     share: {
       title: "リンクの使い方",
       steps: [
@@ -421,6 +435,7 @@ export const ja: Messages = {
   create: {
     title: "イベントを作成",
     subtitle: "候補日を入れて、空き時間を集めるリンクを作ります",
+    subtitleFixed: "日時を入れて、参加・不参加・未定を集めるリンクを作ります",
     form: {
       titleLabel: "イベント名",
       titlePlaceholder: "例: プロジェクト定例ミーティング",
@@ -488,7 +503,6 @@ export const ja: Messages = {
     success: {
       title: "イベントを作成しました",
       shareLabel: "共有リンク（参加者用）",
-      shareHint: "このURLを参加者に送る",
       resultsLabel: "結果ページ（主催者用・要秘密キー）",
       saveResultsWarning:
         "結果ページのURLには秘密キーが含まれます。ブックマークするかコピーして必ず保存してください。このページを閉じると復元できません。",
@@ -501,11 +515,19 @@ export const ja: Messages = {
         "「{title}」の日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。",
       shareTextPlain:
         "日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。",
+      shareTextFixed:
+        "「{title}」の出欠です。参加・不参加・未定のどれかを教えてもらえると助かります。アカウントは要りません。",
+      shareTextFixedPlain:
+        "出欠の確認です。参加・不参加・未定のどれかを教えてもらえると助かります。アカウントは要りません。",
       inviteLabel: "招待メッセージ",
       inviteWithTitle:
         "「{title}」の日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。\n{url}",
       invite:
         "日程調整です。空いている時間に印をつけてもらえると助かります。アカウントは要りません。\n{url}",
+      inviteWithTitleFixed:
+        "「{title}」の出欠です。参加・不参加・未定のどれかを教えてもらえると助かります。アカウントは要りません。\n{url}",
+      inviteFixed:
+        "出欠の確認です。参加・不参加・未定のどれかを教えてもらえると助かります。アカウントは要りません。\n{url}",
       copyInvite: "文面をコピー",
       openShare: "共有ページを開く",
       openResults: "結果を見る",
@@ -513,6 +535,7 @@ export const ja: Messages = {
         "日付や時間を間違えたときは、新しいイベントを作らず「設定を直す」を使ってください。リンクはそのままです。",
       editSettings: "設定を直す",
       createAnother: "別のイベントを作成",
+      saved: "保存しました。共有リンクはそのままです。",
     },
     errors: {
       titleRequired: "イベント名を入力してください",
@@ -537,7 +560,7 @@ export const ja: Messages = {
     namePlaceholder: "例: 田中",
     timezoneLabel: "あなたのタイムゾーン",
     selectedCount: "{count} 件回答中",
-    selectedSummary: "○{yes}  /  たぶん{maybe}  /  未回答{unanswered}",
+    selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
     submit: "回答を送信",
     submitting: "送信中…",
     updateSubmit: "回答を更新",
@@ -671,7 +694,7 @@ export const en = {
     createShort: "Create",
     home: "Home",
     timeDiff: "Time difference",
-    timeDiffShort: "Times",
+    timeDiffShort: "Time diff",
   },
   landing: {
     badge: "Simple group scheduling",
@@ -749,6 +772,14 @@ export const en = {
         "After creating, save the results link",
       ],
     },
+    createFixed: {
+      title: "How to ask who can attend",
+      steps: [
+        "Name the event and add the date and time",
+        "Times stay in your time zone",
+        "After creating, save the results link",
+      ],
+    },
     share: {
       title: "Share these links",
       steps: [
@@ -785,6 +816,7 @@ export const en = {
   create: {
     title: "Create event",
     subtitle: "Add the dates and get a link to collect free times",
+    subtitleFixed: "Add the date and time, then share a link for going, not going, or undecided",
     form: {
       titleLabel: "Event title",
       titlePlaceholder: "e.g. Weekly project sync",
@@ -853,7 +885,6 @@ export const en = {
     success: {
       title: "Event created",
       shareLabel: "Share link (for invitees)",
-      shareHint: "Send this URL to participants",
       resultsLabel: "Results page (organizer · secret key required)",
       saveResultsWarning:
         "The results URL includes a secret key. Bookmark or copy it now — you cannot recover it if you leave this page.",
@@ -864,9 +895,17 @@ export const en = {
       shareNative: "More ways to share",
       shareText: "When are you free for “{title}”? No account needed.",
       shareTextPlain: "When are you free? No account needed.",
+      shareTextFixed:
+        "Can you attend “{title}”? Reply going, not going, or undecided. No account needed.",
+      shareTextFixedPlain:
+        "Can you attend? Reply going, not going, or undecided. No account needed.",
       inviteLabel: "Invite message",
       inviteWithTitle: "When are you free for “{title}”? No account needed.\n{url}",
       invite: "When are you free? Mark the times that work. No account needed.\n{url}",
+      inviteWithTitleFixed:
+        "Can you attend “{title}”? Reply going, not going, or undecided. No account needed.\n{url}",
+      inviteFixed:
+        "Can you attend? Reply going, not going, or undecided. No account needed.\n{url}",
       copyInvite: "Copy message",
       openShare: "Open share page",
       openResults: "View results",
@@ -874,6 +913,7 @@ export const en = {
         "If a date or time is wrong, use Edit settings instead of creating another event. The link stays the same.",
       editSettings: "Edit settings",
       createAnother: "Create another event",
+      saved: "Saved. The share link is unchanged.",
     },
     errors: {
       titleRequired: "Please enter an event title",
@@ -898,7 +938,7 @@ export const en = {
     namePlaceholder: "e.g. Alex",
     timezoneLabel: "Your timezone",
     selectedCount: "{count} answered",
-    selectedSummary: "Yes {yes}  /  Maybe {maybe}  /  Unanswered {unanswered}",
+    selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
     submit: "Submit availability",
     submitting: "Submitting…",
     updateSubmit: "Update availability",

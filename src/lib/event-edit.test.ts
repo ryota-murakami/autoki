@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildCandidatePreview } from "./candidate-preview";
+import { slotIntervalUtc } from "./calendar";
 import { isTitleOnlyEdit, readEventDraft } from "./event-draft";
 import { buildEventEditView, planEventEdit } from "./event-edit";
-import type { EventSlotConfig } from "./slots";
+import { generateSlotKeys, type EventSlotConfig } from "./slots";
 
 const NOW = new Date("2026-10-28T00:00:00.000Z");
 
@@ -230,6 +231,98 @@ describe("organizer edit", () => {
     assert.equal(plan.plan.structural, false);
     assert.equal(plan.plan.title, "名前だけ");
     assert.deepEqual(view.slotKeys, read.slotKeys);
+  });
+
+  it("keeps New York answers on the same UTC instant when a day is added across the fall-back", () => {
+    // Arrange — 2026-11-01 is the US fall-back. Oct 30 is still EDT.
+    const current = rangeEvent({
+      organizerTimezone: "America/New_York",
+      dateMode: "specific",
+      rangeStart: null,
+      rangeEnd: null,
+      specificDays: JSON.stringify(["2026-10-30"]),
+      timeStart: 9,
+      timeEnd: 11,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 11 * 60,
+      slotDurationMinutes: 60,
+    });
+    const before = generateSlotKeys(current);
+    const beforeStart = slotIntervalUtc("2026-10-30T09:00", "America/New_York", 60).start.toISOString();
+    const read = readEventDraft(
+      {
+        title: "火曜の打ち合わせ",
+        organizerTimezone: "America/New_York",
+        dateMode: "specific",
+        specificDays: ["2026-10-30", "2026-11-02"],
+        timeStartMinutes: 9 * 60,
+        timeEndMinutes: 11 * 60,
+        slotDurationMinutes: 60,
+      },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 0,
+      confirmedSlot: null,
+    });
+
+    // Assert — the October key is unchanged, and it is still 13:00 UTC (EDT)
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.deepEqual(before, ["2026-10-30T09:00", "2026-10-30T10:00"]);
+    assert.equal(plan.plan.slotKeys.includes("2026-10-30T09:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-10-30T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T09:00"), true);
+    assert.equal(
+      slotIntervalUtc("2026-10-30T09:00", "America/New_York", 60).start.toISOString(),
+      beforeStart,
+    );
+    assert.equal(beforeStart, "2026-10-30T13:00:00.000Z");
+    assert.equal(
+      slotIntervalUtc("2026-11-02T09:00", "America/New_York", 60).start.toISOString(),
+      "2026-11-02T14:00:00.000Z",
+    );
+  });
+
+  it("refuses to add a day once someone has answered", () => {
+    // Arrange
+    const current = rangeEvent({
+      dateMode: "specific",
+      rangeStart: null,
+      rangeEnd: null,
+      specificDays: JSON.stringify(["2026-11-02"]),
+    });
+    const read = readEventDraft(
+      {
+        title: "火曜の打ち合わせ",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "specific",
+        specificDays: ["2026-11-02", "2026-11-04"],
+        timeStartMinutes: 10 * 60,
+        timeEndMinutes: 12 * 60,
+        slotDurationMinutes: 30,
+      },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 2,
+      confirmedSlot: null,
+    });
+
+    // Assert — stored answers stay on the original keys
+    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
   });
 });
 

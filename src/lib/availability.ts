@@ -236,6 +236,46 @@ export function countChosenAnswers(answers: SlotAnswers): number {
   ).length;
 }
 
+export type AnswerTally = {
+  yes: number;
+  maybe: number;
+  no: number;
+  unanswered: number;
+  /** Yes, maybe, and no. Grey cells stay out of this count. */
+  answered: number;
+};
+
+/**
+ * Count every grid state, including 不可 and cells still grey.
+ *
+ * The answer bar calls this so the four numbers add up to the cells on
+ * screen. {@link countAnsweredSlots} stays the submit check and still
+ * ignores 不可.
+ *
+ * @param slotKeys - Cells currently shown, in organizer-key order.
+ * @param answers - Marks for those keys. A missing key is unanswered.
+ * @returns Counts for yes, maybe, no, unanswered, and the answered total.
+ * @example
+ * ```ts
+ * summarizeAnswerGrid(["2026-11-05T09:00"], { "2026-11-05T09:00": "no" });
+ * ```
+ */
+export function summarizeAnswerGrid(slotKeys: string[], answers: SlotAnswers): AnswerTally {
+  let yes = 0;
+  let maybe = 0;
+  let no = 0;
+  let unanswered = 0;
+  for (const key of slotKeys) {
+    const state = answers[key];
+    // 不可 is an answer. Only grey and a missing key stay unanswered.
+    if (state === "yes") yes += 1;
+    else if (state === "maybe") maybe += 1;
+    else if (state === "no") no += 1;
+    else unanswered += 1;
+  }
+  return { yes, maybe, no, unanswered, answered: yes + maybe + no };
+}
+
 /**
  * Cycle unanswered → yes → maybe → no → yes on the answer grid.
  *

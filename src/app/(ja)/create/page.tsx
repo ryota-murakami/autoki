@@ -33,6 +33,7 @@ import {
   defaultTimeEndMinutes,
   detectTimezone,
   formatClockMinutes,
+  editSpecificDayChoices,
   getDefaultDateRange,
   listHalfHourMinutes,
   specificDayChoices,
@@ -295,25 +296,35 @@ function CreateEventFormBody({
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
     const today = getDefaultDateRange(timezone).start;
+    const windowDays = specificDayChoices(timezone, rangeStart, 14);
     // Template days and a saved edit can sit outside the usual 14-day window.
     const pinned = template?.specificDays ?? edit?.specificDays ?? [];
+    // Edit must keep offering the upcoming window. A pinned-only list cannot add a day.
+    if (edit) return editSpecificDayChoices(windowDays, pinned, specificDays, today);
     if (pinned.length > 0) {
       const upcoming = pinned.filter((day) => day >= today || specificDays.includes(day));
       const extra = specificDays.filter((day) => !pinned.includes(day));
       if (upcoming.length > 0 || extra.length > 0) return [...new Set([...upcoming, ...extra])].sort();
     }
-    // A past range start must not lead the list.
-    return specificDayChoices(timezone, rangeStart, 14);
+    return windowDays;
   }, [dateMode, edit, rangeStart, specificDays, template, timezone]);
 
   const startOptions = listHalfHourMinutes(false);
   const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);
 
+  const specificDayBase = () =>
+    specificDaysOverride ?? template?.specificDays ?? edit?.specificDays ?? [];
+
   const toggleSpecificDay = (day: string) => {
     setSpecificDaysOverride((prev) => {
-      const base = prev ?? template?.specificDays ?? [];
+      const base = prev ?? template?.specificDays ?? edit?.specificDays ?? [];
       return base.includes(day) ? base.filter((item) => item !== day) : [...base, day].sort();
     });
+  };
+
+  const addSpecificDay = (day: string) => {
+    if (!day || specificDayBase().includes(day)) return;
+    setSpecificDaysOverride([...specificDayBase(), day].sort());
   };
 
   const addDatetime = () => {
@@ -347,10 +358,11 @@ function CreateEventFormBody({
     }
     // Edit keeps the id already shared. Create still opens the new event.
     if (edit) {
-      const notice = data.confirmedCleared ? "&notice=confirmed-cleared" : "";
+      // confirmed-cleared still counts as a save. The created page shows both lines.
+      const notice = data.confirmedCleared ? "confirmed-cleared" : "saved";
       router.replace(
         localizeReturnedPath(
-          `/e/${edit.eventId}/created?key=${encodeURIComponent(edit.organizerKey)}${notice}`,
+          `/e/${edit.eventId}/created?key=${encodeURIComponent(edit.organizerKey)}&notice=${notice}`,
           locale,
         ),
       );
@@ -550,14 +562,24 @@ function CreateEventFormBody({
     { id: "datetimes", label: t.create.form.dateModeDatetimes },
   ];
 
+  const createGuide = intent === "fixed" ? t.guide.createFixed : t.guide.create;
+
   return (
+    <>
+    {edit ? null : <PageGuide title={createGuide.title} steps={createGuide.steps} />}
     <Card>
       <CardHeader>
         <CardTitle>{edit ? t.create.edit.title : t.create.title}</CardTitle>
-        <CardDescription>{edit ? t.create.edit.subtitle : t.create.subtitle}</CardDescription>
+        <CardDescription>
+          {edit
+            ? t.create.edit.subtitle
+            : intent === "fixed"
+              ? t.create.subtitleFixed
+              : t.create.subtitle}
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           {edit ? (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50">
               {locked
@@ -602,7 +624,7 @@ function CreateEventFormBody({
             ))}
           </div>
           </fieldset>
-          <div className="space-y-2">
+          <div className="space-y-2 pt-2">
             <Label htmlFor="title">{t.create.form.titleLabel}</Label>
             <Input
               id="title"
@@ -739,6 +761,27 @@ function CreateEventFormBody({
                   );
                 })}
               </div>
+              {edit ? (
+                <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <div className="space-y-2">
+                    <Label htmlFor="add-specific-day">{t.create.form.datetimeDate}</Label>
+                    <DateField
+                      id="add-specific-day"
+                      value={newDate}
+                      today={suggestedRange.start}
+                      onChange={setNewDateOverride}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                    onClick={() => addSpecificDay(newDate)}
+                  >
+                    {t.create.form.addDatetime}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -1059,16 +1102,14 @@ function CreateEventFormBody({
         </form>
       </CardContent>
     </Card>
+    </>
   );
 }
 
 /** Create event page wrapper. @example export default function CreatePage() */
 function CreatePageContent() {
-  const { t } = useI18n();
-
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-      <PageGuide title={t.guide.create.title} steps={t.guide.create.steps} />
       <CreateEventForm />
     </div>
   );

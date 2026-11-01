@@ -266,6 +266,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         {confirmed}
         <Card>
           <CardHeader>
+            <p className="text-sm font-medium text-emerald-600">{event.title}</p>
             <CardTitle>
               {submitted ? t.share.success.title : t.share.alreadyAnswered}
             </CardTitle>
@@ -286,13 +287,13 @@ export function SharePageClient({ eventId }: { eventId: string }) {
             </Button>
           </CardContent>
         </Card>
-        {event.dateMode === "fixed" ? null : (
+        {event.dateMode === "fixed" || event.confirmedSlot ? null : (
           <BestSlotCalendarList
-            slots={bestSlots.filter((slot) => slot.slotKey !== event.confirmedSlot)}
+            slots={bestSlots}
             organizerTimezone={event.organizerTimezone}
             viewerTimezone={timezone}
             durationMinutes={event.slotDurationMinutes}
-            awaitingConfirm={!event.confirmedSlot}
+            awaitingConfirm
           />
         )}
         <ParticipantCreateCta />

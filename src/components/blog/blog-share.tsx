@@ -85,7 +85,7 @@ export function BlogShare({
   return (
     <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
       <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">{copy.groupLabel}</h2>
-      <ul className="mt-3 flex flex-wrap items-center gap-3">
+      <ul className="mt-3 grid w-fit grid-cols-4 gap-3">
         {targets.map((target) => {
           const label = serviceLabel(copy, target.service);
           return (
@@ -103,7 +103,7 @@ export function BlogShare({
             </li>
           );
         })}
-        <li className="flex items-center gap-2">
+        <li>
           <button
             type="button"
             onClick={copyLink}
@@ -113,14 +113,6 @@ export function BlogShare({
           >
             {copied ? <CheckIcon /> : <CopyIcon />}
           </button>
-          {copied ? (
-            <span
-              role="status"
-              className="text-sm font-medium text-emerald-700 dark:text-emerald-300"
-            >
-              {copy.copied}
-            </span>
-          ) : null}
         </li>
         {canMobileShare ? (
           <li>
@@ -134,6 +126,16 @@ export function BlogShare({
             >
               <NativeShareIcon />
             </button>
+          </li>
+        ) : null}
+        {copied ? (
+          <li className="col-span-4">
+            <span
+              role="status"
+              className="text-sm font-medium text-emerald-700 dark:text-emerald-300"
+            >
+              {copy.copied}
+            </span>
           </li>
         ) : null}
       </ul>

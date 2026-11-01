@@ -9,7 +9,7 @@ import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import { EventShareActions } from "@/components/event-share-actions";
 import { PageGuide } from "@/components/page-guide";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,30 +23,51 @@ export function CreatedPageClient({
   eventId,
   organizerKey,
   notice,
+  initialTitle = "",
+  initialIntent = "schedule",
 }: {
   eventId: string;
   organizerKey: string | null;
-  /** Set when a settings save dropped a confirmation the new grid no longer contains. */
-  notice?: "confirmed-cleared" | null;
+  /** `saved` after an edit. `confirmed-cleared` when that save also dropped a hold. */
+  notice?: "confirmed-cleared" | "saved" | null;
+  /** Server-rendered name so the raw id is never the heading. */
+  initialTitle?: string;
+  /** `fixed` uses the attendance invite. Schedule uses the free-time invite. */
+  initialIntent?: "schedule" | "fixed";
 }) {
   const { t, locale } = useI18n();
   const origin = useWindowOrigin();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [intent, setIntent] = useState(initialIntent);
+  const [titleStatus, setTitleStatus] = useState<"loading" | "ready">(
+    initialTitle ? "ready" : "loading",
+  );
   const [copiedField, setCopiedField] = useState<"share" | "results" | null>(null);
 
   useEffect(() => {
-    async function loadTitle() {
+    let cancelled = false;
+
+    async function loadEvent() {
       try {
         const response = await fetch(`/api/events/${eventId}`);
         if (!response.ok) return;
-        const data = (await response.json()) as { title?: string };
+        const data = (await response.json()) as { title?: string; dateMode?: string };
+        if (cancelled) return;
         if (data.title) setTitle(data.title);
+        // Attendance copy must not wait on a second paint after the title arrives.
+        if (data.dateMode === "fixed") setIntent("fixed");
+        else if (data.dateMode) setIntent("schedule");
       } catch {
-        // Title is decorative; links still work without it.
+        // Links still work. A server-rendered title stays on screen.
+      } finally {
+        if (!cancelled) setTitleStatus("ready");
       }
     }
 
-    loadTitle();
+    loadEvent();
+    return () => {
+      cancelled = true;
+    };
   }, [eventId]);
 
   const sharePath = eventPath(eventId, locale);
@@ -71,9 +92,19 @@ export function CreatedPageClient({
       <Card>
         <CardHeader>
           <CardTitle>{t.create.success.title}</CardTitle>
-          <CardDescription>{title || eventId}</CardDescription>
+          <CardDescription>
+            {title || (titleStatus === "loading" ? t.share.loading : t.create.success.title)}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {notice === "saved" || notice === "confirmed-cleared" ? (
+            <p
+              role="status"
+              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-50"
+            >
+              {t.create.success.saved}
+            </p>
+          ) : null}
           {notice === "confirmed-cleared" ? (
             <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
               {t.create.edit.confirmedCleared}
@@ -84,16 +115,13 @@ export function CreatedPageClient({
               <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
                 {t.create.success.editCandidates}
               </p>
-              <Link href={editPath} className="block">
-                <Button className="w-full">{t.create.success.editSettings}</Button>
+              <Link href={editPath} className={buttonVariants({ className: "w-full" })}>
+                {t.create.success.editSettings}
               </Link>
             </div>
           ) : null}
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
-            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-              {t.create.success.shareHint}
-            </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <Input readOnly value={shareUrl} />
               <Button
@@ -108,7 +136,11 @@ export function CreatedPageClient({
             </div>
           </div>
 
-          <EventShareActions path={sharePath} title={title} />
+          {titleStatus === "loading" ? (
+            <p className="text-sm text-slate-500">{t.share.loading}</p>
+          ) : (
+            <EventShareActions path={sharePath} title={title} intent={intent} />
+          )}
 
           {resultsPath ? (
             <div className="space-y-2">
@@ -134,23 +166,28 @@ export function CreatedPageClient({
           ) : null}
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href={sharePath} className="flex-1">
-              <Button variant="outline" className="w-full">
-                <ExternalLink className="h-4 w-4" />
-                {t.create.success.openShare}
-              </Button>
+            <Link
+              href={sharePath}
+              className={buttonVariants({ variant: "outline", className: "w-full flex-1" })}
+            >
+              <ExternalLink className="h-4 w-4" />
+              {t.create.success.openShare}
             </Link>
             {resultsPath ? (
-              <Link href={resultsPath} className="flex-1">
-                <Button className="w-full">{t.create.success.openResults}</Button>
+              <Link
+                href={resultsPath}
+                className={buttonVariants({ className: "w-full flex-1" })}
+              >
+                {t.create.success.openResults}
               </Link>
             ) : null}
           </div>
 
-          <Link href={createPath(locale)} className="block">
-            <Button variant="ghost" className="w-full">
-              {t.create.success.createAnother}
-            </Button>
+          <Link
+            href={createPath(locale)}
+            className={buttonVariants({ variant: "ghost", className: "w-full" })}
+          >
+            {t.create.success.createAnother}
           </Link>
         </CardContent>
       </Card>

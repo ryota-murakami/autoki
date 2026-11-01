@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { createPath, homePath, timeDiffIndexPath } from "@/lib/i18n/paths";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * Sticky site chrome: brand, locale links, create CTA.
@@ -54,18 +54,23 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center gap-3">
           <Link
             href={timeDiffIndexPath(locale)}
-            className="text-sm font-medium text-slate-600 hover:text-emerald-700 dark:text-slate-300"
+            title={t.nav.timeDiff}
+            className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300"
           >
             <span className="sm:hidden">{t.nav.timeDiffShort}</span>
             <span className="hidden sm:inline">{t.nav.timeDiff}</span>
           </Link>
           <LanguageSwitcher />
           {onCreatePage ? null : (
-            <Link href={createPath(locale)} className="inline-flex">
-              <Button size="sm" className="h-9 px-3 sm:h-11 sm:px-5">
-                <span className="sm:hidden">{t.nav.createShort}</span>
-                <span className="hidden sm:inline">{t.nav.create}</span>
-              </Button>
+            <Link
+              href={createPath(locale)}
+              className={buttonVariants({
+                size: "sm",
+                className: "h-9 px-3 sm:h-11 sm:px-5",
+              })}
+            >
+              <span className="sm:hidden">{t.nav.createShort}</span>
+              <span className="hidden sm:inline">{t.nav.create}</span>
             </Link>
           )}
         </div>

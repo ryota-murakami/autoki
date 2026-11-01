@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseCreatePrefill } from "@/lib/create-prefill";
-import { formatMessage, ja } from "@/lib/i18n/messages";
+import { en, formatMessage, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
   SHARE_CHANNELS,
@@ -12,6 +12,26 @@ import {
   participantCtaHref,
   xShareHref,
 } from "@/lib/share-links";
+
+describe("invite copy", () => {
+  it("asks attendance events for 参加 / 不参加 / 未定 and keeps the event name", () => {
+    // Arrange
+    const title = "週次レビュー";
+    const url = "https://autoki.app/e/abc";
+
+    // Act
+    const jaInvite = formatMessage(ja.create.success.inviteWithTitleFixed, { title, url });
+    const enInvite = formatMessage(en.create.success.inviteWithTitleFixed, { title, url });
+
+    // Assert
+    assert.match(jaInvite, /週次レビュー/);
+    assert.match(jaInvite, /参加・不参加・未定/);
+    assert.equal(jaInvite.includes("空き時間"), false);
+    assert.match(enInvite, /週次レビュー/);
+    assert.match(enInvite, /going, not going, or undecided/);
+    assert.equal(enInvite.includes("free"), false);
+  });
+});
 
 describe("event share urls", () => {
   it("tags each channel and keeps the event path free of the organizer key", () => {

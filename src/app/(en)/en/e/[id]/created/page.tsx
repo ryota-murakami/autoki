@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CreatedPageClient } from "@/components/created-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getEventById } from "@/lib/events";
+import { getCreatedPageSeed, getEventById } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -28,11 +28,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function EnglishEventCreatedPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const { key, notice } = await searchParams;
+  const seeded = await getCreatedPageSeed(id);
   return (
     <CreatedPageClient
       eventId={id}
       organizerKey={key ?? null}
-      notice={notice === "confirmed-cleared" ? "confirmed-cleared" : null}
+      notice={notice === "confirmed-cleared" || notice === "saved" ? notice : null}
+      initialTitle={seeded.title}
+      initialIntent={seeded.intent}
     />
   );
 }

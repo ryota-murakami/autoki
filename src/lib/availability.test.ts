@@ -4,6 +4,7 @@ import {
   answersForStorage,
   readDisplayName,
   countAnsweredSlots,
+  summarizeAnswerGrid,
   cycleAnswerState,
   filterAnswersToEvent,
   markUntouchedAsUnanswered,
@@ -153,6 +154,21 @@ describe("countAnsweredSlots", () => {
     // Act / Assert
     assert.equal(countAnsweredSlots(answers), 1);
     assert.equal(countAnsweredSlots({ a: "unanswered", b: "no" }), 0);
+  });
+});
+
+describe("summarizeAnswerGrid", () => {
+  it("counts 不可 and grey cells so the four states add up to the grid", () => {
+    // Arrange
+    const keys = ["a", "b", "c", "d"];
+    const answers = { a: "yes" as const, b: "maybe" as const, c: "no" as const };
+
+    // Act
+    const tally = summarizeAnswerGrid(keys, answers);
+
+    // Assert — 不可 is an answer, and the missing key is unanswered
+    assert.deepEqual(tally, { yes: 1, maybe: 1, no: 1, unanswered: 1, answered: 3 });
+    assert.equal(tally.yes + tally.maybe + tally.no + tally.unanswered, keys.length);
   });
 });
 

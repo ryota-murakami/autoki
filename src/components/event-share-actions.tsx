@@ -51,13 +51,22 @@ function shareSupportServerSnapshot(): boolean {
  * text uses the copy URL, because pasting into a chat is a copy.
  *
  * @param path - Locale event path without a query, from {@link eventPath}.
- * @param title - Event name. Empty until the created page has loaded it.
+ * @param title - Event name. Empty only when the event has no title.
+ * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times.
  * @example
  * ```tsx
- * <EventShareActions path="/e/abc" title="忘年会" />
+ * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" />
  * ```
  */
-export function EventShareActions({ path, title }: { path: string; title: string }) {
+export function EventShareActions({
+  path,
+  title,
+  intent = "schedule",
+}: {
+  path: string;
+  title: string;
+  intent?: "schedule" | "fixed";
+}) {
   const { t } = useI18n();
   const origin = useWindowOrigin();
   const canWebShare = useSyncExternalStore(
@@ -68,14 +77,27 @@ export function EventShareActions({ path, title }: { path: string; title: string
 
   const copyUrl = eventShareUrl(origin, path, "copy");
   const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
+  // Attendance is 参加 / 不参加 / 未定. The schedule wording asks people to mark free times.
+  const fixed = intent === "fixed";
   const shareText = title
-    ? formatMessage(t.create.success.shareText, { title })
-    : t.create.success.shareTextPlain;
+    ? formatMessage(fixed ? t.create.success.shareTextFixed : t.create.success.shareText, { title })
+    : fixed
+      ? t.create.success.shareTextFixedPlain
+      : t.create.success.shareTextPlain;
   const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
-  const invite = formatMessage(title ? t.create.success.inviteWithTitle : t.create.success.invite, {
-    title,
-    url: copyUrl,
-  });
+  const invite = formatMessage(
+    title
+      ? fixed
+        ? t.create.success.inviteWithTitleFixed
+        : t.create.success.inviteWithTitle
+      : fixed
+        ? t.create.success.inviteFixed
+        : t.create.success.invite,
+    {
+      title,
+      url: copyUrl,
+    },
+  );
 
   const shareNative = async () => {
     const url = eventShareUrl(window.location.origin, path, "webshare");
