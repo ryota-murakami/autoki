@@ -53,6 +53,8 @@ export type DailySummary = {
   calendarAdds: number;
   /** Organizer edits of an existing event (`event_edit`). Not counted as created. */
   eventEdits: number;
+  /** Organizer set a final slot (`slot_confirm`). Clearing a slot is not counted. */
+  slotConfirms: number;
   total: number;
 };
 
@@ -227,6 +229,8 @@ export function typeToSummaryKey(
       return "calendarAdds";
     case "event_edit":
       return "eventEdits";
+    case "slot_confirm":
+      return "slotConfirms";
   }
 }
 
@@ -245,6 +249,7 @@ function emptyDaily(date: string): DailySummary {
     ctaClicks: 0,
     calendarAdds: 0,
     eventEdits: 0,
+    slotConfirms: 0,
     total: 0,
   };
 }
@@ -399,6 +404,7 @@ function toBreakdown(
  * `cta_click` rows (participant create prompts) the same way.
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
  * `eventEdits` counts `event_edit` (an organizer changed an existing event).
+ * `slotConfirms` counts `slot_confirm` (an organizer set the final slot).
  * `page_engage` rows do not increment pageViews or `total`. They only add the
  * visitor to `engagedVisitors` on the totals, the day, and the path.
  * `devices`, `languages`, and `countries` count human page views only.
@@ -517,6 +523,7 @@ export function aggregateAnalytics(
       ctaClicks: totals.ctaClicks,
       calendarAdds: totals.calendarAdds,
       eventEdits: totals.eventEdits,
+      slotConfirms: totals.slotConfirms,
       total: totals.total,
       bots,
       internal,

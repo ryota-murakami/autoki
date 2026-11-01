@@ -584,6 +584,47 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[0]?.eventsCreated, 1);
   });
 
+  it("counts a confirmed slot apart from calendar adds and new events", () => {
+    // Arrange — an internal confirm must not look like a real one
+    const rows = [
+      {
+        type: "slot_confirm",
+        createdAt: "2026-10-29T01:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/results",
+        metadata: '{"eventId":"abc","slotKey":"2026-10-28T18:00"}',
+        internal: 0,
+      },
+      {
+        type: "slot_confirm",
+        createdAt: "2026-10-29T01:05:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc/results",
+        internal: 1,
+      },
+      {
+        type: "calendar_add",
+        createdAt: "2026-10-29T01:06:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/results",
+        metadata: '{"type":"google"}',
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.slotConfirms, 1);
+    assert.equal(summary.totals.calendarAdds, 1);
+    assert.equal(summary.totals.eventsCreated, 0);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 2);
+    assert.equal(summary.daily[0]?.slotConfirms, 1);
+    assert.equal(summary.daily[0]?.calendarAdds, 1);
+  });
+
   it("breaks page views down by ref and leaves bots, internal traffic, and direct visits out", () => {
     // Arrange
     const rows = [

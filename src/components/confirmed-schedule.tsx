@@ -1,10 +1,15 @@
 "use client";
 
 import { CalendarAddActions } from "@/components/calendar-add-actions";
+import { EventShareActions } from "@/components/event-share-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSlotRange } from "@/lib/calendar";
+import { confirmedInvite } from "@/lib/confirm-next";
+import { formatMessage } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/provider";
+import { eventShareUrl } from "@/lib/share-links";
+import { useWindowOrigin } from "@/lib/use-window-origin";
 
 type ConfirmedScheduleProps = {
   title: string;
@@ -16,14 +21,19 @@ type ConfirmedScheduleProps = {
   eventUrl: string;
   onClear?: () => void;
   clearDisabled?: boolean;
+  /** Public event path. Only the organizer results page passes this. */
+  tellParticipants?: {
+    path: string;
+  };
 };
 
 /**
  * Confirmed hold plus calendar buttons.
  *
  * Shown at the top of the participant page once the organizer picks a
- * time, and again on the organizer results page. `onClear` is only passed
- * for the organizer.
+ * time, and again on the organizer results page. `onClear` and
+ * `tellParticipants` are only passed for the organizer. Participants
+ * still get the calendar buttons.
  *
  * @example
  * ```tsx
@@ -40,8 +50,10 @@ export function ConfirmedSchedule({
   eventUrl,
   onClear,
   clearDisabled,
+  tellParticipants,
 }: ConfirmedScheduleProps) {
   const { t, locale } = useI18n();
+  const origin = useWindowOrigin();
   const label = formatSlotRange(
     slotKey,
     organizerTimezone,
@@ -49,11 +61,26 @@ export function ConfirmedSchedule({
     durationMinutes,
     locale,
   );
+  const shareText = formatMessage(
+    title.trim() ? t.calendar.decidedShareText : t.calendar.decidedShareTextPlain,
+    { title, when: label },
+  );
+  const invite = tellParticipants
+    ? confirmedInvite({
+        title,
+        whenLabel: label,
+        url: eventShareUrl(origin, tellParticipants.path, "copy"),
+        withTitle: t.calendar.decidedInviteWithTitle,
+        plain: t.calendar.decidedInvite,
+      })
+    : "";
 
   return (
     <Card
+      id="confirmed-schedule"
+      tabIndex={-1}
       data-confirmed-banner
-      className="mb-6 border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40"
+      className="mb-6 scroll-mt-20 border-emerald-300 bg-emerald-50 outline-none dark:border-emerald-800 dark:bg-emerald-950/40"
     >
       <CardHeader>
         <CardTitle className="text-lg">{t.calendar.confirmedTitle}</CardTitle>
@@ -64,16 +91,42 @@ export function ConfirmedSchedule({
           {label}
         </p>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-3">
-        <CalendarAddActions
-          eventId={eventId}
-          eventUrl={eventUrl}
-          title={title}
-          slotKey={slotKey}
-          organizerTimezone={organizerTimezone}
-          viewerTimezone={viewerTimezone}
-          durationMinutes={durationMinutes}
-        />
+      <CardContent className="flex min-w-0 flex-col gap-5">
+        {tellParticipants ? (
+          <div className="space-y-3" data-tell-participants>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {t.calendar.tellTitle}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                {t.calendar.tellHint}
+              </p>
+            </div>
+            <EventShareActions
+              path={tellParticipants.path}
+              title={title}
+              messages={{
+                shareText,
+                invite,
+                inviteLabel: t.calendar.decidedInviteLabel,
+              }}
+            />
+          </div>
+        ) : null}
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {t.calendar.calendarTitle}
+          </p>
+          <CalendarAddActions
+            eventId={eventId}
+            eventUrl={eventUrl}
+            title={title}
+            slotKey={slotKey}
+            organizerTimezone={organizerTimezone}
+            viewerTimezone={viewerTimezone}
+            durationMinutes={durationMinutes}
+          />
+        </div>
         {onClear ? (
           <Button
             type="button"

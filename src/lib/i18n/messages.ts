@@ -280,6 +280,20 @@ export type Messages = {
     clear: string;
     confirmFailed: string;
     awaitingOrganizer: string;
+    nextTitle: string;
+    nextHint: string;
+    otherTimes: string;
+    stickyLabel: string;
+    listHint: string;
+    confirmedListHint: string;
+    tellTitle: string;
+    tellHint: string;
+    calendarTitle: string;
+    decidedShareText: string;
+    decidedShareTextPlain: string;
+    decidedInviteWithTitle: string;
+    decidedInvite: string;
+    decidedInviteLabel: string;
   };
   growth: {
     participantCta: string;
@@ -404,7 +418,7 @@ export const ja: Messages = {
       steps: [
         "このURLを参加者に送る",
         "結果ページのURLは秘密キー付きです。必ず保存してください",
-        "回答が集まったら結果で重なりを確認",
+        "回答が集まったら結果を開き、重なる時間を確定する",
       ],
     },
     answer: {
@@ -420,7 +434,7 @@ export const ja: Messages = {
       steps: [
         "タイムゾーンを切り替えて現地時間で確認",
         "ヒートマップの強調枠は全員が参加できる時間",
-        "参加者ごとの表で ○ / たぶん / × を確認",
+        "重なる時間を確定し、リンクを送ってカレンダーに入れる",
       ],
     },
     edit: {
@@ -665,6 +679,23 @@ export const ja: Messages = {
     clear: "確定を解除",
     confirmFailed: "確定できませんでした。もう一度お試しください。",
     awaitingOrganizer: "主催者が日程を確定すると、カレンダーに追加できます。",
+    nextTitle: "いちばん重なる時間",
+    nextHint:
+      "確定すると、参加者の画面の先頭にこの時間が出ます。メールは届かないので、あとでリンクを送って知らせてください。",
+    otherTimes: "ほかの時間を見る",
+    stickyLabel: "いちばん重なる時間",
+    listHint: "別の時間にするときは、その行の「この時間で確定」を押してください。",
+    confirmedListHint:
+      "確定した時間はページ上部に出ています。変えたいときは、別の行を確定してください。",
+    tellTitle: "参加者に知らせる",
+    tellHint:
+      "この文面を送ると、開いた人の画面の先頭に確定した時間が出ます。あうときはメールを送りません。",
+    calendarTitle: "カレンダーに入れる",
+    decidedShareText: "「{title}」は {when} に決まりました。",
+    decidedShareTextPlain: "日程は {when} に決まりました。",
+    decidedInviteWithTitle: "「{title}」は決まりました。\n{when}\n{url}",
+    decidedInvite: "日程が決まりました。\n{when}\n{url}",
+    decidedInviteLabel: "送る文面",
   },
   datePicker: {
     prevMonth: "前の月",
@@ -785,7 +816,7 @@ export const en = {
       steps: [
         "Send this URL to participants",
         "The results URL includes a secret key — save it now",
-        "Open results once answers come in",
+        "When answers come in, open results and confirm the time",
       ],
     },
     answer: {
@@ -801,7 +832,7 @@ export const en = {
       steps: [
         "Switch timezone to view local times",
         "Highlighted cells are slots everyone can attend",
-        "Use the per-person table for Yes / Maybe / No",
+        "Confirm the time that works, then send the link and add it to a calendar",
       ],
     },
     edit: {
@@ -1043,6 +1074,23 @@ export const en = {
     clear: "Clear confirmation",
     confirmFailed: "Could not confirm this time. Please try again.",
     awaitingOrganizer: "You can add this to your calendar once the organizer confirms a time.",
+    nextTitle: "Best overlap",
+    nextHint:
+      "Confirming shows this time at the top of the page people already have. Autoki does not send email, so share the link afterward.",
+    otherTimes: "See the other times",
+    stickyLabel: "Best overlap",
+    listHint: "To pick a different time, press Confirm this time on that row.",
+    confirmedListHint:
+      "The confirmed time is at the top of this page. Confirm another row to change it.",
+    tellTitle: "Tell participants",
+    tellHint:
+      "Anyone who opens the link sees this time at the top. Autoki does not send email.",
+    calendarTitle: "Add it to your calendar",
+    decidedShareText: "“{title}” is set for {when}.",
+    decidedShareTextPlain: "The time is set for {when}.",
+    decidedInviteWithTitle: "“{title}” is set.\n{when}\n{url}",
+    decidedInvite: "The time is set.\n{when}\n{url}",
+    decidedInviteLabel: "Message to send",
   },
   datePicker: {
     prevMonth: "Previous month",

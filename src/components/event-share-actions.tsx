@@ -46,13 +46,15 @@ function shareSupportServerSnapshot(): boolean {
 /**
  * LINE, X, the device share sheet, and a paste-ready invite.
  *
- * The created page renders this under the share field. Each channel gets
- * its own `utm_source` so a later visit is not just `(direct)`. The invite
- * text uses the copy URL, because pasting into a chat is a copy.
+ * The created page renders this under the share field. The results page
+ * passes `messages` after the organizer confirms a time, so the same buttons
+ * send the decided-time wording. Each channel gets its own `utm_source`.
+ * The invite text uses the copy URL, because pasting into a chat is a copy.
  *
  * @param path - Locale event path without a query, from {@link eventPath}.
  * @param title - Event name. Empty only when the event has no title.
- * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times.
+ * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times. Ignored when `messages` is set.
+ * @param messages - Replaces the invite lines. {@link ConfirmedSchedule} passes the decided-time wording.
  * @example
  * ```tsx
  * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" />
@@ -62,10 +64,16 @@ export function EventShareActions({
   path,
   title,
   intent = "schedule",
+  messages,
 }: {
   path: string;
   title: string;
   intent?: "schedule" | "fixed";
+  messages?: {
+    shareText: string;
+    invite: string;
+    inviteLabel: string;
+  };
 }) {
   const { t } = useI18n();
   const origin = useWindowOrigin();
@@ -77,27 +85,34 @@ export function EventShareActions({
 
   const copyUrl = eventShareUrl(origin, path, "copy");
   const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
-  // Attendance is 参加 / 不参加 / 未定. The schedule wording asks people to mark free times.
-  const fixed = intent === "fixed";
-  const shareText = title
-    ? formatMessage(fixed ? t.create.success.shareTextFixed : t.create.success.shareText, { title })
-    : fixed
-      ? t.create.success.shareTextFixedPlain
-      : t.create.success.shareTextPlain;
-  const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
-  const invite = formatMessage(
-    title
-      ? fixed
-        ? t.create.success.inviteWithTitleFixed
-        : t.create.success.inviteWithTitle
+  // A confirmed time replaces both the schedule and the attendance invite.
+  const fixed = !messages && intent === "fixed";
+  const shareText =
+    messages?.shareText ??
+    (title
+      ? formatMessage(fixed ? t.create.success.shareTextFixed : t.create.success.shareText, {
+          title,
+        })
       : fixed
-        ? t.create.success.inviteFixed
-        : t.create.success.invite,
-    {
-      title,
-      url: copyUrl,
-    },
-  );
+        ? t.create.success.shareTextFixedPlain
+        : t.create.success.shareTextPlain);
+  const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
+  const invite =
+    messages?.invite ??
+    formatMessage(
+      title
+        ? fixed
+          ? t.create.success.inviteWithTitleFixed
+          : t.create.success.inviteWithTitle
+        : fixed
+          ? t.create.success.inviteFixed
+          : t.create.success.invite,
+      {
+        title,
+        url: copyUrl,
+      },
+    );
+  const inviteLabel = messages?.inviteLabel ?? t.create.success.inviteLabel;
 
   const shareNative = async () => {
     const url = eventShareUrl(window.location.origin, path, "webshare");
@@ -133,7 +148,7 @@ export function EventShareActions({
       </div>
 
       <div className="space-y-2">
-        <Label>{t.create.success.inviteLabel}</Label>
+        <Label>{inviteLabel}</Label>
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
           {invite}
         </p>
@@ -141,6 +156,8 @@ export function EventShareActions({
           text={invite}
           label={t.create.success.copyInvite}
           copiedLabel={t.create.success.copied}
+          variant={messages ? "default" : "secondary"}
+          className={messages ? "w-full" : undefined}
         />
       </div>
     </div>

@@ -23,17 +23,23 @@ export function CopyTextButton({
   text,
   label,
   copiedLabel,
+  variant = "secondary",
+  className,
 }: {
   text: string;
   label: string;
   copiedLabel: string;
+  /** Confirmed-time share uses the primary style. Sample invites stay secondary. */
+  variant?: "default" | "secondary";
+  className?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
   return (
     <Button
       type="button"
-      variant="secondary"
+      variant={variant}
+      className={className}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
