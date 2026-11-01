@@ -69,9 +69,14 @@ export function ResultsOverview({
 
   return (
     <>
-      <Card className="mb-6">
+      <Card id="best-slots" className="mb-6 scroll-mt-24">
         <CardHeader>
           <CardTitle>{t.results.bestSlots}</CardTitle>
+          {confirm ? (
+            <CardDescription>
+              {confirm.confirmedSlot ? t.calendar.confirmedListHint : t.calendar.listHint}
+            </CardDescription>
+          ) : null}
           {confirm?.error ? (
             <p className="text-sm text-red-600 dark:text-red-400">{confirm.error}</p>
           ) : null}
@@ -80,9 +85,11 @@ export function ResultsOverview({
           {bestSlots.length === 0 ? (
             <p className="text-sm text-slate-500">{t.results.noResponses}</p>
           ) : (
-            bestSlots.map((slot) => {
+            bestSlots.map((slot, index) => {
               const isConfirmed = confirm?.confirmedSlot === slot.slotKey;
               const isPending = confirm?.pendingSlot === slot.slotKey;
+              // The top row matches the hero. Other rows stay available, but quieter.
+              const isPrimaryChoice = Boolean(confirm) && !confirm?.confirmedSlot && index === 0;
               const attendance = overlapAttendanceLabel(slot, {
                 allYes: t.results.everyoneCanAttend,
                 includingMaybe: t.results.everyoneMaybe,
@@ -141,11 +148,16 @@ export function ResultsOverview({
                   {confirm ? (
                     <Button
                       type="button"
-                      variant={isConfirmed ? "secondary" : "default"}
-                      size="sm"
-                      className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+                      variant={isConfirmed ? "secondary" : isPrimaryChoice ? "default" : "outline"}
+                      size={isPrimaryChoice ? "lg" : "sm"}
+                      className={
+                        isPrimaryChoice
+                          ? "w-full"
+                          : "h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+                      }
                       disabled={isConfirmed || confirm.pendingSlot !== null}
                       data-confirm-slot={slot.slotKey}
+                      data-confirm-primary={isPrimaryChoice ? "" : undefined}
                       onClick={() => confirm.onConfirm(slot.slotKey)}
                     >
                       {isPending

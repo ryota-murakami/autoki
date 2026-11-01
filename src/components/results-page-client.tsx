@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
 import { CandidateSlotsEditor } from "@/components/candidate-slots-editor";
+import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
@@ -16,11 +17,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
 import type { FixedBlock } from "@/lib/fixed-attendance";
-import { absoluteEventUrl } from "@/lib/calendar";
+import { absoluteEventUrl, formatSlotRange } from "@/lib/calendar";
+import { confirmNext } from "@/lib/confirm-next";
 import { eventPath } from "@/lib/i18n/paths";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
-import { detectTimezone, getDisplaySlots, type SlotOverlap } from "@/lib/slots";
+import {
+  detectTimezone,
+  formatScore,
+  getDisplaySlots,
+  overlapAttendanceLabel,
+  type SlotOverlap,
+} from "@/lib/slots";
+import { cn } from "@/lib/utils";
 
 type ResultsData = {
   event: {
@@ -48,7 +57,10 @@ type ResultsData = {
 };
 
 /**
- * Organizer results: timezone switcher, days×times heatmap, per-person table.
+ * Organizer results. The next step is confirming the best time, then telling people.
+ *
+ * Timezone, heatmap, and the per-person table stay on the page. A missing
+ * secret key never reaches this view, so participants do not see confirm.
  *
  * @example <ResultsPageClient eventId="abc" organizerKey="..." />
  */
@@ -59,7 +71,7 @@ export function ResultsPageClient({
   eventId: string;
   organizerKey: string | null;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, format: fmt } = useI18n();
   const [data, setData] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(() => Boolean(organizerKey));
   const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(
@@ -69,6 +81,7 @@ export function ResultsPageClient({
   const [pendingSlot, setPendingSlot] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const scrollConfirmedIntoView = useRef(false);
   const origin = useWindowOrigin();
   const [timezone, setTimezone] = useState(() => detectTimezone());
 
@@ -125,6 +138,18 @@ export function ResultsPageClient({
     };
   }, [eventId, organizerKey, reloadToken]);
 
+  useEffect(() => {
+    // Loading a page that is already confirmed must not move the scroll.
+    if (!scrollConfirmedIntoView.current) return;
+    if (!data?.event.confirmedSlot) return;
+    scrollConfirmedIntoView.current = false;
+    const node = document.getElementById("confirmed-schedule");
+    if (!(node instanceof HTMLElement)) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    node.focus({ preventScroll: true });
+  }, [data?.event.confirmedSlot]);
+
   const displaySlots = useMemo(() => {
     if (!data) return [];
     return getDisplaySlots(
@@ -140,6 +165,36 @@ export function ResultsPageClient({
     : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const eventUrl = absoluteEventUrl(origin, eventPath(eventId, locale));
+  const recommended = data?.bestSlots[0] ?? null;
+  const next = confirmNext({
+    dateMode: data?.event.dateMode ?? "range",
+    responseCount: data?.responseCount ?? 0,
+    confirmedSlot: data?.event.confirmedSlot ?? null,
+    bestSlotKey: recommended?.slotKey ?? null,
+  });
+  const recommendedAttendance = recommended
+    ? overlapAttendanceLabel(recommended, {
+        allYes: t.results.everyoneCanAttend,
+        includingMaybe: t.results.everyoneMaybe,
+      })
+    : "";
+  const recommendedDetail = recommended
+    ? `${fmt(t.results.slotCount, {
+        count: formatScore(recommended.score),
+        yes: recommended.yesCount,
+        maybe: recommended.maybeCount,
+      })}${recommendedAttendance ? ` · ${recommendedAttendance}` : ""}`
+    : "";
+  const recommendedLabel =
+    data && recommended
+      ? formatSlotRange(
+          recommended.slotKey,
+          data.event.organizerTimezone,
+          timezone,
+          data.event.slotDurationMinutes,
+          locale,
+        )
+      : "";
 
   const confirmSlot = async (slotKey: string | null) => {
     if (!organizerKey) return;
@@ -156,6 +211,7 @@ export function ResultsPageClient({
         return;
       }
       const body = (await response.json()) as { confirmedSlot: string | null };
+      if (body.confirmedSlot) scrollConfirmedIntoView.current = true;
       setData((current) =>
         current
           ? {
@@ -202,23 +258,13 @@ export function ResultsPageClient({
   }
 
   return (
-    <div className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      {data.event.dateMode !== "fixed" && data.event.confirmedSlot ? (
-        <ConfirmedSchedule
-          title={data.event.title}
-          slotKey={data.event.confirmedSlot}
-          organizerTimezone={data.event.organizerTimezone}
-          viewerTimezone={timezone}
-          durationMinutes={data.event.slotDurationMinutes}
-          eventId={eventId}
-          eventUrl={eventUrl}
-          clearDisabled={pendingSlot !== null}
-          onClear={() => confirmSlot(null)}
-        />
-      ) : null}
-      {data.event.dateMode === "fixed" ? null : (
-        <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
+    <div
+      className={cn(
+        "mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10",
+        // Room for the confirm bar once the hero scrolls off the screen.
+        next.kind === "confirm" && "pb-44 sm:pb-28",
       )}
+    >
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-emerald-600">{data.event.title}</p>
@@ -237,6 +283,35 @@ export function ResultsPageClient({
           </span>
         </div>
       </div>
+
+      {data.event.dateMode !== "fixed" && data.event.confirmedSlot ? (
+        <ConfirmedSchedule
+          title={data.event.title}
+          slotKey={data.event.confirmedSlot}
+          organizerTimezone={data.event.organizerTimezone}
+          viewerTimezone={timezone}
+          durationMinutes={data.event.slotDurationMinutes}
+          eventId={eventId}
+          eventUrl={eventUrl}
+          clearDisabled={pendingSlot !== null}
+          onClear={() => confirmSlot(null)}
+          tellParticipants={organizerKey ? { path: sharePath } : undefined}
+        />
+      ) : null}
+      {next.kind === "confirm" && recommended ? (
+        <ConfirmNextStep
+          slotKey={recommended.slotKey}
+          label={recommendedLabel}
+          detail={recommendedDetail}
+          pendingSlot={pendingSlot}
+          error={confirmError}
+          showOtherTimes={data.bestSlots.length > 1}
+          onConfirm={(slotKey) => confirmSlot(slotKey)}
+        />
+      ) : null}
+      {data.event.dateMode === "fixed" ? null : (
+        <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
+      )}
 
       {editPath ? (
         <div className="mb-6 flex flex-col gap-2 sm:flex-row">
