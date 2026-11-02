@@ -8,9 +8,14 @@ export default function JapaneseNotFound() {
       <p className="mt-3 text-slate-600 dark:text-slate-300">
         リンクが古いか、入力したアドレスが違うようです。
       </p>
-      <Link href="/" className="mt-6 inline-flex text-emerald-700 hover:underline">
-        ホームへ戻る
-      </Link>
+      <div className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+        <Link href="/" className="text-emerald-700 hover:underline">
+          ホームへ戻る
+        </Link>
+        <Link href="/create" className="text-emerald-700 hover:underline">
+          イベントを作成
+        </Link>
+      </div>
     </div>
   );
 }

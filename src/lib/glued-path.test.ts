@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { NextRequest } from "next/server";
+import { proxy } from "@/proxy";
+import { canonicalRedirectUrl } from "./www-redirect";
+import { gluedPathRedirectUrl, recoverGluedPath } from "./glued-path";
+
+const GLUED_HOME = "/)も比較する価値があります。";
+const GLUED_HOME_ENCODED =
+  "/)%E3%82%82%E6%AF%94%E8%BC%83%E3%81%99%E3%82%8B%E4%BE%A1%E5%80%A4%E3%81%8C%E3%81%82%E3%82%8A%E3%81%BE%E3%81%99%E3%80%82";
+
+describe("recoverGluedPath", () => {
+  it("sends a Japanese sentence glued onto the home URL to /", () => {
+    // Arrange
+    const decoded = GLUED_HOME;
+    const encoded = GLUED_HOME_ENCODED;
+
+    // Act
+    const fromDecoded = recoverGluedPath(decoded);
+    const fromEncoded = recoverGluedPath(encoded);
+
+    // Assert
+    assert.equal(fromDecoded, "/");
+    assert.equal(fromEncoded, "/");
+  });
+
+  it("sends /create) /demo。 and /hikaku) to those pages", () => {
+    // Arrange / Act / Assert
+    assert.equal(recoverGluedPath("/create)"), "/create");
+    assert.equal(recoverGluedPath("/demo。"), "/demo");
+    assert.equal(recoverGluedPath("/hikaku)"), "/hikaku");
+    assert.equal(recoverGluedPath("/demo%E3%80%82"), "/demo");
+  });
+
+  it("strips quotes, commas, bangs, brackets, and spaces glued onto /create", () => {
+    // Arrange
+    const cases = [
+      ["/create]", "/create"],
+      ["/create.", "/create"],
+      ["/create,", "/create"],
+      ["/create、", "/create"],
+      ["/create」", "/create"],
+      ["/create）", "/create"],
+      ["/create!", "/create"],
+      ['/create"', "/create"],
+      ["/create'", "/create"],
+      ["/create`", "/create"],
+      ["/create”", "/create"],
+      ["/create more text", "/create"],
+      ["/create%20more", "/create"],
+      ["/create！続き", "/create"],
+      ["/en/create)", "/en/create"],
+      ["/en)本文", "/en"],
+    ] as const;
+
+    // Act / Assert
+    for (const [incoming, expected] of cases) {
+      assert.equal(recoverGluedPath(incoming), expected);
+    }
+  });
+
+  it("sends glued /en and event paths to the clean URL and keeps - and _ in the id", () => {
+    // Arrange
+    const id = "abc-def_01";
+
+    // Act / Assert
+    assert.equal(recoverGluedPath(`/e/${id})`), `/e/${id}`);
+    assert.equal(recoverGluedPath(`/e/${id}/results。続き`), `/e/${id}/results`);
+    assert.equal(recoverGluedPath(`/en/e/${id}/results)`), `/en/e/${id}/results`);
+    assert.equal(recoverGluedPath(`/e/${id}/created!`), `/e/${id}/created`);
+    assert.equal(recoverGluedPath(`/e/${id}/edit]`), `/e/${id}/edit`);
+    assert.equal(recoverGluedPath(`/e/${id}`), null);
+    assert.equal(recoverGluedPath(`/e/${id}/results`), null);
+    assert.equal(recoverGluedPath(`/en/e/${"a".repeat(32)}/edit)`), `/en/e/${"a".repeat(32)}/edit`);
+    assert.equal(recoverGluedPath(`/e/${"a".repeat(33)})`), null);
+  });
+
+  it("leaves real public paths unchanged", () => {
+    // Arrange
+    const paths = [
+      "/",
+      "/create",
+      "/demo",
+      "/hikaku",
+      "/en",
+      "/en/create",
+      "/en/demo",
+      "/llms.txt",
+      "/blog/feed.xml",
+      "/en/blog/feed.xml",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/jisa/tokyo-new-york",
+      "/en/time-difference/tokyo-new-york",
+      "/jisa/keisan",
+      "/en/meeting-planner",
+      "/hikaku/doodle",
+      "/blog/2026-10-22-hello",
+      "/e/abc-def_01",
+      "/e/abc_def/results",
+    ];
+
+    // Act / Assert
+    for (const path of paths) {
+      assert.equal(recoverGluedPath(path), null);
+    }
+  });
+
+  it("leaves /api and /_next alone, including junk glued onto them", () => {
+    // Arrange / Act / Assert
+    assert.equal(recoverGluedPath("/api/analytics/summary"), null);
+    assert.equal(recoverGluedPath("/api/analytics/summary)"), null);
+    assert.equal(recoverGluedPath("/api)"), null);
+    assert.equal(recoverGluedPath("/_next/static/chunks/main.js"), null);
+    assert.equal(recoverGluedPath("/_next/static)"), null);
+    assert.equal(recoverGluedPath("/favicon.ico"), null);
+    assert.equal(recoverGluedPath("/media/autoki-demo-vertical.mp4"), null);
+  });
+
+  it("does not invent a page when the cut is still not a route", () => {
+    // Arrange / Act / Assert
+    assert.equal(recoverGluedPath("/not-a-page)"), null);
+    assert.equal(recoverGluedPath("/hikaku/not-a-real-tool)"), null);
+    assert.equal(recoverGluedPath("/create-extra)"), null);
+    assert.equal(recoverGluedPath("/e/abc/unknown)"), null);
+    assert.equal(recoverGluedPath("/blog/not-a-post)"), null);
+    assert.equal(recoverGluedPath("/blog/2099-01-01-not-published)"), null);
+    assert.equal(recoverGluedPath("/en/blog/2026-11-01-coal-mochi)"), null);
+  });
+
+  it("recovers a published diary post and a dotted file when the junk comes after the extension", () => {
+    // Arrange / Act / Assert
+    assert.equal(recoverGluedPath("/blog/2026-10-22-hello)"), "/blog/2026-10-22-hello");
+    assert.equal(
+      recoverGluedPath("/en/blog/2026-11-01-giant-kites。"),
+      "/en/blog/2026-11-01-giant-kites",
+    );
+    assert.equal(recoverGluedPath("/blog/2026-11-01-coal-mochi)"), "/blog/2026-11-01-coal-mochi");
+    assert.equal(recoverGluedPath("/llms.txt)"), "/llms.txt");
+    assert.equal(recoverGluedPath("/blog/feed.xml)"), "/blog/feed.xml");
+    assert.equal(recoverGluedPath("/robots.txt."), "/robots.txt");
+  });
+});
+
+describe("gluedPathRedirectUrl", () => {
+  it("keeps the query string and stays on the same origin", () => {
+    // Arrange
+    const incoming = new URL(
+      `https://autoki.app${GLUED_HOME_ENCODED}?ref=chatgpt&utm_source=chatgpt`,
+    );
+
+    // Act
+    const home = gluedPathRedirectUrl(incoming);
+    const create = gluedPathRedirectUrl(new URL("https://autoki.app/create)?ref=chatgpt"));
+
+    // Assert
+    assert.equal(home?.href, "https://autoki.app/?ref=chatgpt&utm_source=chatgpt");
+    assert.equal(home?.origin, "https://autoki.app");
+    assert.equal(create?.href, "https://autoki.app/create?ref=chatgpt");
+    assert.equal(create?.origin, incoming.origin);
+  });
+
+  it("does not redirect a clean URL or an off-site trick", () => {
+    // Arrange
+    const clean = new URL("https://autoki.app/create?template=bonenkai");
+    const tricks = [
+      "https://autoki.app//evil.com)",
+      "https://autoki.app/\\evil.com)",
+      "https://autoki.app/@evil.com)",
+      "https://autoki.app/create/../../evil.com)",
+      "https://autoki.app/%2F%2Fevil.com)",
+      "https://autoki.app/%2e%2e/evil.com)",
+    ];
+
+    // Act
+    const cleanResult = gluedPathRedirectUrl(clean);
+
+    // Assert
+    assert.equal(cleanResult, null);
+    for (const href of tricks) {
+      const location = gluedPathRedirectUrl(new URL(href));
+      assert.equal(location, null, href);
+    }
+  });
+
+  it("cleans the path before the www host is canonicalized", () => {
+    // Arrange
+    const incoming = new URL("https://www.autoki.app/hikaku)?utm=chatgpt");
+
+    // Act
+    const cleaned = gluedPathRedirectUrl(incoming);
+    const canonical = canonicalRedirectUrl("www.autoki.app", cleaned ?? incoming, {
+      vercelEnv: "production",
+    });
+
+    // Assert
+    assert.equal(cleaned?.href, "https://www.autoki.app/hikaku?utm=chatgpt");
+    assert.equal(canonical?.href, "https://autoki.app/hikaku?utm=chatgpt");
+  });
+});
+
+describe("proxy glued paths", () => {
+  it("308s glued public paths and leaves /api and a real page alone", () => {
+    // Arrange
+    const glued = new NextRequest(new URL(`https://autoki.app${GLUED_HOME_ENCODED}?ref=chatgpt`));
+    const create = new NextRequest(new URL("https://autoki.app/create)"));
+    const demo = new NextRequest(new URL("https://autoki.app/demo。"));
+    const hikaku = new NextRequest(new URL("https://autoki.app/hikaku)"));
+    const home = new NextRequest(new URL("https://autoki.app/"));
+    const api = new NextRequest(new URL("https://autoki.app/api/analytics/summary"));
+
+    // Act
+    const gluedResponse = proxy(glued);
+    const createResponse = proxy(create);
+    const demoResponse = proxy(demo);
+    const hikakuResponse = proxy(hikaku);
+    const homeResponse = proxy(home);
+    const apiResponse = proxy(api);
+
+    // Assert
+    assert.equal(gluedResponse.status, 308);
+    assert.equal(gluedResponse.headers.get("location"), "https://autoki.app/?ref=chatgpt");
+    assert.equal(createResponse.status, 308);
+    assert.equal(createResponse.headers.get("location"), "https://autoki.app/create");
+    assert.equal(demoResponse.status, 308);
+    assert.equal(demoResponse.headers.get("location"), "https://autoki.app/demo");
+    assert.equal(hikakuResponse.status, 308);
+    assert.equal(hikakuResponse.headers.get("location"), "https://autoki.app/hikaku");
+    assert.equal(homeResponse.status, 200);
+    assert.equal(homeResponse.headers.get("location"), null);
+    assert.equal(apiResponse.status, 200);
+    assert.equal(apiResponse.headers.get("location"), null);
+  });
+});
