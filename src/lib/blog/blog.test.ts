@@ -626,7 +626,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-01");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["地域", "カルチャー", "運営"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-02 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-10-31-ai-calls-first"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-02-goen-bashira"), true);
     assert.equal(jaHtml.includes("石炭餅振舞い"), true);
     assert.equal(jaHtml.includes("竹炭パウダー"), true);
     assert.equal(jaHtml.includes("284回見られ"), true);
@@ -651,8 +654,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -661,7 +662,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-01");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "news", "operations"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-02 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-10-31-between-the-worlds"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-02-thousand-drums"), true);
     assert.equal(enHtml.includes("Festival de Barriletes Gigantes"), true);
     assert.equal(enHtml.includes("Trazos con historia"), true);
     assert.equal(enHtml.includes("284 times"), true);
@@ -684,7 +688,119 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-11-01-giant-kites");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-01-giant-kites");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-01-giant-kites");
+  });
+
+  it("lists the Japanese goen-bashira post above coal-mochi, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-02-goen-bashira";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(
+      ja.title,
+      "72年ぶりの御開帳と、綱でつながった柱。切れていたリンクを直した日に",
+    );
+    assert.equal(ja.date, "2026-11-02");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["地域", "カルチャー", "運営"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("御縁柱"), true);
+    assert.equal(jaHtml.includes("善の綱"), true);
+    assert.equal(jaHtml.includes("直近7日では372人"), true);
+    assert.equal(
+      jaHtml.includes("https://prtimes.jp/main/html/rd/p/000000014.000153886.html"),
+      true,
+    );
+    assert.equal(
+      jaHtml.includes(
+        "https://news.ntv.co.jp/n/ctv/category/life/ct59f3e33494b94ead9521554e1601c123",
+      ),
+      true,
+    );
+    assert.equal(
+      jaHtml.includes(
+        "https://www.toyokawainari.jp/news/%E4%BB%A4%E5%92%8C%EF%BC%98%E5%B9%B4-%E4%B8%83%E5%8D%81%E4%BA%8C%E5%B9%B4%E3%81%B6%E3%82%8A%E3%81%AE%E5%BE%A1%E9%96%8B%E5%B8%B3%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6/",
+      ),
+      true,
+    );
+    assert.equal(jaHtml.includes("https://higashiaichi.jp/news/detail.php?id=28115"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-02-goen-bashira");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-02-goen-bashira");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-02-goen-bashira");
+  });
+
+  it("lists the English thousand-drums post above giant-kites, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-02-thousand-drums";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(
+      en.title,
+      "From 100 drums to 1,000, and from 18 visitors to whatever comes next",
+    );
+    assert.equal(en.date, "2026-11-02");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "news", "operations"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("100 Drums Wangala"), true);
+    assert.equal(enHtml.includes("asking the sky for water"), true);
+    assert.equal(enHtml.includes("about 18 real people"), true);
+    assert.equal(
+      enHtml.includes("https://highlandpost.com/govt-assures-support-to-wangala-on-golden-jubilee-year/"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes("https://highlandpost.com/meghalaya-gears-up-for-golden-jubilee-wangala-festival/"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes("https://www.meghalaya.gov.in/sites/default/files/press_release/Press_Release_DIPR_226.pdf"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://www.tourmeghalaya.com/updates/chibragre-garo-heritage-village-prepared-wangala-festival-nov",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://www.nationpathindia.com/national/meghalaya-wangala-golden-jubilee-preparations-2026",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://vietnamnet.vn/en/vietnam-s-thai-community-revives-ancient-ritual-to-ask-the-sky-for-water-2554486.html",
+      ),
+      true,
+    );
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-02-thousand-drums");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-02-thousand-drums");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-02-thousand-drums");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-02-thousand-drums");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -859,6 +975,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-01-coal-mochi");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-02-goen-bashira");
   });
 });
