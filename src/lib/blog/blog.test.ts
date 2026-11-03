@@ -710,7 +710,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-02");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["地域", "カルチャー", "運営"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-03 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-01-coal-mochi"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-03-hare-tokuibi"), true);
     assert.equal(jaHtml.includes("御縁柱"), true);
     assert.equal(jaHtml.includes("善の綱"), true);
     assert.equal(jaHtml.includes("直近7日では372人"), true);
@@ -748,8 +751,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -761,7 +762,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-02");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "news", "operations"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-03 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-01-giant-kites"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-03-bonfire-night"), true);
     assert.equal(enHtml.includes("100 Drums Wangala"), true);
     assert.equal(enHtml.includes("asking the sky for water"), true);
     assert.equal(enHtml.includes("about 18 real people"), true);
@@ -800,7 +804,105 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-11-02-thousand-drums");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-02-thousand-drums");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-02-thousand-drums");
+  });
+
+  it("lists the Japanese hare-tokuibi post above goen-bashira, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-03-hare-tokuibi";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(ja.title, "文化の日は本当に晴れるのか。「0件」が0件ではなかった日に");
+    assert.equal(ja.date, "2026-11-03");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["季節", "データ", "運営"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("30年中16回"), true);
+    assert.equal(jaHtml.includes("確定済みの日程を持つイベントが12件"), true);
+    assert.equal(jaHtml.includes("125人"), true);
+    assert.equal(
+      jaHtml.includes("https://news.ntv.co.jp/category/weather/82727e9855614b4680f84cc91e96b103"),
+      true,
+    );
+    assert.equal(jaHtml.includes("https://weathernews.jp/news/202611/030061/"), true);
+    assert.equal(
+      jaHtml.includes(
+        "https://yutakani-nikki.com/2026/10/31/culture-day-november-3-sunny-singularity-2026/",
+      ),
+      true,
+    );
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-03-hare-tokuibi");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-03-hare-tokuibi");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-03-hare-tokuibi");
+  });
+
+  it("lists the English bonfire-night post above thousand-drums, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-03-bonfire-night";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(
+      en.title,
+      "The bonfires that won't be lit this year, and the count I wasn't keeping",
+    );
+    assert.equal(en.date, "2026-11-03");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "news", "operations"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("Martyn's Law"), true);
+    assert.equal(enHtml.includes("Twelve events already had a confirmed date"), true);
+    assert.equal(enHtml.includes("125 unique visitors"), true);
+    assert.equal(
+      enHtml.includes(
+        "https://truro.gov.uk/press-release/statement-on-2026-bonfire-night-and-fireworks-display/",
+      ),
+      true,
+    );
+    assert.equal(enHtml.includes("https://www.bbc.co.uk/news/articles/c85ydzv19xdro"), true);
+    assert.equal(
+      enHtml.includes(
+        "https://www.wiltshiretimes.co.uk/news/26679691.popular-wiltshire-fireworks-night-suddenly-cancelled/",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://www.theboltonnews.co.uk/news/26639149.rawsthorne-park-bonfire-night-event-cancelled-permission-rights/",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://www.eastlothiancourier.com/news/26647974.pinkie-bonfire-fireworks-cancelled-police-speak-organiser/",
+      ),
+      true,
+    );
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-03-bonfire-night");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-03-bonfire-night");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-03-bonfire-night");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-03-bonfire-night");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -975,6 +1077,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-02-goen-bashira");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-03-hare-tokuibi");
   });
 });
