@@ -441,6 +441,56 @@ export function referrerHost(
 }
 
 /**
+ * Whether a referrer hostname is this machine, not a real site.
+ *
+ * Ingest, {@link isInternalTraffic}, and the analytics summary call this.
+ * Dev and preview checks often arrive with a `localhost` or `127.0.0.1`
+ * referrer and were counted as visitors. `::1` is the same loopback.
+ *
+ * @param host - Hostname from {@link referrerHost}, or a stored `referrer_host`.
+ * @returns True for loopback. Empty and public hosts are false.
+ * @example
+ * ```ts
+ * isLoopbackReferrerHost("127.0.0.1");
+ * ```
+ */
+export function isLoopbackReferrerHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  let normalized = host.trim().toLowerCase();
+  // `URL.hostname` for IPv6 is `[::1]`.
+  if (normalized.startsWith("[") && normalized.endsWith("]")) {
+    normalized = normalized.slice(1, -1);
+  }
+  // A stored `host:port` is still the same machine.
+  if (normalized.startsWith("localhost:")) normalized = "localhost";
+  if (/^127\.0\.0\.1:\d+$/.test(normalized)) normalized = "127.0.0.1";
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1";
+}
+
+/**
+ * Whether this hit is our own traffic and must stay out of visitor totals.
+ *
+ * Ingest and {@link analyticsContextFromRequest} call this before insert.
+ * A `?internal=1` cookie and a loopback referrer both count. The summary
+ * applies the same referrer rule to rows saved before the flag existed.
+ *
+ * @param cookie - Value of the internal-traffic cookie, if the browser sent one.
+ * @param referrerHostName - Hostname already passed through {@link referrerHost}.
+ * @returns Whether the row is internal traffic.
+ * @example
+ * ```ts
+ * isInternalTraffic({ cookie: null, referrerHostName: "127.0.0.1" });
+ * ```
+ */
+export function isInternalTraffic(input: {
+  cookie: string | null | undefined;
+  referrerHostName: string | null | undefined;
+}): boolean {
+  if (input.cookie === "1") return true;
+  return isLoopbackReferrerHost(input.referrerHostName);
+}
+
+/**
  * In-memory short-window dedupe so remounts / Strict Mode do not re-fire page views.
  *
  * Lives in the JS module so React remounts still share state. A full page

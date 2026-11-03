@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { trackClientEvent } from "@/lib/analytics-client";
 import {
   buildIcsEvent,
+  calendarAddMetadata,
   calendarDetails,
   downloadIcsFile,
   googleCalendarUrl,
@@ -30,9 +31,11 @@ type CalendarAddActionsProps = {
 /**
  * Google Calendar and .ics actions for one candidate time.
  *
- * The organizer best-times list, the confirmed banner, and the
- * participant page all render this. Clicks record `calendar_add` with
- * `metadata.type` of `google` or `ics`. A missing event id (the demo)
+ * The confirmed banner on the organizer results page and the participant
+ * page both render this. The Google Calendar link and the demo file
+ * button record `calendar_add` in the browser. A real `.ics` link is
+ * recorded by the download route, so the count survives the file save.
+ * `metadata.type` is `google` or `ics`. A missing event id (the demo)
  * builds the .ics file in the browser.
  *
  * @example
@@ -66,12 +69,11 @@ export function CalendarAddActions({
     ? icsDownloadPath(eventId, range.start, range.end, locale)
     : null;
 
-  const track = (type: "google" | "ics") => {
-    trackClientEvent("calendar_add", {
-      type,
-      eventId: eventId ?? undefined,
-      slotKey,
-    });
+  const track = (kind: "google" | "ics") => {
+    trackClientEvent(
+      "calendar_add",
+      calendarAddMetadata({ kind, eventId, slotKey }),
+    );
   };
 
   return (
@@ -94,7 +96,6 @@ export function CalendarAddActions({
           data-calendar="ics"
           data-slot-key={slotKey}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
-          onClick={() => track("ics")}
         >
           {t.calendar.downloadIcs}
         </a>

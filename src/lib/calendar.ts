@@ -248,6 +248,36 @@ export function formatSlotRange(
 }
 
 /**
+ * Fields stored on a `calendar_add` event.
+ *
+ * {@link CalendarAddActions} sends this for the Google Calendar link and
+ * the demo `.ics` button. The real `.ics` download route records the same
+ * shape itself, so a file save still counts when the click beacon is cancelled.
+ *
+ * @param kind - `google` for the Calendar link, `ics` for a file download.
+ * @param eventId - Public event id. Omitted for the unsaved demo.
+ * @param slotKey - Organizer slot the hold uses.
+ * @returns Flat metadata the summary does not need to interpret.
+ * @example
+ * ```ts
+ * calendarAddMetadata({ kind: "google", eventId: "abc", slotKey: "2026-10-28T18:00" });
+ * ```
+ */
+export function calendarAddMetadata(input: {
+  kind: "google" | "ics";
+  eventId?: string | null;
+  slotKey: string;
+}): Record<string, string> {
+  const metadata: Record<string, string> = {
+    type: input.kind,
+    slotKey: input.slotKey,
+  };
+  // The demo has no event row. Leave the id off rather than storing "null".
+  if (input.eventId) metadata.eventId = input.eventId;
+  return metadata;
+}
+
+/**
  * Same-origin `.ics` URL whose instants the server recomputes and checks.
  *
  * The download button calls this. Both `start` and `end` are UTC ISO strings

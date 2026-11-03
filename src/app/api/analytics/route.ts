@@ -8,6 +8,8 @@ import {
 } from "@/lib/analytics";
 import { isAnalyticsType } from "@/lib/analytics-types";
 import {
+  INTERNAL_COOKIE_NAME,
+  isInternalTraffic,
   referrerHost,
   resolveVisitRef,
   sanitizeAnalyticsMetadata,
@@ -80,7 +82,14 @@ export async function POST(request: NextRequest) {
       path,
       referrerHost: host,
       uaClass: context.uaClass,
-      internal: context.internal,
+      // Body referrer wins over the request Referer, so a localhost document.referrer
+      // is internal even when this POST itself came from autoki.app.
+      internal: isInternalTraffic({
+        cookie: request.cookies.get(INTERNAL_COOKIE_NAME)?.value,
+        referrerHostName: host,
+      })
+        ? 1
+        : 0,
       utmSource: utm.source,
       utmMedium: utm.medium,
       utmCampaign: utm.campaign,

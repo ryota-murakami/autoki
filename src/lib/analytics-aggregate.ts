@@ -3,6 +3,7 @@ import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
 import {
   countryFromVercelHeader,
   primaryLanguageSubtag,
+  isLoopbackReferrerHost,
   refFromReferrerHost,
   referrerHost,
   sanitizePath,
@@ -397,8 +398,9 @@ function toBreakdown(
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone used for day buckets.
  * Bot rows are omitted from pageViews, uniqueVisitors, engagedVisitors, paths,
- * referrers, and the human `total`. Internal rows (`internal = 1`) are omitted
- * from every human counter. Both are returned as separate totals. `utm` lists
+ * referrers, and the human `total`. Internal rows (`internal = 1`, or a
+ * `localhost` / `127.0.0.1` / `::1` referrer) are omitted from every human
+ * counter. Both are returned as separate totals. `utm` lists
  * human external page views that carried a campaign parameter. `refs` lists human
  * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
@@ -572,7 +574,9 @@ function addRefBucket(buckets: Map<string, CountBucket>, row: AnalyticsRow): voi
 }
 
 function rowIsInternal(row: AnalyticsRow): boolean {
-  return row.internal === 1 || row.internal === true || row.internal === "1";
+  if (row.internal === 1 || row.internal === true || row.internal === "1") return true;
+  // Checks from dev or preview stored the loopback host with internal = 0.
+  return isLoopbackReferrerHost(referrerFromRow(row));
 }
 
 function rowIsBot(row: AnalyticsRow): boolean {

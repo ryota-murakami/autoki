@@ -4,6 +4,7 @@ import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/events/[id]/confirm/route";
+import { aggregateAnalytics } from "@/lib/analytics-aggregate";
 import { ensureDb, resetDbForTests, setDbClientForTests } from "@/lib/db";
 import { analyticsEvents, events } from "@/lib/db/schema";
 
@@ -52,7 +53,7 @@ describe("POST /api/events/[id]/confirm", () => {
     return db.select().from(analyticsEvents).where(eq(analyticsEvents.type, "slot_confirm"));
   }
 
-  it("records slot_confirm when the organizer confirms and not when they clear it", async () => {
+  it("counts one slot confirm in the summary when the organizer confirms, and not when they repeat or clear it", async () => {
     // Arrange
     const db = await seed();
 
@@ -74,6 +75,10 @@ describe("POST /api/events/[id]/confirm", () => {
     const metadata = JSON.parse(rows[0]?.metadata ?? "{}") as { slotKey?: string; key?: string };
     assert.equal(metadata.slotKey, "2026-10-28T18:00");
     assert.equal(metadata.key, undefined);
+    const summary = aggregateAnalytics(rows, "UTC");
+    assert.equal(summary.totals.slotConfirms, 1);
+    assert.equal(summary.daily[0]?.slotConfirms, 1);
+    assert.equal(summary.totals.calendarAdds, 0);
   });
 
   it("does not record a confirm when the key is wrong or the slot is not a candidate", async () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { analyticsSummaryAllowed } from "./analytics";
+import { NextRequest } from "next/server";
+import { analyticsContextFromRequest, analyticsSummaryAllowed } from "./analytics";
 import {
   aggregateAnalytics,
   analyticsRangeBounds,
@@ -17,6 +18,8 @@ import {
   PAGE_VIEW_DEDUP_MS,
   primaryLanguageSubtag,
   shouldScheduleEngagement,
+  isInternalTraffic,
+  isLoopbackReferrerHost,
   isProductHuntRef,
   refFromReferrerHost,
   refFromSearchParams,
@@ -208,6 +211,43 @@ describe("referrerHost", () => {
     assert.equal(referrerHost("https://www.google.com/search?q=日程調整", site), "google.com");
     assert.equal(referrerHost("https://autoki.app/create", site), null);
     assert.equal(referrerHost("", site), null);
+    assert.equal(referrerHost("http://localhost:43123/create", site), "localhost");
+    assert.equal(referrerHost("http://127.0.0.1:43123/create", site), "127.0.0.1");
+  });
+});
+
+describe("loopback referrers", () => {
+  it("treats localhost and 127.0.0.1 as internal traffic", () => {
+    // Arrange / Act / Assert
+    assert.equal(isLoopbackReferrerHost("localhost"), true);
+    assert.equal(isLoopbackReferrerHost("127.0.0.1"), true);
+    assert.equal(isLoopbackReferrerHost("[::1]"), true);
+    assert.equal(isLoopbackReferrerHost("localhost:43123"), true);
+    assert.equal(isLoopbackReferrerHost("google.com"), false);
+    assert.equal(isLoopbackReferrerHost(null), false);
+    assert.equal(isInternalTraffic({ cookie: null, referrerHostName: "127.0.0.1" }), true);
+    assert.equal(isInternalTraffic({ cookie: "1", referrerHostName: "google.com" }), true);
+    assert.equal(isInternalTraffic({ cookie: null, referrerHostName: "google.com" }), false);
+  });
+
+  it("marks a loopback Referer internal on the request context", () => {
+    // Arrange
+    const local = new NextRequest("https://autoki.app/api/analytics", {
+      headers: { referer: "http://127.0.0.1:43123/create" },
+    });
+    const live = new NextRequest("https://autoki.app/api/analytics", {
+      headers: { referer: "https://autoki.app/e/abc" },
+    });
+
+    // Act
+    const localContext = analyticsContextFromRequest(local);
+    const liveContext = analyticsContextFromRequest(live);
+
+    // Assert — a dev check is internal; a same-site production visit is not
+    assert.equal(localContext.internal, 1);
+    assert.equal(localContext.referrerHost, "127.0.0.1");
+    assert.equal(liveContext.internal, 0);
+    assert.equal(liveContext.referrerHost, null);
   });
 });
 
@@ -582,6 +622,50 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 2);
     assert.equal(summary.daily[0]?.eventEdits, 1);
     assert.equal(summary.daily[0]?.eventsCreated, 1);
+  });
+
+  it("leaves localhost and 127.0.0.1 referrers out of visitors", () => {
+    // Arrange — stored before the internal flag, so the host is the only signal
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-01T01:00:00.000Z",
+        visitorId: "visitor-localdev000001",
+        path: "/",
+        referrerHost: "localhost",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-01T01:01:00.000Z",
+        visitorId: "visitor-localdev000002",
+        path: "/create",
+        referrerHost: null,
+        metadata: '{"referrer":"http://127.0.0.1:43123/create"}',
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-01T01:02:00.000Z",
+        visitorId: "visitor-realperson0001",
+        path: "/",
+        referrerHost: "google.com",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.internal, 2);
+    assert.equal(summary.totals.total, 1);
+    assert.equal(
+      summary.referrers.some((row) => row.host === "localhost" || row.host === "127.0.0.1"),
+      false,
+    );
   });
 
   it("counts a confirmed slot apart from calendar adds and new events", () => {

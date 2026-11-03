@@ -6,6 +6,7 @@ import {
   classifyUserAgent,
   countryFromVercelHeader,
   INTERNAL_COOKIE_NAME,
+  isInternalTraffic,
   primaryLanguageSubtag,
   REF_COOKIE_NAME,
   referrerHost,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/analytics-shared";
 import { ensureDb } from "@/lib/db";
 import { secretsEqual } from "@/lib/secrets";
+import { getSiteUrl } from "@/lib/site";
 import { analyticsEvents } from "@/lib/db/schema";
 
 export { ANALYTICS_TYPES, isAnalyticsType } from "@/lib/analytics-types";
@@ -69,6 +71,7 @@ export function readVisitorIdFromRequest(request: NextRequest): string | null {
  * the same columns as page views. Body UTM and `ref`, when present, are merged later.
  * Language is the primary Accept-Language subtag. Country is Vercel's
  * `x-vercel-ip-country` code only — the client IP is not read.
+ * A loopback `Referer` (`localhost`, `127.0.0.1`, `::1`) is internal traffic.
  *
  * @param request - App Router request.
  * @returns Fields ready to spread into {@link trackAnalytics}.
@@ -86,11 +89,15 @@ export function analyticsContextFromRequest(request: NextRequest): {
   ref: string | null;
   language: string | null;
   country: string | null;
+  /** External referrer hostname. Same-origin and direct visits are null. */
+  referrerHost: string | null;
 } {
   const referer = request.headers.get("referer");
   let fromReferer: UtmFields | null = null;
   let refererRef: string | null = null;
   let refererHostName: string | null = null;
+  // Same-origin production navigations stay direct. Loopback stays a host.
+  const storedReferrerHost = referrerHost(referer, getSiteUrl());
   if (referer) {
     try {
       const url = new URL(referer);
@@ -103,7 +110,13 @@ export function analyticsContextFromRequest(request: NextRequest): {
   }
   return {
     uaClass: classifyUserAgent(request.headers.get("user-agent")),
-    internal: request.cookies.get(INTERNAL_COOKIE_NAME)?.value === "1" ? 1 : 0,
+    internal: isInternalTraffic({
+      cookie: request.cookies.get(INTERNAL_COOKIE_NAME)?.value,
+      referrerHostName: storedReferrerHost,
+    })
+      ? 1
+      : 0,
+    referrerHost: storedReferrerHost,
     utmSource: fromReferer?.source ?? null,
     utmMedium: fromReferer?.medium ?? null,
     utmCampaign: fromReferer?.campaign ?? null,

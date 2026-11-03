@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import {
+  analyticsContextFromRequest,
+  readVisitorIdFromRequest,
+  trackAnalyticsSafe,
+} from "@/lib/analytics";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import {
   buildIcsEvent,
+  calendarAddMetadata,
   calendarDetails,
   endQueryMatches,
   resolveIcsSlotKey,
@@ -70,6 +76,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const locale = request.nextUrl.searchParams.get("locale") === "en" ? "en" : "ja";
     const eventUrl = `${getSiteUrl()}${eventPath(id, locale)}`;
+    // The file response can replace the page. Record here so the click still counts.
+    await trackAnalyticsSafe({
+      type: "calendar_add",
+      visitorId: readVisitorIdFromRequest(request),
+      path: eventPath(id, locale),
+      metadata: calendarAddMetadata({ kind: "ics", eventId: id, slotKey: startKey }),
+      ...analyticsContextFromRequest(request),
+    });
     const body = buildIcsEvent({
       uid: `${id}-${startKey}@autoki.app`,
       title: event.title,
