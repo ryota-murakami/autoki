@@ -298,6 +298,10 @@ export type Messages = {
   growth: {
     participantCta: string;
     footerBrand: string;
+    afterSubmit: {
+      body: string;
+      cta: string;
+    };
   };
   datePicker: {
     prevMonth: string;
@@ -612,6 +616,10 @@ export const ja: Messages = {
   growth: {
     participantCta: "あなたも日程調整を作る（無料・登録不要）",
     footerBrand: "あうときで作成",
+    afterSubmit: {
+      body: "回答できました。あなたも予定を決めたい集まりがあれば、登録なし・30秒で作れます",
+      cta: "集まりを作る",
+    },
   },
   results: {
     loading: "読み込み中…",
@@ -1007,6 +1015,10 @@ export const en = {
   growth: {
     participantCta: "Create your own poll — free, no sign-up",
     footerBrand: "Made with Autoki",
+    afterSubmit: {
+      body: "Your answer is saved. If you have a gathering to plan, you can make one — no sign-up, takes 30 seconds.",
+      cta: "Create your own",
+    },
   },
   results: {
     loading: "Loading…",

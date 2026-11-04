@@ -4,11 +4,13 @@ import { parseCreatePrefill } from "@/lib/create-prefill";
 import { en, formatMessage, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
+  PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
   SHARE_CHANNELS,
   SHARE_UTM_MEDIUM,
   eventShareUrl,
   footerHref,
   lineShareHref,
+  participantAfterSubmitHref,
   participantCtaHref,
   xShareHref,
 } from "@/lib/share-links";
@@ -105,6 +107,30 @@ describe("participant create links", () => {
     assert.equal(enHref, "/en/create?utm_source=event&utm_medium=participant_cta");
     assert.equal(footer, "/en/create?utm_source=event&utm_medium=footer");
     assert.equal(footerHref("ja"), "/create?utm_source=event&utm_medium=footer");
+    assert.equal(prefill.template, null);
+    assert.equal(prefill.title, null);
+    assert.equal(prefill.timezone, null);
+  });
+
+  it("sends the after-submit card to create with its own medium and no template", () => {
+    // Arrange
+    const jaHref = participantAfterSubmitHref("ja");
+    const enHref = participantAfterSubmitHref("en");
+
+    // Act
+    const prefill = parseCreatePrefill(enHref.split("?")[1] ?? "");
+
+    // Assert
+    assert.equal(
+      jaHref,
+      "/create?utm_source=event&utm_medium=participant_after_submit",
+    );
+    assert.equal(
+      enHref,
+      "/en/create?utm_source=event&utm_medium=participant_after_submit",
+    );
+    assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
+    assert.equal(jaHref.includes(PARTICIPANT_AFTER_SUBMIT_PLACEMENT), true);
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);

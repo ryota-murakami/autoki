@@ -95,6 +95,28 @@ export function participantCtaHref(locale: Locale): string {
   return trackedCreateHref(locale, "participant_cta");
 }
 
+/** Analytics `placement` for {@link ParticipantAfterSubmitCard}. Same string as its utm medium. */
+export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as const;
+
+/**
+ * Create-form link for the card shown the moment an answer is saved.
+ *
+ * {@link ParticipantAfterSubmitCard} renders this. Medium matches
+ * {@link PARTICIPANT_AFTER_SUBMIT_PLACEMENT} so the next page view is not
+ * mixed with the older {@link participantCtaHref} pill. The query is only
+ * utm, so {@link parseCreatePrefill} still opens a blank form.
+ *
+ * @param locale - UI language. English stays under `/en`.
+ * @returns `/create` or `/en/create` plus `utm_source=event&utm_medium=participant_after_submit`.
+ * @example
+ * ```ts
+ * participantAfterSubmitHref("en");
+ * ```
+ */
+export function participantAfterSubmitHref(locale: Locale): string {
+  return trackedCreateHref(locale, PARTICIPANT_AFTER_SUBMIT_PLACEMENT);
+}
+
 /**
  * Create-form link for the small brand line on the invitee page.
  *
@@ -112,7 +134,10 @@ export function footerHref(locale: Locale): string {
   return trackedCreateHref(locale, "footer");
 }
 
-function trackedCreateHref(locale: Locale, medium: "participant_cta" | "footer"): string {
+function trackedCreateHref(
+  locale: Locale,
+  medium: "participant_cta" | "participant_after_submit" | "footer",
+): string {
   const params = new URLSearchParams({
     utm_source: "event",
     utm_medium: medium,

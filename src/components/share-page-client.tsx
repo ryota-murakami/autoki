@@ -8,9 +8,7 @@ import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { PageGuide } from "@/components/page-guide";
-import { ParticipantCreateCta, ParticipantFooter } from "@/components/participant-prompts";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ParticipantFooter, ParticipantSavedScreen } from "@/components/participant-prompts";
 import { absoluteEventUrl } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
 import {
@@ -264,39 +262,26 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     return (
       <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         {confirmed}
-        <Card>
-          <CardHeader>
-            <p className="text-sm font-medium text-emerald-600">{event.title}</p>
-            <CardTitle>
-              {submitted ? t.share.success.title : t.share.alreadyAnswered}
-            </CardTitle>
-            <CardDescription>
-              {submitted ? t.share.success.description : displayName}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSubmitted(false);
-                setEditing(true);
-              }}
-              className="w-full"
-            >
-              {t.share.alreadyAnsweredCta}
-            </Button>
-          </CardContent>
-        </Card>
-        {event.dateMode === "fixed" || event.confirmedSlot ? null : (
-          <BestSlotCalendarList
-            slots={bestSlots}
-            organizerTimezone={event.organizerTimezone}
-            viewerTimezone={timezone}
-            durationMinutes={event.slotDurationMinutes}
-            awaitingConfirm
-          />
-        )}
-        <ParticipantCreateCta />
+        <ParticipantSavedScreen
+          justSaved={submitted}
+          eventTitle={event.title}
+          displayName={displayName}
+          eventPath={eventPath(event.id, locale)}
+          onEdit={() => {
+            setSubmitted(false);
+            setEditing(true);
+          }}
+        >
+          {event.dateMode === "fixed" || event.confirmedSlot ? null : (
+            <BestSlotCalendarList
+              slots={bestSlots}
+              organizerTimezone={event.organizerTimezone}
+              viewerTimezone={timezone}
+              durationMinutes={event.slotDurationMinutes}
+              awaitingConfirm
+            />
+          )}
+        </ParticipantSavedScreen>
       </ParticipantShell>
     );
   }
