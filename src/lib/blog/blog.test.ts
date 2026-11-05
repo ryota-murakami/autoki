@@ -925,7 +925,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-04");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["季節", "運営"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-05 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-03-hare-tokuibi"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-05-taurid-fireballs"), true);
     assert.equal(jaHtml.includes("57.2％"), true);
     assert.equal(jaHtml.includes("127人"), true);
     assert.equal(jaHtml.includes("本物のクリックは0回"), true);
@@ -954,8 +957,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -964,7 +965,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-04");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "operations"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-05 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-03-bonfire-night"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-05-diwali-five-nights"), true);
     assert.equal(enHtml.includes("127 people"), true);
     assert.equal(enHtml.includes("real clicks so far are zero"), true);
     assert.equal(
@@ -984,7 +988,76 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-11-04-planner-friend");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-04-planner-friend");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-04-planner-friend");
+  });
+
+  it("lists the Japanese taurid-fireballs post above kanji-baton, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-05-taurid-fireballs";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(ja.title, "流れ星を待つ夜と、本物の人数を数える話");
+    assert.equal(ja.date, "2026-11-05");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["季節", "運営"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("1時間に2〜3個"), true);
+    assert.equal(jaHtml.includes("実人数 94"), true);
+    assert.equal(jaHtml.includes("除外 41"), true);
+    assert.equal(jaHtml.includes("https://www.nao.ac.jp/astro/sky/2026/11.html"), true);
+    assert.equal(
+      jaHtml.includes("https://tenki.jp/suppl/momoko_asa/2023/11/04/32236.html"),
+      true,
+    );
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-05-taurid-fireballs");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-05-taurid-fireballs");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-05-taurid-fireballs");
+  });
+
+  it("lists the English Diwali five-nights post above planner-friend, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-05-diwali-five-nights";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(en.title, "Five nights of light, starting before the main day");
+    assert.equal(en.date, "2026-11-05");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "seasons"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("Lakshmi Puja"), true);
+    assert.equal(enHtml.includes("Derby Market Hall"), true);
+    assert.equal(enHtml.includes("https://www.almanac.com/content/diwali"), true);
+    assert.equal(enHtml.includes("https://www.timeanddate.com/holidays/uk/diwali"), true);
+    assert.equal(
+      enHtml.includes("https://www.derbymarkethall.co.uk/whats-on/derby-diwali/"),
+      true,
+    );
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-05-diwali-five-nights");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-05-diwali-five-nights");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-05-diwali-five-nights");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-05-diwali-five-nights");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -1159,6 +1232,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-04-kanji-baton");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-05-taurid-fireballs");
   });
 });
