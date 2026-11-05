@@ -952,6 +952,324 @@ describe("aggregateAnalytics", () => {
       { country: "(unknown)", pageViews: 1, uniqueVisitors: 1 },
     ]);
   });
+
+  it("leaves a one-minute burst of direct page views out of unique visitors", () => {
+    // Arrange — 8 bare desktop landings on /en/create, first to last is exactly 60s.
+    // A referred human and a UA bot in the same minute must not join the burst.
+    const start = Date.parse("2026-11-03T15:01:00.000Z");
+    const burst = Array.from({ length: 8 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + Math.round((60_000 * index) / 7)).toISOString(),
+      visitorId: `burst-visitor-${index}`,
+      path: "/en/create",
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "en",
+      country: index % 2 === 0 ? "US" : "GB",
+      utmSource: null,
+      utmMedium: null,
+      utmCampaign: null,
+      internal: 0,
+    }));
+    const rows = [
+      ...burst,
+      {
+        type: "page_view",
+        createdAt: "2026-11-03T15:01:10.000Z",
+        visitorId: "visitor-from-twitter1",
+        path: "/en/create",
+        referrerHost: "t.co",
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-03T15:01:12.000Z",
+        visitorId: "visitor-known-bot0001",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "bot",
+        language: "en",
+        country: "US",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — the fleet is gone from the goal count and every breakdown.
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.total, 1);
+    assert.equal(summary.totals.suspectedAutomated, 8);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 0);
+    assert.equal(summary.daily[0]?.date, "2026-11-04");
+    assert.equal(summary.daily[0]?.uniqueVisitors, 1);
+    assert.equal(summary.daily[0]?.pageViews, 1);
+    assert.deepEqual(summary.paths, [
+      { path: "/en/create", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
+    assert.deepEqual(summary.referrers, [{ host: "t.co", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.devices, [{ device: "mobile", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.languages, [{ language: "ja", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.countries, [{ country: "JP", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.utm, []);
+  });
+
+  it("keeps engaged visitors who open a shared event link together", () => {
+    // Arrange — 8 people, same /e/ id, utm_source=copy, each one engages, inside one minute.
+    const start = Date.parse("2026-11-03T12:00:00.000Z");
+    const rows = Array.from({ length: 8 }, (_, index) => {
+      const visitorId = `share-visitor-${index}`;
+      const openedAt = new Date(start + index * 4_000).toISOString();
+      return [
+        {
+          type: "page_view",
+          createdAt: openedAt,
+          visitorId,
+          path: "/e/abc",
+          referrerHost: null,
+          uaClass: "mobile",
+          language: "ja",
+          country: "JP",
+          utmSource: "copy",
+          utmMedium: "share",
+          utmCampaign: null,
+          internal: 0,
+        },
+        {
+          type: "page_engage",
+          createdAt: new Date(start + index * 4_000 + 4_000).toISOString(),
+          visitorId,
+          path: "/e/abc",
+          referrerHost: null,
+          uaClass: "mobile",
+          utmSource: "copy",
+          utmMedium: "share",
+          internal: 0,
+        },
+      ];
+    }).flat();
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.engagedVisitors, 8);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.equal(summary.totals.bots, 0);
+    assert.deepEqual(summary.paths, [
+      { path: "/e/abc", pageViews: 8, uniqueVisitors: 8, engagedVisitors: 8 },
+    ]);
+    assert.deepEqual(summary.utm, [
+      {
+        source: "copy",
+        medium: "share",
+        campaign: "(none)",
+        pageViews: 8,
+        uniqueVisitors: 8,
+      },
+    ]);
+  });
+
+  it("keeps share-link visitors who arrive together before anyone engages", () => {
+    // Arrange — copied link, no page_engage yet, still a real group.
+    const start = Date.parse("2026-11-03T12:02:00.000Z");
+    const rows = Array.from({ length: 8 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 3_000).toISOString(),
+      visitorId: `copy-visitor-${index}`,
+      path: "/e/abc",
+      referrerHost: null,
+      uaClass: "mobile",
+      utmSource: "copy",
+      utmMedium: "share",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+  });
+
+  it("keeps a visitor who engages during a direct burst", () => {
+    // Arrange — the fleet never engages; the person who stays does.
+    const start = Date.parse("2026-11-03T15:01:00.000Z");
+    const burst = Array.from({ length: 8 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 1_000).toISOString(),
+      visitorId: `burst-visitor-${index}`,
+      path: "/en/create",
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "en",
+      country: "US",
+      internal: 0,
+    }));
+    const rows = [
+      ...burst,
+      {
+        type: "page_view",
+        createdAt: "2026-11-03T15:01:03.000Z",
+        visitorId: "visitor-stayed-00001",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "en",
+        country: "FR",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-03T15:01:08.000Z",
+        visitorId: "visitor-stayed-00001",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.suspectedAutomated, 8);
+    assert.deepEqual(summary.countries, [{ country: "FR", pageViews: 1, uniqueVisitors: 1 }]);
+  });
+
+  it("keeps one direct visitor who never engages", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-03T15:01:00.000Z",
+        visitorId: "visitor-alone-direct1",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "en",
+        country: "US",
+        utmSource: null,
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.deepEqual(summary.paths, [
+      { path: "/en/create", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
+    assert.deepEqual(summary.referrers, [
+      { host: "(direct)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("keeps bare visitors who arrive together on different paths", () => {
+    // Arrange — 4 on the home page and 4 on create. Neither path is a burst.
+    const start = Date.parse("2026-11-03T15:01:00.000Z");
+    const rows = ["/", "/en/create"].flatMap((path, pathIndex) =>
+      Array.from({ length: 4 }, (_, index) => ({
+        type: "page_view",
+        createdAt: new Date(start + index * 1_000).toISOString(),
+        visitorId: `path-visitor-${pathIndex}-${index}`,
+        path,
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      })),
+    );
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+  });
+
+  it("keeps seven direct visitors who land together", () => {
+    // Arrange — one short of a burst, so a small group of bounces stays human.
+    const start = Date.parse("2026-11-03T15:01:00.000Z");
+    const rows = Array.from({ length: 7 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 1_000).toISOString(),
+      visitorId: `small-group-${index}`,
+      path: "/en/create",
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "en",
+      country: "US",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 7);
+    assert.equal(summary.totals.pageViews, 7);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+  });
+
+  it("keeps direct visitors when the eighth arrives after the minute window", () => {
+    // Arrange — 7 together, then one more 60s + 1ms later. Not one burst.
+    const start = Date.parse("2026-11-03T17:07:00.000Z");
+    const rows = [
+      ...Array.from({ length: 7 }, (_, index) => ({
+        type: "page_view",
+        createdAt: new Date(start + index * 1_000).toISOString(),
+        visitorId: `spread-visitor-${index}`,
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "en",
+        country: "IN",
+        internal: 0,
+      })),
+      {
+        type: "page_view",
+        createdAt: new Date(start + 60_001).toISOString(),
+        visitorId: "spread-visitor-late",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "en",
+        country: "US",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+  });
 });
 
 describe("engagement beacon rules", () => {

@@ -71,6 +71,8 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 
 `page_view` is deduped on the client (short remount window) and again on the server for the same anonymous visitor + path, so React re-renders / Strict Mode remounts do not inflate counts. Crawler and unfurl user agents (Googlebot, Slackbot, HeadlessChrome, Playwright, curl, …) are stored with `ua_class = bot` and left out of `pageViews` / `uniqueVisitors`. The summary still returns `totals.bots`.
 
+A JS crawler that sends a normal browser UA is not labeled `bot`. The summary still drops it when the only events for that visitor are direct `page_view`s (no referrer, UTM, or `ref`) and at least 8 such visitors hit the same path within 60 seconds. Those rows are `totals.suspectedAutomated`. They are not part of `uniqueVisitors`, the path / referrer / device / language / country breakdowns, `total`, or `bots`. A shared event link (`utm_source=copy` or any referrer) or a `page_engage` keeps the visitor, and so does a single direct visit.
+
 ### Internal traffic and campaigns
 
 Open any page with `?internal=1` to set a long-lived `autoki_internal` cookie (about 400 days). Later events from that browser are stored with `internal = 1` and excluded from summary totals. `totals.internal` counts them. `?internal=0` clears the cookie.
@@ -123,7 +125,8 @@ Response shape:
     "ctaClicks": 5,
     "total": 228,
     "bots": 4,
-    "internal": 2
+    "internal": 2,
+    "suspectedAutomated": 0
   },
   "daily": [
     {
@@ -160,7 +163,7 @@ Response shape:
 }
 ```
 
-`totals.uniqueVisitors` is distinct human, non-internal visitors across the whole range (not the sum of daily uniques). `paths`, `referrers`, and `utm` are the top 20 for the range. `totals.bots` and `totals.internal` are extra counts and are not included in `total`.
+`totals.uniqueVisitors` is distinct human, non-internal visitors across the whole range (not the sum of daily uniques). Suspected automated burst visitors are omitted from that count. `paths`, `referrers`, and `utm` are the top 20 for the range. `totals.bots`, `totals.internal`, and `totals.suspectedAutomated` are extra counts and are not included in `total`.
 
 ## Time differences
 

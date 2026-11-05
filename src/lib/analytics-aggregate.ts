@@ -64,7 +64,27 @@ export type SummaryTotals = Omit<DailySummary, "date"> & {
   bots: number;
   /** Rows from browsers flagged with ?internal=1. Excluded from the other totals. */
   internal: number;
+  /**
+   * Rows from visitors in a same-path burst of bare direct page views.
+   * Excluded from page views, unique visitors, and breakdowns. Not part of
+   * `bots` or `total`.
+   */
+  suspectedAutomated: number;
 };
+
+/**
+ * Bare direct page views at least this close together can be one crawler burst.
+ * One minute matches the `/en/create` fleets (about 13–15 visitors).
+ */
+export const SUSPECTED_BURST_WINDOW_MS = 60_000;
+
+/**
+ * Distinct bare visitors inside {@link SUSPECTED_BURST_WINDOW_MS} on one path.
+ *
+ * The fleets were 13–15. Eight stays under that floor and above a few people
+ * opening one shared link in the same minute.
+ */
+export const SUSPECTED_BURST_MIN_VISITORS = 8;
 
 export type PathBreakdown = {
   path: string;
@@ -400,7 +420,13 @@ function toBreakdown(
  * Bot rows are omitted from pageViews, uniqueVisitors, engagedVisitors, paths,
  * referrers, and the human `total`. Internal rows (`internal = 1`, or a
  * `localhost` / `127.0.0.1` / `::1` referrer) are omitted from every human
- * counter. Both are returned as separate totals. `utm` lists
+ * counter. Both are returned as separate totals.
+ * Visitors whose only human events in the range are direct `page_view`s
+ * (no referrer, UTM, or `ref`) and who land in a burst of
+ * {@link SUSPECTED_BURST_MIN_VISITORS} such visitors on the same path within
+ * {@link SUSPECTED_BURST_WINDOW_MS} are omitted the same way and counted as
+ * `suspectedAutomated`. A shared link (`utm` / `ref` / referrer) or any
+ * other event, including `page_engage`, keeps the visitor. `utm` lists
  * human external page views that carried a campaign parameter. `refs` lists human
  * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
@@ -437,6 +463,9 @@ export function aggregateAnalytics(
   const totals = emptyDaily("");
   let bots = 0;
   let internal = 0;
+  let suspectedAutomated = 0;
+  // Classified once so a burst cannot leak into any human breakdown.
+  const suspectedVisitors = findSuspectedAutomatedVisitorIds(rows);
 
   for (const row of rows) {
     // Our own browsers and crawlers stay out of the human totals.
@@ -446,6 +475,10 @@ export function aggregateAnalytics(
     }
     if (rowIsBot(row)) {
       bots += 1;
+      continue;
+    }
+    if (row.visitorId && suspectedVisitors.has(row.visitorId)) {
+      suspectedAutomated += 1;
       continue;
     }
 
@@ -529,6 +562,7 @@ export function aggregateAnalytics(
       total: totals.total,
       bots,
       internal,
+      suspectedAutomated,
     },
     paths: toPathBreakdown(paths),
     referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
@@ -581,6 +615,119 @@ function rowIsInternal(row: AnalyticsRow): boolean {
 
 function rowIsBot(row: AnalyticsRow): boolean {
   return row.uaClass === "bot";
+}
+
+/**
+ * True when this row is a page view with no acquisition signal.
+ *
+ * Burst detection uses it so a copied event link (`utm_source=copy`), a
+ * referrer, or `?ref=` cannot be treated as an automated landing.
+ *
+ * @param row - One analytics event in the summary range.
+ * @returns Whether the row is a direct, untagged page view.
+ * @example
+ * ```ts
+ * rowIsBareDirectPageView({ type: "page_view", createdAt: "2026-11-03T15:01:00.000Z" });
+ * ```
+ */
+function rowIsBareDirectPageView(row: AnalyticsRow): boolean {
+  if (row.type !== "page_view") return false;
+  if (referrerFromRow(row) !== DIRECT_REFERRER_HOST) return false;
+  if (row.utmSource || row.utmMedium || row.utmCampaign) return false;
+  if (refFromRow(row)) return false;
+  return true;
+}
+
+/**
+ * Visitors that look like a JS crawler fleet rather than a shared-link group.
+ *
+ * Called from {@link aggregateAnalytics} before the human counters. A visitor
+ * qualifies only when every non-bot, non-internal event in the range is a
+ * bare direct page view, and at least {@link SUSPECTED_BURST_MIN_VISITORS}
+ * such visitors hit the same path inside {@link SUSPECTED_BURST_WINDOW_MS}.
+ * One `page_engage`, referrer, UTM, or `ref` keeps that visitor, and they
+ * do not count toward the burst size.
+ *
+ * @param rows - Events already filtered to the requested range.
+ * @returns Visitor ids to omit from human unique counts and breakdowns.
+ * @example
+ * ```ts
+ * findSuspectedAutomatedVisitorIds(rows);
+ * ```
+ */
+function findSuspectedAutomatedVisitorIds(rows: AnalyticsRow[]): Set<string> {
+  const bareOnly = new Map<string, boolean>();
+
+  for (const row of rows) {
+    // Bots and internal browsers already have their own totals.
+    if (rowIsInternal(row) || rowIsBot(row)) continue;
+    const visitorId = row.visitorId;
+    if (!visitorId) continue;
+    const bare =
+      rowIsBareDirectPageView(row) && !Number.isNaN(Date.parse(row.createdAt));
+    const previous = bareOnly.get(visitorId);
+    // Any real signal drops the visitor out of the candidate set.
+    bareOnly.set(visitorId, (previous ?? true) && bare);
+  }
+
+  const hitsByPath = new Map<string, { visitorId: string; at: number }[]>();
+  for (const row of rows) {
+    if (rowIsInternal(row) || rowIsBot(row)) continue;
+    const visitorId = row.visitorId;
+    if (!visitorId || bareOnly.get(visitorId) !== true) continue;
+    if (row.type !== "page_view") continue;
+    const path = pathFromRow(row);
+    const hits = hitsByPath.get(path) ?? [];
+    hits.push({ visitorId, at: Date.parse(row.createdAt) });
+    hitsByPath.set(path, hits);
+  }
+
+  const suspected = new Set<string>();
+  for (const hits of hitsByPath.values()) {
+    markSamePathBurst(hits, suspected);
+  }
+  return suspected;
+}
+
+/**
+ * Mark visitors who share one path inside the burst window.
+ *
+ * {@link findSuspectedAutomatedVisitorIds} calls this per path. Hits outside
+ * the window stay human, so two fleets an hour apart are separate and a
+ * lone late arrival is kept.
+ *
+ * @param hits - Bare page views on a single path.
+ * @param suspected - Visitor ids already chosen. Updated in place.
+ * @returns Nothing. Matching visitor ids are added to `suspected`.
+ */
+function markSamePathBurst(
+  hits: { visitorId: string; at: number }[],
+  suspected: Set<string>,
+): void {
+  if (hits.length < SUSPECTED_BURST_MIN_VISITORS) return;
+  const ordered = [...hits].sort((a, b) => a.at - b.at);
+  const inWindow = new Map<string, number>();
+  let left = 0;
+
+  for (let right = 0; right < ordered.length; right++) {
+    const current = ordered[right];
+    if (!current) continue;
+    inWindow.set(current.visitorId, (inWindow.get(current.visitorId) ?? 0) + 1);
+
+    // Landings older than the window no longer belong to this burst.
+    while (left < right) {
+      const oldest = ordered[left];
+      if (!oldest || current.at - oldest.at <= SUSPECTED_BURST_WINDOW_MS) break;
+      const next = (inWindow.get(oldest.visitorId) ?? 1) - 1;
+      if (next <= 0) inWindow.delete(oldest.visitorId);
+      else inWindow.set(oldest.visitorId, next);
+      left += 1;
+    }
+
+    if (inWindow.size >= SUSPECTED_BURST_MIN_VISITORS) {
+      for (const visitorId of inWindow.keys()) suspected.add(visitorId);
+    }
+  }
 }
 
 const UTM_NONE = "(none)";

@@ -14,9 +14,10 @@ import {
  *
  * Bearer / `?key=` auth is required in production. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
- * `bots`, `internal`, `utm`, `refs`, `ctaClicks`, `engagedVisitors`,
- * `devices`, `languages`, and `countries` without removing existing
- * fields. Bot and internal rows are excluded from the human totals. `refs`
+ * `bots`, `internal`, `suspectedAutomated`, `utm`, `refs`, `ctaClicks`,
+ * `engagedVisitors`, `devices`, `languages`, and `countries` without removing
+ * existing fields. Bot, internal, and suspected-automated rows are excluded
+ * from the human totals. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).
  * `engagedVisitors` counts visitors whose beacon fired after they stayed
  * or interacted. `page_engage` rows are not included in `pageViews` or `total`.
