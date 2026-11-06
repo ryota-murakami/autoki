@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildCandidatePreview } from "@/lib/candidate-preview";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import { isParticipantCreateWelcome } from "@/lib/share-links";
 import { readEventDraft } from "@/lib/event-draft";
 import { eventSettingsSignature, type EventEditView } from "@/lib/event-edit";
 import { resolveOccasionTemplate } from "@/lib/occasions/dates";
@@ -206,6 +207,17 @@ function CreateEventFormBody({
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
   const prefill = useMemo(() => parseCreatePrefill(search), [search]);
+  // Participant utm only. Edit and a normal /create visit stay a blank form.
+  const participantWelcome = !edit && isParticipantCreateWelcome(search);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const didFocusTitle = useRef(false);
+
+  useEffect(() => {
+    if (!participantWelcome || didFocusTitle.current) return;
+    didFocusTitle.current = true;
+    // One focus so the title is ready to type. Later keystrokes keep the cursor.
+    titleInputRef.current?.focus();
+  }, [participantWelcome]);
   // Server snapshot is UTC. After hydration the client snapshot is the browser zone.
   const detectedZone = useSyncExternalStore(
     subscribeBrowserTimezone,
@@ -580,6 +592,14 @@ function CreateEventFormBody({
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {participantWelcome ? (
+            <p
+              data-participant-create-welcome=""
+              className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm font-medium leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50"
+            >
+              {t.growth.participantWelcome}
+            </p>
+          ) : null}
           {edit ? (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50">
               {locked
@@ -627,6 +647,7 @@ function CreateEventFormBody({
           <div className="space-y-2 pt-2">
             <Label htmlFor="title">{t.create.form.titleLabel}</Label>
             <Input
+              ref={titleInputRef}
               id="title"
               value={title}
               onChange={(e) => setTitleOverride(e.target.value)}

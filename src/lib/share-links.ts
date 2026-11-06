@@ -118,6 +118,29 @@ export function participantAfterSubmitHref(locale: Locale): string {
 }
 
 /**
+ * Whether `/create` should greet someone who just left an invitee page.
+ *
+ * {@link CreateEventForm} reads this from the query on mount. Only the
+ * post-answer card and the older participant pill qualify. Footer and other
+ * campaigns stay a normal form. {@link parseCreatePrefill} is unchanged, so
+ * `title` and `template` still fill the fields when those params are present.
+ *
+ * @param search - Query string with or without a leading `?`.
+ * @returns True when `utm_source` is `event` and the medium is a participant create link.
+ * @example
+ * ```ts
+ * isParticipantCreateWelcome("utm_source=event&utm_medium=participant_after_submit");
+ * ```
+ */
+export function isParticipantCreateWelcome(search: string): boolean {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (params.get("utm_source") !== "event") return false;
+  const medium = params.get("utm_medium");
+  // The two invitee prompts. A footer click is a different visit.
+  return medium === "participant_cta" || medium === PARTICIPANT_AFTER_SUBMIT_PLACEMENT;
+}
+
+/**
  * Create-form link for the small brand line on the invitee page.
  *
  * {@link ParticipantFooter} renders this. Medium is `footer` so it stays

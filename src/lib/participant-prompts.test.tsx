@@ -27,23 +27,30 @@ function savedScreen(locale: "ja" | "en", justSaved: boolean, eventPath: string)
 }
 
 describe("saved answer confirmation", () => {
-  it("shows the host invitation after submit, with edit first and the results still on the page", () => {
+  it("shows the host invitation above the edit button after submit, with the results still on the page", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-participant-after-submit");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — the answer they just gave stays ahead of the invitation
+    // Assert — success copy, then the host card, then edit, then results
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
+    assert.match(html, /次は、あなたの集まりを作る/);
     assert.match(
       html,
-      /回答できました。あなたも予定を決めたい集まりがあれば、登録なし・30秒で作れます/,
+      /回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。/,
     );
-    assert.match(html, /集まりを作る/);
+    assert.match(html, /登録なしで作る（約30秒）/);
+    assert.match(html, /無料 \/ 登録不要 \/ リンクを送るだけ/);
+    const placementAt = html.indexOf('data-cta-placement="participant_after_submit"');
+    const inviteLink = html.slice(html.lastIndexOf("<a ", placementAt), html.indexOf(">", placementAt) + 1);
+    assert.match(inviteLink, /min-h-12/);
+    assert.match(inviteLink, /\bw-full\b/);
+    assert.equal(inviteLink.includes("h-9"), false);
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
-    assert.ok(editAt >= 0 && inviteAt > editAt && resultsAt > inviteAt);
+    assert.ok(inviteAt >= 0 && editAt > inviteAt && resultsAt > editAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {
@@ -56,9 +63,10 @@ describe("saved answer confirmation", () => {
     assert.match(ja, /data-cta-placement="participant_after_submit"/);
     assert.match(ja, /data-event-path="\/e\/abc"/);
     assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
+    assert.match(en, /Your turn to host/);
     assert.match(en, /Your answer is saved/);
-    assert.match(en, /no sign-up, takes 30 seconds/);
-    assert.match(en, /Create your own/);
+    assert.match(en, /Create one — no sign-up, ~30 sec/);
+    assert.match(en, /Free \/ No sign-up \/ Just send the link/);
     assert.match(en, /href="\/en\/create\?utm_source=event&amp;utm_medium=participant_after_submit"/);
     assert.match(en, /data-cta-placement="participant_after_submit"/);
     assert.match(en, /data-event-path="\/en\/e\/abc"/);

@@ -298,9 +298,14 @@ export type Messages = {
   growth: {
     participantCta: string;
     footerBrand: string;
+    /** Greeting on `/create` after a participant follows a create link. */
+    participantWelcome: string;
     afterSubmit: {
+      title: string;
       body: string;
       cta: string;
+      /** One short line under the button: free, no account, send a link. */
+      checklist: string;
     };
   };
   datePicker: {
@@ -616,9 +621,13 @@ export const ja: Messages = {
   growth: {
     participantCta: "あなたも日程調整を作る（無料・登録不要）",
     footerBrand: "あうときで作成",
+    participantWelcome:
+      "回答おつかれさま。登録なし・約30秒で、次の集まりを作れます。",
     afterSubmit: {
-      body: "回答できました。あなたも予定を決めたい集まりがあれば、登録なし・30秒で作れます",
-      cta: "集まりを作る",
+      title: "次は、あなたの集まりを作る",
+      body: "回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。",
+      cta: "登録なしで作る（約30秒）",
+      checklist: "無料 / 登録不要 / リンクを送るだけ",
     },
   },
   results: {
@@ -1015,9 +1024,13 @@ export const en = {
   growth: {
     participantCta: "Create your own poll — free, no sign-up",
     footerBrand: "Made with Autoki",
+    participantWelcome:
+      "Nice work answering. No sign-up — about 30 seconds to create the next gathering.",
     afterSubmit: {
-      body: "Your answer is saved. If you have a gathering to plan, you can make one — no sign-up, takes 30 seconds.",
-      cta: "Create your own",
+      title: "Your turn to host",
+      body: "Your answer is saved. If you have a gathering to plan, you can make the link the same way.",
+      cta: "Create one — no sign-up, ~30 sec",
+      checklist: "Free / No sign-up / Just send the link",
     },
   },
   results: {

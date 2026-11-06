@@ -39,9 +39,9 @@ export function savedAnswerCreatePrompt(justSaved: boolean): SavedAnswerCreatePr
 }
 
 /**
- * Small invitation in the confirmation, right after an answer is saved.
+ * Invitation in the confirmation, the moment an answer is saved.
  *
- * {@link ParticipantSavedScreen} renders this under the edit button and
+ * {@link ParticipantSavedScreen} renders this above the edit button and
  * above the results list. It is not a dialog. The click is a `cta_click`
  * with placement {@link PARTICIPANT_AFTER_SUBMIT_PLACEMENT} and the event
  * path, separate from the older `participant_cta` pill.
@@ -61,7 +61,10 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
       data-participant-after-submit=""
       className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900 dark:bg-emerald-950/40"
     >
-      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+      <h2 className="text-base font-bold leading-snug text-slate-900 dark:text-slate-50">
+        {t.growth.afterSubmit.title}
+      </h2>
+      <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
         {t.growth.afterSubmit.body}
       </p>
       <Link
@@ -74,10 +77,16 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
             path: eventPath,
           });
         }}
-        className={cn(buttonVariants({ size: "sm" }), "mt-3 w-full sm:w-auto")}
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "mt-3 h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center text-balance leading-snug",
+        )}
       >
         {t.growth.afterSubmit.cta}
       </Link>
+      <p className="mt-2 text-center text-xs leading-5 text-emerald-800/80 dark:text-emerald-200/80">
+        {t.growth.afterSubmit.checklist}
+      </p>
     </section>
   );
 }
@@ -86,9 +95,9 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * Confirmation after an invitee stores an answer.
  *
  * {@link SharePageClient} renders this instead of the answer form.
- * Editing the answer stays the first action. {@link savedAnswerCreatePrompt}
- * puts the host card in this card on a fresh save, and the older pill
- * under `children` (the results) when the page is only reopened.
+ * On a fresh save the host card is the first action and editing stays
+ * under it. {@link savedAnswerCreatePrompt} puts that card here, and the
+ * older pill under `children` (the results) when the page is only reopened.
  *
  * @param justSaved - True when this session just submitted or updated.
  * @param eventTitle - Name of the gathering they answered.
@@ -130,13 +139,13 @@ export function ParticipantSavedScreen({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button variant="outline" onClick={onEdit} className="w-full">
-            {t.share.alreadyAnsweredCta}
-          </Button>
-          {/* Fresh save only. Reopening an answer uses the pill under the results. */}
+          {/* Fresh save: host invite first, then edit. A reopen keeps only the edit button. */}
           {prompt === "after_submit" ? (
             <ParticipantAfterSubmitCard eventPath={eventPath} />
           ) : null}
+          <Button variant="outline" onClick={onEdit} className="w-full">
+            {t.share.alreadyAnsweredCta}
+          </Button>
         </CardContent>
       </Card>
       {children}

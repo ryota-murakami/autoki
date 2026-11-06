@@ -9,6 +9,7 @@ import {
   SHARE_UTM_MEDIUM,
   eventShareUrl,
   footerHref,
+  isParticipantCreateWelcome,
   lineShareHref,
   participantAfterSubmitHref,
   participantCtaHref,
@@ -134,5 +135,31 @@ describe("participant create links", () => {
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);
+    assert.equal(isParticipantCreateWelcome(jaHref.split("?")[1] ?? ""), true);
+    assert.equal(isParticipantCreateWelcome(enHref.split("?")[1] ?? ""), true);
+  });
+
+  it("greets participant create links and leaves footer, other campaigns, and prefill alone", () => {
+    // Arrange
+    const afterSubmit = "utm_source=event&utm_medium=participant_after_submit";
+    const pill = "?utm_source=event&utm_medium=participant_cta";
+    const withPrefill = `${afterSubmit}&tz=Asia/Tokyo&title=Tokyo%20sync&template=meeting`;
+
+    // Act
+    const prefill = parseCreatePrefill(withPrefill);
+
+    // Assert — the greeting is only the two participant mediums
+    assert.equal(isParticipantCreateWelcome(afterSubmit), true);
+    assert.equal(isParticipantCreateWelcome(pill), true);
+    assert.equal(isParticipantCreateWelcome(withPrefill), true);
+    assert.equal(isParticipantCreateWelcome("utm_source=event&utm_medium=footer"), false);
+    assert.equal(
+      isParticipantCreateWelcome("utm_source=newsletter&utm_medium=participant_after_submit"),
+      false,
+    );
+    assert.equal(isParticipantCreateWelcome(""), false);
+    assert.equal(prefill.timezone, "Asia/Tokyo");
+    assert.equal(prefill.title, "Tokyo sync");
+    assert.equal(prefill.template, "meeting");
   });
 });
