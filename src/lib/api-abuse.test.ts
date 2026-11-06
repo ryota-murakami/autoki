@@ -8,13 +8,19 @@ import { PATCH as editEvent } from "@/app/api/events/[id]/edit/route";
 import { GET as getEvent } from "@/app/api/events/[id]/route";
 import { ensureDb, resetDbForTests, setDbClientForTests } from "@/lib/db";
 import { resetRateLimitsForTests } from "@/lib/rate-limit";
+import { addCalendarDays, calendarDateInTimeZone } from "@/lib/slots";
+
+// A fixed 2026-11-02..06 window returns times_passed once that Friday's 12:00
+// slot has ended in Tokyo. Keep the grid a week ahead so create stays 200.
+const rangeStart = addCalendarDays(calendarDateInTimeZone("Asia/Tokyo"), 7);
+const rangeEnd = addCalendarDays(rangeStart, 4);
 
 const future = {
   title: "火曜の打ち合わせ",
   organizerTimezone: "Asia/Tokyo",
   dateMode: "range",
-  rangeStart: "2026-11-02",
-  rangeEnd: "2026-11-06",
+  rangeStart,
+  rangeEnd,
   timeStartMinutes: 10 * 60,
   timeEndMinutes: 12 * 60,
   slotDurationMinutes: 30,
@@ -69,7 +75,7 @@ describe("event write abuse limits", () => {
     const named = await submitAvailability(
       jsonRequest(`http://localhost/api/events/${event.id}/availability`, {
         displayName: "あ".repeat(81),
-        answers: { "2026-11-02T10:00": "yes" },
+        answers: { [`${rangeStart}T10:00`]: "yes" },
         answersVersion: 3,
       }),
       { params: Promise.resolve({ id: event.id }) },
