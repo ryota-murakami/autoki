@@ -72,6 +72,10 @@ describe("source event prefill", () => {
     );
     assert.equal(followUpTitle("定例の続き", "ja"), "定例の続き");
     assert.equal(followUpTitle("続き", "ja"), "続き");
+    assert.equal(
+      followUpTitle("１２月８日ウェビナー打ち合わせ（続き）", "ja"),
+      "１２月８日ウェビナー打ち合わせ（続き）",
+    );
     assert.equal(followUpTitle("Weekly sync", "en"), "Follow-up: Weekly sync");
     assert.equal(followUpTitle("Follow-up: Weekly sync", "en"), "Follow-up: Weekly sync");
     assert.equal(followUpTitle("follow-up: Weekly sync", "en"), "follow-up: Weekly sync");

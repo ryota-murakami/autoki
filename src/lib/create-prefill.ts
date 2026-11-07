@@ -104,7 +104,7 @@ const EN_FOLLOW_UP_PREFIX = "Follow-up: ";
  * Suggest a title for the event someone just answered.
  *
  * The create form calls this while copying a public event. Japanese keeps
- * the source title when it already ends in 続き, and otherwise adds
+ * the source title when it already ends in 続き or （続き）, and otherwise adds
  * 「の続き」. English reuses a title that already starts with `Follow-up:`.
  *
  * @param title - Public event title.
@@ -119,8 +119,8 @@ export function followUpTitle(title: string, locale: Locale): string {
   const cleaned = title.replace(/[\u0000-\u001f\u007f]/g, "").replace(/[\r\n]+/g, " ").trim();
   if (!cleaned) return "";
 
-  // Already a continuation. Do not stack another suffix.
-  if (locale === "ja" && cleaned.endsWith("続き")) {
+  // Already a continuation, including 「（続き）」. Do not stack another suffix.
+  if (locale === "ja" && /続き[）)]?$/.test(cleaned)) {
     return cleaned.slice(0, EVENT_TITLE_MAX);
   }
   if (locale === "en" && /^follow-up\s*:/i.test(cleaned)) {
