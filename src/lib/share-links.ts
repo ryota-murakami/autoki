@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/messages";
 import { createPath } from "@/lib/i18n/paths";
+import { isPublicId } from "@/lib/public-id";
 
 /** Channels that put `utm_medium=share` on a public event URL. */
 export const SHARE_CHANNELS = ["line", "x", "copy", "webshare"] as const;
@@ -79,20 +80,48 @@ export function xShareHref(pageUrl: string, text: string): string {
 }
 
 /**
+ * Public event id on an invitee path.
+ *
+ * {@link ParticipantAfterSubmitCard} receives `/e/abc` or `/en/e/abc`.
+ * The id is checked with {@link isPublicId} so a crafted path cannot put
+ * an arbitrary `from` on the create link.
+ *
+ * @param eventPath - Locale event path, query and hash allowed.
+ * @returns The id, or null when the path is not an event or the id is not public.
+ * @example
+ * ```ts
+ * eventIdFromEventPath("/en/e/abc");
+ * ```
+ */
+export function eventIdFromEventPath(eventPath: string): string | null {
+  const pathname = eventPath.split("#")[0]?.split("?")[0] ?? "";
+  const match = /^\/(?:en\/)?e\/([^/]+)/.exec(pathname);
+  if (!match?.[1]) return null;
+  let id = match[1];
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    return null;
+  }
+  return isPublicId(id) ? id : null;
+}
+
+/**
  * Create-form link for the prompt shown after someone answers.
  *
- * {@link ParticipantCreateCta} renders this. The query is only utm, so
- * {@link parseCreatePrefill} still opens a blank form.
+ * {@link ParticipantCreateCta} renders this. `from` is the event they
+ * answered, when that id is a public id, so `/create` can copy its settings.
  *
  * @param locale - UI language. English stays under `/en`.
+ * @param eventId - Public event id. Omitted when missing or not a public id.
  * @returns `/create` or `/en/create` plus `utm_source=event&utm_medium=participant_cta`.
  * @example
  * ```ts
- * participantCtaHref("ja");
+ * participantCtaHref("ja", "abc");
  * ```
  */
-export function participantCtaHref(locale: Locale): string {
-  return trackedCreateHref(locale, "participant_cta");
+export function participantCtaHref(locale: Locale, eventId?: string | null): string {
+  return trackedCreateHref(locale, "participant_cta", eventId);
 }
 
 /** Analytics `placement` for {@link ParticipantAfterSubmitCard}. Same string as its utm medium. */
@@ -103,18 +132,19 @@ export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as 
  *
  * {@link ParticipantAfterSubmitCard} renders this. Medium matches
  * {@link PARTICIPANT_AFTER_SUBMIT_PLACEMENT} so the next page view is not
- * mixed with the older {@link participantCtaHref} pill. The query is only
- * utm, so {@link parseCreatePrefill} still opens a blank form.
+ * mixed with the older {@link participantCtaHref} pill. `from` is the
+ * event they answered, so {@link parseCreatePrefill} can copy that event.
  *
  * @param locale - UI language. English stays under `/en`.
+ * @param eventId - Public event id. Omitted when missing or not a public id.
  * @returns `/create` or `/en/create` plus `utm_source=event&utm_medium=participant_after_submit`.
  * @example
  * ```ts
- * participantAfterSubmitHref("en");
+ * participantAfterSubmitHref("en", "abc");
  * ```
  */
-export function participantAfterSubmitHref(locale: Locale): string {
-  return trackedCreateHref(locale, PARTICIPANT_AFTER_SUBMIT_PLACEMENT);
+export function participantAfterSubmitHref(locale: Locale, eventId?: string | null): string {
+  return trackedCreateHref(locale, PARTICIPANT_AFTER_SUBMIT_PLACEMENT, eventId);
 }
 
 /**
@@ -122,8 +152,8 @@ export function participantAfterSubmitHref(locale: Locale): string {
  *
  * {@link CreateEventForm} reads this from the query on mount. Only the
  * post-answer card and the older participant pill qualify. Footer and other
- * campaigns stay a normal form. {@link parseCreatePrefill} is unchanged, so
- * `title` and `template` still fill the fields when those params are present.
+ * campaigns stay a normal form. `title` and `template` still fill the fields
+ * when those params are present. `from` is a separate copy of the public event.
  *
  * @param search - Query string with or without a leading `?`.
  * @returns True when `utm_source` is `event` and the medium is a participant create link.
@@ -160,10 +190,13 @@ export function footerHref(locale: Locale): string {
 function trackedCreateHref(
   locale: Locale,
   medium: "participant_cta" | "participant_after_submit" | "footer",
+  eventId?: string | null,
 ): string {
   const params = new URLSearchParams({
     utm_source: "event",
     utm_medium: medium,
   });
+  // A bad id is dropped. The link still opens create, just without a copy.
+  if (eventId && isPublicId(eventId)) params.set("from", eventId);
   return `${createPath(locale)}?${params.toString()}`;
 }

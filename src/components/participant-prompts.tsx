@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { cn } from "@/lib/utils";
 import {
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
+  eventIdFromEventPath,
   footerHref,
   participantAfterSubmitHref,
   participantCtaHref,
@@ -54,7 +55,7 @@ export function savedAnswerCreatePrompt(justSaved: boolean): SavedAnswerCreatePr
  */
 export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string }) {
   const { t, locale } = useI18n();
-  const href = participantAfterSubmitHref(locale);
+  const href = participantAfterSubmitHref(locale, eventIdFromEventPath(eventPath));
 
   return (
     <section
@@ -149,7 +150,7 @@ export function ParticipantSavedScreen({
         </CardContent>
       </Card>
       {children}
-      {prompt === "legacy_pill" ? <ParticipantCreateCta /> : null}
+      {prompt === "legacy_pill" ? <ParticipantCreateCta eventPath={eventPath} /> : null}
     </>
   );
 }
@@ -163,15 +164,17 @@ export function ParticipantSavedScreen({
  * page does not use it, because that viewer already has an event.
  * The click is a `cta_click` with placement `participant_cta`, and the href
  * carries the same medium so the next page view shows up in the utm breakdown.
+ * `from` is the event they answered, taken from `eventPath`.
  *
+ * @param eventPath - Locale event path, such as `/e/abc` or `/en/e/abc`.
  * @example
  * ```tsx
- * <ParticipantCreateCta />
+ * <ParticipantCreateCta eventPath="/e/abc" />
  * ```
  */
-export function ParticipantCreateCta() {
+export function ParticipantCreateCta({ eventPath }: { eventPath: string }) {
   const { t, locale } = useI18n();
-  const href = participantCtaHref(locale);
+  const href = participantCtaHref(locale, eventIdFromEventPath(eventPath));
 
   return (
     <p className="mt-6 text-center">

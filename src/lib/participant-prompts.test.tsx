@@ -59,7 +59,10 @@ describe("saved answer confirmation", () => {
     const en = savedScreen("en", true, "/en/e/abc");
 
     // Assert
-    assert.match(ja, /href="\/create\?utm_source=event&amp;utm_medium=participant_after_submit"/);
+    assert.match(
+      ja,
+      /href="\/create\?utm_source=event&amp;utm_medium=participant_after_submit&amp;from=abc"/,
+    );
     assert.match(ja, /data-cta-placement="participant_after_submit"/);
     assert.match(ja, /data-event-path="\/e\/abc"/);
     assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
@@ -67,7 +70,10 @@ describe("saved answer confirmation", () => {
     assert.match(en, /Your answer is saved/);
     assert.match(en, /Create one — no sign-up, ~30 sec/);
     assert.match(en, /Free \/ No sign-up \/ Just send the link/);
-    assert.match(en, /href="\/en\/create\?utm_source=event&amp;utm_medium=participant_after_submit"/);
+    assert.match(
+      en,
+      /href="\/en\/create\?utm_source=event&amp;utm_medium=participant_after_submit&amp;from=abc"/,
+    );
     assert.match(en, /data-cta-placement="participant_after_submit"/);
     assert.match(en, /data-event-path="\/en\/e\/abc"/);
     assert.match(en, /Answered · edit/);
@@ -85,7 +91,10 @@ describe("saved answer confirmation", () => {
     assert.equal(html.includes("data-participant-after-submit"), false);
     assert.equal(html.includes("回答できました"), false);
     assert.match(html, /あなたも日程調整を作る（無料・登録不要）/);
-    assert.match(html, /href="\/create\?utm_source=event&amp;utm_medium=participant_cta"/);
+    assert.match(
+      html,
+      /href="\/create\?utm_source=event&amp;utm_medium=participant_cta&amp;from=abc"/,
+    );
     assert.ok(resultsAt >= 0 && pillAt > resultsAt);
   });
 

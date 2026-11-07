@@ -7,6 +7,7 @@ import {
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
   SHARE_CHANNELS,
   SHARE_UTM_MEDIUM,
+  eventIdFromEventPath,
   eventShareUrl,
   footerHref,
   isParticipantCreateWelcome,
@@ -111,12 +112,25 @@ describe("participant create links", () => {
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);
+    assert.equal(prefill.from, null);
+    assert.equal(
+      participantCtaHref("ja", "abc"),
+      "/create?utm_source=event&utm_medium=participant_cta&from=abc",
+    );
+    assert.equal(
+      participantCtaHref("en", "HiKaAFLmbW"),
+      "/en/create?utm_source=event&utm_medium=participant_cta&from=HiKaAFLmbW",
+    );
+    // A bad id stays a normal pill. The form must not fetch it.
+    assert.equal(participantCtaHref("ja", "not an id"), jaHref);
+    assert.equal(participantCtaHref("ja", "../secret"), jaHref);
   });
 
-  it("sends the after-submit card to create with its own medium and no template", () => {
+  it("sends the after-submit card to create with its own medium and the source event", () => {
     // Arrange
-    const jaHref = participantAfterSubmitHref("ja");
-    const enHref = participantAfterSubmitHref("en");
+    const jaHref = participantAfterSubmitHref("ja", "abc");
+    const enHref = participantAfterSubmitHref("en", "HiKaAFLmbW");
+    const bare = participantAfterSubmitHref("en");
 
     // Act
     const prefill = parseCreatePrefill(enHref.split("?")[1] ?? "");
@@ -124,19 +138,31 @@ describe("participant create links", () => {
     // Assert
     assert.equal(
       jaHref,
-      "/create?utm_source=event&utm_medium=participant_after_submit",
+      "/create?utm_source=event&utm_medium=participant_after_submit&from=abc",
     );
     assert.equal(
       enHref,
+      "/en/create?utm_source=event&utm_medium=participant_after_submit&from=HiKaAFLmbW",
+    );
+    assert.equal(
+      bare,
       "/en/create?utm_source=event&utm_medium=participant_after_submit",
     );
+    assert.equal(participantAfterSubmitHref("ja", "has.dot"), participantAfterSubmitHref("ja"));
     assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
     assert.equal(jaHref.includes(PARTICIPANT_AFTER_SUBMIT_PLACEMENT), true);
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);
+    assert.equal(prefill.from, "HiKaAFLmbW");
     assert.equal(isParticipantCreateWelcome(jaHref.split("?")[1] ?? ""), true);
     assert.equal(isParticipantCreateWelcome(enHref.split("?")[1] ?? ""), true);
+    assert.equal(eventIdFromEventPath("/e/abc"), "abc");
+    assert.equal(eventIdFromEventPath("/en/e/HiKaAFLmbW"), "HiKaAFLmbW");
+    assert.equal(eventIdFromEventPath("/e/abc?key=secret"), "abc");
+    assert.equal(eventIdFromEventPath("/en/e/abc/results"), "abc");
+    assert.equal(eventIdFromEventPath("/e/has.dot"), null);
+    assert.equal(eventIdFromEventPath("/create"), null);
   });
 
   it("greets participant create links and leaves footer, other campaigns, and prefill alone", () => {
@@ -161,5 +187,8 @@ describe("participant create links", () => {
     assert.equal(prefill.timezone, "Asia/Tokyo");
     assert.equal(prefill.title, "Tokyo sync");
     assert.equal(prefill.template, "meeting");
+    assert.equal(prefill.from, null);
+    assert.equal(parseCreatePrefill("?from=not an id").from, null);
+    assert.equal(parseCreatePrefill("?from=").from, null);
   });
 });

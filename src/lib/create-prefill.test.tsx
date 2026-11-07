@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { CreateEventForm } from "@/app/(ja)/create/page";
+import {
+  createSeedFromPublicEvent,
+  followUpTitle,
+  parseCreatePrefill,
+} from "@/lib/create-prefill";
+import { ja } from "@/lib/i18n/messages";
+import { I18nProvider } from "@/lib/i18n/provider";
+
+const router = {
+  back: () => undefined,
+  forward: () => undefined,
+  refresh: () => undefined,
+  hmrRefresh: () => undefined,
+  push: () => undefined,
+  replace: () => undefined,
+  prefetch: () => undefined,
+};
+
+function renderForm(node: ReactNode): string {
+  return renderToStaticMarkup(
+    <AppRouterContext.Provider value={router as never}>
+      <I18nProvider locale="ja">{node}</I18nProvider>
+    </AppRouterContext.Provider>,
+  );
+}
+
+function selectValue(html: string, id: string): string | null {
+  const start = html.indexOf(`id="${id}"`);
+  if (start < 0) return null;
+  const next = html.indexOf("<select", start + 1);
+  const chunk = html.slice(start, next === -1 ? undefined : next);
+  const match = /<option value="(\d+)" selected="">/.exec(chunk);
+  return match?.[1] ?? null;
+}
+
+const webinar = {
+  title: "１２月８日ウェビナー打ち合わせ",
+  organizerTimezone: "Asia/Tokyo",
+  dateMode: "range",
+  rangeStart: "2026-12-08",
+  rangeEnd: "2026-12-10",
+  timeStartMinutes: 10 * 60,
+  timeEndMinutes: 18 * 60,
+  slotDurationMinutes: 30,
+  organizerKey: "secret-key",
+  organizer_key: "secret-key",
+};
+
+describe("source event prefill", () => {
+  it("accepts a public from id and drops anything that is not one", () => {
+    // Arrange / Act / Assert
+    assert.equal(parseCreatePrefill("?from=HiKaAFLmbW").from, "HiKaAFLmbW");
+    assert.equal(parseCreatePrefill("from=abc_DEF-1").from, "abc_DEF-1");
+    assert.equal(parseCreatePrefill("?from=not an id").from, null);
+    assert.equal(parseCreatePrefill("?from=../secret").from, null);
+    assert.equal(parseCreatePrefill("?from=").from, null);
+    assert.equal(parseCreatePrefill(`?from=${"a".repeat(33)}`).from, null);
+    assert.equal(parseCreatePrefill("?from=has.dot").from, null);
+  });
+
+  it("names a follow-up once, in the create page language", () => {
+    // Arrange / Act / Assert
+    assert.equal(
+      followUpTitle("１２月８日ウェビナー打ち合わせ", "ja"),
+      "１２月８日ウェビナー打ち合わせの続き",
+    );
+    assert.equal(followUpTitle("定例の続き", "ja"), "定例の続き");
+    assert.equal(followUpTitle("続き", "ja"), "続き");
+    assert.equal(followUpTitle("Weekly sync", "en"), "Follow-up: Weekly sync");
+    assert.equal(followUpTitle("Follow-up: Weekly sync", "en"), "Follow-up: Weekly sync");
+    assert.equal(followUpTitle("follow-up: Weekly sync", "en"), "follow-up: Weekly sync");
+  });
+
+  it("copies title, dates, and the time window, and leaves the organizer key out", () => {
+    // Arrange / Act
+    const seed = createSeedFromPublicEvent(webinar, "ja");
+    const specific = createSeedFromPublicEvent(
+      {
+        title: "休み",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "specific",
+        specificDays: ["2026-12-24", "2026-12-08", "nope", "2026-12-08"],
+        timeStart: 9,
+        timeEnd: 12,
+        slotDurationMinutes: 60,
+      },
+      "en",
+    );
+
+    // Assert
+    assert.ok(seed);
+    assert.equal(seed.title, "１２月８日ウェビナー打ち合わせの続き");
+    assert.equal(seed.dateMode, "range");
+    assert.equal(seed.rangeStart, "2026-12-08");
+    assert.equal(seed.rangeEnd, "2026-12-10");
+    assert.equal(seed.timeStartMinutes, 600);
+    assert.equal(seed.timeEndMinutes, 1080);
+    assert.equal(seed.slotDurationMinutes, 30);
+    assert.equal(seed.organizerTimezone, "Asia/Tokyo");
+    assert.deepEqual(seed.specificDays, []);
+    assert.equal(JSON.stringify(seed).includes("secret"), false);
+    assert.equal("organizerKey" in seed, false);
+    assert.ok(specific);
+    assert.equal(specific.title, "Follow-up: 休み");
+    assert.deepEqual(specific.specificDays, ["2026-12-08", "2026-12-24"]);
+    assert.equal(specific.timeStartMinutes, 540);
+    assert.equal(specific.timeEndMinutes, 720);
+    assert.equal(specific.rangeStart, null);
+    assert.equal(specific.slotDurationMinutes, 60);
+  });
+
+  it("shows the copied title and dates on the create form", () => {
+    // Arrange
+    const seed = createSeedFromPublicEvent(webinar, "ja");
+    assert.ok(seed);
+
+    // Act
+    const html = renderForm(
+      <CreateEventForm
+        search="utm_source=event&utm_medium=participant_after_submit&from=HiKaAFLmbW"
+        seed={seed}
+      />,
+    );
+
+    // Assert — the answered event is on the form, and the secret is not
+    assert.match(html, /value="１２月８日ウェビナー打ち合わせの続き"/);
+    assert.match(html, /12月8日/);
+    assert.match(html, /12月10日/);
+    assert.equal(selectValue(html, "timeStart"), "600");
+    assert.equal(selectValue(html, "timeEnd"), "1080");
+    assert.match(html, /border-emerald-600 bg-emerald-50 text-emerald-800[^"]*">30分/);
+    assert.match(html, /回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。/);
+    assert.equal(html.includes(ja.growth.participantWelcome), false);
+    assert.equal(html.includes("secret-key"), false);
+  });
+
+  it("keeps the current welcome and a blank form when from is invalid", () => {
+    // Arrange
+    const search = "utm_source=event&utm_medium=participant_after_submit&from=not%20an%20id";
+
+    // Act
+    const html = renderForm(<CreateEventForm search={search} seed={null} />);
+
+    // Assert
+    assert.equal(parseCreatePrefill(search).from, null);
+    assert.equal(createSeedFromPublicEvent(null, "ja"), null);
+    assert.equal(createSeedFromPublicEvent({ error: "not_found" }, "ja"), null);
+    assert.equal(createSeedFromPublicEvent({ title: "定例", organizerTimezone: "Not/AZone", dateMode: "range" }, "en"), null);
+    assert.match(html, /id="title"[^>]*value=""/);
+    assert.match(html, /回答おつかれさま。登録なし・約30秒で、次の集まりを作れます。/);
+    assert.equal(html.includes("設定をコピーしました"), false);
+    assert.equal(html.includes("12月8日"), false);
+    assert.equal(selectValue(html, "timeStart"), "540");
+    assert.equal(selectValue(html, "timeEnd"), "600");
+  });
+});
