@@ -471,8 +471,9 @@ export function isLoopbackReferrerHost(host: string | null | undefined): boolean
  * Whether this hit is our own traffic and must stay out of visitor totals.
  *
  * Ingest and {@link analyticsContextFromRequest} call this before insert.
- * A `?internal=1` cookie and a loopback referrer both count. The summary
- * applies the same referrer rule to rows saved before the flag existed.
+ * A `?internal=1` cookie, `?internal=1` on the page URL, and a loopback
+ * referrer all count. The summary applies the same referrer rule to rows
+ * saved before the flag existed.
  *
  * @param cookie - Value of the internal-traffic cookie, if the browser sent one.
  * @param referrerHostName - Hostname already passed through {@link referrerHost}.
@@ -485,9 +486,38 @@ export function isLoopbackReferrerHost(host: string | null | undefined): boolean
 export function isInternalTraffic(input: {
   cookie: string | null | undefined;
   referrerHostName: string | null | undefined;
+  /** Page URL, usually the request `Referer`. `?internal=1` counts even without the cookie. */
+  pageUrl?: string | null;
 }): boolean {
   if (input.cookie === "1") return true;
+  // The created-page redirect keeps this query so the page view is excluded
+  // even when the cookie has not been stored yet.
+  if (pageUrlMarksInternal(input.pageUrl)) return true;
   return isLoopbackReferrerHost(input.referrerHostName);
+}
+
+/**
+ * True when a page URL still carries `?internal=1`.
+ *
+ * {@link isInternalTraffic} calls this with the analytics request's Referer.
+ * Same-origin referrers are otherwise dropped, which used to count the
+ * post-create page view after the redirect stripped the flag.
+ *
+ * @param value - Absolute URL or path, or null.
+ * @returns Whether the query marks the visit internal.
+ * @example
+ * ```ts
+ * pageUrlMarksInternal("https://autoki.app/e/abc/created?key=k&internal=1");
+ * ```
+ */
+export function pageUrlMarksInternal(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const url = value.includes("://") ? new URL(value) : new URL(value, "https://autoki.app");
+    return url.searchParams.get("internal") === "1";
+  } catch {
+    return false;
+  }
 }
 
 /**

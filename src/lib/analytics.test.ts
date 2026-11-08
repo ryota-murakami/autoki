@@ -249,6 +249,35 @@ describe("loopback referrers", () => {
     assert.equal(liveContext.internal, 0);
     assert.equal(liveContext.referrerHost, null);
   });
+
+  it("keeps the post-create page view internal when the redirect still has internal=1", () => {
+    // Arrange — cookie not stored yet; the created URL still carries the flag
+    const created = new NextRequest("https://autoki.app/api/analytics", {
+      headers: {
+        referer: "https://autoki.app/e/abc/created?key=secret&internal=1",
+      },
+    });
+    const plain = new NextRequest("https://autoki.app/api/analytics", {
+      headers: { referer: "https://autoki.app/e/abc/created?key=secret" },
+    });
+
+    // Act
+    const createdContext = analyticsContextFromRequest(created);
+    const plainContext = analyticsContextFromRequest(plain);
+
+    // Assert — same-origin, no cookie, but the flag on the page URL still excludes it
+    assert.equal(createdContext.internal, 1);
+    assert.equal(createdContext.referrerHost, null);
+    assert.equal(plainContext.internal, 0);
+    assert.equal(
+      isInternalTraffic({
+        cookie: null,
+        referrerHostName: null,
+        pageUrl: "https://autoki.app/e/abc/created?key=secret&internal=1",
+      }),
+      true,
+    );
+  });
 });
 
 describe("time zone day buckets", () => {

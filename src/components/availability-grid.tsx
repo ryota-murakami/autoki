@@ -1,3 +1,4 @@
+import { HorizontalScroll, horizontalScrollClass } from "@/components/horizontal-scroll";
 import { formatLocalizedDate } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import type { AnswerState, SlotAnswers } from "@/lib/availability";
@@ -44,23 +45,28 @@ function stateGlyph(
  * Days × times answer grid in the viewer's timezone.
  *
  * Untapped cells start grey (未回答). A tap cycles yes → maybe → no → yes.
- * Horizontal scroll at 375px with a sticky time column.
+ * Horizontal scroll at 375px with a sticky time column. Four or more
+ * dates overflow a phone, so an edge fade and {@link HorizontalScroll}'s
+ * hint appear only while a column is still off-screen.
  *
  * @param displaySlots - {@link getDisplaySlots} rows.
  * @param answers - Current mark map. A missing key renders as unanswered.
  * @param onChange - Full map after one cell cycles.
+ * @param scrollHint - Shown only when the grid overflows.
  */
 export function AvailabilityGrid({
   displaySlots,
   answers,
   locale,
   labels,
+  scrollHint,
   onChange,
 }: {
   displaySlots: DisplaySlot[];
   answers: SlotAnswers;
   locale: Locale;
   labels: { yes: string; maybe: string; no: string; unanswered: string };
+  scrollHint: string;
   onChange: (next: SlotAnswers) => void;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
@@ -71,7 +77,12 @@ export function AvailabilityGrid({
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <HorizontalScroll
+      hint={scrollHint}
+      className={horizontalScrollClass(
+        "rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950",
+      )}
+    >
       <table className="min-w-max border-collapse text-xs">
         <thead>
           <tr>
@@ -138,6 +149,6 @@ export function AvailabilityGrid({
           ))}
         </tbody>
       </table>
-    </div>
+    </HorizontalScroll>
   );
 }

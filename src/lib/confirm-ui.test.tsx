@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
+import { CreatedPageClient } from "@/components/created-page-client";
+import { showsHorizontalScrollHint } from "@/components/horizontal-scroll";
+import { ResultsHeatmap } from "@/components/results-heatmap";
 import { ResultsOverview } from "@/components/results-overview";
 import { I18nProvider } from "@/lib/i18n/provider";
 import type { DisplaySlot, SlotOverlap } from "@/lib/slots";
@@ -202,5 +205,164 @@ describe("participant best times", () => {
     assert.equal(html.includes("data-confirm-slot"), false);
     assert.equal(html.includes("data-calendar"), false);
     assert.equal(html.includes("この時間で確定"), false);
+  });
+});
+
+function toneTag(html: string, tone: string): string {
+  const marker = `data-recommendation-tone="${tone}"`;
+  const at = html.indexOf(marker);
+  assert.ok(at >= 0, tone);
+  return html.slice(html.lastIndexOf("<div", at), html.indexOf(">", at));
+}
+
+describe("recommendation colors", () => {
+  it("paints all-yes green and a たぶん row amber", () => {
+    // Arrange
+    const allYes = slot("2026-10-28T18:00", 1);
+    const maybe = {
+      ...slot("2026-10-28T19:00", 0.5),
+      yesCount: 0,
+      maybeCount: 1,
+      everyoneYes: false,
+      everyoneCanAttend: true,
+      yesNames: [],
+      maybeNames: ["田中"],
+      names: ["田中"],
+    };
+
+    // Act
+    const html = render(
+      <ResultsOverview
+        organizerTimezone="Asia/Tokyo"
+        displaySlots={[display(allYes.slotKey), display(maybe.slotKey)]}
+        overlaps={[allYes, maybe]}
+        bestSlots={[allYes, maybe]}
+        responses={[{ displayName: "田中", answers: { [allYes.slotKey]: "yes", [maybe.slotKey]: "maybe" } }]}
+        timezone="Asia/Tokyo"
+        calendar={{ durationMinutes: 60 }}
+        confirm={{
+          confirmedSlot: null,
+          pendingSlot: null,
+          error: null,
+          onConfirm: () => undefined,
+        }}
+      />,
+    );
+
+    // Assert — the stronger option is the brand green; たぶん is secondary
+    assert.match(toneTag(html, "all-yes"), /bg-emerald-100/);
+    assert.equal(toneTag(html, "all-yes").includes("bg-amber-50"), false);
+    assert.match(toneTag(html, "maybe"), /bg-amber-50/);
+    assert.equal(toneTag(html, "maybe").includes("bg-emerald-100"), false);
+    assert.match(html, /たぶん含む/);
+  });
+
+  it("labels a confirmed time 確定済み instead of a disabled button", () => {
+    // Arrange
+    const chosen = slot("2026-10-28T18:00", 1);
+    const other = slot("2026-10-28T19:00", 1);
+
+    // Act
+    const html = render(
+      <ResultsOverview
+        organizerTimezone="Asia/Tokyo"
+        displaySlots={[display(chosen.slotKey), display(other.slotKey)]}
+        overlaps={[chosen, other]}
+        bestSlots={[chosen, other]}
+        responses={[{ displayName: "田中", answers: { [chosen.slotKey]: "yes" } }]}
+        timezone="Asia/Tokyo"
+        calendar={{ durationMinutes: 60 }}
+        confirm={{
+          confirmedSlot: chosen.slotKey,
+          pendingSlot: null,
+          error: null,
+          onConfirm: () => undefined,
+        }}
+      />,
+    );
+
+    // Assert
+    assert.match(html, /data-confirmed-state/);
+    assert.match(html, /確定済み/);
+    assert.match(html, /この時間で確定/);
+    // Tailwind's disabled: variant is not a disabled control.
+    assert.equal(html.includes("disabled="), false);
+  });
+});
+
+describe("heatmap outline", () => {
+  it("outlines only the cell where every answer is yes", () => {
+    // Arrange
+    const allYes = slot("2026-10-28T10:00", 1);
+    const maybe = {
+      ...slot("2026-10-29T10:00", 0.5),
+      yesCount: 0,
+      maybeCount: 1,
+      everyoneYes: false,
+      everyoneCanAttend: true,
+      yesNames: [],
+      maybeNames: ["田中"],
+      names: ["田中"],
+    };
+
+    // Act
+    const html = renderToStaticMarkup(
+      <ResultsHeatmap
+        displaySlots={[
+          { ...display(allYes.slotKey), viewerDate: "2026-10-28", viewerTime: "10:00" },
+          { ...display(maybe.slotKey), viewerDate: "2026-10-29", viewerTime: "10:00" },
+        ]}
+        overlaps={[allYes, maybe]}
+        locale="ja"
+        everyoneYesLabel="全員参加可"
+        everyoneMaybeLabel="たぶん含む"
+        scrollHint="横にスクロール"
+      />,
+    );
+
+    // Assert
+    assert.equal((html.match(/data-heatmap-outline="all-yes"/g) ?? []).length, 1);
+    assert.match(html, /たぶん含む/);
+    assert.match(html, /bg-amber-100/);
+    assert.equal(html.includes("ring-amber-400"), false);
+  });
+});
+
+describe("attendance share steps", () => {
+  it("tells the organizer to check who is attending instead of confirming a time", () => {
+    // Arrange / Act
+    const ja = render(
+      <CreatedPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialIntent="fixed"
+        initialTitle="出欠"
+      />,
+    );
+    const en = renderToStaticMarkup(
+      <I18nProvider locale="en">
+        <CreatedPageClient
+          eventId="abc"
+          organizerKey="secret"
+          initialIntent="fixed"
+          initialTitle="Attendance"
+        />
+      </I18nProvider>,
+    );
+
+    // Assert
+    assert.match(ja, /誰が参加するか確認する/);
+    assert.equal(ja.includes("重なる時間を確定する"), false);
+    assert.match(en, /see who&#x27;s attending|see who's attending/);
+    assert.equal(en.includes("confirm the time"), false);
+  });
+});
+
+describe("horizontal scroll hint", () => {
+  it("asks to scroll only when a column is actually past the edge", () => {
+    // Arrange / Act / Assert
+    assert.equal(showsHorizontalScrollHint(480, 360), true);
+    assert.equal(showsHorizontalScrollHint(360, 360), false);
+    assert.equal(showsHorizontalScrollHint(361, 360), false);
   });
 });

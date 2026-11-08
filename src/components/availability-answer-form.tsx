@@ -125,6 +125,7 @@ export function AvailabilityAnswerForm({
             no: t.share.no,
             unanswered: t.share.unanswered,
           }}
+          scrollHint={t.results.scrollHint}
           onChange={onAnswersChange}
         />
 

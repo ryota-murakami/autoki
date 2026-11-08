@@ -10,6 +10,7 @@ import {
   hreflangAlternates,
   indexableRoutes,
   localeFromPathname,
+  createdRedirectPath,
   localizeReturnedPath,
   pathForLocale,
   showsEnglishSuggestion,
@@ -78,6 +79,27 @@ describe("locale routing", () => {
       "/en/e/abc/created?key=secret",
     );
     assert.equal(localizeReturnedPath("/e/abc/created?key=secret", "ja"), "/e/abc/created?key=secret");
+  });
+
+  it("keeps internal=1 on the page opened after creating an event", () => {
+    // Arrange / Act / Assert — a public create drops nothing that was not there
+    assert.equal(
+      createdRedirectPath("/e/abc/created?key=secret", "ja", ""),
+      "/e/abc/created?key=secret",
+    );
+    assert.equal(
+      createdRedirectPath("/e/abc/created?key=secret", "ja", "internal=1"),
+      "/e/abc/created?key=secret&internal=1",
+    );
+    assert.equal(
+      createdRedirectPath("/e/abc/created?key=secret&notice=saved", "en", "?internal=1"),
+      "/en/e/abc/created?key=secret&notice=saved&internal=1",
+    );
+    // An explicit clear stays a clear, so the next page does not re-mark the browser.
+    assert.equal(
+      createdRedirectPath("/e/abc/created?key=secret", "ja", "internal=0"),
+      "/e/abc/created?key=secret&internal=0",
+    );
   });
 
   it("points the English banner at the paired page and falls back to /en when that page does not exist", () => {

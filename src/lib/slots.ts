@@ -1251,6 +1251,86 @@ export function heatmapClass(count: number, maxCount: number): string {
 }
 
 /**
+ * Card fill for one recommended time.
+ *
+ * Best-time rows on the results page and the answer page call this.
+ * All-yes is the brand green. A full row that still includes たぶん stays
+ * amber, so a weaker option does not look like the strongest one.
+ *
+ * @param slot - Attendance flags from {@link computeOverlap}.
+ * @param confirmed - True on the row the organizer already confirmed.
+ * @returns Tailwind classes for the card surface.
+ * @example
+ * ```ts
+ * recommendationSurface({ everyoneYes: true, everyoneCanAttend: true });
+ * ```
+ */
+export function recommendationSurface(
+  slot: { everyoneYes: boolean; everyoneCanAttend: boolean },
+  confirmed = false,
+): string {
+  if (confirmed) {
+    return "border-emerald-500 bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950/50";
+  }
+  // Every answer is ○. This is the strongest option.
+  if (slot.everyoneYes) {
+    return "border-emerald-500 bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950/40";
+  }
+  // Nobody said no, but at least one たぶん. Secondary to all-yes.
+  if (slot.everyoneCanAttend) {
+    return "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30";
+  }
+  return "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950";
+}
+
+/**
+ * Heatmap fill, matching {@link recommendationSurface}.
+ *
+ * {@link ResultsHeatmap} calls this per cell. A たぶん-only full cell is
+ * amber even when its score ratio would otherwise paint it green.
+ *
+ * @param count - Weighted score.
+ * @param maxCount - Highest score in the grid.
+ * @param slot - Attendance flags. Missing overlap is an empty cell.
+ * @returns Tailwind classes for the cell fill.
+ * @example
+ * ```ts
+ * heatmapFillClass(0.5, 1, { everyoneYes: false, everyoneCanAttend: true });
+ * ```
+ */
+export function heatmapFillClass(
+  count: number,
+  maxCount: number,
+  slot: { everyoneYes: boolean; everyoneCanAttend: boolean } | null,
+): string {
+  // Full only because of maybe. Same amber as the recommendation card.
+  if (slot && slot.everyoneCanAttend && !slot.everyoneYes) {
+    return "bg-amber-100 text-amber-950 dark:bg-amber-950/50 dark:text-amber-50";
+  }
+  return heatmapClass(count, maxCount);
+}
+
+/**
+ * True when the heatmap outline should mark a cell.
+ *
+ * The caption says the outline is a time everyone answered ○.
+ * {@link ResultsHeatmap} calls this. A slot that is full only because of
+ * たぶん does not get the outline.
+ *
+ * @param slot - Attendance flags, or null for an empty cell.
+ * @returns Whether to draw the outline.
+ * @example
+ * ```ts
+ * heatmapOutline({ everyoneYes: false });
+ * ```
+ */
+export function heatmapOutline(
+  slot: { everyoneYes: boolean } | null,
+): boolean {
+  return slot?.everyoneYes === true;
+}
+
+/**
  * Display a weighted score without trailing `.0`.
  *
  * @param score - yes×1 + maybe×0.5.
@@ -1271,7 +1351,7 @@ export function formatScore(score: number): string {
  * @returns The label, or null when somebody is absent.
  * @example
  * ```ts
- * overlapAttendanceLabel(slot, { allYes: "全員参加可", includingMaybe: "全員が行けるか、たぶん" });
+ * overlapAttendanceLabel(slot, { allYes: "全員参加可", includingMaybe: "たぶん含む" });
  * ```
  */
 export function overlapAttendanceLabel(

@@ -1,9 +1,11 @@
+import { HorizontalScroll, horizontalScrollClass } from "@/components/horizontal-scroll";
 import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import {
   buildViewerSlotGrid,
   formatScore,
-  heatmapClass,
+  heatmapFillClass,
+  heatmapOutline,
   overlapAttendanceLabel,
   type DisplaySlot,
   type SlotOverlap,
@@ -13,14 +15,14 @@ import { cn } from "@/lib/utils";
 /**
  * Days (columns) × times (rows) overlap heatmap in the viewer timezone.
  *
- * Outlined cells are slots where every respondent is yes or maybe.
- * The caption says 全員参加可 only when every answer is yes.
- * Three day columns fit inside a 390px viewport. The outline is an inset
- * ring so it cannot spill past the card. Wider grids scroll horizontally,
- * with a sticky time column.
+ * The outline is only on cells where every answer is ○. A full cell that
+ * includes たぶん is amber and has no outline. Three day columns fit inside
+ * a 390px viewport. Wider grids scroll, with a sticky time column and a
+ * hint when the last day would otherwise sit past the edge.
  *
  * @param displaySlots - Viewer-mapped slots.
  * @param overlaps - Weighted scores from {@link computeOverlap}.
+ * @param scrollHint - Shown only when the grid overflows.
  */
 export function ResultsHeatmap({
   displaySlots,
@@ -28,12 +30,14 @@ export function ResultsHeatmap({
   locale,
   everyoneYesLabel,
   everyoneMaybeLabel,
+  scrollHint,
 }: {
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
   everyoneYesLabel: string;
   everyoneMaybeLabel: string;
+  scrollHint: string;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
   const byKey = new Map(overlaps.map((slot) => [slot.slotKey, slot]));
@@ -43,15 +47,14 @@ export function ResultsHeatmap({
   const fitColumns = grid.days.length <= 3;
 
   return (
-    <div
+    <HorizontalScroll
+      hint={scrollHint}
       className={cn(
         "w-full min-w-0 max-w-full py-1",
         // overflow-y must be hidden. `overflow-x: auto` alone computes
         // overflow-y to auto, and a 1px ring used to open a scrollbar that
         // clipped the last day column at 390px.
-        fitColumns
-          ? "overflow-x-hidden"
-          : "overflow-x-auto overflow-y-hidden overscroll-x-contain",
+        fitColumns ? "overflow-x-hidden overflow-y-hidden" : horizontalScrollClass(),
       )}
     >
       <table
@@ -106,7 +109,8 @@ export function ResultsHeatmap({
 
                   const overlap = byKey.get(display.slotKey);
                   const score = overlap?.score ?? 0;
-                  const everyone = overlap?.everyoneCanAttend ?? false;
+                  // Outline only when every respondent said ○.
+                  const outlined = heatmapOutline(overlap ?? null);
                   const attendance = overlap
                     ? overlapAttendanceLabel(overlap, {
                         allYes: everyoneYesLabel,
@@ -126,11 +130,12 @@ export function ResultsHeatmap({
                               }`
                             : undefined
                         }
+                        data-heatmap-outline={outlined ? "all-yes" : undefined}
                         className={cn(
                           "flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-lg px-0.5 py-1 text-center sm:px-1",
                           !fitColumns && "min-w-[4.5rem] sm:min-w-[6rem]",
-                          heatmapClass(score, maxScore),
-                          everyone && "ring-2 ring-inset ring-amber-400",
+                          heatmapFillClass(score, maxScore, overlap ?? null),
+                          outlined && "ring-2 ring-inset ring-white dark:ring-emerald-200",
                         )}
                       >
                         <div className="font-bold">{formatScore(score)}</div>
@@ -138,7 +143,7 @@ export function ResultsHeatmap({
                           ○{overlap?.yesCount ?? 0} △{overlap?.maybeCount ?? 0}
                         </div>
                         {attendance ? (
-                          <div className="mt-0.5 text-[9px] font-semibold leading-tight break-words">
+                          <div className="mt-0.5 max-w-full text-[9px] font-semibold leading-none whitespace-nowrap">
                             {attendance}
                           </div>
                         ) : null}
@@ -150,6 +155,6 @@ export function ResultsHeatmap({
             ))}
           </tbody>
         </table>
-    </div>
+    </HorizontalScroll>
   );
 }

@@ -71,7 +71,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
           {
             "@type": "ListItem",
             position: 2,
-            name: locale === "en" ? "Guides" : "使い方",
+            name: locale === "en" ? "Guides" : "場面ごとの使い方",
             item: absoluteUrl(site, occasionIndexPath(locale)),
           },
           { "@type": "ListItem", position: 3, name: copy.h1, item: url },
@@ -103,7 +103,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
           </Link>
           <span aria-hidden="true"> / </span>
           <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
-            {locale === "en" ? "Guides" : "使い方"}
+            {locale === "en" ? "Guides" : "場面ごとの使い方"}
           </Link>
           <span aria-hidden="true"> / </span>
           <span className="text-slate-700 dark:text-slate-300">{copy.h1}</span>

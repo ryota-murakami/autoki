@@ -2,10 +2,10 @@ import type { Locale } from "@/lib/i18n/messages";
 import type { OccasionPageCopy } from "@/lib/occasions/types";
 
 const jaIndex: OccasionPageCopy = {
-  htmlTitle: "集まり別の日程調整 — 忘年会・飲み会・会議｜あうとき",
+  htmlTitle: "場面ごとの使い方 — 忘年会・飲み会・会議｜あうとき",
   description:
     "忘年会、飲み会、同窓会、打ち合わせなど、よくある集まりの候補日を入れた状態で日程調整を始められます。登録不要、無料。",
-  h1: "集まり別の日程調整",
+  h1: "場面ごとの使い方",
   lead: "候補日の入れ方で迷ったら、近い集まりから始めてください。日付と時間は入っています。違う週なら、作成画面で直せます。",
   pickHeading: "候補日の置き方",
   pick: "平日の夜の集まりは金曜を中心に3〜4日。会議は次の平日の日中。旅行は週末。一度に出しすぎると返事が遅れるので、まずは数日で十分です。",

@@ -29,7 +29,7 @@ type LlmsLink = {
 
 const SECTION_HEADINGS: Array<{ id: LlmsSection; heading: string }> = [
   { id: "product", heading: "はじめる / Start" },
-  { id: "use", heading: "使い方 / Use cases" },
+  { id: "use", heading: "場面ごとの使い方 / Scheduling guides" },
   { id: "compare", heading: "比較 / Comparisons" },
   { id: "time", heading: "時差 / Time zones" },
   { id: "blog", heading: "ブログ / Blog" },

@@ -160,6 +160,59 @@ export function localizeReturnedPath(path: string, locale: Locale): string {
   return query ? `${localized}?${query}` : localized;
 }
 
+/**
+ * Copy `internal` onto a path the app is about to open.
+ *
+ * The create and edit forms call this before `router.replace`. The proxy
+ * sets the internal cookie only when the next request still has the flag.
+ * Dropping it made the post-create page view look like a public visit.
+ *
+ * @param path - Destination, query allowed.
+ * @param current - The page query (`window.location.search` or a test string).
+ * @returns The destination, with `internal` added when the current page had it.
+ * @example
+ * ```ts
+ * carryInternalFlag("/e/abc/created?key=k", new URLSearchParams("internal=1"));
+ * ```
+ */
+export function carryInternalFlag(path: string, current: URLSearchParams): string {
+  const value = current.get("internal");
+  // Absent flag stays absent. `0` is kept so a cleared browser is not re-marked.
+  if (value !== "1" && value !== "0") return path;
+  const hashAt = path.indexOf("#");
+  const hash = hashAt >= 0 ? path.slice(hashAt) : "";
+  const beforeHash = hashAt >= 0 ? path.slice(0, hashAt) : path;
+  const queryAt = beforeHash.indexOf("?");
+  const pathname = queryAt >= 0 ? beforeHash.slice(0, queryAt) : beforeHash;
+  const next = new URLSearchParams(queryAt >= 0 ? beforeHash.slice(queryAt + 1) : "");
+  if (!next.has("internal")) next.set("internal", value);
+  const query = next.toString();
+  return `${pathname}${query ? `?${query}` : ""}${hash}`;
+}
+
+/**
+ * Locale-correct created-page path that still excludes an internal visit.
+ *
+ * {@link CreateEventForm} calls this for both create and edit saves.
+ *
+ * @param path - API path such as `/e/:id/created?key=`.
+ * @param locale - UI locale. English is prefixed with `/en`.
+ * @param currentSearch - Current page query, with or without `?`.
+ * @returns The path passed to `router.replace`.
+ * @example
+ * ```ts
+ * createdRedirectPath("/e/abc/created?key=k", "en", "internal=1");
+ * ```
+ */
+export function createdRedirectPath(
+  path: string,
+  locale: Locale,
+  currentSearch: string,
+): string {
+  const current = new URLSearchParams(currentSearch.replace(/^\?/, ""));
+  return carryInternalFlag(localizeReturnedPath(path, locale), current);
+}
+
 /** Home URL for a locale. @example homePath("en") */
 export function homePath(locale: Locale): string {
   return pathForLocale("/", locale);

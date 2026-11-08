@@ -24,7 +24,7 @@ import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
 } from "@/lib/create-timezone";
-import { eventPath, localizeReturnedPath } from "@/lib/i18n/paths";
+import { createdRedirectPath, eventPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import {
   MAX_FIXED_BLOCKS,
@@ -460,14 +460,18 @@ function CreateEventFormBody({
       setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
       return;
     }
+    // The edit form ignores the URL, so read the live query. `?internal=1` has to
+    // survive this replace or the created page view is counted.
+    const currentSearch = typeof window === "undefined" ? "" : window.location.search;
     // Edit keeps the id already shared. Create still opens the new event.
     if (edit) {
       // confirmed-cleared still counts as a save. The created page shows both lines.
       const notice = data.confirmedCleared ? "confirmed-cleared" : "saved";
       router.replace(
-        localizeReturnedPath(
+        createdRedirectPath(
           `/e/${edit.eventId}/created?key=${encodeURIComponent(edit.organizerKey)}&notice=${notice}`,
           locale,
+          currentSearch,
         ),
       );
       return;
@@ -477,7 +481,7 @@ function CreateEventFormBody({
         ? data.createdPath
         : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey ?? "")}`;
     // The API returns the Japanese path. English UI shares `/en/e/...`.
-    router.replace(localizeReturnedPath(createdPath, locale));
+    router.replace(createdRedirectPath(createdPath, locale, currentSearch));
   };
 
   const handleSubmit = async (event: React.FormEvent) => {

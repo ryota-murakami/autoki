@@ -1,3 +1,4 @@
+import { HorizontalScroll, horizontalScrollClass } from "@/components/horizontal-scroll";
 import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import type { SlotAnswers } from "@/lib/availability";
@@ -24,7 +25,8 @@ function mark(state: SlotAnswers[string] | undefined, unanswered: boolean): stri
  *
  * @param people - Responses from the results API.
  * @param displaySlots - Same order as the heatmap columns.
- * @param overlaps - Used to highlight everyone-can-attend slots.
+ * @param overlaps - Used to tint all-yes and maybe-including columns.
+ * @param scrollHint - Shown only when the table overflows.
  */
 export function ResultsPersonTable({
   people,
@@ -32,19 +34,26 @@ export function ResultsPersonTable({
   overlaps,
   locale,
   addedAtBySlot,
+  scrollHint,
 }: {
   people: PersonRow[];
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
   addedAtBySlot?: Record<string, string>;
+  scrollHint: string;
 }) {
-  const everyoneKeys = new Set(
-    overlaps.filter((slot) => slot.everyoneCanAttend).map((slot) => slot.slotKey),
+  const yesKeys = new Set(
+    overlaps.filter((slot) => slot.everyoneYes).map((slot) => slot.slotKey),
+  );
+  const maybeKeys = new Set(
+    overlaps
+      .filter((slot) => slot.everyoneCanAttend && !slot.everyoneYes)
+      .map((slot) => slot.slotKey),
   );
 
   return (
-    <div className="overflow-x-auto">
+    <HorizontalScroll hint={scrollHint} className={horizontalScrollClass()}>
       <table className="min-w-max border-collapse text-xs">
         <thead>
           <tr>
@@ -56,8 +65,8 @@ export function ResultsPersonTable({
                 key={slot.slotKey}
                 className={cn(
                   "min-w-[3.5rem] px-1 py-2 text-center text-[10px] font-semibold leading-tight text-slate-700 dark:text-slate-200",
-                  everyoneKeys.has(slot.slotKey) &&
-                    "bg-amber-50 dark:bg-amber-950/40",
+                  yesKeys.has(slot.slotKey) && "bg-emerald-50 dark:bg-emerald-950/40",
+                  maybeKeys.has(slot.slotKey) && "bg-amber-50 dark:bg-amber-950/40",
                 )}
               >
                 <div>{formatLocalizedDateShort(slot.viewerDate, locale)}</div>
@@ -98,8 +107,8 @@ export function ResultsPersonTable({
                       state === "maybe" && "text-amber-700 dark:text-amber-300",
                       (state === undefined || state === "no" || unanswered) &&
                         "text-slate-400",
-                      everyoneKeys.has(slot.slotKey) &&
-                        "bg-amber-50/80 dark:bg-amber-950/20",
+                      yesKeys.has(slot.slotKey) && "bg-emerald-50/80 dark:bg-emerald-950/20",
+                      maybeKeys.has(slot.slotKey) && "bg-amber-50/80 dark:bg-amber-950/20",
                     )}
                   >
                     {mark(state, unanswered)}
@@ -110,6 +119,6 @@ export function ResultsPersonTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </HorizontalScroll>
   );
 }

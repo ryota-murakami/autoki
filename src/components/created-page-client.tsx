@@ -88,7 +88,10 @@ export function CreatedPageClient({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-      <PageGuide title={t.guide.share.title} steps={t.guide.share.steps} />
+      <PageGuide
+        title={intent === "fixed" ? t.guide.shareFixed.title : t.guide.share.title}
+        steps={intent === "fixed" ? t.guide.shareFixed.steps : t.guide.share.steps}
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t.create.success.title}</CardTitle>

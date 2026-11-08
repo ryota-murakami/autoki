@@ -87,6 +87,8 @@ export async function POST(request: NextRequest) {
       internal: isInternalTraffic({
         cookie: request.cookies.get(INTERNAL_COOKIE_NAME)?.value,
         referrerHostName: host,
+        // The fetch Referer is the page the visitor is on, including `?internal=1`.
+        pageUrl: request.headers.get("referer"),
       })
         ? 1
         : 0,

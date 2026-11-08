@@ -11,6 +11,7 @@ import {
   bestTimeLabel,
   formatScore,
   overlapAttendanceLabel,
+  recommendationSurface,
   type DisplaySlot,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -97,13 +98,10 @@ export function ResultsOverview({
               return (
                 <div
                   key={slot.slotKey}
-                  className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${
-                    isConfirmed
-                      ? "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40"
-                      : slot.everyoneYes
-                        ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
-                        : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-                  }`}
+                  data-recommendation-tone={
+                    isConfirmed ? "confirmed" : slot.everyoneYes ? "all-yes" : slot.everyoneCanAttend ? "maybe" : "other"
+                  }
+                  className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${recommendationSurface(slot, isConfirmed)}`}
                 >
                   <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
@@ -146,26 +144,31 @@ export function ResultsOverview({
                     </p>
                   </div>
                   {confirm ? (
-                    <Button
-                      type="button"
-                      variant={isConfirmed ? "secondary" : isPrimaryChoice ? "default" : "outline"}
-                      size={isPrimaryChoice ? "lg" : "sm"}
-                      className={
-                        isPrimaryChoice
-                          ? "w-full"
-                          : "h-auto min-h-11 w-full whitespace-normal sm:w-auto"
-                      }
-                      disabled={isConfirmed || confirm.pendingSlot !== null}
-                      data-confirm-slot={slot.slotKey}
-                      data-confirm-primary={isPrimaryChoice ? "" : undefined}
-                      onClick={() => confirm.onConfirm(slot.slotKey)}
-                    >
-                      {isPending
-                        ? t.calendar.confirming
-                        : isConfirmed
-                          ? t.calendar.confirmed
-                          : t.calendar.confirm}
-                    </Button>
+                    isConfirmed ? (
+                      <p
+                        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white sm:w-auto"
+                        data-confirmed-state=""
+                      >
+                        {t.calendar.confirmedState}
+                      </p>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant={isPrimaryChoice ? "default" : "outline"}
+                        size={isPrimaryChoice ? "lg" : "sm"}
+                        className={
+                          isPrimaryChoice
+                            ? "w-full"
+                            : "h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+                        }
+                        disabled={confirm.pendingSlot !== null}
+                        data-confirm-slot={slot.slotKey}
+                        data-confirm-primary={isPrimaryChoice ? "" : undefined}
+                        onClick={() => confirm.onConfirm(slot.slotKey)}
+                      >
+                        {isPending ? t.calendar.confirming : t.calendar.confirm}
+                      </Button>
+                    )
                   ) : null}
                 </div>
               );
@@ -186,6 +189,7 @@ export function ResultsOverview({
             locale={locale}
             everyoneYesLabel={t.results.everyoneCanAttend}
             everyoneMaybeLabel={t.results.everyoneMaybe}
+            scrollHint={t.results.scrollHint}
           />
         </CardContent>
       </Card>
@@ -204,6 +208,7 @@ export function ResultsOverview({
             overlaps={overlaps}
             locale={locale}
             addedAtBySlot={addedAtBySlot}
+            scrollHint={t.results.scrollHint}
           />
         </CardContent>
       </Card>

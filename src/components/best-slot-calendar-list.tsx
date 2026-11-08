@@ -3,7 +3,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSlotRange } from "@/lib/calendar";
 import { useI18n } from "@/lib/i18n/provider";
-import { formatScore, overlapAttendanceLabel, type PublicBestSlot } from "@/lib/slots";
+import {
+  formatScore,
+  overlapAttendanceLabel,
+  recommendationSurface,
+  type PublicBestSlot,
+} from "@/lib/slots";
 
 type BestSlotCalendarListProps = {
   slots: PublicBestSlot[];
@@ -61,11 +66,8 @@ export function BestSlotCalendarList({
           return (
             <div
               key={slot.slotKey}
-              className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${
-                slot.everyoneYes
-                  ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
-                  : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-              }`}
+              data-recommendation-tone={slot.everyoneYes ? "all-yes" : slot.everyoneCanAttend ? "maybe" : "other"}
+              className={`flex min-w-0 flex-col gap-3 rounded-xl border p-4 ${recommendationSurface(slot)}`}
             >
               <div className="min-w-0">
                 <p className="break-words font-semibold text-slate-900 dark:text-slate-100">

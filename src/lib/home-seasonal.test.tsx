@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomePage } from "@/components/home-page";
+import { OccasionIndexView } from "@/components/occasion-index-view";
+import { OccasionPageView } from "@/components/occasion-page-view";
 import { I18nProvider } from "@/lib/i18n/provider";
+import { occasionIndexCopy } from "@/lib/occasions/copy";
 
 function renderHome(locale: "ja" | "en"): string {
   return renderToStaticMarkup(
@@ -61,5 +64,38 @@ describe("homepage seasonal entry", () => {
     assert.equal(html.includes("seasonal_bonenkai"), false);
     assert.equal(html.includes("/tsukaikata/bonenkai"), false);
     assert.ok(seasonalAt >= 0 && createAt > seasonalAt);
+  });
+});
+
+describe("Japanese use-case label", () => {
+  it("uses 場面ごとの使い方 on the footer, the index, and the breadcrumb", () => {
+    // Arrange / Act
+    const home = renderHome("ja");
+    const index = renderToStaticMarkup(<OccasionIndexView locale="ja" />);
+    const article = renderToStaticMarkup(<OccasionPageView slug="bonenkai" locale="ja" />);
+
+    // Assert — one name, and the seasonal card is still the 忘年会 guide
+    assert.match(home, /場面ごとの使い方/);
+    assert.match(home, /忘年会ではじめる/);
+    assert.equal(home.includes("集まり別"), false);
+    assert.equal(home.includes("場面ごとの日程調整"), false);
+    assert.match(index, /<h1[^>]*>場面ごとの使い方<\/h1>/);
+    assert.match(occasionIndexCopy("ja").htmlTitle, /^場面ごとの使い方 — 忘年会/);
+    assert.equal(index.includes("集まり別"), false);
+    assert.match(article, /場面ごとの使い方/);
+    assert.equal(article.includes(">使い方<"), false);
+  });
+});
+
+describe("Japanese hero wrap", () => {
+  it("keeps 集めて、 in one phrase so a phone cannot orphan て、", () => {
+    // Arrange / Act
+    const html = renderHome("ja");
+
+    // Assert
+    assert.match(html, /<span class="inline-block">みんなの<\/span>/);
+    assert.match(html, /<span class="inline-block">空き時間を<\/span>/);
+    assert.match(html, /<span class="inline-block">集めて、<\/span>/);
+    assert.equal(html.includes(">て、"), false);
   });
 });

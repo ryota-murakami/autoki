@@ -67,6 +67,7 @@ export type Messages = {
     create: { title: string; steps: [string, string, string] };
     createFixed: { title: string; steps: [string, string, string] };
     share: { title: string; steps: [string, string, string] };
+    shareFixed: { title: string; steps: [string, string, string] };
     answer: { title: string; steps: [string, string, string] };
     results: { title: string; steps: [string, string, string] };
     edit: { title: string; steps: [string, string, string] };
@@ -242,6 +243,7 @@ export type Messages = {
     everyoneCanAttend: string;
     everyoneMaybe: string;
     everyoneYes: string;
+    scrollHint: string;
     yesCount: string;
     maybeCount: string;
     noCount: string;
@@ -282,6 +284,7 @@ export type Messages = {
     confirm: string;
     confirming: string;
     confirmed: string;
+    confirmedState: string;
     confirmedTitle: string;
     clear: string;
     confirmFailed: string;
@@ -387,7 +390,7 @@ export const ja: Messages = {
     timeDiffBody:
       "海外メンバーがいるときに便利です。東京とニューヨーク、ロンドン、シンガポールなど、いまの時差と会議が重なる時間を都市ごとに掲載しています。",
     timeDiffAll: "すべての都市ペアを見る",
-    useCasesTitle: "場面ごとの日程調整",
+    useCasesTitle: "場面ごとの使い方",
     useCasesBody:
       "忘年会、飲み会、打ち合わせなど、よくある集まりの候補日を入れた状態で始められます。日付は作成画面で変えられます。",
     useCasesAll: "すべての場面を見る",
@@ -444,6 +447,14 @@ export const ja: Messages = {
         "回答が集まったら結果を開き、重なる時間を確定する",
       ],
     },
+    shareFixed: {
+      title: "リンクの使い方",
+      steps: [
+        "このURLを参加者に送る",
+        "結果ページのURLは秘密キー付きです。必ず保存してください",
+        "回答が集まったら結果ページで、誰が参加するか確認する",
+      ],
+    },
     answer: {
       title: "回答のしかた",
       steps: [
@@ -456,7 +467,7 @@ export const ja: Messages = {
       title: "結果の見方",
       steps: [
         "タイムゾーンを切り替えて現地時間で確認",
-        "ヒートマップの強調枠は全員が参加できる時間",
+        "ヒートマップの枠線は、全員が○の時間",
         "重なる時間を確定し、リンクを送ってカレンダーに入れる",
       ],
     },
@@ -657,7 +668,7 @@ export const ja: Messages = {
     bestSlots: "おすすめの時間帯",
     attendees: "参加可能",
     heatmap: "ヒートマップ",
-    heatmapHint: "列が日付、行が時刻です。枠線は全員が参加できる時間です。",
+    heatmapHint: "列が日付、行が時刻です。枠線は全員が○の時間です。",
     noResponses: "まだ回答がありません。共有リンクを送って回答を集めましょう。",
     shareLink: "共有リンク",
     copy: "コピー",
@@ -666,8 +677,9 @@ export const ja: Messages = {
     timezoneLabel: "表示タイムゾーン",
     personTable: "参加者ごとの回答",
     everyoneCanAttend: "全員参加可",
-    everyoneMaybe: "全員が行けるか、たぶん",
+    everyoneMaybe: "たぶん含む",
     everyoneYes: "全員○",
+    scrollHint: "横にスクロール",
     yesCount: "行ける",
     maybeCount: "たぶん",
     noCount: "不可",
@@ -708,6 +720,7 @@ export const ja: Messages = {
     confirm: "この時間で確定",
     confirming: "確定しています…",
     confirmed: "確定",
+    confirmedState: "確定済み",
     confirmedTitle: "確定した日程",
     clear: "確定を解除",
     confirmFailed: "確定できませんでした。もう一度お試しください。",
@@ -858,6 +871,14 @@ export const en = {
         "When answers come in, open results and confirm the time",
       ],
     },
+    shareFixed: {
+      title: "Share these links",
+      steps: [
+        "Send this URL to participants",
+        "The results URL includes a secret key — save it now",
+        "When answers come in, open results and see who's attending",
+      ],
+    },
     answer: {
       title: "How to answer",
       steps: [
@@ -870,7 +891,7 @@ export const en = {
       title: "How to read results",
       steps: [
         "Switch timezone to view local times",
-        "Highlighted cells are slots everyone can attend",
+        "Outlined cells are times everyone answered yes",
         "Confirm the time that works, then send the link and add it to a calendar",
       ],
     },
@@ -1068,7 +1089,7 @@ export const en = {
     bestSlots: "Best times",
     attendees: "Can make it",
     heatmap: "Heatmap",
-    heatmapHint: "Columns are days, rows are times. Outlined cells are times everyone can attend.",
+    heatmapHint: "Columns are days, rows are times. The outline marks times everyone answered yes.",
     noResponses: "No responses yet. Share the link to collect availability.",
     shareLink: "Share link",
     copy: "Copy",
@@ -1077,8 +1098,9 @@ export const en = {
     timezoneLabel: "Show times in",
     personTable: "Answers by person",
     everyoneCanAttend: "Everyone can attend",
-    everyoneMaybe: "Everyone is yes or maybe",
+    everyoneMaybe: "Includes maybe",
     everyoneYes: "Everyone yes",
+    scrollHint: "Scroll sideways",
     yesCount: "Yes",
     maybeCount: "Maybe",
     noCount: "No",
@@ -1119,6 +1141,7 @@ export const en = {
     confirm: "Confirm this time",
     confirming: "Confirming…",
     confirmed: "Confirmed",
+    confirmedState: "Confirmed",
     confirmedTitle: "Confirmed time",
     clear: "Clear confirmation",
     confirmFailed: "Could not confirm this time. Please try again.",

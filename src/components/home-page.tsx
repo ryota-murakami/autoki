@@ -10,6 +10,43 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 /**
+ * Keep 「集めて、」 on one line at phone widths.
+ *
+ * Japanese has no spaces, so a 360–430px hero used to break 集めて after 集め
+ * and leave て、 alone. Phrase-sized inline-blocks wrap only between phrases.
+ * {@link HomePage} calls this for the first line of the hero.
+ *
+ * @param title - Landing title from the message catalog.
+ * @returns The title, or phrase spans when it ends with 集めて、.
+ */
+function HeroTitle({ title }: { title: string }) {
+  const tail = "集めて、";
+  if (!title.endsWith(tail)) return title;
+  const head = title.slice(0, -tail.length);
+  // みんなの + 空き時間を is the natural split of the remaining phrase.
+  const mid = "空き時間を";
+  const lead = head.endsWith(mid) ? head.slice(0, -mid.length) : "";
+  if (!lead) {
+    return (
+      <>
+        <span className="inline-block">{head}</span>
+        <wbr />
+        <span className="inline-block">{tail}</span>
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="inline-block">{lead}</span>
+      <wbr />
+      <span className="inline-block">{mid}</span>
+      <wbr />
+      <span className="inline-block">{tail}</span>
+    </>
+  );
+}
+
+/**
  * Marketing landing UI. JSON-LD and metadata live on the server page.
  *
  * The hero keeps the generic create button and the demo button, because
@@ -65,8 +102,14 @@ export function HomePage() {
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {t.landing.badge}
           </div>
-          <h1 className="text-[1.7rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl sm:leading-tight lg:text-5xl dark:text-white">
-            {t.landing.title}
+          <h1
+            className={cn(
+              "text-[1.7rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl sm:leading-tight lg:text-5xl dark:text-white",
+              // Chrome breaks Japanese at phrase boundaries. The spans below cover other browsers.
+              locale === "ja" && "[word-break:auto-phrase]",
+            )}
+          >
+            <HeroTitle title={t.landing.title} />
             <span className="block text-emerald-600">{t.landing.titleHighlight}</span>
           </h1>
           <p className="mt-4 text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8 dark:text-slate-300">

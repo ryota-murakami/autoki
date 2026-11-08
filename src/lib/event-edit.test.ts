@@ -4,7 +4,8 @@ import { buildCandidatePreview } from "./candidate-preview";
 import { slotIntervalUtc } from "./calendar";
 import { isTitleOnlyEdit, readEventDraft } from "./event-draft";
 import { buildEventEditView, planEventEdit } from "./event-edit";
-import { generateSlotKeys, type EventSlotConfig } from "./slots";
+import { planAddSlotKeys, slotKeysForDays } from "./slot-edits";
+import { addedAtForSlots, generateSlotKeys, hydrateStoredAnswers, type EventSlotConfig } from "./slots";
 
 const NOW = new Date("2026-10-28T00:00:00.000Z");
 
@@ -400,5 +401,140 @@ describe("candidate preview", () => {
     // Assert
     assert.deepEqual(preview.days[0]?.times, ["10:00", "11:00"]);
     assert.equal(preview.slotCount, 2);
+  });
+});
+
+describe("answers across a daylight-saving edit", () => {
+  function assertAnswersStayPut(input: {
+    zone: string;
+    beforeDay: string;
+    afterDay: string;
+    now: Date;
+    beforeInstant: string;
+    afterInstant: string;
+  }) {
+    // Arrange — someone already answered the day before the clock change
+    const yesKey = `${input.beforeDay}T09:00`;
+    const maybeKey = `${input.beforeDay}T10:00`;
+    const current = rangeEvent({
+      organizerTimezone: input.zone,
+      dateMode: "specific",
+      rangeStart: null,
+      rangeEnd: null,
+      specificDays: JSON.stringify([input.beforeDay]),
+      timeStart: 9,
+      timeEnd: 11,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 11 * 60,
+      slotDurationMinutes: 60,
+    });
+    const stored = { [yesKey]: "yes" as const, [maybeKey]: "maybe" as const };
+    const yesInstant = slotIntervalUtc(yesKey, input.zone, 60).start.toISOString();
+    const read = readEventDraft(
+      {
+        title: "火曜の打ち合わせ",
+        organizerTimezone: input.zone,
+        dateMode: "specific",
+        specificDays: [input.beforeDay, input.afterDay],
+        timeStartMinutes: 9 * 60,
+        timeEndMinutes: 11 * 60,
+        slotDurationMinutes: 60,
+      },
+      input.now,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act — a full settings save must not rebuild answers, and adding the far day must not move them
+    const blocked = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 2,
+      confirmedSlot: null,
+    });
+    const extra = slotKeysForDays(current, [input.afterDay]);
+    assert.ok(extra);
+    const added = planAddSlotKeys(current, extra!, input.now.toISOString());
+    assert.equal(added.ok, true);
+    if (!added.ok) return;
+    const next = {
+      ...current,
+      addedSlots: JSON.stringify(added.plan.added),
+      removedSlots: JSON.stringify(added.plan.removed),
+    };
+    const keys = generateSlotKeys(next);
+    const hydrated = hydrateStoredAnswers(
+      stored,
+      keys,
+      "2026-01-01T00:00:00.000Z",
+      addedAtForSlots(next, keys),
+    );
+
+    // Assert — the yes stays on its original instant, not the next hour or the new day
+    assert.deepEqual(blocked, { ok: false, error: "answers_exist" });
+    assert.equal(hydrated[yesKey], "yes");
+    assert.equal(hydrated[maybeKey], "maybe");
+    assert.equal(hydrated[`${input.afterDay}T09:00`], "unanswered");
+    assert.equal(hydrated[`${input.beforeDay}T10:00`], "maybe");
+    assert.equal(yesInstant, input.beforeInstant);
+    assert.equal(slotIntervalUtc(yesKey, input.zone, 60).start.toISOString(), yesInstant);
+    assert.equal(
+      slotIntervalUtc(`${input.afterDay}T09:00`, input.zone, 60).start.toISOString(),
+      input.afterInstant,
+    );
+    assert.equal(keys.includes(yesKey), true);
+    assert.equal(keys.includes(`${input.afterDay}T09:00`), true);
+    assert.equal(keys.includes(`${input.afterDay}T10:00`), true);
+    // Rebuilding the base grid across the boundary still emits the original wall-clock key.
+    const rebuilt = generateSlotKeys({
+      ...current,
+      specificDays: JSON.stringify([input.beforeDay, input.afterDay]),
+    });
+    assert.equal(rebuilt.includes(yesKey), true);
+    assert.equal(slotIntervalUtc(yesKey, input.zone, 60).start.toISOString(), input.beforeInstant);
+  }
+
+  it("keeps Berlin answers on the same instant when a day is added across the spring-forward", () => {
+    assertAnswersStayPut({
+      zone: "Europe/Berlin",
+      beforeDay: "2026-03-28",
+      afterDay: "2026-03-30",
+      now: new Date("2026-03-01T00:00:00.000Z"),
+      beforeInstant: "2026-03-28T08:00:00.000Z",
+      afterInstant: "2026-03-30T07:00:00.000Z",
+    });
+  });
+
+  it("keeps Berlin answers on the same instant when a day is added across the fall-back", () => {
+    assertAnswersStayPut({
+      zone: "Europe/Berlin",
+      beforeDay: "2026-10-24",
+      afterDay: "2026-10-26",
+      now: new Date("2026-10-01T00:00:00.000Z"),
+      beforeInstant: "2026-10-24T07:00:00.000Z",
+      afterInstant: "2026-10-26T08:00:00.000Z",
+    });
+  });
+
+  it("keeps New York answers on the same instant when a day is added across the spring-forward", () => {
+    assertAnswersStayPut({
+      zone: "America/New_York",
+      beforeDay: "2026-03-07",
+      afterDay: "2026-03-09",
+      now: new Date("2026-03-01T00:00:00.000Z"),
+      beforeInstant: "2026-03-07T14:00:00.000Z",
+      afterInstant: "2026-03-09T13:00:00.000Z",
+    });
+  });
+
+  it("keeps New York answers on the same instant when a day is added across the fall-back", () => {
+    assertAnswersStayPut({
+      zone: "America/New_York",
+      beforeDay: "2026-10-30",
+      afterDay: "2026-11-02",
+      now: new Date("2026-10-28T00:00:00.000Z"),
+      beforeInstant: "2026-10-30T13:00:00.000Z",
+      afterInstant: "2026-11-02T14:00:00.000Z",
+    });
   });
 });

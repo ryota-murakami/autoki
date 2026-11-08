@@ -113,6 +113,7 @@ export function analyticsContextFromRequest(request: NextRequest): {
     internal: isInternalTraffic({
       cookie: request.cookies.get(INTERNAL_COOKIE_NAME)?.value,
       referrerHostName: storedReferrerHost,
+      pageUrl: referer,
     })
       ? 1
       : 0,
