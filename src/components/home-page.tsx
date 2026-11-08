@@ -2,7 +2,7 @@
 
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { createPath, demoPath } from "@/lib/i18n/paths";
+import { createPath, demoPath, occasionPath } from "@/lib/i18n/paths";
 import { CtaLink } from "@/components/cta-link";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,19 +12,55 @@ import { cn } from "@/lib/utils";
 /**
  * Marketing landing UI. JSON-LD and metadata live on the server page.
  *
- * The hero keeps one create button and one demo button. “See how it works”
- * is a text link in {@link SiteFooter}. Use-case and city-pair lists live
- * in that footer too, so this body stays the product story.
+ * The hero keeps the generic create button and the demo button, because
+ * most visits are for a blank scheduler. A seasonal card sits above that
+ * hero and opens the existing 忘年会 or holiday-party guide, where the
+ * Friday evenings are already filled in. The full use-case list stays in
+ * {@link SiteFooter}.
+ *
+ * Rendered by the Japanese and English home routes.
  */
 export function HomePage() {
   const { t, locale } = useI18n();
+  // JA opens the 忘年会 guide; EN opens the holiday-party guide.
+  const seasonal =
+    locale === "en"
+      ? {
+          href: occasionPath("holiday-party", "en"),
+          placement: "seasonal_holiday_party" as const,
+        }
+      : {
+          href: occasionPath("bonenkai", "ja"),
+          placement: "seasonal_bonenkai" as const,
+        };
 
   return (
     <div className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-emerald-50 to-transparent dark:from-emerald-950/30" />
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-16">
+      <section className="relative mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
         <div className="mx-auto max-w-3xl text-center">
+          <CtaLink
+            href={seasonal.href}
+            placement={seasonal.placement}
+            className="mb-8 flex w-full flex-col gap-4 rounded-2xl border border-emerald-200 bg-white p-4 text-left no-underline shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:mb-10 sm:flex-row sm:items-center sm:gap-6 sm:p-5 dark:border-emerald-900 dark:bg-slate-950/80"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                {t.landing.seasonal.kicker}
+              </span>
+              <span className="mt-2 block text-base font-semibold leading-snug text-slate-900 sm:text-lg dark:text-white">
+                {t.landing.seasonal.title}
+              </span>
+              <span className="mt-1 block text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {t.landing.seasonal.body}
+              </span>
+            </span>
+            <span className={cn(buttonVariants({ size: "lg" }), "pointer-events-none w-full shrink-0 sm:w-auto")}>
+              {t.landing.seasonal.cta}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </span>
+          </CtaLink>
           <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-left text-sm text-emerald-700 shadow-sm sm:mb-6 sm:px-4 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {t.landing.badge}

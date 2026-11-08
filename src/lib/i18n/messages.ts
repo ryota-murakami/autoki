@@ -19,6 +19,12 @@ export type Messages = {
     cta: string;
     ctaSecondary: string;
     tryAnswer: string;
+    seasonal: {
+      kicker: string;
+      title: string;
+      body: string;
+      cta: string;
+    };
     features: {
       title: string;
       share: { title: string; description: string };
@@ -350,6 +356,12 @@ export const ja: Messages = {
     cta: "無料で始める",
     ctaSecondary: "使い方を見る",
     tryAnswer: "回答画面を試してみる",
+    seasonal: {
+      kicker: "忘年会",
+      title: "12月の金曜夜は、もう入っています",
+      body: "タップひとつで、誰が空いているか集め始められます。",
+      cta: "忘年会ではじめる",
+    },
     features: {
       title: "できること",
       share: {
@@ -758,6 +770,12 @@ export const en = {
     cta: "Start for free",
     ctaSecondary: "See how it works",
     tryAnswer: "Try the answer screen",
+    seasonal: {
+      kicker: "Holiday or office party",
+      title: "December Friday evenings are already filled in",
+      body: "One tap and you start collecting who's free.",
+      cta: "Start with these evenings",
+    },
     features: {
       title: "What you can do",
       share: {
