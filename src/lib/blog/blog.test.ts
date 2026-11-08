@@ -925,12 +925,13 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-04");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["季節", "運営"]);
-    // Later calendar days still sort above this post. 11-05 stays above 11-04, and 11-06 and 11-07 are above both.
+    // Later calendar days still sort above this post. 11-05 stays above 11-04, and 11-06, 11-07, and 11-08 are above both.
     const jaSlugs = listPosts("ja").map((post) => post.slug);
     assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-03-hare-tokuibi"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-05-taurid-fireballs"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-06-awt-bus"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-07-komomaki"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-08-ueda-400"), true);
     assert.equal(jaHtml.includes("57.2％"), true);
     assert.equal(jaHtml.includes("127人"), true);
     assert.equal(jaHtml.includes("本物のクリックは0回"), true);
@@ -967,12 +968,13 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-04");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "operations"]);
-    // Later calendar days still sort above this post. 11-05 stays above 11-04, and 11-06 and 11-07 are above both.
+    // Later calendar days still sort above this post. 11-05 stays above 11-04, and 11-06, 11-07, and 11-08 are above both.
     const enSlugs = listPosts("en").map((post) => post.slug);
     assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-03-bonfire-night"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-05-diwali-five-nights"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-06-atomika-silo"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-07-kaidan-mainz"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-08-ramen-omelette"), true);
     assert.equal(enHtml.includes("127 people"), true);
     assert.equal(enHtml.includes("real clicks so far are zero"), true);
     assert.equal(
@@ -1011,12 +1013,13 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-05");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["季節", "運営"]);
-    // Later calendar days still sort above this post. 11-06 stays above 11-05, and 11-07 is above both.
+    // Later calendar days still sort above this post. 11-06 stays above 11-05, and 11-07 and 11-08 are above both.
     const jaSlugs = listPosts("ja").map((post) => post.slug);
     assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-04-kanji-baton"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-06-awt-bus"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-07-komomaki"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-07-komomaki");
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-08-ueda-400"), true);
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-08-ueda-400");
     assert.equal(jaHtml.includes("1時間に2〜3個"), true);
     assert.equal(jaHtml.includes("実人数 94"), true);
     assert.equal(jaHtml.includes("除外 41"), true);
@@ -1050,12 +1053,13 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-05");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "seasons"]);
-    // Later calendar days still sort above this post. 11-06 stays above 11-05, and 11-07 is above both.
+    // Later calendar days still sort above this post. 11-06 stays above 11-05, and 11-07 and 11-08 are above both.
     const enSlugs = listPosts("en").map((post) => post.slug);
     assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-04-planner-friend"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-06-atomika-silo"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-07-kaidan-mainz"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-07-kaidan-mainz");
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-08-ramen-omelette"), true);
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-08-ramen-omelette");
     assert.equal(enHtml.includes("Lakshmi Puja"), true);
     assert.equal(enHtml.includes("Derby Market Hall"), true);
     assert.equal(enHtml.includes("https://www.almanac.com/content/diwali"), true);
@@ -1088,11 +1092,12 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-06");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["文化", "運営"]);
-    // A later calendar day sorts above this post. The 11-07 file is Japanese only.
+    // Later calendar days still sort above this post. 11-07 stays above 11-06, and 11-08 is above both.
     const jaSlugs = listPosts("ja").map((post) => post.slug);
     assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-05-taurid-fireballs"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-07-komomaki"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-07-komomaki");
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-08-ueda-400"), true);
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-08-ueda-400");
     assert.equal(jaHtml.includes("Art Week Tokyo"), true);
     assert.equal(jaHtml.includes("https://www.artweektokyo.com/en/bus-en/"), true);
     assert.equal(jaHtml.includes("ライトアップNIKKO"), true);
@@ -1123,11 +1128,12 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-06");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "seasons"]);
-    // A later calendar day sorts above this post. The 11-07 file is English only.
+    // Later calendar days still sort above this post. 11-07 stays above 11-06, and 11-08 is above both.
     const enSlugs = listPosts("en").map((post) => post.slug);
     assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-05-diwali-five-nights"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-07-kaidan-mainz"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-07-kaidan-mainz");
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-08-ramen-omelette"), true);
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-08-ramen-omelette");
     assert.equal(enHtml.includes("Atomika"), true);
     assert.equal(
       enHtml.includes(
@@ -1167,7 +1173,11 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-07");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["季節", "文化"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-08 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-06-awt-bus"), true);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-08-ueda-400"), true);
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-08-ueda-400");
     assert.equal(jaHtml.includes("こも巻き"), true);
     assert.equal(
       jaHtml.includes("https://news.web.nhk/newsweb/na/nd-20261107de72057"),
@@ -1196,8 +1206,6 @@ describe("diary posts", () => {
     const ja = getPost(slug, "ja");
     const enHtml = en ? postBodyHtml(en) : "";
     const alternates = blogHreflang(slug, "en");
-    const index = blogIndexJsonLd("en");
-    const posts = index.blogPost as Array<{ url: string }>;
 
     // Assert
     assert.ok(en);
@@ -1206,7 +1214,11 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-07");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "seasons"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-08 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-06-atomika-silo"), true);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-08-ramen-omelette"), true);
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-08-ramen-omelette");
     assert.equal(enHtml.includes("KAIDAN"), true);
     assert.equal(enHtml.includes("https://kaidancon.de/en/"), true);
     assert.equal(enHtml.includes("https://www.singaporeclayfest.com/"), true);
@@ -1222,7 +1234,79 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-11-07-kaidan-mainz");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-07-kaidan-mainz");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-07-kaidan-mainz");
+  });
+
+  it("lists the Japanese ueda-400 post above komomaki, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-08-ueda-400";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(ja.title, "400年かけて建て直す城と、日曜に半分になる数字");
+    assert.equal(ja.date, "2026-11-08");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["運営", "文化"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("上田城"), true);
+    assert.equal(
+      jaHtml.includes("https://ueda-kanko.or.jp/special/kouyoumatsuri2026/"),
+      true,
+    );
+    assert.equal(jaHtml.includes("ティラノサウルスレース"), true);
+    assert.equal(jaHtml.includes("実訪問者は34人"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-08-ueda-400");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-08-ueda-400");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-08-ueda-400");
+  });
+
+  it("lists the English ramen-omelette post above kaidan-mainz, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-08-ramen-omelette";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(en.title, "A ramen street, a giant omelette, and festivals that count themselves");
+    assert.equal(en.date, "2026-11-08");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "food"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("Gumi Ramen Festival"), true);
+    assert.equal(
+      enHtml.includes("https://www.ajupress.com/view/20261108132870448"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://www.acadiananewsfirst.com/2026/11/05/abbevilles-giant-omelette-celebration-set-this-weekend/",
+      ),
+      true,
+    );
+    assert.equal(enHtml.includes("34 real visitors"), true);
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-08-ramen-omelette");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-08-ramen-omelette");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-08-ramen-omelette");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-08-ramen-omelette");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -1397,6 +1481,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-07-komomaki");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-08-ueda-400");
   });
 });
