@@ -13,7 +13,7 @@ import { trackClientEvent } from "@/lib/analytics-client";
  * nested button, so the event fires for pointer and keyboard activation.
  *
  * @param href - App path, or a home URL with a hash.
- * @param placement - Short name stored on the event (`hero_create`, `hero_demo`, `how_it_works`, `seasonal_bonenkai`, `seasonal_holiday_party`).
+ * @param placement - Short name stored on the event (`hero_create`, `hero_demo`, `how_it_works`, `seasonal_bonenkai`, `seasonal_friendsgiving`, `seasonal_holiday_party`).
  * @param className - Layout classes for the anchor. The child owns its own look.
  * @param children - Button or plain text.
  * @example
@@ -33,6 +33,7 @@ export function CtaLink({
     | "hero_demo"
     | "how_it_works"
     | "seasonal_bonenkai"
+    | "seasonal_friendsgiving"
     | "seasonal_holiday_party";
   className?: string;
   children: ReactNode;

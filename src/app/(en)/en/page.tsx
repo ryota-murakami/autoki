@@ -1,12 +1,25 @@
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
+import { englishHomeSeason } from "@/lib/home-season";
 
-/** English landing page. @example GET /en */
+// Rebuild during the day so the banner flips the morning after Thanksgiving.
+export const revalidate = 3_600;
+
+/**
+ * English landing page.
+ *
+ * {@link englishHomeSeason} runs here, on the server, and the choice is
+ * passed into {@link HomePage}. Hourly revalidation is what makes the
+ * day-after-Thanksgiving switch happen without a new deploy.
+ *
+ * @example GET /en
+ */
 export default function EnglishHomePage() {
+  const englishSeason = englishHomeSeason(new Date());
   return (
     <>
       <WebApplicationJsonLd locale="en" />
-      <HomePage />
+      <HomePage englishSeason={englishSeason} />
     </>
   );
 }

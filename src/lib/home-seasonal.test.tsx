@@ -4,13 +4,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomePage } from "@/components/home-page";
 import { OccasionIndexView } from "@/components/occasion-index-view";
 import { OccasionPageView } from "@/components/occasion-page-view";
+import type { EnglishHomeSeason } from "@/lib/home-season";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { occasionIndexCopy } from "@/lib/occasions/copy";
 
-function renderHome(locale: "ja" | "en"): string {
+function renderHome(locale: "ja" | "en", englishSeason?: EnglishHomeSeason): string {
   return renderToStaticMarkup(
     <I18nProvider locale={locale}>
-      <HomePage />
+      <HomePage englishSeason={englishSeason} />
     </I18nProvider>,
   );
 }
@@ -42,9 +43,32 @@ describe("homepage seasonal entry", () => {
     assert.ok(seasonalAt >= 0 && createAt > seasonalAt && demoAt > createAt);
   });
 
-  it("shows the holiday-party card on the English homepage without removing Start for free", () => {
+  it("shows the Friendsgiving card through Thanksgiving without removing Start for free", () => {
     // Arrange / Act
-    const html = renderHome("en");
+    const html = renderHome("en", "friendsgiving");
+    const seasonalAt = html.indexOf('data-cta-placement="seasonal_friendsgiving"');
+    const createAt = html.indexOf('data-cta-placement="hero_create"');
+
+    // Assert
+    assert.match(html, /Friendsgiving/);
+    assert.match(html, /Find a time for Friendsgiving/);
+    assert.match(html, /Share a few dates and see when everyone&#x27;s free\. No sign-up\./);
+    assert.match(html, /Plan Friendsgiving/);
+    assert.match(
+      linkOpeningTag(html, "seasonal_friendsgiving"),
+      /href="\/en\/use-cases\/friendsgiving"/,
+    );
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/en\/create"/);
+    assert.match(html, /Start for free/);
+    assert.equal(html.includes("seasonal_holiday_party"), false);
+    assert.equal(html.includes("seasonal_bonenkai"), false);
+    assert.equal(html.includes("two weeks"), false);
+    assert.ok(seasonalAt >= 0 && createAt > seasonalAt);
+  });
+
+  it("shows the holiday-party card after Thanksgiving without removing Start for free", () => {
+    // Arrange / Act
+    const html = renderHome("en", "holiday-party");
     const seasonalAt = html.indexOf('data-cta-placement="seasonal_holiday_party"');
     const createAt = html.indexOf('data-cta-placement="hero_create"');
 
@@ -62,8 +86,19 @@ describe("homepage seasonal entry", () => {
     assert.match(linkOpeningTag(html, "hero_demo"), /href="\/en\/demo"/);
     assert.match(html, /Try the answer screen/);
     assert.equal(html.includes("seasonal_bonenkai"), false);
+    assert.equal(html.includes("seasonal_friendsgiving"), false);
     assert.equal(html.includes("/tsukaikata/bonenkai"), false);
     assert.ok(seasonalAt >= 0 && createAt > seasonalAt);
+  });
+
+  it("keeps the 忘年会 card when an English season is passed in", () => {
+    // Arrange / Act
+    const html = renderHome("ja", "friendsgiving");
+
+    // Assert
+    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/tsukaikata\/bonenkai"/);
+    assert.equal(html.includes("seasonal_friendsgiving"), false);
+    assert.equal(html.includes("/en/use-cases/friendsgiving"), false);
   });
 });
 

@@ -2,6 +2,7 @@
 
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
+import type { EnglishHomeSeason } from "@/lib/home-season";
 import { createPath, demoPath, occasionPath } from "@/lib/i18n/paths";
 import { CtaLink } from "@/components/cta-link";
 import { SiteFooter } from "@/components/site-footer";
@@ -51,25 +52,51 @@ function HeroTitle({ title }: { title: string }) {
  *
  * The hero keeps the generic create button and the demo button, because
  * most visits are for a blank scheduler. A seasonal card sits above that
- * hero and opens the existing 忘年会 or holiday-party guide, where the
- * Friday evenings are already filled in. The full use-case list stays in
+ * hero. Japanese opens the 忘年会 guide. English opens the Friendsgiving
+ * guide through Thanksgiving, then the holiday-party guide. The date is
+ * chosen by {@link EnglishHomePage} and passed in, so this client
+ * component does not read the clock. The full use-case list stays in
  * {@link SiteFooter}.
  *
  * Rendered by the Japanese and English home routes.
+ *
+ * @param englishSeason - Banner for `/en`. Omitted on the Japanese page.
  */
-export function HomePage() {
+export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason }) {
   const { t, locale } = useI18n();
-  // JA opens the 忘年会 guide; EN opens the holiday-party guide.
-  const seasonal =
-    locale === "en"
-      ? {
-          href: occasionPath("holiday-party", "en"),
-          placement: "seasonal_holiday_party" as const,
-        }
-      : {
-          href: occasionPath("bonenkai", "ja"),
-          placement: "seasonal_bonenkai" as const,
-        };
+  const copy = t.landing.seasonal;
+  let seasonal: {
+    href: string;
+    placement: "seasonal_bonenkai" | "seasonal_friendsgiving" | "seasonal_holiday_party";
+    kicker: string;
+    title: string;
+    body: string;
+    cta: string;
+  };
+  if (locale === "ja") {
+    // The 忘年会 card stays up all winter. An English season must not change it.
+    seasonal = {
+      href: occasionPath("bonenkai", "ja"),
+      placement: "seasonal_bonenkai",
+      ...copy,
+    };
+  } else if (englishSeason === "friendsgiving") {
+    // Through Thanksgiving. Copy stays date-neutral so it is still true on the day.
+    seasonal = {
+      href: occasionPath("friendsgiving", "en"),
+      placement: "seasonal_friendsgiving",
+      kicker: "Friendsgiving",
+      title: "Find a time for Friendsgiving",
+      body: "Share a few dates and see when everyone's free. No sign-up.",
+      cta: "Plan Friendsgiving",
+    };
+  } else {
+    seasonal = {
+      href: occasionPath("holiday-party", "en"),
+      placement: "seasonal_holiday_party",
+      ...copy,
+    };
+  }
 
   return (
     <div className="relative overflow-hidden">
@@ -84,17 +111,17 @@ export function HomePage() {
           >
             <span className="min-w-0 flex-1">
               <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                {t.landing.seasonal.kicker}
+                {seasonal.kicker}
               </span>
               <span className="mt-2 block text-base font-semibold leading-snug text-slate-900 sm:text-lg dark:text-white">
-                {t.landing.seasonal.title}
+                {seasonal.title}
               </span>
               <span className="mt-1 block text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {t.landing.seasonal.body}
+                {seasonal.body}
               </span>
             </span>
             <span className={cn(buttonVariants({ size: "lg" }), "pointer-events-none w-full shrink-0 sm:w-auto")}>
-              {t.landing.seasonal.cta}
+              {seasonal.cta}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </span>
           </CtaLink>
