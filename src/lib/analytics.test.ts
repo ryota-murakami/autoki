@@ -1301,6 +1301,638 @@ describe("aggregateAnalytics", () => {
   });
 });
 
+describe("suspected crawler landings", () => {
+  it("drops a no-referrer single landing on a deep /jisa page from the visitor count", () => {
+    // Arrange — the 2026-11-09 shape: zh, desktop, one city-pair URL, no acquisition.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "crawler-zh-jisa-0001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        utmSource: null,
+        utmMedium: null,
+        utmCampaign: null,
+        ref: null,
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T03:00:00.000Z",
+        visitorId: "human-home-00000001",
+        path: "/",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — the crawler is gone from the goal count, the person on / stays.
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.total, 1);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.equal(summary.totals.bots, 0);
+    assert.equal(summary.daily[0]?.date, "2026-11-09");
+    assert.equal(summary.daily[0]?.uniqueVisitors, 1);
+    assert.equal(summary.daily[0]?.pageViews, 1);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 1);
+    assert.deepEqual(summary.paths, [
+      { path: "/", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
+    assert.deepEqual(summary.languages, [{ language: "ja", pageViews: 1, uniqueVisitors: 1 }]);
+    assert.deepEqual(summary.countries, [{ country: "JP", pageViews: 1, uniqueVisitors: 1 }]);
+  });
+
+  it("drops a deep-page landing when the only extra event is page_engage on that path", () => {
+    // Arrange — JS crawlers sometimes fire the engagement beacon and nothing else.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T04:00:00.000Z",
+        visitorId: "crawler-engage-00001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-09T04:00:05.000Z",
+        visitorId: "crawler-engage-00001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+    assert.deepEqual(summary.paths, []);
+  });
+
+  it("keeps a deep-page landing that arrived from google.com", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-from-google01",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: "google.com",
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.paths, [
+      { path: "/jisa/tokyo-auckland", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
+    assert.deepEqual(summary.referrers, [
+      { host: "google.com", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("keeps a deep-page landing that carried a utm parameter", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-with-utm-0001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        utmSource: "google",
+        utmMedium: "organic",
+        utmCampaign: null,
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.utm, [
+      {
+        source: "google",
+        medium: "organic",
+        campaign: "(none)",
+        pageViews: 1,
+        uniqueVisitors: 1,
+      },
+    ]);
+  });
+
+  it("keeps a deep-page landing that carried a ref", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-with-ref-0001",
+        path: "/hikaku",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        ref: "newsletter",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.refs, [{ ref: "newsletter", pageViews: 1, uniqueVisitors: 1 }]);
+  });
+
+  it("keeps a visitor who opened a second page the same day", () => {
+    // Arrange — two deep URLs on one JST day is a person browsing, not one landing.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-two-pages-001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:20:00.000Z",
+        visitorId: "human-two-pages-001",
+        path: "/jisa/tokyo-london",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 2);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 0);
+  });
+
+  it("keeps a deep-page visitor who created an event or clicked a CTA", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-created-00001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-09T02:16:00.000Z",
+        visitorId: "human-created-00001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T05:00:00.000Z",
+        visitorId: "human-clicked-cta01",
+        path: "/tsukaikata/bonenkai",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-11-09T05:01:00.000Z",
+        visitorId: "human-clicked-cta01",
+        path: "/tsukaikata/bonenkai",
+        referrerHost: null,
+        uaClass: "mobile",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 2);
+    assert.equal(summary.totals.pageViews, 2);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.ctaClicks, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a single no-referrer hit on the home page, create, or a shared event", () => {
+    // Arrange — people open these by typing or from a chat app that strips the referrer.
+    const rows = ["/", "/create", "/e/abc", "/en", "/en/create", "/en/e/abc", "/demo"].map(
+      (path, index) => ({
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: `direct-product-${index}`,
+        path,
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      }),
+    );
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 7);
+    assert.equal(summary.totals.pageViews, 7);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a single no-referrer hit on a directory index or a diary post", () => {
+    // Arrange — `/jisa` and `/tsukaikata` are product indexes. Diary posts are opened directly.
+    const rows = [
+      "/jisa",
+      "/en/time-difference",
+      "/tsukaikata",
+      "/en/use-cases",
+      "/blog/2026-11-09-sofort",
+      "/en/blog/2026-11-09-friendsgiving-math",
+    ].map((path, index) => ({
+      type: "page_view",
+      createdAt: "2026-11-09T02:15:00.000Z",
+      visitorId: `direct-index-${index}`,
+      path,
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "ja",
+      country: "JP",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 6);
+    assert.equal(summary.totals.pageViews, 6);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("drops one-hit landings on every deep SEO page set, in either language", () => {
+    // Arrange — Japanese visitors, so this is not a zh/CN filter.
+    const paths = [
+      "/jisa/tokyo-london",
+      "/jisa/tokyo-auckland/",
+      "/en/time-difference/tokyo-new-york",
+      "/jisa/keisan",
+      "/en/meeting-planner",
+      "/tsukaikata/bonenkai",
+      "/en/use-cases/friendsgiving",
+      "/hikaku",
+      "/hikaku/doodle",
+      "/en/alternatives",
+      "/en/alternatives/doodle",
+    ];
+    const rows = paths.map((path, index) => ({
+      type: "page_view",
+      createdAt: "2026-11-09T02:15:00.000Z",
+      visitorId: `seo-landing-${index}`,
+      path,
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "ja",
+      country: "JP",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.suspectedCrawler, 11);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 11);
+    assert.deepEqual(summary.paths, []);
+    assert.deepEqual(summary.languages, []);
+  });
+
+  it("puts suspected landings back into unique visitors when includeSuspected is set", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "crawler-zh-jisa-0001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T03:00:00.000Z",
+        visitorId: "human-home-00000001",
+        path: "/",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const filtered = aggregateAnalytics(rows, "Asia/Tokyo");
+    const unfiltered = aggregateAnalytics(rows, "Asia/Tokyo", { includeSuspected: true });
+
+    // Assert — the count of who was classified stays, the headline count returns.
+    assert.equal(filtered.totals.uniqueVisitors, 1);
+    assert.equal(filtered.totals.suspectedCrawler, 1);
+    assert.equal(unfiltered.totals.uniqueVisitors, 2);
+    assert.equal(unfiltered.totals.pageViews, 2);
+    assert.equal(unfiltered.totals.suspectedCrawler, 1);
+    assert.equal(unfiltered.daily[0]?.uniqueVisitors, 2);
+    assert.equal(unfiltered.daily[0]?.suspectedCrawler, 1);
+    assert.deepEqual(
+      unfiltered.paths.map((entry) => entry.path),
+      ["/", "/jisa/tokyo-auckland"],
+    );
+  });
+
+  it("classifies each side of JST midnight separately", () => {
+    // Arrange — 23:30 JST on the 8th and 00:30 JST on the 9th. One UTC day, two JST days.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-08T14:30:00.000Z",
+        visitorId: "crawler-across-midnight",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-08T15:30:00.000Z",
+        visitorId: "crawler-across-midnight",
+        path: "/jisa/tokyo-london",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const jst = aggregateAnalytics(rows, "Asia/Tokyo");
+    const utc = aggregateAnalytics(rows, "UTC");
+
+    // Assert — two single landings in Tokyo, one visitor who browsed two pages in UTC.
+    assert.equal(jst.totals.uniqueVisitors, 0);
+    assert.equal(jst.totals.pageViews, 0);
+    assert.equal(jst.totals.suspectedCrawler, 1);
+    assert.deepEqual(
+      jst.daily.map((day) => ({
+        date: day.date,
+        uniqueVisitors: day.uniqueVisitors,
+        suspectedCrawler: day.suspectedCrawler,
+      })),
+      [
+        { date: "2026-11-08", uniqueVisitors: 0, suspectedCrawler: 1 },
+        { date: "2026-11-09", uniqueVisitors: 0, suspectedCrawler: 1 },
+      ],
+    );
+    assert.equal(utc.totals.uniqueVisitors, 1);
+    assert.equal(utc.totals.pageViews, 2);
+    assert.equal(utc.totals.suspectedCrawler, 0);
+  });
+
+  it("counts a same-path burst on a deep page only as suspectedAutomated", () => {
+    // Arrange — eight bare landings inside one minute. The burst rule already has them.
+    const start = Date.parse("2026-11-09T02:00:00.000Z");
+    const rows = Array.from({ length: 8 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 1_000).toISOString(),
+      visitorId: `burst-jisa-${index}`,
+      path: "/jisa/tokyo-auckland",
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country: "CN",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.suspectedAutomated, 8);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a deep-page landing whose referrer was stored only in legacy metadata", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-legacy-ref-01",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        metadata: JSON.stringify({ referrer: "https://www.google.com/search?q=jisa" }),
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.referrers, [
+      { host: "google.com", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("keeps a visitor whose engagement beacon fired on a different path", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "human-engage-elsewhere",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-09T02:15:08.000Z",
+        visitorId: "human-engage-elsewhere",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a later human day after a one-hit crawler landing", () => {
+    // Arrange — 11:15 JST on the 9th is the crawler hit. 01:00 JST on the 10th is home.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "came-back-next-day1",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T16:00:00.000Z",
+        visitorId: "came-back-next-day1",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — the person still counts once. Only the crawler day is removed.
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+    assert.deepEqual(
+      summary.daily.map((day) => ({
+        date: day.date,
+        uniqueVisitors: day.uniqueVisitors,
+        pageViews: day.pageViews,
+        suspectedCrawler: day.suspectedCrawler,
+      })),
+      [
+        { date: "2026-11-09", uniqueVisitors: 0, pageViews: 0, suspectedCrawler: 1 },
+        { date: "2026-11-10", uniqueVisitors: 1, pageViews: 1, suspectedCrawler: 0 },
+      ],
+    );
+    assert.deepEqual(summary.paths, [
+      { path: "/", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+    ]);
+  });
+
+  it("leaves a known bot user agent in bots instead of suspectedCrawler", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T02:15:00.000Z",
+        visitorId: "known-bot-jisa-0001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "bot",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.totals.uniqueVisitors, 0);
+  });
+});
+
 describe("engagement beacon rules", () => {
   it("sends after a continuous visible stretch or the first interaction, and only once", () => {
     // Arrange

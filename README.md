@@ -73,6 +73,8 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 
 A JS crawler that sends a normal browser UA is not labeled `bot`. The summary still drops it when the only events for that visitor are direct `page_view`s (no referrer, UTM, or `ref`) and at least 8 such visitors hit the same path within 60 seconds. Those rows are `totals.suspectedAutomated`. They are not part of `uniqueVisitors`, the path / referrer / device / language / country breakdowns, `total`, or `bots`. A shared event link (`utm_source=copy` or any referrer) or a `page_engage` keeps the visitor, and so does a single direct visit.
 
+A second read-side filter catches crawlers that are spread across the day, one deep page each. For each visitor and each calendar day in `tz`, the day is `suspectedCrawler` when it is exactly one direct `page_view` (no referrer host, UTM, or `ref`) on a deep SEO page, with no other event except `page_engage` on that same path. Deep pages are `/jisa/:slug` (including `/jisa/keisan`), `/en/time-difference/:slug`, `/en/meeting-planner`, `/tsukaikata/:slug`, `/en/use-cases/:slug`, `/hikaku`, `/hikaku/:slug`, `/en/alternatives`, and `/en/alternatives/:slug`. Home, create, demo, diary, the `/jisa` and `/tsukaikata` indexes, and `/e/...` stay in the human count — people open those directly. Language and country are not part of the rule. Those visitors are omitted from `uniqueVisitors`, `engagedVisitors`, `pageViews`, `paths`, and the other human breakdowns, in the totals and on that day. `totals.suspectedCrawler` is distinct visitors across the range; each daily row counts that day. The count is not part of `total`. `?includeSuspected=1` puts both suspected groups back into the headline numbers and still returns the counts.
+
 ### Internal traffic and campaigns
 
 Open any page with `?internal=1` to set a long-lived `autoki_internal` cookie (about 400 days). Later events from that browser are stored with `internal = 1` and excluded from summary totals. `totals.internal` counts them. `?internal=0` clears the cookie.
@@ -126,7 +128,8 @@ Response shape:
     "total": 228,
     "bots": 4,
     "internal": 2,
-    "suspectedAutomated": 0
+    "suspectedAutomated": 0,
+    "suspectedCrawler": 0
   },
   "daily": [
     {
@@ -140,7 +143,8 @@ Response shape:
       "demoViews": 1,
       "demoCompletions": 1,
       "ctaClicks": 1,
-      "total": 68
+      "total": 68,
+      "suspectedCrawler": 0
     }
   ],
   "paths": [
@@ -163,7 +167,7 @@ Response shape:
 }
 ```
 
-`totals.uniqueVisitors` is distinct human, non-internal visitors across the whole range (not the sum of daily uniques). Suspected automated burst visitors are omitted from that count. `paths`, `referrers`, and `utm` are the top 20 for the range. `totals.bots`, `totals.internal`, and `totals.suspectedAutomated` are extra counts and are not included in `total`.
+`totals.uniqueVisitors` is distinct human, non-internal visitors across the whole range (not the sum of daily uniques). Suspected automated burst visitors and suspected crawler landings are omitted from that count. `paths`, `referrers`, and `utm` are the top 20 for the range. `totals.bots`, `totals.internal`, `totals.suspectedAutomated`, and `totals.suspectedCrawler` are extra counts and are not included in `total`.
 
 ## Time differences
 

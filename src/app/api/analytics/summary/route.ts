@@ -14,10 +14,11 @@ import {
  *
  * Bearer / `?key=` auth is required in production. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
- * `bots`, `internal`, `suspectedAutomated`, `utm`, `refs`, `ctaClicks`,
- * `engagedVisitors`, `devices`, `languages`, and `countries` without removing
- * existing fields. Bot, internal, and suspected-automated rows are excluded
- * from the human totals. `refs`
+ * `bots`, `internal`, `suspectedAutomated`, `suspectedCrawler`, `utm`, `refs`,
+ * `ctaClicks`, `engagedVisitors`, `devices`, `languages`, and `countries` without removing
+ * existing fields. Bot, internal, suspected-automated, and suspected-crawler
+ * rows are excluded from the human totals. `includeSuspected=1` puts the two
+ * suspected groups back into those totals and still reports the counts. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).
  * `engagedVisitors` counts visitors whose beacon fired after they stayed
  * or interacted. `page_engage` rows are not included in `pageViews` or `total`.
@@ -40,6 +41,8 @@ export async function GET(request: NextRequest) {
     const from = request.nextUrl.searchParams.get("from");
     const to = request.nextUrl.searchParams.get("to");
     const tz = resolveTimeZone(request.nextUrl.searchParams.get("tz"));
+    // Same opt-in style as `?internal=1`. Any other value stays filtered.
+    const includeSuspected = request.nextUrl.searchParams.get("includeSuspected") === "1";
     const { start, end } = analyticsRangeBounds(from, to, tz);
 
     const db = await ensureDb();
@@ -73,7 +76,7 @@ export async function GET(request: NextRequest) {
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
     const { daily, totals, paths, referrers, utm, refs, devices, languages, countries } =
-      aggregateAnalytics(rows, tz);
+      aggregateAnalytics(rows, tz, { includeSuspected });
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),

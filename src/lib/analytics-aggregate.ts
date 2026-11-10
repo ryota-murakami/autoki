@@ -57,6 +57,13 @@ export type DailySummary = {
   /** Organizer set a final slot (`slot_confirm`). Clearing a slot is not counted. */
   slotConfirms: number;
   total: number;
+  /**
+   * Visitors whose whole day in the requested time zone was one direct
+   * landing on a deep SEO page. Left out of this day's human counters.
+   * Not included in `total`. On `totals`, this is distinct visitors across
+   * the range, the same way `uniqueVisitors` is.
+   */
+  suspectedCrawler: number;
 };
 
 export type SummaryTotals = Omit<DailySummary, "date"> & {
@@ -219,7 +226,7 @@ export function analyticsRangeBounds(
  * Map a stored analytics type to the summary counter key.
  *
  * @param type - Valid {@link AnalyticsType}.
- * @returns Field on {@link DailySummary} excluding date, totals, and visitor sets.
+ * @returns Field on {@link DailySummary} excluding date, totals, visitor sets, and `suspectedCrawler`.
  * `page_engage` is not a counter: it only feeds engaged-visitor sets.
  * @example
  * ```ts
@@ -228,7 +235,10 @@ export function analyticsRangeBounds(
  */
 export function typeToSummaryKey(
   type: Exclude<AnalyticsType, "page_engage">,
-): keyof Omit<DailySummary, "date" | "total" | "uniqueVisitors" | "engagedVisitors"> {
+): keyof Omit<
+  DailySummary,
+  "date" | "total" | "uniqueVisitors" | "engagedVisitors" | "suspectedCrawler"
+> {
   switch (type) {
     case "page_view":
       return "pageViews";
@@ -272,6 +282,7 @@ function emptyDaily(date: string): DailySummary {
     eventEdits: 0,
     slotConfirms: 0,
     total: 0,
+    suspectedCrawler: 0,
   };
 }
 
@@ -325,16 +336,22 @@ export function referrerFromRow(row: AnalyticsRow): string {
 type CountBucket = { pageViews: number; visitors: Set<string> };
 type PathCountBucket = CountBucket & { engaged: Set<string> };
 
-function dayBucket(
-  byDate: Map<string, { summary: DailySummary; visitors: Set<string>; engaged: Set<string> }>,
-  date: string,
-): { summary: DailySummary; visitors: Set<string>; engaged: Set<string> } {
+type DayAccumulator = {
+  summary: DailySummary;
+  visitors: Set<string>;
+  engaged: Set<string>;
+  /** Visitors classified as a single deep-page landing on this day. */
+  suspectedCrawler: Set<string>;
+};
+
+function dayBucket(byDate: Map<string, DayAccumulator>, date: string): DayAccumulator {
   const existing = byDate.get(date);
   if (existing) return existing;
   const created = {
     summary: emptyDaily(date),
     visitors: new Set<string>(),
     engaged: new Set<string>(),
+    suspectedCrawler: new Set<string>(),
   };
   byDate.set(date, created);
   return created;
@@ -417,6 +434,8 @@ function toBreakdown(
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone used for day buckets.
+ * @param options.includeSuspected - When true, suspected bursts and crawler
+ * landings stay in the human counters. The suspected counts are still filled in.
  * Bot rows are omitted from pageViews, uniqueVisitors, engagedVisitors, paths,
  * referrers, and the human `total`. Internal rows (`internal = 1`, or a
  * `localhost` / `127.0.0.1` / `::1` referrer) are omitted from every human
@@ -426,7 +445,17 @@ function toBreakdown(
  * {@link SUSPECTED_BURST_MIN_VISITORS} such visitors on the same path within
  * {@link SUSPECTED_BURST_WINDOW_MS} are omitted the same way and counted as
  * `suspectedAutomated`. A shared link (`utm` / `ref` / referrer) or any
- * other event, including `page_engage`, keeps the visitor. `utm` lists
+ * other event, including `page_engage`, keeps the visitor.
+ * Separately, a visitor whose events on one calendar day in `tz` are a
+ * single direct `page_view` on a deep SEO page (see
+ * {@link isDeepContentLandingPath}), plus any `page_engage` on that same
+ * path, is `suspectedCrawler` for that day. Language and country are not
+ * read. A referrer, UTM, `ref`, a second page, or any other event type
+ * keeps the day. Burst visitors stay in `suspectedAutomated` only.
+ * `totals.suspectedCrawler` counts distinct visitors; each day counts that
+ * day. `options.includeSuspected` (the summary route's `includeSuspected=1`)
+ * puts both groups back into the human counters and still reports the counts.
+ * `utm` lists
  * human external page views that carried a campaign parameter. `refs` lists human
  * page views that carried `?ref=` or a Product Hunt referrer. `ctaClicks` counts
  * `cta_click` rows (participant create prompts) the same way.
@@ -446,11 +475,10 @@ function toBreakdown(
 export function aggregateAnalytics(
   rows: AnalyticsRow[],
   tz: string,
+  options?: { includeSuspected?: boolean },
 ): AnalyticsAggregate {
-  const byDate = new Map<
-    string,
-    { summary: DailySummary; visitors: Set<string>; engaged: Set<string> }
-  >();
+  const includeSuspected = options?.includeSuspected === true;
+  const byDate = new Map<string, DayAccumulator>();
   const rangeVisitors = new Set<string>();
   const rangeEngaged = new Set<string>();
   const paths = new Map<string, PathCountBucket>();
@@ -466,9 +494,11 @@ export function aggregateAnalytics(
   let suspectedAutomated = 0;
   // Classified once so a burst cannot leak into any human breakdown.
   const suspectedVisitors = findSuspectedAutomatedVisitorIds(rows);
+  // Per calendar day. A burst visitor is already excluded above.
+  const crawlerByDay = findSuspectedCrawlerByDay(rows, tz, suspectedVisitors);
 
   for (const row of rows) {
-    // Our own browsers and crawlers stay out of the human totals.
+    // Our own browsers and known-bot user agents stay out of the human totals.
     if (rowIsInternal(row)) {
       internal += 1;
       continue;
@@ -479,12 +509,20 @@ export function aggregateAnalytics(
     }
     if (row.visitorId && suspectedVisitors.has(row.visitorId)) {
       suspectedAutomated += 1;
-      continue;
+      // `includeSuspected=1` restores the unfiltered headline numbers.
+      if (!includeSuspected) continue;
+    }
+
+    const date = bucketDate(row.createdAt, tz);
+    const visitorId = row.visitorId;
+    // One direct deep-page landing this day. Same omission as a burst.
+    if (visitorId && crawlerByDay.get(date)?.has(visitorId)) {
+      dayBucket(byDate, date).suspectedCrawler.add(visitorId);
+      if (!includeSuspected) continue;
     }
 
     // Engagement is a separate beacon. It must not inflate page views or total.
     if (row.type === "page_engage") {
-      const date = bucketDate(row.createdAt, tz);
       const day = dayBucket(byDate, date);
       const pathBucket = pathBucketFor(paths, pathFromRow(row));
       if (row.visitorId) {
@@ -495,7 +533,6 @@ export function aggregateAnalytics(
       continue;
     }
 
-    const date = bucketDate(row.createdAt, tz);
     const day = dayBucket(byDate, date);
 
     day.summary.total += 1;
@@ -535,11 +572,17 @@ export function aggregateAnalytics(
     }
   }
 
+  const suspectedCrawlerVisitors = new Set<string>();
+  for (const day of byDate.values()) {
+    for (const visitorId of day.suspectedCrawler) suspectedCrawlerVisitors.add(visitorId);
+  }
+
   const daily = [...byDate.values()]
-    .map(({ summary, visitors, engaged }) => ({
+    .map(({ summary, visitors, engaged, suspectedCrawler }) => ({
       ...summary,
       uniqueVisitors: visitors.size,
       engagedVisitors: engaged.size,
+      suspectedCrawler: suspectedCrawler.size,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -563,6 +606,7 @@ export function aggregateAnalytics(
       bots,
       internal,
       suspectedAutomated,
+      suspectedCrawler: suspectedCrawlerVisitors.size,
     },
     paths: toPathBreakdown(paths),
     referrers: toBreakdown(referrers, "host") as ReferrerBreakdown[],
@@ -632,10 +676,59 @@ function rowIsBot(row: AnalyticsRow): boolean {
  */
 function rowIsBareDirectPageView(row: AnalyticsRow): boolean {
   if (row.type !== "page_view") return false;
-  if (referrerFromRow(row) !== DIRECT_REFERRER_HOST) return false;
-  if (row.utmSource || row.utmMedium || row.utmCampaign) return false;
-  if (refFromRow(row)) return false;
-  return true;
+  return !rowHasAcquisitionSignal(row);
+}
+
+/**
+ * True when the row carries a referrer, UTM parameter, or `ref`.
+ *
+ * {@link rowIsBareDirectPageView} and {@link findSuspectedCrawlerByDay} both
+ * use this so a Google landing and a `?ref=` visit stay human in every filter.
+ *
+ * @param row - One analytics event in the summary range.
+ * @returns Whether the row has an acquisition signal.
+ * @example
+ * ```ts
+ * rowHasAcquisitionSignal({ type: "page_view", createdAt: "", referrerHost: "google.com" });
+ * ```
+ */
+function rowHasAcquisitionSignal(row: AnalyticsRow): boolean {
+  if (referrerFromRow(row) !== DIRECT_REFERRER_HOST) return true;
+  if (row.utmSource || row.utmMedium || row.utmCampaign) return true;
+  if (refFromRow(row)) return true;
+  return false;
+}
+
+/**
+ * Deep static SEO documents a person almost never opens by typing the URL.
+ *
+ * City-pair pages, the meeting planner, a single use-case article, and
+ * comparison pages (index and article). English comparison is
+ * `/en/alternatives`, not `/en/compare`. The planner's English URL is
+ * `/en/meeting-planner`. Time-difference and use-case indexes stay out:
+ * `/jisa` and `/tsukaikata` are linked from the product. Home, create,
+ * demo, diary, and `/e/...` stay out because people open those directly.
+ * {@link findSuspectedCrawlerByDay} calls this for the one landing path.
+ *
+ * @param path - Stored path, query already stripped.
+ * @returns Whether one direct hit on this path looks like a crawler landing.
+ * @example
+ * ```ts
+ * isDeepContentLandingPath("/jisa/tokyo-auckland");
+ * ```
+ */
+function isDeepContentLandingPath(path: string): boolean {
+  const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  // Planner is `/jisa/keisan` in Japanese and a different path in English.
+  if (normalized === "/jisa/keisan" || normalized === "/en/meeting-planner") return true;
+  // Comparison indexes are themselves the SEO document (`/hikaku`, `/en/alternatives`).
+  if (normalized === "/hikaku" || normalized.startsWith("/hikaku/")) return true;
+  if (normalized === "/en/alternatives" || normalized.startsWith("/en/alternatives/")) return true;
+  if (/^\/jisa\/[^/]+$/.test(normalized)) return true;
+  if (/^\/en\/time-difference\/[^/]+$/.test(normalized)) return true;
+  if (/^\/tsukaikata\/[^/]+$/.test(normalized)) return true;
+  if (/^\/en\/use-cases\/[^/]+$/.test(normalized)) return true;
+  return false;
 }
 
 /**
@@ -728,6 +821,85 @@ function markSamePathBurst(
       for (const visitorId of inWindow.keys()) suspected.add(visitorId);
     }
   }
+}
+
+type VisitorDayActivity = {
+  date: string;
+  visitorId: string;
+  pageViews: AnalyticsRow[];
+  engagePaths: string[];
+  meaningful: number;
+  acquired: boolean;
+};
+
+/**
+ * Visitors whose calendar day is one direct landing on a deep SEO page.
+ *
+ * {@link aggregateAnalytics} calls this after {@link findSuspectedAutomatedVisitorIds}.
+ * A day qualifies when that visitor has exactly one `page_view`, the path is
+ * {@link isDeepContentLandingPath}, nothing that day has a referrer, UTM, or
+ * `ref`, and the only other rows are `page_engage` on the same path.
+ * Language and country are ignored. Burst visitors are skipped so a fleet
+ * is not counted twice. The result is keyed by the day in `tz`.
+ *
+ * @param rows - Events already filtered to the requested range.
+ * @param tz - Resolved time zone from {@link resolveTimeZone}.
+ * @param burstVisitors - Visitor ids already counted as `suspectedAutomated`.
+ * @returns Visitor ids to omit, grouped by `YYYY-MM-DD` in `tz`.
+ * @example
+ * ```ts
+ * findSuspectedCrawlerByDay(rows, "Asia/Tokyo", burstVisitors);
+ * ```
+ */
+function findSuspectedCrawlerByDay(
+  rows: AnalyticsRow[],
+  tz: string,
+  burstVisitors: Set<string>,
+): Map<string, Set<string>> {
+  const activity = new Map<string, VisitorDayActivity>();
+
+  for (const row of rows) {
+    // Bots and internal browsers already have their own totals.
+    if (rowIsInternal(row) || rowIsBot(row)) continue;
+    const visitorId = row.visitorId;
+    if (!visitorId || burstVisitors.has(visitorId)) continue;
+    if (Number.isNaN(Date.parse(row.createdAt))) continue;
+
+    const date = bucketDate(row.createdAt, tz);
+    const key = `${date}\u0000${visitorId}`;
+    const bucket = activity.get(key) ?? {
+      date,
+      visitorId,
+      pageViews: [],
+      engagePaths: [],
+      meaningful: 0,
+      acquired: false,
+    };
+    if (rowHasAcquisitionSignal(row)) bucket.acquired = true;
+    if (row.type === "page_view") bucket.pageViews.push(row);
+    else if (row.type === "page_engage") bucket.engagePaths.push(pathFromRow(row));
+    // create, share, availability, demo, CTA, and anything else are a person.
+    else bucket.meaningful += 1;
+    activity.set(key, bucket);
+  }
+
+  const byDay = new Map<string, Set<string>>();
+  for (const bucket of activity.values()) {
+    // A reload or a second URL the same day is not a one-hit crawler.
+    if (bucket.pageViews.length !== 1) continue;
+    if (bucket.meaningful > 0 || bucket.acquired) continue;
+    const landingRow = bucket.pageViews[0];
+    if (!landingRow) continue;
+    const landing = pathFromRow(landingRow);
+    if (!isDeepContentLandingPath(landing)) continue;
+    // Engagement on another path is a second page.
+    if (bucket.engagePaths.some((path) => path !== landing)) continue;
+
+    const visitors = byDay.get(bucket.date) ?? new Set<string>();
+    visitors.add(bucket.visitorId);
+    byDay.set(bucket.date, visitors);
+  }
+  return byDay;
 }
 
 const UTM_NONE = "(none)";
