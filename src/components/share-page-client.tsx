@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
-import { trackClientEvent } from "@/lib/analytics-client";
+import { trackAnswerStepOnce, trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
@@ -155,12 +155,33 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     return getDisplaySlots(event.slotKeys, event.organizerTimezone, timezone);
   }, [event, timezone]);
 
+  const trackNewAnswerStep = (
+    type: "answer_slot_pick" | "answer_name_input" | "answer_submit_invalid",
+    metadata?: Record<string, unknown>,
+  ) => {
+    // Edits already have an answer. The funnel is the first submission.
+    if (hasStoredAnswer) return;
+    trackAnswerStepOnce(type, eventId, metadata);
+  };
+
+  const changeName = (value: string) => {
+    setDisplayName(value);
+    if (value.trim()) trackNewAnswerStep("answer_name_input");
+  };
+
+  const changeAnswers = (next: SlotAnswers) => {
+    setAnswers(next);
+    // 不可 counts. The first tap is yes, and a no-only grid is still a choice.
+    if (countChosenAnswers(next) > 0) trackNewAnswerStep("answer_slot_pick");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!displayName.trim()) {
       setError(t.share.errors.nameRequired);
+      trackNewAnswerStep("answer_submit_invalid", { reason: "name_required" });
       return;
     }
 
@@ -172,10 +193,12 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       });
       if (missing || countChosenAnswers(answers) === 0) {
         setError(t.share.fixed.needChoice);
+        trackNewAnswerStep("answer_submit_invalid", { reason: "need_choice" });
         return;
       }
     } else if (countAnsweredSlots(answers) === 0) {
       setError(t.share.errors.slotsRequired);
+      trackNewAnswerStep("answer_submit_invalid", { reason: "slots_required" });
       return;
     }
 
@@ -205,6 +228,14 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         else if (data.error === "slots_required") setError(t.share.errors.slotsRequired);
         else if (data.error === "rate_limited") setError(t.share.errors.rateLimited);
         else setError(t.share.errors.generic);
+        // Rate limits and network-shaped failures are not a validation step.
+        if (
+          data.error === "name_required" ||
+          data.error === "name_too_long" ||
+          data.error === "slots_required"
+        ) {
+          trackNewAnswerStep("answer_submit_invalid", { reason: data.error });
+        }
         return;
       }
 
@@ -296,9 +327,9 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           viewerTimezone={timezone}
           onViewerTimezoneChange={setTimezone}
           displayName={displayName}
-          onDisplayNameChange={setDisplayName}
+          onDisplayNameChange={changeName}
           answers={answers}
-          onAnswersChange={setAnswers}
+          onAnswersChange={changeAnswers}
           submitting={submitting}
           error={error}
           onSubmit={handleSubmit}
@@ -316,11 +347,11 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         organizerTimezone={event.organizerTimezone}
         displaySlots={displaySlots}
         displayName={displayName}
-        onDisplayNameChange={setDisplayName}
+        onDisplayNameChange={changeName}
         timezone={timezone}
         onTimezoneChange={setTimezone}
         answers={answers}
-        onAnswersChange={setAnswers}
+        onAnswersChange={changeAnswers}
         submitting={submitting}
         error={error}
         submitLabel={answerId ? t.share.updateSubmit : t.share.submit}

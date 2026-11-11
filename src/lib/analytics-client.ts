@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import type { AnalyticsType } from "@/lib/analytics-types";
 import {
+  answerFunnelKey,
+  claimAnswerFunnelStep,
   createEngagementScheduler,
   createPageViewDeduper,
   pageViewDeduper,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/analytics-shared";
 
 const engagementDeduper = createPageViewDeduper();
+const answerFunnelSeen = new Set<string>();
 
 /**
  * Read or mint an anonymous first-party visitor id (localStorage + cookie).
@@ -123,6 +126,54 @@ export function trackClientEvent(
     body: JSON.stringify(body),
     keepalive: true,
   }).catch(() => undefined);
+}
+
+/**
+ * Record one answer-page step, at most once per tab for this event.
+ *
+ * {@link SharePageClient} calls this the first time a new participant types
+ * a name, marks a slot, or presses submit and fails validation. Later taps
+ * and a refresh in the same tab must not add another row. Bot and internal
+ * traffic are still dropped later by the summary, the same as other events.
+ * The display name itself is never sent.
+ *
+ * @param type - Funnel event. Not a page view.
+ * @param eventId - Public event id.
+ * @param metadata - Extra fields such as `reason`. No name, no email.
+ * @example
+ * ```ts
+ * trackAnswerStepOnce("answer_submit_invalid", "abc", { reason: "name_required" });
+ * ```
+ */
+export function trackAnswerStepOnce(
+  type: "answer_slot_pick" | "answer_name_input" | "answer_submit_invalid",
+  eventId: string,
+  metadata?: Record<string, unknown>,
+): void {
+  if (typeof window === "undefined") return;
+  const reason = typeof metadata?.reason === "string" ? metadata.reason : "";
+  const key = answerFunnelKey(type, eventId, reason);
+  const storageKey = `autoki_funnel:${key}`;
+
+  try {
+    // A reload in this tab already counted the step.
+    if (window.sessionStorage.getItem(storageKey) === "1") {
+      answerFunnelSeen.add(key);
+      return;
+    }
+  } catch {
+    // Private mode can block storage. The in-memory set still dedupes this load.
+  }
+
+  if (!claimAnswerFunnelStep(answerFunnelSeen, key)) return;
+
+  try {
+    window.sessionStorage.setItem(storageKey, "1");
+  } catch {
+    // The row is still worth sending once for this page load.
+  }
+
+  trackClientEvent(type, { eventId, ...metadata });
 }
 
 /**

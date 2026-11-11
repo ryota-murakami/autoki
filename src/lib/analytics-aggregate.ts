@@ -45,6 +45,12 @@ export type DailySummary = {
   eventsCreated: number;
   shareOpens: number;
   availabilitySubmissions: number;
+  /** First slot marks on an answer page (`answer_slot_pick`). Once per visitor tab. */
+  answerSlotPicks: number;
+  /** First display-name entry on an answer page (`answer_name_input`). */
+  answerNameInputs: number;
+  /** Submits that failed validation (`answer_submit_invalid`). */
+  answerSubmitInvalids: number;
   bestSlotViews: number;
   demoViews: number;
   demoCompletions: number;
@@ -248,6 +254,12 @@ export function typeToSummaryKey(
       return "shareOpens";
     case "availability_submit":
       return "availabilitySubmissions";
+    case "answer_slot_pick":
+      return "answerSlotPicks";
+    case "answer_name_input":
+      return "answerNameInputs";
+    case "answer_submit_invalid":
+      return "answerSubmitInvalids";
     case "best_slot_view":
       return "bestSlotViews";
     case "demo_view":
@@ -274,6 +286,9 @@ function emptyDaily(date: string): DailySummary {
     eventsCreated: 0,
     shareOpens: 0,
     availabilitySubmissions: 0,
+    answerSlotPicks: 0,
+    answerNameInputs: 0,
+    answerSubmitInvalids: 0,
     bestSlotViews: 0,
     demoViews: 0,
     demoCompletions: 0,
@@ -462,6 +477,9 @@ function toBreakdown(
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
  * `eventEdits` counts `event_edit` (an organizer changed an existing event).
  * `slotConfirms` counts `slot_confirm` (an organizer set the final slot).
+ * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
+ * answer-page steps before a successful `availability_submit`. They follow
+ * the same bot, internal, suspected-automated, and suspected-crawler omission.
  * `page_engage` rows do not increment pageViews or `total`. They only add the
  * visitor to `engagedVisitors` on the totals, the day, and the path.
  * `devices`, `languages`, and `countries` count human page views only.
@@ -595,6 +613,9 @@ export function aggregateAnalytics(
       eventsCreated: totals.eventsCreated,
       shareOpens: totals.shareOpens,
       availabilitySubmissions: totals.availabilitySubmissions,
+      answerSlotPicks: totals.answerSlotPicks,
+      answerNameInputs: totals.answerNameInputs,
+      answerSubmitInvalids: totals.answerSubmitInvalids,
       bestSlotViews: totals.bestSlotViews,
       demoViews: totals.demoViews,
       demoCompletions: totals.demoCompletions,

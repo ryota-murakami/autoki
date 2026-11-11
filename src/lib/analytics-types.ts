@@ -5,6 +5,12 @@ export const ANALYTICS_TYPES = [
   "create_event",
   "share_open",
   "availability_submit",
+  /** First mark of yes / maybe / no on an answer page, once per tab and event. */
+  "answer_slot_pick",
+  /** First non-empty display name on an answer page, once per tab and event. */
+  "answer_name_input",
+  /** Submit pressed, but the answer failed validation. Once per reason per tab. */
+  "answer_submit_invalid",
   "best_slot_view",
   "demo_view",
   "demo_complete",

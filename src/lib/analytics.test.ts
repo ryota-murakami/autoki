@@ -11,6 +11,8 @@ import {
 import {
   classifyUserAgent,
   countryFromVercelHeader,
+  answerFunnelKey,
+  claimAnswerFunnelStep,
   createEngagementScheduler,
   createPageViewDeduper,
   ENGAGE_VISIBLE_MS,
@@ -736,6 +738,149 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 2);
     assert.equal(summary.daily[0]?.slotConfirms, 1);
     assert.equal(summary.daily[0]?.calendarAdds, 1);
+  });
+
+  it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {
+    // Arrange — one person reaches each step; a bot and an internal browser do the same
+    const rows = [
+      {
+        type: "answer_name_input",
+        createdAt: "2026-11-10T01:00:00.000Z",
+        visitorId: "visitor-answering0001",
+        path: "/e/abc",
+        internal: 0,
+        uaClass: "mobile",
+      },
+      {
+        type: "answer_slot_pick",
+        createdAt: "2026-11-10T01:01:00.000Z",
+        visitorId: "visitor-answering0001",
+        path: "/e/abc",
+        internal: 0,
+        uaClass: "mobile",
+      },
+      {
+        type: "answer_submit_invalid",
+        createdAt: "2026-11-10T01:02:00.000Z",
+        visitorId: "visitor-answering0001",
+        path: "/e/abc",
+        metadata: '{"reason":"name_required"}',
+        internal: 0,
+        uaClass: "mobile",
+      },
+      {
+        type: "answer_submit_invalid",
+        createdAt: "2026-11-10T01:03:00.000Z",
+        visitorId: "visitor-answering0001",
+        path: "/e/abc",
+        metadata: '{"reason":"slots_required"}',
+        internal: 0,
+        uaClass: "mobile",
+      },
+      {
+        type: "answer_slot_pick",
+        createdAt: "2026-11-10T01:04:00.000Z",
+        visitorId: "visitor-botanswer0001",
+        path: "/e/abc",
+        internal: 0,
+        uaClass: "bot",
+      },
+      {
+        type: "answer_name_input",
+        createdAt: "2026-11-10T01:05:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/en/e/abc",
+        internal: 1,
+        uaClass: "desktop",
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-11-10T01:06:00.000Z",
+        visitorId: "visitor-answering0001",
+        path: "/e/abc",
+        internal: 0,
+        uaClass: "mobile",
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — two invalid reasons stay two rows; bot and internal stay out
+    assert.equal(summary.totals.answerNameInputs, 1);
+    assert.equal(summary.totals.answerSlotPicks, 1);
+    assert.equal(summary.totals.answerSubmitInvalids, 2);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 5);
+    assert.equal(summary.daily[0]?.date, "2026-11-10");
+    assert.equal(summary.daily[0]?.answerNameInputs, 1);
+    assert.equal(summary.daily[0]?.answerSlotPicks, 1);
+    assert.equal(summary.daily[0]?.answerSubmitInvalids, 2);
+    assert.equal(summary.daily[0]?.availabilitySubmissions, 1);
+    assert.equal(summary.totals.shareOpens, 0);
+    assert.equal(summary.totals.pageViews, 0);
+  });
+
+  it("keeps a deep-page landing when the visitor also marks an answer slot", () => {
+    // Arrange — a slot pick is a person, even on an SEO path
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T04:00:00.000Z",
+        visitorId: "visitor-slotpicker001",
+        path: "/jisa/tokyo-auckland",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+      {
+        type: "answer_slot_pick",
+        createdAt: "2026-11-09T04:01:00.000Z",
+        visitorId: "visitor-slotpicker001",
+        path: "/e/abc",
+        uaClass: "desktop",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.answerSlotPicks, 1);
+    assert.equal(summary.totals.total, 2);
+  });
+
+  it("records the first answer step once per event and still records a different validation reason", () => {
+    // Arrange
+    const seen = new Set<string>();
+    const slot = answerFunnelKey("answer_slot_pick", "abc", "");
+    const name = answerFunnelKey("answer_name_input", "abc");
+    const missingName = answerFunnelKey("answer_submit_invalid", "abc", "name_required");
+    const missingSlot = answerFunnelKey("answer_submit_invalid", "abc", "slots_required");
+
+    // Act
+    const firstSlot = claimAnswerFunnelStep(seen, slot);
+    const secondSlot = claimAnswerFunnelStep(seen, slot);
+    const firstName = claimAnswerFunnelStep(seen, name);
+    const firstInvalid = claimAnswerFunnelStep(seen, missingName);
+    const secondInvalid = claimAnswerFunnelStep(seen, missingName);
+    const otherInvalid = claimAnswerFunnelStep(seen, missingSlot);
+
+    // Assert — one slot, one name, and both failure reasons
+    assert.equal(firstSlot, true);
+    assert.equal(secondSlot, false);
+    assert.equal(firstName, true);
+    assert.equal(firstInvalid, true);
+    assert.equal(secondInvalid, false);
+    assert.equal(otherInvalid, true);
+    assert.equal(slot, "answer_slot_pick:abc:");
+    assert.equal(missingName, "answer_submit_invalid:abc:name_required");
   });
 
   it("breaks page views down by ref and leaves bots, internal traffic, and direct visits out", () => {

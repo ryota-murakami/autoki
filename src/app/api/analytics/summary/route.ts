@@ -15,7 +15,8 @@ import {
  * Bearer / `?key=` auth is required in production. Optional `tz` (e.g. `Asia/Tokyo`)
  * buckets days and interprets `from`/`to` in that zone. Adds
  * `bots`, `internal`, `suspectedAutomated`, `suspectedCrawler`, `utm`, `refs`,
- * `ctaClicks`, `engagedVisitors`, `devices`, `languages`, and `countries` without removing
+ * `ctaClicks`, `engagedVisitors`, `answerSlotPicks`, `answerNameInputs`,
+ * `answerSubmitInvalids`, `devices`, `languages`, and `countries` without removing
  * existing fields. Bot, internal, suspected-automated, and suspected-crawler
  * rows are excluded from the human totals. `includeSuspected=1` puts the two
  * suspected groups back into those totals and still reports the counts. `refs`

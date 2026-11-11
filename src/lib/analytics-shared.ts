@@ -554,6 +554,53 @@ export function createPageViewDeduper(windowMs = PAGE_VIEW_DEDUP_MS) {
 
 export const pageViewDeduper = createPageViewDeduper();
 
+/**
+ * Storage key for one answer-funnel step.
+ *
+ * {@link claimAnswerFunnelStep} and the client tracker share this so a second
+ * tap, a second keystroke, or a repeated validation error is one row.
+ * The reason is part of the key: a missing name and a missing slot are
+ * different failures.
+ *
+ * @param type - Funnel event name.
+ * @param eventId - Public event id. Not the visitor's name.
+ * @param reason - Validation reason, or empty when the step has none.
+ * @returns A stable key for the in-memory set and sessionStorage.
+ * @example
+ * ```ts
+ * answerFunnelKey("answer_submit_invalid", "abc", "name_required");
+ * ```
+ */
+export function answerFunnelKey(
+  type: string,
+  eventId: string,
+  reason?: string | null,
+): string {
+  return `${type}:${eventId}:${reason ?? ""}`;
+}
+
+/**
+ * Accept the first time a funnel key is seen.
+ *
+ * The client tracker calls this after checking sessionStorage. The set
+ * lives for the page load, so a double click before storage writes still
+ * sends one event.
+ *
+ * @param seen - Keys already accepted in this page load.
+ * @param key - Value from {@link answerFunnelKey}.
+ * @returns True only the first time `key` is offered.
+ * @example
+ * ```ts
+ * const seen = new Set<string>();
+ * claimAnswerFunnelStep(seen, "answer_slot_pick:abc:");
+ * ```
+ */
+export function claimAnswerFunnelStep(seen: Set<string>, key: string): boolean {
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+}
+
 const MAX_METADATA_KEYS = 16;
 const MAX_METADATA_KEY = 40;
 const MAX_METADATA_STRING = 200;
