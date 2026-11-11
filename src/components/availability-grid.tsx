@@ -125,7 +125,7 @@ export function AvailabilityGrid({
                       data-answer-state={unanswered ? "unanswered" : state}
                       aria-label={`${slot.viewerLabel}: ${stateLabel(state, labels)}`}
                       className={cn(
-                        "flex min-h-11 w-full min-w-[5.25rem] scroll-mb-32 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors sm:min-w-[6.25rem]",
+                        "flex min-h-11 w-full min-w-[5.25rem] scroll-mb-40 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors sm:min-w-[6.25rem]",
                         cellClass(state),
                       )}
                     >

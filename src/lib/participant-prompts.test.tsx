@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type ReactNode } from "react";
+import { type FormEvent, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { ParticipantSavedScreen } from "@/components/participant-prompts";
@@ -119,10 +119,77 @@ describe("saved answer confirmation", () => {
       />,
     );
 
-    // Assert
+    // Assert — the send bar is on the page before any host invitation
     assert.match(html, /回答を送信/);
+    assert.match(html, /sticky bottom-2/);
+    assert.equal(html.includes("sm:sticky"), false);
+    assert.match(html, /マスをタップして、名前を入れて送信/);
+    assert.match(html, /noValidate/);
+    assert.equal(html.includes("required"), false);
     assert.equal(html.includes("data-participant-after-submit"), false);
     assert.equal(html.includes("回答できました"), false);
     assert.equal(html.includes("participant_after_submit"), false);
+  });
+
+  it("keeps the send button in view and swaps the hint for a tally after a slot is chosen", () => {
+    // Arrange
+    const slot = {
+      slotKey: "2026-11-16T09:00",
+      organizerLabel: "11/16 09:00",
+      viewerLabel: "11/16 09:00",
+      viewerDate: "2026-11-16",
+      viewerTime: "09:00",
+    };
+    const base = {
+      eventTitle: "来週の打ち合わせ",
+      organizerTimezone: "Asia/Tokyo",
+      displaySlots: [slot],
+      timezone: "Asia/Tokyo",
+      onTimezoneChange: () => undefined,
+      onDisplayNameChange: () => undefined,
+      onAnswersChange: () => undefined,
+      submitting: false,
+      submitLabel: "回答を送信",
+      onSubmit: (event: FormEvent) => event.preventDefault(),
+    };
+
+    // Act
+    const empty = render(
+      "ja",
+      <AvailabilityAnswerForm {...base} displayName="" answers={{}} error={null} />,
+    );
+    const picked = render(
+      "ja",
+      <AvailabilityAnswerForm
+        {...base}
+        displayName="田中"
+        answers={{ "2026-11-16T09:00": "yes" }}
+        error={null}
+      />,
+    );
+    const missingName = render(
+      "en",
+      <AvailabilityAnswerForm
+        {...base}
+        displayName=""
+        answers={{}}
+        error="Please enter your display name"
+        submitLabel="Submit availability"
+      />,
+    );
+
+    // Assert — hint first, then the count, and a failed submit names the problem in the bar
+    assert.match(empty, /マスをタップして、名前を入れて送信/);
+    assert.equal(empty.includes("1 件回答中"), false);
+    assert.match(picked, /1 件回答中/);
+    assert.match(picked, /行ける 1/);
+    assert.equal(picked.includes("マスをタップして、名前を入れて送信"), false);
+    assert.match(missingName, /Tap a time, enter your name, then send/);
+    assert.match(missingName, /role="alert"/);
+    assert.match(missingName, /Please enter your display name/);
+    assert.match(missingName, /Submit availability/);
+    const barAt = missingName.indexOf("sticky bottom-2");
+    const alertAt = missingName.indexOf('id="answer-form-error"');
+    assert.ok(barAt >= 0 && alertAt > barAt);
   });
 });

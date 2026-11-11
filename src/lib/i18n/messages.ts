@@ -187,6 +187,8 @@ export type Messages = {
     timezoneLabel: string;
     selectedCount: string;
     selectedSummary: string;
+    /** Shown in the answer bar until the first slot is marked. */
+    idleHint: string;
     submit: string;
     submitting: string;
     updateSubmit: string;
@@ -458,9 +460,9 @@ export const ja: Messages = {
     answer: {
       title: "回答のしかた",
       steps: [
-        "表示名とタイムゾーンを確認",
-        "灰色の未回答をタップして「行ける / たぶん / 不可」にする。付けないマスは未回答のまま送れます",
-        "送信後、同じブラウザなら「回答済み・変更する」から直せます",
+        "表示名を入れる。タイムゾーンはそのままで大丈夫",
+        "灰色のマスをタップ（行ける → たぶん → 不可）。灰色のままでも送れます",
+        "画面下に残る緑のボタンで送信",
       ],
     },
     results: {
@@ -609,6 +611,7 @@ export const ja: Messages = {
     timezoneLabel: "あなたのタイムゾーン",
     selectedCount: "{count} 件回答中",
     selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
+    idleHint: "マスをタップして、名前を入れて送信",
     submit: "回答を送信",
     submitting: "送信中…",
     updateSubmit: "回答を更新",
@@ -882,9 +885,9 @@ export const en = {
     answer: {
       title: "How to answer",
       steps: [
-        "Enter your name and check your timezone",
-        "Grey slots are unanswered. Tap Yes → Maybe → No. You can submit with some still grey",
-        "On this browser you can reopen “Answered · edit” later",
+        "Enter your name. The timezone can stay",
+        "Tap grey slots: Yes → Maybe → No. Grey ones can stay",
+        "Send with the green button that stays at the bottom",
       ],
     },
     results: {
@@ -1030,6 +1033,7 @@ export const en = {
     timezoneLabel: "Your timezone",
     selectedCount: "{count} answered",
     selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
+    idleHint: "Tap a time, enter your name, then send",
     submit: "Submit availability",
     submitting: "Submitting…",
     updateSubmit: "Update availability",

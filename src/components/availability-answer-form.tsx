@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { AvailabilityGrid } from "@/components/availability-grid";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -58,10 +59,18 @@ export function AvailabilityAnswerForm({
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
+  const nameRef = useRef<HTMLInputElement>(null);
   const tally = summarizeAnswerGrid(
     displaySlots.map((slot) => slot.slotKey),
     answers,
   );
+  const nameMissing = error === t.share.errors.nameRequired;
+
+  // The name sits above the grid. Bring it back when submit fails, clear of the sticky header.
+  useEffect(() => {
+    if (!nameMissing) return;
+    nameRef.current?.focus();
+  }, [nameMissing]);
 
   return (
     <>
@@ -75,17 +84,22 @@ export function AvailabilityAnswerForm({
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-6 sm:pb-28">
+      {/* Native required blocked onSubmit, so a missing name never showed our error. */}
+      <form onSubmit={onSubmit} noValidate className="space-y-6 pb-40 sm:pb-32">
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="displayName">{t.share.nameLabel}</Label>
               <Input
+                ref={nameRef}
                 id="displayName"
                 value={displayName}
                 onChange={(event) => onDisplayNameChange(event.target.value)}
                 placeholder={t.share.namePlaceholder}
-                required
+                autoComplete="nickname"
+                aria-invalid={nameMissing}
+                aria-describedby={error ? "answer-form-error" : undefined}
+                className="scroll-mt-24"
               />
             </div>
             <div className="space-y-2">
@@ -129,24 +143,27 @@ export function AvailabilityAnswerForm({
           onChange={onAnswersChange}
         />
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:sticky sm:bottom-4 sm:z-30 sm:bg-white/95 sm:p-4 sm:shadow-lg sm:backdrop-blur dark:border-slate-700 dark:bg-slate-950 sm:dark:bg-slate-950/95">
+        {/* Sticky at every width. Phones used to leave this bar under the grid, so a chosen slot had no send button on screen. */}
+        <div className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
-              {fmt(t.share.selectedCount, { count: tally.answered })}
-              {" · "}
-              {fmt(t.share.selectedSummary, {
-                yes: tally.yes,
-                maybe: tally.maybe,
-                no: tally.no,
-                unanswered: tally.unanswered,
-              })}
+              {tally.answered === 0
+                ? t.share.idleHint
+                : `${fmt(t.share.selectedCount, { count: tally.answered })} · ${fmt(t.share.selectedSummary, {
+                    yes: tally.yes,
+                    maybe: tally.maybe,
+                    no: tally.no,
+                    unanswered: tally.unanswered,
+                  })}`}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
               {submitting ? t.share.submitting : submitLabel}
             </Button>
           </div>
           {error ? (
-            <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+            <p id="answer-form-error" role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
           ) : null}
         </div>
       </form>

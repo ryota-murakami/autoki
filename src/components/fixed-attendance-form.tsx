@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -53,13 +54,21 @@ export function FixedAttendanceForm({
 }) {
   const { t, locale, format: fmt } = useI18n();
   const copy = t.share.fixed;
+  const nameRef = useRef<HTMLInputElement>(null);
+  const nameMissing = error === t.share.errors.nameRequired;
+
+  // Same as the slot grid: our error only runs when the browser does not swallow submit.
+  useEffect(() => {
+    if (!nameMissing) return;
+    nameRef.current?.focus();
+  }, [nameMissing]);
 
   const choose = (slotKey: string, state: AnswerState) => {
     onAnswersChange({ ...answers, [slotKey]: state });
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} noValidate className="space-y-5">
       <div>
         <p className="text-sm font-medium text-emerald-600">{eventTitle}</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{copy.lead}</h1>
@@ -124,11 +133,15 @@ export function FixedAttendanceForm({
       <div className="space-y-2">
         <Label htmlFor="displayName">{t.share.nameLabel}</Label>
         <Input
+          ref={nameRef}
           id="displayName"
           value={displayName}
           onChange={(event) => onDisplayNameChange(event.target.value)}
           placeholder={t.share.namePlaceholder}
-          required
+          autoComplete="nickname"
+          aria-invalid={nameMissing}
+          aria-describedby={error ? "answer-form-error" : undefined}
+          className="scroll-mt-24"
         />
       </div>
       <div className="space-y-2">
@@ -142,7 +155,7 @@ export function FixedAttendanceForm({
       </div>
 
       {error ? (
-        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">
+        <p id="answer-form-error" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300" role="alert">
           {error}
         </p>
       ) : null}
