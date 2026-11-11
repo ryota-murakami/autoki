@@ -69,6 +69,7 @@ export type Messages = {
     share: { title: string; steps: [string, string, string] };
     shareFixed: { title: string; steps: [string, string, string] };
     answer: { title: string; steps: [string, string, string] };
+    answerNoMaybe: { title: string; steps: [string, string, string] };
     results: { title: string; steps: [string, string, string] };
     edit: { title: string; steps: [string, string, string] };
   };
@@ -111,6 +112,11 @@ export type Messages = {
       timeWindow: string;
       timeStart: string;
       timeEnd: string;
+      allowMaybeLabel: string;
+      allowMaybeHint: string;
+      allowMaybeConfirm: string;
+      allowMaybeTurnOff: string;
+      allowMaybeCancel: string;
       submit: string;
       submitting: string;
       previewLead: string;
@@ -182,11 +188,13 @@ export type Messages = {
     notFound: string;
     title: string;
     subtitle: string;
+    subtitleNoMaybe: string;
     nameLabel: string;
     namePlaceholder: string;
     timezoneLabel: string;
     selectedCount: string;
     selectedSummary: string;
+    selectedSummaryNoMaybe: string;
     /** Shown in the answer bar until the first slot is marked. */
     idleHint: string;
     submit: string;
@@ -208,6 +216,7 @@ export type Messages = {
       nameRequired: string;
       nameTooLong: string;
       slotsRequired: string;
+      maybeDisabled: string;
       rateLimited: string;
       generic: string;
     };
@@ -229,6 +238,7 @@ export type Messages = {
     notFound: string;
     title: string;
     subtitle: string;
+    subtitleYesOnly: string;
     responses: string;
     people: string;
     bestSlots: string;
@@ -240,6 +250,7 @@ export type Messages = {
     copy: string;
     copied: string;
     slotCount: string;
+    slotCountYes: string;
     timezoneLabel: string;
     personTable: string;
     everyoneCanAttend: string;
@@ -465,6 +476,14 @@ export const ja: Messages = {
         "画面下に残る緑のボタンで送信",
       ],
     },
+    answerNoMaybe: {
+      title: "回答のしかた",
+      steps: [
+        "表示名とタイムゾーンを確認",
+        "灰色の未回答をタップして「行ける / 不可」にする。付けないマスは未回答のまま送れます",
+        "送信後、同じブラウザなら「回答済み・変更する」から直せます",
+      ],
+    },
     results: {
       title: "結果の見方",
       steps: [
@@ -478,7 +497,7 @@ export const ja: Messages = {
       steps: [
         "まだ回答がなければ、日付も時間も枠の長さも直せます",
         "保存しても、参加者に送ったURLはそのままです",
-        "回答が来たあとは、タイトルと候補の追加・削除だけです",
+        "回答が来たあとは、タイトルと「たぶん」のオンオフ、候補の追加・削除だけです",
       ],
     },
   },
@@ -521,6 +540,11 @@ export const ja: Messages = {
       timeWindow: "時間帯（{zone}）",
       timeStart: "開始",
       timeEnd: "終了",
+      allowMaybeLabel: "『たぶん』で答えられるようにする",
+      allowMaybeHint: "オフにすると、行けるか不可かだけになります。決まりやすくなります。",
+      allowMaybeConfirm: "これまでの『たぶん』は残ります。新しく『たぶん』は付けられません。",
+      allowMaybeTurnOff: "オフにする",
+      allowMaybeCancel: "キャンセル",
       submit: "イベントを作成",
       submitting: "作成中…",
       previewLead: "送信すると、この候補が作られます",
@@ -534,7 +558,7 @@ export const ja: Messages = {
       subtitle: "共有リンクはそのままです。新しいイベントは作りません。",
       unlocked: "まだ回答がないので、作成したときの設定をすべて直せます。",
       locked:
-        "回答が届いているので、タイトル以外は変えられません。時間の追加と削除は、結果ページの「候補日時を追加・削除」からできます。",
+        "回答が届いているので、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は直せます。時間の追加と削除は、結果ページの「候補日時を追加・削除」からできます。",
       lockedFixed: "回答が届いているので、タイトル以外は変えられません。",
       resetHint:
         "日付・時間帯・枠の長さを変えて保存すると、結果ページで足したり外したりした候補はいったん戻ります。",
@@ -594,7 +618,7 @@ export const ja: Messages = {
       windowTooShort: "時間帯が1枠の長さより短いです",
       timesPassed: "今日の時間はすでに過ぎています",
       answersExist:
-        "回答が届いているため、日付・時間帯・枠の長さは変えられません。タイトルだけ保存できます。",
+        "回答が届いているため、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は保存できます。",
       titleTooLong: "イベント名は200文字以内にしてください",
       tooMany: "候補が多すぎます。日付か時間帯を短くしてください。",
       rateLimited: "送信が多すぎます。少し待ってからもう一度お試しください。",
@@ -606,11 +630,13 @@ export const ja: Messages = {
     notFound: "イベントが見つかりません",
     title: "空き時間を選択",
     subtitle: "灰色は未回答です。タップで「行ける → たぶん → 不可」と切り替わります",
+    subtitleNoMaybe: "灰色は未回答です。タップで「行ける → 不可」と切り替わります",
     nameLabel: "表示名",
     namePlaceholder: "例: 田中",
     timezoneLabel: "あなたのタイムゾーン",
     selectedCount: "{count} 件回答中",
     selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
+    selectedSummaryNoMaybe: "行ける {yes} / 不可 {no} / 未回答 {unanswered}",
     idleHint: "マスをタップして、名前を入れて送信",
     submit: "回答を送信",
     submitting: "送信中…",
@@ -631,6 +657,7 @@ export const ja: Messages = {
       nameRequired: "表示名を入力してください",
       nameTooLong: "表示名は80文字以内にしてください",
       slotsRequired: "少なくとも1つの時間帯を選んでください",
+      maybeDisabled: "このイベントでは「たぶん」は選べません。",
       rateLimited: "送信が多すぎます。少し待ってからもう一度お試しください。",
       generic: "送信に失敗しました。もう一度お試しください。",
     },
@@ -666,6 +693,7 @@ export const ja: Messages = {
     notFound: "イベントが見つかりません",
     title: "集計結果",
     subtitle: "○=1、たぶん=0.5 で重なりを集計しています",
+    subtitleYesOnly: "○だけで重なりを集計しています",
     responses: "回答数",
     people: "名",
     bestSlots: "おすすめの時間帯",
@@ -677,6 +705,7 @@ export const ja: Messages = {
     copy: "コピー",
     copied: "コピーしました",
     slotCount: "スコア {count}（○{yes} / たぶん{maybe}）",
+    slotCountYes: "スコア {count}（○{yes}）",
     timezoneLabel: "表示タイムゾーン",
     personTable: "参加者ごとの回答",
     everyoneCanAttend: "全員参加可",
@@ -890,6 +919,14 @@ export const en = {
         "Send with the green button that stays at the bottom",
       ],
     },
+    answerNoMaybe: {
+      title: "How to answer",
+      steps: [
+        "Enter your name and check your timezone",
+        "Grey slots are unanswered. Tap Yes → No. You can submit with some still grey",
+        "On this browser you can reopen “Answered · edit” later",
+      ],
+    },
     results: {
       title: "How to read results",
       steps: [
@@ -903,7 +940,7 @@ export const en = {
       steps: [
         "With no answers yet, you can change dates, hours, and slot length",
         "Saving keeps the URL you already shared",
-        "After someone answers, only the title and add/remove stay open",
+        "After someone answers, only the title, the Maybe switch, and add/remove stay open",
       ],
     },
   },
@@ -946,6 +983,11 @@ export const en = {
       timeWindow: "Hours ({zone})",
       timeStart: "From",
       timeEnd: "To",
+      allowMaybeLabel: "Allow Maybe answers",
+      allowMaybeHint: "When off, people can only answer Yes or No, which makes it easier to pick a date.",
+      allowMaybeConfirm: "Existing Maybe answers will stay. New Maybe answers can't be added.",
+      allowMaybeTurnOff: "Turn off",
+      allowMaybeCancel: "Cancel",
       submit: "Create event",
       submitting: "Creating…",
       previewLead: "This is the grid that will be created",
@@ -959,7 +1001,7 @@ export const en = {
       subtitle: "The share link stays the same. This does not create a new event.",
       unlocked: "Nobody has answered yet, so every setting from creation can change.",
       locked:
-        "People have already answered, so only the title can change. Add or remove times from “Add or remove times” on the results page.",
+        "People have already answered, so dates, hours, and slot length stay as they are. You can still change the title and whether Maybe is allowed. Add or remove times from “Add or remove times” on the results page.",
       lockedFixed: "People have already answered, so only the title can change.",
       resetHint:
         "Saving a new date range, time window, or slot length clears times you added or removed on the results page.",
@@ -1016,7 +1058,7 @@ export const en = {
       windowTooShort: "The time range is shorter than the slot length",
       timesPassed: "Today's times have already passed",
       answersExist:
-        "People have already answered, so dates, hours, and slot length stay as they are. You can still save the title.",
+        "People have already answered, so dates, hours, and slot length stay as they are. You can still save the title and the Maybe setting.",
       titleTooLong: "Event title must be 200 characters or fewer",
       tooMany: "Too many time slots. Shorten the dates or the time range.",
       rateLimited: "Too many requests. Please wait a moment and try again.",
@@ -1028,11 +1070,13 @@ export const en = {
     notFound: "Event not found",
     title: "Pick your availability",
     subtitle: "Grey slots are unanswered. Tap to cycle Yes → Maybe → No",
+    subtitleNoMaybe: "Grey slots are unanswered. Tap to cycle Yes → No",
     nameLabel: "Display name",
     namePlaceholder: "e.g. Alex",
     timezoneLabel: "Your timezone",
     selectedCount: "{count} answered",
     selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
+    selectedSummaryNoMaybe: "Yes {yes} / No {no} / Unanswered {unanswered}",
     idleHint: "Tap a time, enter your name, then send",
     submit: "Submit availability",
     submitting: "Submitting…",
@@ -1053,6 +1097,7 @@ export const en = {
       nameRequired: "Please enter your display name",
       nameTooLong: "Display name must be 80 characters or fewer",
       slotsRequired: "Please select at least one time slot",
+      maybeDisabled: "Maybe is turned off for this event.",
       rateLimited: "Too many requests. Please wait a moment and try again.",
       generic: "Failed to submit. Please try again.",
     },
@@ -1088,6 +1133,7 @@ export const en = {
     notFound: "Event not found",
     title: "Results",
     subtitle: "Overlap is scored Yes = 1 and Maybe = 0.5",
+    subtitleYesOnly: "Overlap is scored from Yes only",
     responses: "Responses",
     people: " people",
     bestSlots: "Best times",
@@ -1099,6 +1145,7 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     slotCount: "Score {count} (Yes {yes} / Maybe {maybe})",
+    slotCountYes: "Score {count} (Yes {yes})",
     timezoneLabel: "Show times in",
     personTable: "Answers by person",
     everyoneCanAttend: "Everyone can attend",

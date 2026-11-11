@@ -50,6 +50,91 @@ export const YES_SCORE = 1;
 export const MAYBE_SCORE = 0.5;
 
 /**
+ * Whether a schedule poll still accepts new たぶん marks.
+ *
+ * The availability POST, the results loader, and the edit form call this.
+ * Null is an event created before the column existed, and it stays allowed.
+ * Fixed attendance always allows 未定, which is stored with the same mark.
+ *
+ * @param stored - `events.allow_maybe`. `0` / false is off. Null and `1` are on.
+ * @param dateMode - When `"fixed"`, 未定 stays available.
+ * @returns Whether a new maybe answer is valid.
+ * @example
+ * ```ts
+ * eventAllowsMaybe(null, "range");
+ * ```
+ */
+export function eventAllowsMaybe(
+  stored: number | boolean | null | undefined,
+  dateMode?: string,
+): boolean {
+  // 出欠の「未定」is not the schedule たぶん switch.
+  if (dateMode === "fixed") return true;
+  if (stored === false || stored === 0) return false;
+  return true;
+}
+
+/**
+ * True when any stored mark is たぶん.
+ *
+ * The edit route uses this to decide whether turning the switch off needs
+ * a confirm, and the availability POST uses it to reject a new maybe.
+ *
+ * @param answers - Marks for one response, or a merged map.
+ * @returns Whether たぶん appears.
+ * @example
+ * ```ts
+ * answersIncludeMaybe({ "2026-11-02T10:00": "maybe" });
+ * ```
+ */
+export function answersIncludeMaybe(answers: SlotAnswers): boolean {
+  return Object.values(answers).some((state) => state === "maybe");
+}
+
+/**
+ * True when this submit must be rejected because たぶん is turned off.
+ *
+ * `POST /api/events/[id]/availability` calls this after it builds the map
+ * it would store. Fixed attendance never reaches a false {@link eventAllowsMaybe}.
+ *
+ * @param answers - Map about to be written.
+ * @param allowMaybe - Result of {@link eventAllowsMaybe}.
+ * @returns Whether the handler should answer `maybe_disabled`.
+ * @example
+ * ```ts
+ * maybeAnswerRejected({ "2026-11-02T10:00": "maybe" }, false);
+ * ```
+ */
+export function maybeAnswerRejected(answers: SlotAnswers, allowMaybe: boolean): boolean {
+  return !allowMaybe && answersIncludeMaybe(answers);
+}
+
+/**
+ * Show a saved たぶん as 未回答 when the organizer turned it off.
+ *
+ * The share form calls this while the invitee is editing. The database row
+ * keeps たぶん until they submit. On screen the cell is unselected, so the
+ * choices are 行ける, 不可, and 未回答.
+ *
+ * @param answers - Stored or in-progress marks.
+ * @param allowMaybe - False only for a schedule poll with the switch off.
+ * @returns A map the grid can cycle without landing on たぶん.
+ * @example
+ * ```ts
+ * presentAnswers({ "2026-11-02T10:00": "maybe" }, false);
+ * ```
+ */
+export function presentAnswers(answers: SlotAnswers, allowMaybe: boolean): SlotAnswers {
+  if (allowMaybe) return answers;
+  const next: SlotAnswers = {};
+  for (const [key, value] of Object.entries(answers)) {
+    // A leftover たぶん cannot be selected again. It starts grey.
+    next[key] = value === "maybe" ? "unanswered" : value;
+  }
+  return next;
+}
+
+/**
  * True when a JSON value is one of the four stored marks.
  *
  * {@link parseAvailabilitySlots} uses this so a typo cannot become a mark.
@@ -277,23 +362,31 @@ export function summarizeAnswerGrid(slotKeys: string[], answers: SlotAnswers): A
 }
 
 /**
- * Cycle unanswered → yes → maybe → no → yes on the answer grid.
+ * Cycle the answer grid one tap.
  *
- * The grey start is not part of the repeat. After the first tap the cell
- * stays on the three marks, matching the previous 行ける → たぶん → 不可 order.
- * {@link AvailabilityGrid} calls this on each tap.
+ * With maybe allowed, grey opens on 行ける and then repeats
+ * 行ける → たぶん → 不可. With maybe off, たぶん is skipped:
+ * 未回答 → 行ける → 不可 → 行ける. A leftover たぶん is treated as grey
+ * so it cannot be selected again. {@link AvailabilityGrid} calls this.
  *
  * @param current - Existing state, or unset when the cell is still grey.
- * @returns The next mark. Never returns to unanswered.
+ * @param options - `allowMaybe` false skips たぶん. Omitted means allowed.
+ * @returns The next mark. Never returns to unanswered after the first tap.
  * @example
  * ```ts
- * cycleAnswerState("unanswered");
+ * cycleAnswerState("yes", { allowMaybe: false });
  * ```
  */
-export function cycleAnswerState(current: AnswerState | undefined): AnswerState {
-  // Grey and a missing key both open on 行ける.
-  if (current === undefined || current === "unanswered") return "yes";
-  if (current === "yes") return "maybe";
+export function cycleAnswerState(
+  current: AnswerState | undefined,
+  options?: { allowMaybe?: boolean },
+): AnswerState {
+  const allowMaybe = options?.allowMaybe !== false;
+  // Grey, a missing key, and a leftover たぶん when it is off all open on 行ける.
+  if (current === undefined || current === "unanswered" || (!allowMaybe && current === "maybe")) {
+    return "yes";
+  }
+  if (current === "yes") return allowMaybe ? "maybe" : "no";
   if (current === "maybe") return "no";
   return "yes";
 }

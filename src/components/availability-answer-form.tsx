@@ -42,6 +42,7 @@ export function AvailabilityAnswerForm({
   submitting,
   error,
   submitLabel,
+  allowMaybe = true,
   onSubmit,
 }: {
   eventTitle: string;
@@ -56,6 +57,8 @@ export function AvailabilityAnswerForm({
   submitting: boolean;
   error: string | null;
   submitLabel: string;
+  /** False hides たぶん from the legend, the counts, and the tap cycle. */
+  allowMaybe?: boolean;
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
@@ -80,7 +83,7 @@ export function AvailabilityAnswerForm({
           {t.share.title}
         </h1>
         <p className="mt-1 text-sm text-slate-600 sm:mt-2 sm:text-base dark:text-slate-400">
-          {t.share.subtitle}
+          {allowMaybe ? t.share.subtitle : t.share.subtitleNoMaybe}
         </p>
       </div>
 
@@ -120,7 +123,9 @@ export function AvailabilityAnswerForm({
             {t.share.unanswered} —
           </span>
           <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-white">{t.share.yes}</span>
-          <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
+          {allowMaybe ? (
+            <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
+          ) : null}
           <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-slate-800 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100">
             {t.share.no}
           </span>
@@ -140,6 +145,7 @@ export function AvailabilityAnswerForm({
             unanswered: t.share.unanswered,
           }}
           scrollHint={t.results.scrollHint}
+          allowMaybe={allowMaybe}
           onChange={onAnswersChange}
         />
 
@@ -149,12 +155,20 @@ export function AvailabilityAnswerForm({
             <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
               {tally.answered === 0
                 ? t.share.idleHint
-                : `${fmt(t.share.selectedCount, { count: tally.answered })} · ${fmt(t.share.selectedSummary, {
-                    yes: tally.yes,
-                    maybe: tally.maybe,
-                    no: tally.no,
-                    unanswered: tally.unanswered,
-                  })}`}
+                : `${fmt(t.share.selectedCount, { count: tally.answered })} · ${
+                    allowMaybe
+                      ? fmt(t.share.selectedSummary, {
+                          yes: tally.yes,
+                          maybe: tally.maybe,
+                          no: tally.no,
+                          unanswered: tally.unanswered,
+                        })
+                      : fmt(t.share.selectedSummaryNoMaybe, {
+                          yes: tally.yes,
+                          no: tally.no,
+                          unanswered: tally.unanswered,
+                        })
+                  }`}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
               {submitting ? t.share.submitting : submitLabel}

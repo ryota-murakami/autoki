@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS events (
   confirmed_slot TEXT,
   added_slots TEXT,
   removed_slots TEXT,
+  allow_maybe INTEGER,
   created_at TEXT NOT NULL
 );
 
@@ -91,6 +92,8 @@ const EVENTS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["confirmed_slot", "TEXT"],
   ["added_slots", "TEXT"],
   ["removed_slots", "TEXT"],
+  // Null on rows that predate the column. Readers treat null as maybe allowed.
+  ["allow_maybe", "INTEGER"],
 ];
 
 const ANALYTICS_ADDITIVE_COLUMNS: Array<[string, string]> = [
@@ -182,7 +185,7 @@ async function addMissingColumn(
  *
  * `CREATE TABLE IF NOT EXISTS` cannot add columns to an already-created
  * production table. Event duration / minute / datetime / confirmed-slot /
- * slot-edit columns and analytics visitor columns are therefore ALTERed after CREATE, and
+ * slot-edit / allow-maybe columns and analytics visitor columns are therefore ALTERed after CREATE, and
  * indexes that reference new columns run last so a warm Turso instance
  * never 500s with `no such column`. Each step is idempotent. Called by
  * {@link ensureDb} on first use per process.

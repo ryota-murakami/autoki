@@ -14,6 +14,8 @@ import {
   answersForStorage,
   countAnsweredSlots,
   countChosenAnswers,
+  eventAllowsMaybe,
+  maybeAnswerRejected,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
   readDisplayName,
@@ -76,6 +78,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const validSlots = generateSlotKeys(event);
     const answers = answersForStorage(submitted, validSlots, body.answersVersion);
+    const allowMaybe = eventAllowsMaybe(event.allowMaybe, event.dateMode);
+    // A schedule poll with the switch off cannot store a new たぶん. 未定 still can.
+    if (maybeAnswerRejected(answers, allowMaybe)) {
+      return NextResponse.json({ error: "maybe_disabled" }, { status: 400 });
+    }
     // 不参加 is a complete answer on a decided time. A scheduling grid still
     // needs at least one yes or maybe.
     const answered =
@@ -132,7 +139,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       });
     }
 
-    trackAnalyticsSafe({
+    await trackAnalyticsSafe({
       type: "availability_submit",
       visitorId: readVisitorIdFromRequest(request),
       path: `/e/${id}`,

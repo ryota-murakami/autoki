@@ -62,6 +62,12 @@ export type DailySummary = {
   eventEdits: number;
   /** Organizer set a final slot (`slot_confirm`). Clearing a slot is not counted. */
   slotConfirms: number;
+  /** `create_event` rows whose metadata `maybe_enabled` is true. */
+  maybeEnabled: number;
+  /** `create_event` rows whose metadata `maybe_enabled` is false. */
+  maybeDisabled: number;
+  /** Organizer flipped the たぶん switch (`settings_maybe_toggled`). */
+  maybeToggles: number;
   total: number;
   /**
    * Visitors whose whole day in the requested time zone was one direct
@@ -274,6 +280,8 @@ export function typeToSummaryKey(
       return "eventEdits";
     case "slot_confirm":
       return "slotConfirms";
+    case "settings_maybe_toggled":
+      return "maybeToggles";
   }
 }
 
@@ -296,6 +304,9 @@ function emptyDaily(date: string): DailySummary {
     calendarAdds: 0,
     eventEdits: 0,
     slotConfirms: 0,
+    maybeEnabled: 0,
+    maybeDisabled: 0,
+    maybeToggles: 0,
     total: 0,
     suspectedCrawler: 0,
   };
@@ -562,6 +573,18 @@ export function aggregateAnalytics(
       totals[key] += 1;
     }
 
+    // maybe_enabled is a property of the create, not its own event type.
+    if (row.type === "create_event") {
+      const enabled = parseMetadata(row.metadata)?.maybe_enabled;
+      if (enabled === true) {
+        day.summary.maybeEnabled += 1;
+        totals.maybeEnabled += 1;
+      } else if (enabled === false) {
+        day.summary.maybeDisabled += 1;
+        totals.maybeDisabled += 1;
+      }
+    }
+
     // Unique visitors are defined from page_view + anonymous first-party id.
     if (row.type === "page_view") {
       const path = pathFromRow(row);
@@ -623,6 +646,9 @@ export function aggregateAnalytics(
       calendarAdds: totals.calendarAdds,
       eventEdits: totals.eventEdits,
       slotConfirms: totals.slotConfirms,
+      maybeEnabled: totals.maybeEnabled,
+      maybeDisabled: totals.maybeDisabled,
+      maybeToggles: totals.maybeToggles,
       total: totals.total,
       bots,
       internal,

@@ -18,6 +18,8 @@ export const ANALYTICS_TYPES = [
   "calendar_add",
   /** Organizer saved settings on an existing event. Not a new event. */
   "event_edit",
+  /** Organizer turned たぶん on or off. Metadata is `{from,to,had_existing_maybe}`. */
+  "settings_maybe_toggled",
   /** Organizer set the one confirmed slot. Clearing it is not this event. */
   "slot_confirm",
 ] as const;

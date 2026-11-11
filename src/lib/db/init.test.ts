@@ -7,6 +7,7 @@ import {
   resetDbForTests,
   setDbClientForTests,
 } from "./index";
+import { eventAllowsMaybe } from "../availability";
 import { generateSlotKeys } from "../slots";
 
 const OLD_ANALYTICS_SQL = `
@@ -201,6 +202,7 @@ describe("initializeSchema events columns", () => {
       "confirmed_slot",
       "added_slots",
       "removed_slots",
+      "allow_maybe",
     ]) {
       assert.equal(names.includes(column), true, `missing ${column}`);
     }
@@ -227,6 +229,18 @@ describe("initializeSchema events columns", () => {
     };
     assert.equal(editRow.added_slots, null);
     assert.equal(editRow.removed_slots, null);
+    const maybeColumn = await client.execute(
+      "SELECT allow_maybe FROM events WHERE id = 'oldEvent01'",
+    );
+    // Null is the pre-migration value. Readers still allow たぶん.
+    assert.equal(
+      (maybeColumn.rows[0] as { allow_maybe?: unknown }).allow_maybe,
+      null,
+    );
+    assert.equal(eventAllowsMaybe(null, "range"), true);
+    assert.equal(eventAllowsMaybe(0, "range"), false);
+    assert.equal(eventAllowsMaybe(1, "range"), true);
+    assert.equal(eventAllowsMaybe(0, "fixed"), true);
 
     const keys = generateSlotKeys({
       organizerTimezone: "Asia/Tokyo",

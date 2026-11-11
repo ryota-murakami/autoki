@@ -44,7 +44,8 @@ function stateGlyph(
 /**
  * Days × times answer grid in the viewer's timezone.
  *
- * Untapped cells start grey (未回答). A tap cycles yes → maybe → no → yes.
+ * Untapped cells start grey (未回答). A tap cycles yes → maybe → no → yes,
+ * or yes → no → yes when {@link AvailabilityGrid} is passed `allowMaybe={false}`.
  * Horizontal scroll at 375px with a sticky time column. Four or more
  * dates overflow a phone, so an edge fade and {@link HorizontalScroll}'s
  * hint appear only while a column is still off-screen.
@@ -60,6 +61,7 @@ export function AvailabilityGrid({
   locale,
   labels,
   scrollHint,
+  allowMaybe = true,
   onChange,
 }: {
   displaySlots: DisplaySlot[];
@@ -67,12 +69,14 @@ export function AvailabilityGrid({
   locale: Locale;
   labels: { yes: string; maybe: string; no: string; unanswered: string };
   scrollHint: string;
+  /** False skips たぶん. A leftover maybe is cycled as if it were unanswered. */
+  allowMaybe?: boolean;
   onChange: (next: SlotAnswers) => void;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
 
   const cycle = (slot: DisplaySlot) => {
-    const nextState = cycleAnswerState(answers[slot.slotKey]);
+    const nextState = cycleAnswerState(answers[slot.slotKey], { allowMaybe });
     onChange({ ...answers, [slot.slotKey]: nextState });
   };
 

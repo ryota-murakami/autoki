@@ -48,6 +48,7 @@ export function ResultsOverview({
   calendar,
   confirm,
   addedAtBySlot,
+  allowMaybe = true,
 }: {
   organizerTimezone: string;
   displaySlots: DisplaySlot[];
@@ -65,6 +66,8 @@ export function ResultsOverview({
     onConfirm: (slotKey: string) => void;
   };
   addedAtBySlot?: Record<string, string>;
+  /** False hides the maybe half-point from the score line. △ names stay. */
+  allowMaybe?: boolean;
 }) {
   const { t, locale, format: fmt } = useI18n();
 
@@ -126,11 +129,16 @@ export function ResultsOverview({
                             )}
                       </p>
                       <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-                        {fmt(t.results.slotCount, {
-                          count: formatScore(slot.score),
-                          yes: slot.yesCount,
-                          maybe: slot.maybeCount,
-                        })}
+                        {allowMaybe
+                          ? fmt(t.results.slotCount, {
+                              count: formatScore(slot.score),
+                              yes: slot.yesCount,
+                              maybe: slot.maybeCount,
+                            })
+                          : fmt(t.results.slotCountYes, {
+                              count: formatScore(slot.score),
+                              yes: slot.yesCount,
+                            })}
                         {attendance ? ` · ${attendance}` : ""}
                         {slot.unansweredCount > 0
                           ? ` · ${fmt(t.results.candidates.unansweredCount, { count: slot.unansweredCount })}`

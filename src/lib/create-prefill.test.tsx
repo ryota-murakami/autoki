@@ -142,6 +142,9 @@ describe("source event prefill", () => {
     assert.match(html, /回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。/);
     assert.equal(html.includes(ja.growth.participantWelcome), false);
     assert.equal(html.includes("secret-key"), false);
+    assert.match(html, /『たぶん』で答えられるようにする/);
+    assert.match(html, /role="switch"/);
+    assert.match(html, /aria-checked="true"/);
   });
 
   it("keeps the current welcome and a blank form when from is invalid", () => {

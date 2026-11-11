@@ -41,6 +41,8 @@ export type CreateFormSeed = {
   timeStartMinutes: number | null;
   timeEndMinutes: number | null;
   slotDurationMinutes: number | null;
+  /** False copies a schedule poll that turned たぶん off. Omitted stays on. */
+  allowMaybe?: boolean;
 };
 
 /**
@@ -263,5 +265,7 @@ export function createSeedFromPublicEvent(body: unknown, locale: Locale): Create
         : isSlotDuration(body.slotDurationMinutes)
           ? body.slotDurationMinutes
           : null,
+    // A copied schedule poll keeps the maybe switch. Attendance always allows 未定.
+    allowMaybe: dateMode === "fixed" ? true : body.allowMaybe !== false,
   };
 }

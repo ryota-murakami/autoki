@@ -40,6 +40,32 @@ function rangeEvent(overrides: Partial<EventSlotConfig> = {}): EventSlotConfig {
 }
 
 describe("organizer edit", () => {
+  it("keeps the same grid when only the maybe switch changes after answers exist", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft({ ...rangeBody, allowMaybe: false }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 4,
+      confirmedSlot: "2026-11-02T10:00",
+    });
+
+    // Assert — たぶん is not part of the candidate grid, so answers do not block it
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, false);
+    assert.equal(plan.plan.draft.allowMaybe, false);
+    const kept = readEventDraft(rangeBody, NOW);
+    assert.equal(kept.ok, true);
+    if (!kept.ok) return;
+    assert.equal(kept.draft.allowMaybe, true);
+  });
+
   it("keeps the same grid when the title changes after answers exist", () => {
     // Arrange
     const current = rangeEvent();

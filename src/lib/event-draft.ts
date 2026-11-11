@@ -47,6 +47,8 @@ export type EventDraftInput = {
   timeStartMinutes?: number;
   timeEndMinutes?: number;
   slotDurationMinutes?: number;
+  /** Schedule polls only. Omitted means たぶん stays allowed. `0` is off. */
+  allowMaybe?: boolean | number;
 };
 
 export type EventDraftError =
@@ -78,6 +80,8 @@ export type EventDraft = {
   slotDurationMinutes: number;
   timeStartMinutes: number | null;
   timeEndMinutes: number | null;
+  /** False hides たぶん. Fixed attendance is always true so 未定 stays. */
+  allowMaybe: boolean;
 };
 
 /**
@@ -281,6 +285,8 @@ export function readEventDraft(
     slotDurationMinutes,
     timeStartMinutes: dateMode === "datetimes" ? null : timeStartMinutes,
     timeEndMinutes: dateMode === "datetimes" ? null : timeEndMinutes,
+    // Missing means the current default: people can still answer たぶん.
+    allowMaybe: dateMode === "fixed" ? true : body.allowMaybe !== false && body.allowMaybe !== 0,
   };
 
   const failure = createSlotFailure(draft, now);

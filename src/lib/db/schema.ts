@@ -29,6 +29,11 @@ export const events = sqliteTable("events", {
    * Null until the first removal of a generated slot.
    */
   removedSlots: text("removed_slots"),
+  /**
+   * `0` hides たぶん on a schedule poll. Null and `1` keep it, so rows from
+   * before this column still allow たぶん. Fixed attendance ignores the flag.
+   */
+  allowMaybe: integer("allow_maybe"),
   createdAt: text("created_at").notNull(),
 });
 

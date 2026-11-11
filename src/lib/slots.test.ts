@@ -14,11 +14,13 @@ import {
   emptyCandidateReason,
   generateSlotKeys,
   getBestSlots,
+  heatmapFillClass,
   getDefaultDateRange,
   getDisplaySlots,
   hydrateStoredAnswers,
   isLegacyHourlyEvent,
   overlapAttendanceLabel,
+  recommendationSurface,
   resolveSlotDuration,
   editSpecificDayChoices,
   specificDayChoices,
@@ -420,6 +422,36 @@ describe("computeOverlap", () => {
     assert.equal(maybeOnly[0]?.everyoneYes, false);
     assert.equal(overlapAttendanceLabel(maybeOnly[0]!, labels), "全員が行けるか、たぶん");
     assert.equal(overlapAttendanceLabel(allYes[0]!, labels), "全員参加可");
+
+    // Maybe off: the same たぶん does not score and does not paint amber.
+    const yesOnly = computeOverlap(
+      ["2026-10-27T10:00", "2026-10-27T11:00"],
+      [
+        { displayName: "A", answers: { "2026-10-27T10:00": "maybe", "2026-10-27T11:00": "yes" } },
+        { displayName: "B", answers: { "2026-10-27T10:00": "yes", "2026-10-27T11:00": "yes" } },
+      ],
+      "America/Indianapolis",
+      undefined,
+      { countMaybe: false },
+    );
+    assert.equal(yesOnly[0]?.score, 1);
+    assert.equal(yesOnly[0]?.yesCount, 1);
+    assert.deepEqual(yesOnly[0]?.maybeNames, ["A"]);
+    assert.equal(yesOnly[0]?.everyoneCanAttend, false);
+    assert.equal(yesOnly[0]?.everyoneYes, false);
+    assert.equal(yesOnly[1]?.score, 2);
+    assert.equal(yesOnly[1]?.everyoneYes, true);
+    assert.equal(overlapAttendanceLabel(yesOnly[0]!, labels), null);
+    assert.equal(recommendationSurface(yesOnly[0]!).includes("amber"), false);
+    assert.equal(recommendationSurface(yesOnly[1]!).includes("emerald"), true);
+    assert.equal(
+      heatmapFillClass(yesOnly[0]!.score, 2, yesOnly[0]!).includes("amber"),
+      false,
+    );
+    assert.deepEqual(
+      getBestSlots(yesOnly, 2).map((slot) => slot.slotKey),
+      ["2026-10-27T11:00", "2026-10-27T10:00"],
+    );
     assert.equal(
       overlapAttendanceLabel(
         { everyoneYes: false, everyoneCanAttend: false },

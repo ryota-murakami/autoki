@@ -1,3 +1,4 @@
+import { eventAllowsMaybe } from "@/lib/availability";
 import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import {
   generateBaseSlotKeys,
@@ -136,11 +137,16 @@ export type EventEditView = {
   slotKeys: string[];
   /** Stored settings. The form uses this to see whether a save would change the grid. */
   current: EventSlotConfig;
+  /** Schedule polls can turn たぶん off. Fixed attendance is always true. */
+  allowMaybe: boolean;
+  /** True when a stored answer already contains たぶん or 未定. */
+  hasMaybeAnswer: boolean;
 };
 
 type EditSource = EventSlotConfig & {
   title: string;
   confirmedSlot?: string | null;
+  allowMaybe?: number | boolean | null;
 };
 
 /**
@@ -150,14 +156,19 @@ type EditSource = EventSlotConfig & {
  * window null so switching modes starts from the form default, not midnight.
  *
  * @param event - Stored row.
- * @param answerCount - Availability rows. Above zero locks everything but the title.
+ * @param answerCount - Availability rows. Above zero locks the grid, not the maybe switch.
+ * @param hasMaybeAnswer - True when a stored mark is already たぶん. The form confirms before turning it off.
  * @returns Fields the create form can reopen.
  * @example
  * ```ts
  * buildEventEditView(event, 0);
  * ```
  */
-export function buildEventEditView(event: EditSource, answerCount: number): EventEditView {
+export function buildEventEditView(
+  event: EditSource,
+  answerCount: number,
+  hasMaybeAnswer = false,
+): EventEditView {
   const dateMode = isDateMode(event.dateMode) ? event.dateMode : "range";
   const specificDays = parseStringList(event.specificDays);
   const specificDatetimes =
@@ -189,6 +200,8 @@ export function buildEventEditView(event: EditSource, answerCount: number): Even
     answerCount,
     confirmedSlot: event.confirmedSlot ?? null,
     slotKeys: generateSlotKeys(event),
+    allowMaybe: eventAllowsMaybe(event.allowMaybe, dateMode),
+    hasMaybeAnswer,
     current: {
       organizerTimezone: event.organizerTimezone,
       dateMode: event.dateMode,

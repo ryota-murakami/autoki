@@ -15,6 +15,8 @@ type BestSlotCalendarListProps = {
   organizerTimezone: string;
   viewerTimezone: string;
   durationMinutes: number;
+  /** False scores and labels the row from Yes only. */
+  allowMaybe?: boolean;
   /** True until the organizer confirms a time. Calendar buttons stay on that card. */
   awaitingConfirm?: boolean;
 };
@@ -36,6 +38,7 @@ export function BestSlotCalendarList({
   organizerTimezone,
   viewerTimezone,
   durationMinutes,
+  allowMaybe = true,
   awaitingConfirm = false,
 }: BestSlotCalendarListProps) {
   const { t, locale, format: fmt } = useI18n();
@@ -80,11 +83,16 @@ export function BestSlotCalendarList({
                   )}
                 </p>
                 <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
-                  {fmt(t.results.slotCount, {
-                    count: formatScore(slot.score),
-                    yes: slot.yesCount,
-                    maybe: slot.maybeCount,
-                  })}
+                  {allowMaybe
+                    ? fmt(t.results.slotCount, {
+                        count: formatScore(slot.score),
+                        yes: slot.yesCount,
+                        maybe: slot.maybeCount,
+                      })
+                    : fmt(t.results.slotCountYes, {
+                        count: formatScore(slot.score),
+                        yes: slot.yesCount,
+                      })}
                   {attendance ? ` · ${attendance}` : ""}
                 </p>
               </div>

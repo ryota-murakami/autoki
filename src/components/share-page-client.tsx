@@ -21,6 +21,7 @@ import {
   countAnsweredSlots,
   countChosenAnswers,
   markUntouchedAsUnanswered,
+  presentAnswers,
   type SlotAnswers,
 } from "@/lib/availability";
 import type { FixedBlock } from "@/lib/fixed-attendance";
@@ -40,6 +41,8 @@ type EventData = {
   slotKeys: string[];
   slotDurationMinutes: number;
   confirmedSlot: string | null;
+  /** False when the organizer turned たぶん off. Missing means it stays on. */
+  allowMaybe?: boolean;
 };
 
 /**
@@ -75,12 +78,14 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           return;
         }
         const data = (await response.json()) as EventData;
+        const allowMaybe = data.dateMode === "fixed" || data.allowMaybe !== false;
         setEvent({
           ...data,
           dateMode: data.dateMode ?? "range",
           fixedBlocks: data.fixedBlocks ?? [],
           slotDurationMinutes: data.slotDurationMinutes ?? 60,
           confirmedSlot: data.confirmedSlot ?? null,
+          allowMaybe,
         });
         trackClientEvent("share_open", { eventId });
 
@@ -101,7 +106,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         };
         setAnswerId(payload.id);
         setDisplayName(payload.displayName);
-        setAnswers(payload.answers ?? stored.answers);
+        // A saved たぶん becomes 未回答 on screen when the switch is off.
+        setAnswers(presentAnswers(payload.answers ?? stored.answers, allowMaybe));
         setHasStoredAnswer(true);
         writeStoredAnswer(eventId, {
           id: payload.id,
@@ -186,6 +192,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     }
 
     const fixed = event?.dateMode === "fixed";
+    const allowMaybe = event?.allowMaybe !== false;
     if (fixed) {
       const missing = (event?.fixedBlocks ?? []).some((block) => {
         const state = answers[block.slotKey];
@@ -208,7 +215,11 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
     try {
       // Grey cells are stored as 未回答, not omitted (omission still means 不可 on old rows).
-      const submittedAnswers = markUntouchedAsUnanswered(answers, event.slotKeys);
+      // A leftover たぶん is cleared before submit when the switch is off.
+      const submittedAnswers = markUntouchedAsUnanswered(
+        presentAnswers(answers, allowMaybe),
+        event.slotKeys,
+      );
       const response = await fetch(`/api/events/${eventId}/availability`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -226,6 +237,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         if (data.error === "name_required") setError(t.share.errors.nameRequired);
         else if (data.error === "name_too_long") setError(t.share.errors.nameTooLong);
         else if (data.error === "slots_required") setError(t.share.errors.slotsRequired);
+        else if (data.error === "maybe_disabled") setError(t.share.errors.maybeDisabled);
         else if (data.error === "rate_limited") setError(t.share.errors.rateLimited);
         else setError(t.share.errors.generic);
         // Rate limits and network-shaped failures are not a validation step.
@@ -309,6 +321,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
               organizerTimezone={event.organizerTimezone}
               viewerTimezone={timezone}
               durationMinutes={event.slotDurationMinutes}
+              allowMaybe={event.allowMaybe !== false}
               awaitingConfirm
             />
           )}
@@ -341,7 +354,10 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   return (
     <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       {confirmed}
-      <PageGuide title={t.guide.answer.title} steps={t.guide.answer.steps} />
+      <PageGuide
+        title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
+        steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}
+      />
       <AvailabilityAnswerForm
         eventTitle={event.title}
         organizerTimezone={event.organizerTimezone}
@@ -355,6 +371,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         submitting={submitting}
         error={error}
         submitLabel={answerId ? t.share.updateSubmit : t.share.submit}
+        allowMaybe={event.allowMaybe !== false}
         onSubmit={handleSubmit}
       />
     </ParticipantShell>

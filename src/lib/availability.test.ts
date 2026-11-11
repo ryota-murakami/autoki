@@ -6,10 +6,13 @@ import {
   countAnsweredSlots,
   summarizeAnswerGrid,
   cycleAnswerState,
+  eventAllowsMaybe,
   filterAnswersToEvent,
   markUntouchedAsUnanswered,
+  maybeAnswerRejected,
   normalizeSubmitAnswers,
   parseAvailabilitySlots,
+  presentAnswers,
   scoreAnswer,
   serializeAvailabilitySlots,
 } from "./availability";
@@ -128,6 +131,48 @@ describe("cycleAnswerState", () => {
     assert.equal(cycleAnswerState("yes"), "maybe");
     assert.equal(cycleAnswerState("maybe"), "no");
     assert.equal(cycleAnswerState("no"), "yes");
+  });
+
+  it("skips maybe when the organizer turned it off", () => {
+    // Arrange / Act / Assert — 未回答 → 行ける → 不可, and a leftover たぶん opens on 行ける
+    assert.equal(cycleAnswerState(undefined, { allowMaybe: false }), "yes");
+    assert.equal(cycleAnswerState("unanswered", { allowMaybe: false }), "yes");
+    assert.equal(cycleAnswerState("yes", { allowMaybe: false }), "no");
+    assert.equal(cycleAnswerState("no", { allowMaybe: false }), "yes");
+    assert.equal(cycleAnswerState("maybe", { allowMaybe: false }), "yes");
+  });
+});
+
+describe("maybe switch", () => {
+  it("rejects a new maybe only when the switch is off", () => {
+    // Arrange
+    const maybe = { "2026-11-02T10:00": "maybe" as const };
+    const yes = { "2026-11-02T10:00": "yes" as const };
+
+    // Act / Assert
+    assert.equal(maybeAnswerRejected(maybe, false), true);
+    assert.equal(maybeAnswerRejected(yes, false), false);
+    assert.equal(maybeAnswerRejected(maybe, true), false);
+    assert.equal(eventAllowsMaybe(null, "range"), true);
+    assert.equal(eventAllowsMaybe(0, "fixed"), true);
+  });
+
+  it("turns a saved maybe into unanswered so it cannot be selected again", () => {
+    // Arrange
+    const saved = {
+      "2026-11-02T10:00": "maybe" as const,
+      "2026-11-02T10:30": "yes" as const,
+    };
+
+    // Act
+    const shown = presentAnswers(saved, false);
+
+    // Assert — 行ける stays, たぶん becomes 未回答
+    assert.deepEqual(shown, {
+      "2026-11-02T10:00": "unanswered",
+      "2026-11-02T10:30": "yes",
+    });
+    assert.equal(presentAnswers(saved, true)["2026-11-02T10:00"], "maybe");
   });
 });
 

@@ -7,6 +7,7 @@ import {
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
+import { eventAllowsMaybe } from "@/lib/availability";
 import { loadEventResult } from "@/lib/event-results";
 import { isPublicId } from "@/lib/public-id";
 import { organizerKeyMatches } from "@/lib/secrets";
@@ -67,6 +68,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         slotDurationMinutes: result.durationMinutes,
         confirmedSlot: result.confirmedSlot,
         addedAtBySlot: result.addedAtBySlot,
+        allowMaybe: eventAllowsMaybe(event.allowMaybe, event.dateMode),
         fixedBlocks: event.dateMode === "fixed" ? parseFixedBlocks(event.specificDatetimes) : [],
       },
       responseCount: result.responses.length,

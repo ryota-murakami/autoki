@@ -45,6 +45,8 @@ type ResultsData = {
     confirmedSlot: string | null;
     addedAtBySlot: Record<string, string>;
     fixedBlocks: FixedBlock[];
+    /** False when the organizer turned たぶん off. Missing means it stays on. */
+    allowMaybe?: boolean;
   };
   responseCount: number;
   responses: Array<{
@@ -178,12 +180,20 @@ export function ResultsPageClient({
         includingMaybe: t.results.everyoneMaybe,
       })
     : "";
+  const allowMaybe = data?.event.allowMaybe !== false;
   const recommendedDetail = recommended
-    ? `${fmt(t.results.slotCount, {
-        count: formatScore(recommended.score),
-        yes: recommended.yesCount,
-        maybe: recommended.maybeCount,
-      })}${recommendedAttendance ? ` · ${recommendedAttendance}` : ""}`
+    ? `${
+        allowMaybe
+          ? fmt(t.results.slotCount, {
+              count: formatScore(recommended.score),
+              yes: recommended.yesCount,
+              maybe: recommended.maybeCount,
+            })
+          : fmt(t.results.slotCountYes, {
+              count: formatScore(recommended.score),
+              yes: recommended.yesCount,
+            })
+      }${recommendedAttendance ? ` · ${recommendedAttendance}` : ""}`
     : "";
   const recommendedLabel =
     data && recommended
@@ -272,7 +282,11 @@ export function ResultsPageClient({
             {t.results.title}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
-            {data.event.dateMode === "fixed" ? t.share.fixed.lead : t.results.subtitle}
+            {data.event.dateMode === "fixed"
+              ? t.share.fixed.lead
+              : data.event.allowMaybe === false
+                ? t.results.subtitleYesOnly
+                : t.results.subtitle}
           </p>
         </div>
         <div className="rounded-xl bg-slate-100 px-4 py-3 text-sm dark:bg-slate-900">
@@ -413,6 +427,7 @@ export function ResultsPageClient({
               : undefined
           }
           addedAtBySlot={data.event.addedAtBySlot}
+          allowMaybe={data.event.allowMaybe !== false}
         />
       )}
     </div>

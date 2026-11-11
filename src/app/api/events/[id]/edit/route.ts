@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { guardWrite } from "@/lib/api-guard";
 import {
   analyticsContextFromRequest,
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
+import {
+  answersIncludeMaybe,
+  eventAllowsMaybe,
+  parseAvailabilitySlots,
+} from "@/lib/availability";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
 import {
@@ -49,12 +54,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 
-    const [counted] = await db
-      .select({ value: count() })
+    const rows = await db
+      .select({ slots: availabilities.slots })
       .from(availabilities)
       .where(eq(availabilities.eventId, id));
 
-    return NextResponse.json(buildEventEditView(event, Number(counted?.value ?? 0)));
+    return NextResponse.json(
+      buildEventEditView(event, rows.length, rows.some((row) => answerHasMaybe(row.slots))),
+    );
   } catch (error) {
     console.error("load event edit failed", error);
     return NextResponse.json({ error: "internal_error" }, { status: 500 });
@@ -93,13 +100,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "unauthorized" }, { status: 403 });
     }
 
-    const [counted] = await db
-      .select({ value: count() })
+    const rows = await db
+      .select({ slots: availabilities.slots })
       .from(availabilities)
       .where(eq(availabilities.eventId, id));
-    const answerCount = Number(counted?.value ?? 0);
+    const answerCount = rows.length;
+    const hadExistingMaybe = rows.some((row) => answerHasMaybe(row.slots));
 
-    // Title-only is the path once answers exist. It never touches slot keys.
+    // Title-only is the path once answers exist. The maybe switch still saves.
     if (isTitleOnlyEdit(body)) {
       const title = body.title?.replace(/[\u0000-\u001f\u007f]/g, "").trim() ?? "";
       if (!title) {
@@ -108,14 +116,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (title.length > EVENT_TITLE_MAX) {
         return NextResponse.json({ error: "title_too_long" }, { status: 400 });
       }
-      await db.update(events).set({ title }).where(eq(events.id, id));
-      trackEdit(request, id, false, answerCount);
+      const allowMaybe = allowMaybePatch(body.allowMaybe, event.dateMode);
+      await db
+        .update(events)
+        .set(allowMaybe === undefined ? { title } : { title, allowMaybe: allowMaybe ? 1 : 0 })
+        .where(eq(events.id, id));
+      await trackEdit(request, id, false, answerCount);
+      if (allowMaybe !== undefined) {
+        await trackMaybeToggle(request, id, event.allowMaybe, allowMaybe, event.dateMode, hadExistingMaybe);
+      }
       return NextResponse.json({
         id,
         title,
         structural: false,
         confirmedCleared: false,
         answerCount,
+        allowMaybe: allowMaybe ?? eventAllowsMaybe(event.allowMaybe, event.dateMode),
         slotCount: buildEventEditView({ ...event, title }, answerCount).slotKeys.length,
       });
     }
@@ -136,22 +152,36 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     const { plan } = planned;
+    const { allowMaybe, ...columns } = plan.draft;
     if (plan.structural) {
       // Post-create adds and removals belong to the old grid. The new settings replace them.
       await db
         .update(events)
         .set({
-          ...plan.draft,
+          ...columns,
+          allowMaybe: allowMaybe ? 1 : 0,
           addedSlots: null,
           removedSlots: null,
           confirmedSlot: plan.confirmedSlot,
         })
         .where(eq(events.id, id));
     } else {
-      await db.update(events).set({ title: plan.title }).where(eq(events.id, id));
+      // The grid did not change. Title and the たぶん switch can still move.
+      await db
+        .update(events)
+        .set({ title: plan.title, allowMaybe: allowMaybe ? 1 : 0 })
+        .where(eq(events.id, id));
     }
 
-    trackEdit(request, id, plan.structural, answerCount);
+    await trackEdit(request, id, plan.structural, answerCount);
+    await trackMaybeToggle(
+      request,
+      id,
+      event.allowMaybe,
+      allowMaybe,
+      event.dateMode,
+      hadExistingMaybe,
+    );
 
     return NextResponse.json({
       id,
@@ -159,6 +189,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       structural: plan.structural,
       confirmedCleared: plan.confirmedCleared,
       answerCount,
+      allowMaybe,
       slotCount: plan.slotKeys.length,
     });
   } catch (error) {
@@ -172,12 +203,62 @@ function trackEdit(
   eventId: string,
   structural: boolean,
   answerCount: number,
-): void {
-  trackAnalyticsSafe({
+): Promise<void> {
+  return trackAnalyticsSafe({
     type: "event_edit",
     visitorId: readVisitorIdFromRequest(request),
     path: `/e/${eventId}/edit`,
     metadata: { eventId, structural, answerCount },
     ...analyticsContextFromRequest(request),
   });
+}
+
+/**
+ * Record a たぶん switch change, and skip a save that left it alone.
+ *
+ * The edit route calls this after the row is written. Fixed attendance
+ * never emits it. `from` / `to` are the stored booleans.
+ *
+ * @param stored - Previous `allow_maybe` column.
+ * @param next - Value just saved.
+ * @param hadExistingMaybe - True when some answer already contains たぶん.
+ */
+function trackMaybeToggle(
+  request: NextRequest,
+  eventId: string,
+  stored: number | null,
+  next: boolean,
+  dateMode: string,
+  hadExistingMaybe: boolean,
+): Promise<void> {
+  const previous = eventAllowsMaybe(stored, dateMode);
+  // Same position, or an attendance poll, is not a toggle.
+  if (dateMode === "fixed" || previous === next) return Promise.resolve();
+  return trackAnalyticsSafe({
+    type: "settings_maybe_toggled",
+    visitorId: readVisitorIdFromRequest(request),
+    path: `/e/${eventId}/edit`,
+    metadata: { eventId, from: previous, to: next, had_existing_maybe: hadExistingMaybe },
+    ...analyticsContextFromRequest(request),
+  });
+}
+
+/**
+ * Read an optional maybe flag on a title-only save.
+ *
+ * Omitted means "do not touch the column". A fixed event cannot turn 未定 off.
+ *
+ * @param value - `allowMaybe` from the JSON body.
+ * @param dateMode - Stored event mode.
+ * @returns The next boolean, or undefined when the client did not send one.
+ */
+function allowMaybePatch(value: unknown, dateMode: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (dateMode === "fixed") return true;
+  return value !== false && value !== 0;
+}
+
+/** True when one stored answer document contains たぶん. */
+function answerHasMaybe(raw: string): boolean {
+  return answersIncludeMaybe(parseAvailabilitySlots(raw));
 }

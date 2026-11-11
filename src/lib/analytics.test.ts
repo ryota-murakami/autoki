@@ -2223,3 +2223,65 @@ describe("analytics ingest limits", () => {
     );
   });
 });
+
+describe("maybe switch counts", () => {
+  it("counts maybe-on and maybe-off creates and toggles, and leaves internal and bot rows out", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "create_event",
+        createdAt: "2026-11-11T01:00:00.000Z",
+        visitorId: "visitor-maybeoff00001",
+        path: "/create",
+        metadata: '{"eventId":"off","maybe_enabled":false}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-11T01:01:00.000Z",
+        visitorId: "visitor-maybeon000001",
+        path: "/create",
+        metadata: '{"eventId":"on","maybe_enabled":true}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-11T01:02:00.000Z",
+        visitorId: "visitor-internalmayb1",
+        path: "/create",
+        metadata: '{"maybe_enabled":false}',
+        internal: 1,
+      },
+      {
+        type: "settings_maybe_toggled",
+        createdAt: "2026-11-11T01:03:00.000Z",
+        visitorId: "visitor-maybetoggle01",
+        path: "/e/off/edit",
+        metadata: '{"from":true,"to":false,"had_existing_maybe":true}',
+        internal: 0,
+      },
+      {
+        type: "settings_maybe_toggled",
+        createdAt: "2026-11-11T01:04:00.000Z",
+        visitorId: "visitor-botmaybe00001",
+        path: "/e/off/edit",
+        metadata: '{"from":false,"to":true,"had_existing_maybe":false}',
+        uaClass: "bot",
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.maybeDisabled, 1);
+    assert.equal(summary.totals.maybeEnabled, 1);
+    assert.equal(summary.totals.maybeToggles, 1);
+    assert.equal(summary.totals.eventsCreated, 2);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.total, 3);
+    assert.equal(summary.daily[0]?.maybeDisabled, 1);
+    assert.equal(summary.daily[0]?.maybeToggles, 1);
+  });
+});

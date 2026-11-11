@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
+import { SettingSwitch } from "@/components/setting-switch";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -333,6 +334,12 @@ function CreateEventFormBody({
   const [intent, setIntent] = useState<"schedule" | "fixed">(
     (edit?.dateMode ?? seed?.dateMode) === "fixed" ? "fixed" : "schedule",
   );
+  // Default on, including events saved before the switch existed.
+  const [allowMaybe, setAllowMaybe] = useState(
+    () => (edit ? edit.allowMaybe : seed?.allowMaybe !== false),
+  );
+  const [maybeConfirmOpen, setMaybeConfirmOpen] = useState(false);
+  const maybeTurnOffRef = useRef<HTMLButtonElement>(null);
   const [fixedOverride, setFixedOverride] = useState<
     { date: string; startMinutes: number; endMinutes: number }[] | null
   >(
@@ -443,6 +450,28 @@ function CreateEventFormBody({
 
   const locked = (edit?.answerCount ?? 0) > 0;
 
+  useEffect(() => {
+    if (!maybeConfirmOpen) return;
+    maybeTurnOffRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMaybeConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [maybeConfirmOpen]);
+
+  const requestAllowMaybe = (next: boolean) => {
+    // Turning たぶん back on does not need a warning.
+    if (next || !edit?.hasMaybeAnswer) {
+      setAllowMaybe(next);
+      setMaybeConfirmOpen(false);
+      return;
+    }
+    setMaybeConfirmOpen(true);
+  };
+
+  const maybeField = intent === "schedule" ? { allowMaybe } : {};
+
   const saveEvent = async (body: Record<string, unknown>) => {
     const response = await fetch(edit ? `/api/events/${edit.eventId}/edit` : "/api/events", {
       method: edit ? "PATCH" : "POST",
@@ -493,11 +522,11 @@ function CreateEventFormBody({
       return;
     }
 
-    // Answers stay attached to the current slot keys. Only the title is writable.
+    // Answers stay attached to the current slot keys. Title and the maybe switch stay writable.
     if (edit && locked) {
       setLoading(true);
       try {
-        await saveEvent({ title });
+        await saveEvent({ title, ...maybeField });
       } catch {
         setError(t.create.errors.generic);
       } finally {
@@ -587,18 +616,19 @@ function CreateEventFormBody({
     setLoading(true);
 
     try {
-      await saveEvent({
-        title,
-        organizerTimezone: timezone,
-        dateMode,
-        rangeStart: dateMode === "range" ? rangeStart : undefined,
-        rangeEnd: dateMode === "range" ? rangeEnd : undefined,
-        specificDays: dateMode === "specific" ? specificDays : undefined,
-        specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
-        timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
-        timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
-        slotDurationMinutes: slotDuration,
-      });
+        await saveEvent({
+          title,
+          organizerTimezone: timezone,
+          dateMode,
+          rangeStart: dateMode === "range" ? rangeStart : undefined,
+          rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+          specificDays: dateMode === "specific" ? specificDays : undefined,
+          specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+          timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
+          timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
+          slotDurationMinutes: slotDuration,
+          ...maybeField,
+        });
     } catch {
       setError(t.create.errors.generic);
     } finally {
@@ -1206,13 +1236,60 @@ function CreateEventFormBody({
             </p>
           )}
 
+          {intent === "schedule" ? (
+            <>
+              {maybeConfirmOpen ? (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="allow-maybe-confirm-title"
+                  data-maybe-confirm=""
+                  className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40"
+                >
+                  <p
+                    id="allow-maybe-confirm-title"
+                    className="text-sm leading-6 text-amber-950 dark:text-amber-50"
+                  >
+                    {t.create.form.allowMaybeConfirm}
+                  </p>
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setMaybeConfirmOpen(false)}
+                    >
+                      {t.create.form.allowMaybeCancel}
+                    </Button>
+                    <Button
+                      ref={maybeTurnOffRef}
+                      type="button"
+                      onClick={() => {
+                        setAllowMaybe(false);
+                        setMaybeConfirmOpen(false);
+                      }}
+                    >
+                      {t.create.form.allowMaybeTurnOff}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              <SettingSwitch
+                id="allow-maybe"
+                label={t.create.form.allowMaybeLabel}
+                hint={t.create.form.allowMaybeHint}
+                checked={allowMaybe}
+                onCheckedChange={requestAllowMaybe}
+              />
+            </>
+          ) : null}
+
           <Button type="submit" className="w-full" disabled={loading}>
             {loading
               ? edit
                 ? t.create.edit.saving
                 : t.create.form.submitting
               : edit
-                ? locked
+                ? locked && intent === "fixed"
                   ? t.create.edit.saveTitle
                   : t.create.edit.save
                 : t.create.form.submit}

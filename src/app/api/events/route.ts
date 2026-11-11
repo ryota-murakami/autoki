@@ -37,19 +37,21 @@ export async function POST(request: NextRequest) {
     const organizerKey = nanoid(16);
     const createdAt = new Date().toISOString();
     const { draft, slotKeys } = read;
+    const { allowMaybe, ...columns } = draft;
 
     await db.insert(events).values({
       id,
       organizerKey,
       createdAt,
-      ...draft,
+      ...columns,
+      allowMaybe: allowMaybe ? 1 : 0,
     });
 
-    trackAnalyticsSafe({
+    await trackAnalyticsSafe({
       type: "create_event",
       visitorId: readVisitorIdFromRequest(request),
       path: "/create",
-      metadata: { eventId: id, slotCount: slotKeys.length },
+      metadata: { eventId: id, slotCount: slotKeys.length, maybe_enabled: allowMaybe },
       ...analyticsContextFromRequest(request),
     });
 

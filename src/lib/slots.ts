@@ -1145,6 +1145,7 @@ function answersOf(response: AvailabilityInput): SlotAnswers {
  * @param responses - Invitees with answers or legacy `slots` arrays.
  * @param organizerTimezone - For labels.
  * @param addedAtBySlot - When each post-create slot appeared.
+ * @param options - `countMaybe: false` scores ○ only. たぶん names stay on the row.
  * @example computeOverlap(keys, responses, tz)
  */
 export function computeOverlap(
@@ -1152,7 +1153,10 @@ export function computeOverlap(
   responses: AvailabilityInput[],
   organizerTimezone: string,
   addedAtBySlot?: Record<string, string>,
+  options?: { countMaybe?: boolean },
 ): SlotOverlap[] {
+  // Off means a date is ranked from 行ける alone. △ is still listed.
+  const countMaybe = options?.countMaybe !== false;
   return slotKeys.map((slotKey) => {
     const yesNames: string[] = [];
     const maybeNames: string[] = [];
@@ -1184,9 +1188,11 @@ export function computeOverlap(
     const maybeCount = maybeNames.length;
     const noCount = noNames.length;
     const unansweredCount = unansweredNames.length;
-    const score = yesCount * YES_SCORE + maybeCount * MAYBE_SCORE;
+    // たぶん stays visible as △, but it does not raise the score or the amber fill.
+    const score = yesCount * YES_SCORE + (countMaybe ? maybeCount * MAYBE_SCORE : 0);
     const { date, hour, minute } = parseSlotKey(slotKey);
     const responseCount = responses.length;
+    const everyoneYes = responseCount > 0 && yesCount === responseCount;
 
     return {
       slotKey,
@@ -1201,8 +1207,10 @@ export function computeOverlap(
       noNames,
       unansweredNames,
       names: [...yesNames, ...maybeNames],
-      everyoneCanAttend: responseCount > 0 && yesCount + maybeCount === responseCount,
-      everyoneYes: responseCount > 0 && yesCount === responseCount,
+      everyoneCanAttend: countMaybe
+        ? responseCount > 0 && yesCount + maybeCount === responseCount
+        : everyoneYes,
+      everyoneYes,
       organizerLabel: `${date} ${pad2(hour)}:${pad2(minute)} (${organizerTimezone})`,
     };
   });

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { availabilities, type Event } from "@/lib/db/schema";
-import { parseAvailabilitySlots, type SlotAnswers } from "@/lib/availability";
+import { eventAllowsMaybe, parseAvailabilitySlots, type SlotAnswers } from "@/lib/availability";
 import {
   addedAtForSlots,
   computeOverlap,
@@ -66,6 +66,8 @@ export async function loadEventResult(event: Event): Promise<EventResult> {
     responses,
     event.organizerTimezone,
     addedAtBySlot,
+    // たぶん stays in the names. It only leaves the score when the switch is off.
+    { countMaybe: eventAllowsMaybe(event.allowMaybe, event.dateMode) },
   );
 
   return {
