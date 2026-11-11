@@ -1239,37 +1239,39 @@ function CreateEventFormBody({
           {intent === "schedule" ? (
             <>
               {maybeConfirmOpen ? (
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="allow-maybe-confirm-title"
-                  data-maybe-confirm=""
-                  className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40"
-                >
-                  <p
-                    id="allow-maybe-confirm-title"
-                    className="text-sm leading-6 text-amber-950 dark:text-amber-50"
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-4 sm:items-center">
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="allow-maybe-confirm-title"
+                    data-maybe-confirm=""
+                    className="w-full max-w-md rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 shadow-lg dark:border-amber-800 dark:bg-amber-950"
                   >
-                    {t.create.form.allowMaybeConfirm}
-                  </p>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setMaybeConfirmOpen(false)}
+                    <p
+                      id="allow-maybe-confirm-title"
+                      className="text-sm leading-6 text-amber-950 dark:text-amber-50"
                     >
-                      {t.create.form.allowMaybeCancel}
-                    </Button>
-                    <Button
-                      ref={maybeTurnOffRef}
-                      type="button"
-                      onClick={() => {
-                        setAllowMaybe(false);
-                        setMaybeConfirmOpen(false);
-                      }}
-                    >
-                      {t.create.form.allowMaybeTurnOff}
-                    </Button>
+                      {t.create.form.allowMaybeConfirm}
+                    </p>
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setMaybeConfirmOpen(false)}
+                      >
+                        {t.create.form.allowMaybeCancel}
+                      </Button>
+                      <Button
+                        ref={maybeTurnOffRef}
+                        type="button"
+                        onClick={() => {
+                          setAllowMaybe(false);
+                          setMaybeConfirmOpen(false);
+                        }}
+                      >
+                        {t.create.form.allowMaybeTurnOff}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ) : null}
