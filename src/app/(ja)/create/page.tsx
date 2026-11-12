@@ -12,6 +12,7 @@ import { DateField, DateRangeField } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildCandidatePreview } from "@/lib/candidate-preview";
+import { submitCreateEvent } from "@/lib/create-flight";
 import {
   createSeedFromPublicEvent,
   parseCreatePrefill,
@@ -340,6 +341,10 @@ function CreateEventFormBody({
   );
   const [maybeConfirmOpen, setMaybeConfirmOpen] = useState(false);
   const maybeTurnOffRef = useRef<HTMLButtonElement>(null);
+  // State alone misses a second click before the button paints disabled.
+  const inFlightRef = useRef(false);
+  // One key for this mount, including a retry after an error.
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [fixedOverride, setFixedOverride] = useState<
     { date: string; startMinutes: number; endMinutes: number }[] | null
   >(
@@ -472,28 +477,51 @@ function CreateEventFormBody({
 
   const maybeField = intent === "schedule" ? { allowMaybe } : {};
 
-  const saveEvent = async (body: Record<string, unknown>) => {
-    const response = await fetch(edit ? `/api/events/${edit.eventId}/edit` : "/api/events", {
-      method: edit ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(edit ? { key: edit.organizerKey, ...body } : body),
-    });
-    const data = (await response.json()) as {
-      error?: string;
-      createdPath?: string;
-      id?: string;
-      organizerKey?: string;
-      confirmedCleared?: boolean;
-    };
-    if (!response.ok) {
-      setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
-      return;
+  const ensureIdempotencyKey = () => {
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = crypto.randomUUID();
     }
+    return idempotencyKeyRef.current;
+  };
+
+  const saveEvent = async (body: Record<string, unknown>): Promise<boolean> => {
     // The edit form ignores the URL, so read the live query. `?internal=1` has to
     // survive this replace or the created page view is counted.
     const currentSearch = typeof window === "undefined" ? "" : window.location.search;
-    // Edit keeps the id already shared. Create still opens the new event.
-    if (edit) {
+
+    if (!edit) {
+      const result = await submitCreateEvent(inFlightRef, body, ensureIdempotencyKey(), {
+        onStart: () => setLoading(true),
+      });
+      // A second submit while the first is open must not re-enable the button.
+      if (result.status === "ignored") return true;
+      if (result.status === "failed") {
+        setError(createErrorText(result.error, t.create.errors));
+        return false;
+      }
+      // The API returns the Japanese path. English UI shares `/en/e/...`.
+      router.replace(createdRedirectPath(result.createdPath, locale, currentSearch));
+      return true;
+    }
+
+    if (inFlightRef.current) return true;
+    inFlightRef.current = true;
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/events/${edit.eventId}/edit`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: edit.organizerKey, ...body }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        confirmedCleared?: boolean;
+      };
+      if (!response.ok) {
+        inFlightRef.current = false;
+        setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
+        return false;
+      }
       // confirmed-cleared still counts as a save. The created page shows both lines.
       const notice = data.confirmedCleared ? "confirmed-cleared" : "saved";
       router.replace(
@@ -503,19 +531,30 @@ function CreateEventFormBody({
           currentSearch,
         ),
       );
-      return;
+      return true;
+    } catch (error) {
+      inFlightRef.current = false;
+      throw error;
     }
-    const createdPath =
-      typeof data.createdPath === "string"
-        ? data.createdPath
-        : `/e/${data.id}/created?key=${encodeURIComponent(data.organizerKey ?? "")}`;
-    // The API returns the Japanese path. English UI shares `/en/e/...`.
-    router.replace(createdRedirectPath(createdPath, locale, currentSearch));
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Enter and a click can both submit before the disabled paint.
+    if (inFlightRef.current) return;
     setError(null);
+
+    const commit = async (body: Record<string, unknown>) => {
+      try {
+        const saved = await saveEvent(body);
+        // Failure re-enables. Success stays pending until the next page opens.
+        if (!saved) setLoading(false);
+      } catch {
+        inFlightRef.current = false;
+        setLoading(false);
+        setError(t.create.errors.generic);
+      }
+    };
 
     if (!title.trim()) {
       setError(t.create.errors.titleRequired);
@@ -524,14 +563,7 @@ function CreateEventFormBody({
 
     // Answers stay attached to the current slot keys. Title and the maybe switch stay writable.
     if (edit && locked) {
-      setLoading(true);
-      try {
-        await saveEvent({ title, ...maybeField });
-      } catch {
-        setError(t.create.errors.generic);
-      } finally {
-        setLoading(false);
-      }
+      await commit({ title, ...maybeField });
       return;
     }
 
@@ -557,23 +589,16 @@ function CreateEventFormBody({
         setError(createErrorText(fixedFailure, t.create.errors));
         return;
       }
-      setLoading(true);
-      try {
-        await saveEvent({
-          title,
-          organizerTimezone: timezone,
-          dateMode: "fixed",
-          fixedBlocks: read.blocks.map((block) => ({
-            date: block.date,
-            startMinutes: block.startMinutes,
-            endMinutes: block.endMinutes,
-          })),
-        });
-      } catch {
-        setError(t.create.errors.generic);
-      } finally {
-        setLoading(false);
-      }
+      await commit({
+        title,
+        organizerTimezone: timezone,
+        dateMode: "fixed",
+        fixedBlocks: read.blocks.map((block) => ({
+          date: block.date,
+          startMinutes: block.startMinutes,
+          endMinutes: block.endMinutes,
+        })),
+      });
       return;
     }
 
@@ -613,27 +638,19 @@ function CreateEventFormBody({
       return;
     }
 
-    setLoading(true);
-
-    try {
-        await saveEvent({
-          title,
-          organizerTimezone: timezone,
-          dateMode,
-          rangeStart: dateMode === "range" ? rangeStart : undefined,
-          rangeEnd: dateMode === "range" ? rangeEnd : undefined,
-          specificDays: dateMode === "specific" ? specificDays : undefined,
-          specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
-          timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
-          timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
-          slotDurationMinutes: slotDuration,
-          ...maybeField,
-        });
-    } catch {
-      setError(t.create.errors.generic);
-    } finally {
-      setLoading(false);
-    }
+    await commit({
+      title,
+      organizerTimezone: timezone,
+      dateMode,
+      rangeStart: dateMode === "range" ? rangeStart : undefined,
+      rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+      specificDays: dateMode === "specific" ? specificDays : undefined,
+      specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+      timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
+      timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
+      slotDurationMinutes: slotDuration,
+      ...maybeField,
+    });
   };
 
   const previewModel = useMemo(() => {
@@ -1285,7 +1302,7 @@ function CreateEventFormBody({
             </>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
             {loading
               ? edit
                 ? t.create.edit.saving

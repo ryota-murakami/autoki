@@ -203,6 +203,7 @@ describe("initializeSchema events columns", () => {
       "added_slots",
       "removed_slots",
       "allow_maybe",
+      "idempotency_key",
     ]) {
       assert.equal(names.includes(column), true, `missing ${column}`);
     }
@@ -236,6 +237,20 @@ describe("initializeSchema events columns", () => {
     assert.equal(
       (maybeColumn.rows[0] as { allow_maybe?: unknown }).allow_maybe,
       null,
+    );
+    const idempotencyColumn = await client.execute(
+      "SELECT idempotency_key FROM events WHERE id = 'oldEvent01'",
+    );
+    assert.equal(
+      (idempotencyColumn.rows[0] as { idempotency_key?: unknown }).idempotency_key,
+      null,
+    );
+    const idempotencyIndex = await client.execute(
+      "SELECT sql FROM sqlite_master WHERE name = 'events_idempotency_key_idx'",
+    );
+    assert.match(
+      String((idempotencyIndex.rows[0] as { sql?: unknown } | undefined)?.sql ?? ""),
+      /unique/i,
     );
     assert.equal(eventAllowsMaybe(null, "range"), true);
     assert.equal(eventAllowsMaybe(0, "range"), false);
