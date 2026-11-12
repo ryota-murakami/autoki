@@ -134,20 +134,31 @@ export function AvailabilityAnswerForm({
           </span>
         </div>
 
-        <AvailabilityGrid
-          displaySlots={displaySlots}
-          answers={answers}
-          locale={locale}
-          labels={{
-            yes: t.share.yes,
-            maybe: t.share.maybe,
-            no: t.share.no,
-            unanswered: t.share.unanswered,
-          }}
-          scrollHint={t.results.scrollHint}
-          allowMaybe={allowMaybe}
-          onChange={onAnswersChange}
-        />
+        <div>
+          {/* Phones already say this in the bar. Desktop had no line next to the grid. */}
+          {tally.answered === 0 && displaySlots.length > 0 ? (
+            <p
+              data-answer-grid-hint=""
+              className="mb-2 hidden text-sm leading-5 text-slate-600 sm:block dark:text-slate-300"
+            >
+              {t.share.gridHint}
+            </p>
+          ) : null}
+          <AvailabilityGrid
+            displaySlots={displaySlots}
+            answers={answers}
+            locale={locale}
+            labels={{
+              yes: t.share.yes,
+              maybe: t.share.maybe,
+              no: t.share.no,
+              unanswered: t.share.unanswered,
+            }}
+            scrollHint={t.results.scrollHint}
+            allowMaybe={allowMaybe}
+            onChange={onAnswersChange}
+          />
+        </div>
 
         {/* Sticky at every width. Phones used to leave this bar under the grid, so a chosen slot had no send button on screen. */}
         <div className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">

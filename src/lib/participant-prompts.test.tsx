@@ -180,11 +180,22 @@ describe("saved answer confirmation", () => {
 
     // Assert — hint first, then the count, and a failed submit names the problem in the bar
     assert.match(empty, /マスをタップして、名前を入れて送信/);
+    assert.match(empty, /data-answer-grid-hint=""/);
+    assert.match(empty, /クリックして都合のいい時間を選ぶ/);
+    assert.match(empty, /hidden/);
+    assert.match(empty, /sm:block/);
+    const hintAt = empty.indexOf("data-answer-grid-hint");
+    const gridAt = empty.indexOf("<table");
+    assert.ok(hintAt >= 0 && gridAt > hintAt);
     assert.equal(empty.includes("1 件回答中"), false);
     assert.match(picked, /1 件回答中/);
     assert.match(picked, /行ける 1/);
     assert.equal(picked.includes("マスをタップして、名前を入れて送信"), false);
+    assert.equal(picked.includes("data-answer-grid-hint"), false);
+    assert.equal(picked.includes("クリックして都合のいい時間を選ぶ"), false);
     assert.match(missingName, /Tap a time, enter your name, then send/);
+    assert.match(missingName, /Click to choose times that work/);
+    assert.match(missingName, /data-answer-grid-hint=""/);
     assert.match(missingName, /role="alert"/);
     assert.match(missingName, /Please enter your display name/);
     assert.match(missingName, /Submit availability/);

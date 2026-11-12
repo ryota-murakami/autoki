@@ -197,6 +197,8 @@ export type Messages = {
     selectedSummaryNoMaybe: string;
     /** Shown in the answer bar until the first slot is marked. */
     idleHint: string;
+    /** Desktop line above the grid until the first slot is marked. */
+    gridHint: string;
     submit: string;
     submitting: string;
     updateSubmit: string;
@@ -638,6 +640,7 @@ export const ja: Messages = {
     selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
     selectedSummaryNoMaybe: "行ける {yes} / 不可 {no} / 未回答 {unanswered}",
     idleHint: "マスをタップして、名前を入れて送信",
+    gridHint: "クリックして都合のいい時間を選ぶ",
     submit: "回答を送信",
     submitting: "送信中…",
     updateSubmit: "回答を更新",
@@ -1078,6 +1081,7 @@ export const en = {
     selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
     selectedSummaryNoMaybe: "Yes {yes} / No {no} / Unanswered {unanswered}",
     idleHint: "Tap a time, enter your name, then send",
+    gridHint: "Click to choose times that work",
     submit: "Submit availability",
     submitting: "Submitting…",
     updateSubmit: "Update availability",
