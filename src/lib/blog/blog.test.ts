@@ -1031,7 +1031,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("1時間に2〜3個"), true);
     assert.equal(jaHtml.includes("実人数 94"), true);
     assert.equal(jaHtml.includes("除外 41"), true);
@@ -1075,7 +1075,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Lakshmi Puja"), true);
     assert.equal(enHtml.includes("Derby Market Hall"), true);
     assert.equal(enHtml.includes("https://www.almanac.com/content/diwali"), true);
@@ -1117,7 +1117,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("Art Week Tokyo"), true);
     assert.equal(jaHtml.includes("https://www.artweektokyo.com/en/bus-en/"), true);
     assert.equal(jaHtml.includes("ライトアップNIKKO"), true);
@@ -1157,7 +1157,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Atomika"), true);
     assert.equal(
       enHtml.includes(
@@ -1205,7 +1205,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("こも巻き"), true);
     assert.equal(
       jaHtml.includes("https://news.web.nhk/newsweb/na/nd-20261107de72057"),
@@ -1250,7 +1250,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("KAIDAN"), true);
     assert.equal(enHtml.includes("https://kaidancon.de/en/"), true);
     assert.equal(enHtml.includes("https://www.singaporeclayfest.com/"), true);
@@ -1292,7 +1292,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("上田城"), true);
     assert.equal(
       jaHtml.includes("https://ueda-kanko.or.jp/special/kouyoumatsuri2026/"),
@@ -1332,7 +1332,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Gumi Ramen Festival"), true);
     assert.equal(
       enHtml.includes("https://www.ajupress.com/view/20261108132870448"),
@@ -1375,7 +1375,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("sofort, unverzüglich"), true);
     assert.equal(
       jaHtml.includes("https://gfds.de/epub/Burkhardt_Analyse_Schabowski.pdf"),
@@ -1422,7 +1422,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Friendsgiving"), true);
     assert.equal(
       enHtml.includes(
@@ -1466,7 +1466,7 @@ describe("diary posts", () => {
     assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-09-sofort"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-11-iketara-iku"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("三の酉"), true);
     assert.equal(jaHtml.includes("89人"), true);
     assert.equal(jaHtml.includes("https://otorisama.or.jp/sm/kotoshi_m/"), true);
@@ -1508,7 +1508,7 @@ describe("diary posts", () => {
     assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-09-friendsgiving-math"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-11-eight-pm"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Uniwiese"), true);
     assert.equal(enHtml.includes("89 people"), true);
     assert.equal(
@@ -1551,7 +1551,7 @@ describe("diary posts", () => {
     const jaSlugs = listPosts("ja").map((post) => post.slug);
     assert.equal(jaSlugs.indexOf(slug) < jaSlugs.indexOf("2026-11-10-ni-no-tori"), true);
     assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-12-niju-click"), true);
-    assert.equal(listPosts("ja")[0]?.slug, "2026-11-12-niju-click");
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("行けたら行く"), true);
     assert.equal(jaHtml.includes("23.4％"), true);
     assert.equal(jaHtml.includes("https://gakumado.mynavi.jp/gmd/articles/9674"), true);
@@ -1595,7 +1595,7 @@ describe("diary posts", () => {
     const enSlugs = listPosts("en").map((post) => post.slug);
     assert.equal(enSlugs.indexOf(slug) < enSlugs.indexOf("2026-11-10-eleven-eleven"), true);
     assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-12-coming-together"), true);
-    assert.equal(listPosts("en")[0]?.slug, "2026-11-12-coming-together");
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("8 p.m."), true);
     assert.equal(enHtml.includes("31 real people"), true);
     assert.equal(
@@ -1638,7 +1638,10 @@ describe("diary posts", () => {
     assert.equal(ja.date, "2026-11-12");
     assert.equal(ja.lang, "ja");
     assert.deepEqual(ja.tags, ["運営", "UX"]);
-    assert.equal(listPosts("ja")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-13 file is Japanese only.
+    const jaSlugs = listPosts("ja").map((post) => post.slug);
+    assert.equal(jaSlugs.indexOf(slug) > jaSlugs.indexOf("2026-11-13-shichigosan"), true);
+    assert.equal(listPosts("ja")[0]?.slug, "2026-11-13-shichigosan");
     assert.equal(jaHtml.includes("2.2秒"), true);
     assert.equal(jaHtml.includes("135件"), true);
     assert.equal(
@@ -1679,7 +1682,10 @@ describe("diary posts", () => {
     assert.equal(en.date, "2026-11-12");
     assert.equal(en.lang, "en");
     assert.deepEqual(en.tags, ["culture", "gatherings"]);
-    assert.equal(listPosts("en")[0]?.slug, slug);
+    // A later calendar day sorts above this post. The 11-13 file is English only.
+    const enSlugs = listPosts("en").map((post) => post.slug);
+    assert.equal(enSlugs.indexOf(slug) > enSlugs.indexOf("2026-11-13-friday-13th"), true);
+    assert.equal(listPosts("en")[0]?.slug, "2026-11-13-friday-13th");
     assert.equal(enHtml.includes("Adivay"), true);
     assert.equal(enHtml.includes("Tokhü Emong"), true);
     assert.equal(
@@ -1707,7 +1713,95 @@ describe("diary posts", () => {
     assert.equal(alternates.languages.en, "/en/blog/2026-11-12-coming-together");
     assert.equal(alternates.languages.ja, undefined);
     assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-12-coming-together");
-    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-12-coming-together");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-13-friday-13th");
+  });
+
+  it("lists the Japanese shichigosan post above niju-click, with no English pair", () => {
+    // Arrange
+    const slug = "2026-11-13-shichigosan";
+
+    // Act
+    const ja = getPost(slug, "ja");
+    const en = getPost(slug, "en");
+    const jaHtml = ja ? postBodyHtml(ja) : "";
+    const alternates = blogHreflang(slug, "ja");
+
+    // Assert
+    assert.ok(ja);
+    assert.equal(en, null);
+    assert.equal(ja.title, "七五三を11月15日に祝う家は3％。日付が「目安」になった行事の話");
+    assert.equal(ja.date, "2026-11-13");
+    assert.equal(ja.lang, "ja");
+    assert.deepEqual(ja.tags, ["季節", "集まり"]);
+    assert.equal(listPosts("ja")[0]?.slug, slug);
+    assert.equal(jaHtml.includes("3％"), true);
+    assert.equal(jaHtml.includes("51％"), true);
+    assert.equal(
+      jaHtml.includes("https://prtimes.jp/main/html/rd/p/000000774.000026954.html"),
+      true,
+    );
+    assert.equal(
+      jaHtml.includes("https://prtimes.jp/main/html/rd/p/000000057.000128719.html"),
+      true,
+    );
+    assert.equal(jaHtml.includes("https://photostudio-dept.com/shichigosan-hidori-taian-2026/"), true);
+    assert.equal(jaHtml.includes(JA_SIGNATURE), false);
+    assert.equal(jaHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/blog/2026-11-13-shichigosan");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-13-shichigosan");
+    assert.equal(alternates.languages.en, undefined);
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-13-shichigosan");
+  });
+
+  it("lists the English friday-13th post above coming-together, with no Japanese pair", () => {
+    // Arrange
+    const slug = "2026-11-13-friday-13th";
+
+    // Act
+    const en = getPost(slug, "en");
+    const ja = getPost(slug, "ja");
+    const enHtml = en ? postBodyHtml(en) : "";
+    const alternates = blogHreflang(slug, "en");
+    const index = blogIndexJsonLd("en");
+    const posts = index.blogPost as Array<{ url: string }>;
+
+    // Assert
+    assert.ok(en);
+    assert.equal(ja, null);
+    assert.equal(en.title, "Nobody books Friday the 13th, and that's useful information");
+    assert.equal(en.date, "2026-11-13");
+    assert.equal(en.lang, "en");
+    assert.deepEqual(en.tags, ["culture", "scheduling"]);
+    assert.equal(listPosts("en")[0]?.slug, slug);
+    assert.equal(enHtml.includes("Friday the 13th"), true);
+    assert.equal(enHtml.includes("Shichi-Go-San"), true);
+    assert.equal(
+      enHtml.includes(
+        "https://www.theguardian.com/science/2026/nov/13/the-sinister-power-of-friday-13th-how-this-maligned-date-affects-our-lives",
+      ),
+      true,
+    );
+    assert.equal(
+      enHtml.includes("https://www.theguardian.com/money/2015/mar/13/friday-13th-a-good-day-to-spend"),
+      true,
+    );
+    assert.equal(
+      enHtml.includes(
+        "https://newsroom.clevelandclinic.org/2026/11/12/why-friday-the-13th-gets-people-spooked",
+      ),
+      true,
+    );
+    assert.equal(enHtml.includes("https://photostudio-dept.com/shichigosan-hidori-taian-2026/"), true);
+    assert.equal(
+      enHtml.includes("https://prtimes.jp/main/html/rd/p/000000774.000026954.html"),
+      true,
+    );
+    assert.equal(enHtml.includes("utm_source=blog"), false);
+    assert.equal(alternates.canonical, "/en/blog/2026-11-13-friday-13th");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-13-friday-13th");
+    assert.equal(alternates.languages.ja, undefined);
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-13-friday-13th");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-11-13-friday-13th");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -1882,6 +1976,6 @@ describe("blog links, feed, and structured data", () => {
       posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-12-niju-click");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-13-shichigosan");
   });
 });
