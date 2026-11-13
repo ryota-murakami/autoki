@@ -147,6 +147,26 @@ describe("source event prefill", () => {
     assert.match(html, /aria-checked="true"/);
   });
 
+  it("shows a blank create form with the week already selected and the maybe switch on", () => {
+    // Arrange / Act
+    const html = renderForm(<CreateEventForm search="" />);
+
+    // Assert — the first step is the title, and the dates are already a range
+    assert.match(html, /イベント名を入れる。候補日はすでに入っています/);
+    assert.match(html, /data-create-date-hint=""/);
+    assert.match(html, /が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。/);
+    assert.match(html, /この期間は選ばれています。変えるときだけ、開始日の次に終了日をタップします。/);
+    assert.equal(html.includes("開始日をタップして、次に終了日をタップします。"), false);
+    assert.match(html, /id="create-event-form"/);
+    assert.match(html, /noValidate=""/);
+    assert.equal(/id="title"[^>]*required/.test(html), false);
+    assert.match(html, /aria-pressed="true"/);
+    assert.match(html, /『たぶん』で答えられるようにする/);
+    assert.match(html, /role="switch"/);
+    assert.match(html, /aria-checked="true"/);
+    assert.match(html, />イベントを作成</);
+  });
+
   it("keeps the current welcome and a blank form when from is invalid", () => {
     // Arrange
     const search = "utm_source=event&utm_medium=participant_after_submit&from=not%20an%20id";

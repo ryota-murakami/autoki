@@ -98,6 +98,12 @@ export type Messages = {
       dateModeRange: string;
       dateModeSpecific: string;
       dateModeDatetimes: string;
+      /** Shown under the mode buttons when a range is already filled in. `{start}` and `{end}` are localized days. */
+      dateModeRangeNote: string;
+      /** Same note on the edit form, without telling the organizer to create a new event. */
+      dateModeRangeNoteEdit: string;
+      dateModeSpecificNote: string;
+      dateModeDatetimesNote: string;
       rangeStart: string;
       rangeEnd: string;
       specificDays: string;
@@ -441,7 +447,7 @@ export const ja: Messages = {
     create: {
       title: "作成の流れ",
       steps: [
-        "イベント名と候補日を入れる",
+        "イベント名を入れる。候補日はすでに入っています",
         "時刻はあなたのタイムゾーンのまま",
         "作成後、結果リンクを必ず保存する",
       ],
@@ -449,7 +455,7 @@ export const ja: Messages = {
     createFixed: {
       title: "出欠の作り方",
       steps: [
-        "イベント名と日時を入れる",
+        "イベント名を入れる。日時はすでに入っています",
         "時刻はあなたのタイムゾーンのまま",
         "作成後、結果リンクを必ず保存する",
       ],
@@ -528,6 +534,12 @@ export const ja: Messages = {
       dateModeRange: "期間で指定",
       dateModeSpecific: "日付を個別に選択",
       dateModeDatetimes: "日時を個別に追加",
+      dateModeRangeNote:
+        "{start}〜{end}が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。",
+      dateModeRangeNoteEdit:
+        "{start}〜{end}が選ばれています。変えるときだけ日付を開いてください。",
+      dateModeSpecificNote: "出したい日をタップしてください。緑になった日が候補です。",
+      dateModeDatetimesNote: "日付と時刻を選んで「追加」を押してください。",
       rangeStart: "開始日",
       rangeEnd: "終了日",
       specificDays: "候補日（複数選択可）",
@@ -783,8 +795,8 @@ export const ja: Messages = {
     nextMonth: "次の月",
     dialogLabel: "日付を選択",
     rangeDialogLabel: "期間を選択",
-    rangeHint: "開始日をタップして、次に終了日をタップします。",
-    rangePending: "終了日をタップしてください。",
+    rangeHint: "この期間は選ばれています。変えるときだけ、開始日の次に終了日をタップします。",
+    rangePending: "終了日をタップしてください。この日だけなら「決定」。閉じると前の期間のままです。",
     chooseEnd: "終了日を選択",
     done: "決定",
     close: "閉じる",
@@ -885,7 +897,7 @@ export const en = {
     create: {
       title: "How to create",
       steps: [
-        "Name the event and add the dates",
+        "Add a title. Dates are already filled in",
         "Times stay in your time zone",
         "After creating, save the results link",
       ],
@@ -893,7 +905,7 @@ export const en = {
     createFixed: {
       title: "How to ask who can attend",
       steps: [
-        "Name the event and add the date and time",
+        "Add a title. A date and time are already filled in",
         "Times stay in your time zone",
         "After creating, save the results link",
       ],
@@ -972,6 +984,12 @@ export const en = {
       dateModeRange: "Date range",
       dateModeSpecific: "Specific days",
       dateModeDatetimes: "Individual date-times",
+      dateModeRangeNote:
+        "{start}–{end} is already selected. You can create the event like this. Open a date only to change it.",
+      dateModeRangeNoteEdit:
+        "{start}–{end} is already selected. Open a date only to change it.",
+      dateModeSpecificNote: "Tap the days you want. Green days are included.",
+      dateModeDatetimesNote: "Pick a date and a time, then press Add.",
       rangeStart: "Start date",
       rangeEnd: "End date",
       specificDays: "Candidate days (multi-select)",
@@ -1224,8 +1242,10 @@ export const en = {
     nextMonth: "Next month",
     dialogLabel: "Choose a date",
     rangeDialogLabel: "Choose a date range",
-    rangeHint: "Tap the start date, then the end date.",
-    rangePending: "Now tap the end date.",
+    rangeHint:
+      "This range is already selected. To change it, tap the start date, then the end date.",
+    rangePending:
+      "Tap the end date. Done keeps this day only. Closing keeps the previous range.",
     chooseEnd: "Choose the end date",
     done: "Done",
     close: "Close",

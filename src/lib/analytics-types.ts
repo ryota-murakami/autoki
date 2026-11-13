@@ -11,6 +11,14 @@ export const ANALYTICS_TYPES = [
   "answer_name_input",
   /** Submit pressed, but the answer failed validation. Once per reason per tab. */
   "answer_submit_invalid",
+  /** First non-empty title typed on the create form. Once per page load. */
+  "create_title_input",
+  /** First date, day, or datetime the organizer picks. Once per page load. */
+  "create_date_pick",
+  /** First change of a start/end time range. Once per page load. */
+  "create_time_change",
+  /** Create pressed, but the event failed validation. Once per reason per page load. */
+  "create_submit_invalid",
   "best_slot_view",
   "demo_view",
   "demo_complete",

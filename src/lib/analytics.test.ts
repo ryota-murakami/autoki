@@ -13,6 +13,7 @@ import {
   countryFromVercelHeader,
   answerFunnelKey,
   claimAnswerFunnelStep,
+  isCreateValidationReason,
   createEngagementScheduler,
   createPageViewDeduper,
   ENGAGE_VISIBLE_MS,
@@ -881,6 +882,113 @@ describe("aggregateAnalytics", () => {
     assert.equal(otherInvalid, true);
     assert.equal(slot, "answer_slot_pick:abc:");
     assert.equal(missingName, "answer_submit_invalid:abc:name_required");
+  });
+
+  it("counts create-form steps in the daily summary and leaves bot and internal rows out", () => {
+    // Arrange — one person reaches each step; a bot and an internal browser do the same
+    const rows = [
+      {
+        type: "create_title_input",
+        createdAt: "2026-11-12T01:00:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/create",
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_date_pick",
+        createdAt: "2026-11-12T01:01:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/create",
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_time_change",
+        createdAt: "2026-11-12T01:02:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/create",
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_submit_invalid",
+        createdAt: "2026-11-12T01:03:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/create",
+        metadata: '{"reason":"title_required"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_submit_invalid",
+        createdAt: "2026-11-12T01:04:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/en/create",
+        metadata: '{"reason":"dates_required"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_title_input",
+        createdAt: "2026-11-12T01:05:00.000Z",
+        visitorId: "visitor-createbot0001",
+        path: "/create",
+        internal: 0,
+        uaClass: "bot",
+      },
+      {
+        type: "create_date_pick",
+        createdAt: "2026-11-12T01:06:00.000Z",
+        visitorId: "visitor-createintl001",
+        path: "/create",
+        internal: 1,
+        uaClass: "mobile",
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-12T01:07:00.000Z",
+        visitorId: "visitor-creating00001",
+        path: "/create",
+        internal: 0,
+        uaClass: "desktop",
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — two invalid reasons stay two rows; bot and internal stay out
+    assert.equal(summary.totals.createTitleInputs, 1);
+    assert.equal(summary.totals.createDatePicks, 1);
+    assert.equal(summary.totals.createTimeChanges, 1);
+    assert.equal(summary.totals.createSubmitInvalids, 2);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 6);
+    assert.equal(summary.daily[0]?.date, "2026-11-12");
+    assert.equal(summary.daily[0]?.createTitleInputs, 1);
+    assert.equal(summary.daily[0]?.createDatePicks, 1);
+    assert.equal(summary.daily[0]?.createTimeChanges, 1);
+    assert.equal(summary.daily[0]?.createSubmitInvalids, 2);
+    assert.equal(summary.totals.answerSlotPicks, 0);
+    assert.equal(summary.totals.pageViews, 0);
+  });
+
+  it("counts a missing title and a bad range as create validation, and skips a rate limit", () => {
+    // Arrange / Act / Assert
+    assert.equal(isCreateValidationReason("title_required"), true);
+    assert.equal(isCreateValidationReason("dates_required"), true);
+    assert.equal(isCreateValidationReason("time_invalid"), true);
+    assert.equal(isCreateValidationReason("window_too_short"), true);
+    assert.equal(isCreateValidationReason("times_passed"), true);
+    assert.equal(isCreateValidationReason("title_too_long"), true);
+    assert.equal(isCreateValidationReason("timezone_invalid"), true);
+    assert.equal(isCreateValidationReason("too_many"), true);
+    assert.equal(isCreateValidationReason("rate_limited"), false);
+    assert.equal(isCreateValidationReason("generic"), false);
+    assert.equal(isCreateValidationReason("invalid_idempotency_key"), false);
   });
 
   it("breaks page views down by ref and leaves bots, internal traffic, and direct visits out", () => {

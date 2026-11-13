@@ -51,6 +51,14 @@ export type DailySummary = {
   answerNameInputs: number;
   /** Submits that failed validation (`answer_submit_invalid`). */
   answerSubmitInvalids: number;
+  /** First title typed on the create form (`create_title_input`). Once per page load. */
+  createTitleInputs: number;
+  /** First date, day, or datetime picked (`create_date_pick`). Once per page load. */
+  createDatePicks: number;
+  /** First start/end time change (`create_time_change`). Once per page load. */
+  createTimeChanges: number;
+  /** Create submits that failed validation (`create_submit_invalid`). */
+  createSubmitInvalids: number;
   bestSlotViews: number;
   demoViews: number;
   demoCompletions: number;
@@ -266,6 +274,14 @@ export function typeToSummaryKey(
       return "answerNameInputs";
     case "answer_submit_invalid":
       return "answerSubmitInvalids";
+    case "create_title_input":
+      return "createTitleInputs";
+    case "create_date_pick":
+      return "createDatePicks";
+    case "create_time_change":
+      return "createTimeChanges";
+    case "create_submit_invalid":
+      return "createSubmitInvalids";
     case "best_slot_view":
       return "bestSlotViews";
     case "demo_view":
@@ -297,6 +313,10 @@ function emptyDaily(date: string): DailySummary {
     answerSlotPicks: 0,
     answerNameInputs: 0,
     answerSubmitInvalids: 0,
+    createTitleInputs: 0,
+    createDatePicks: 0,
+    createTimeChanges: 0,
+    createSubmitInvalids: 0,
     bestSlotViews: 0,
     demoViews: 0,
     demoCompletions: 0,
@@ -491,6 +511,8 @@ function toBreakdown(
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
+ * `createTitleInputs`, `createDatePicks`, `createTimeChanges`, and
+ * `createSubmitInvalids` count the create-form steps the same way.
  * `page_engage` rows do not increment pageViews or `total`. They only add the
  * visitor to `engagedVisitors` on the totals, the day, and the path.
  * `devices`, `languages`, and `countries` count human page views only.
@@ -639,6 +661,10 @@ export function aggregateAnalytics(
       answerSlotPicks: totals.answerSlotPicks,
       answerNameInputs: totals.answerNameInputs,
       answerSubmitInvalids: totals.answerSubmitInvalids,
+      createTitleInputs: totals.createTitleInputs,
+      createDatePicks: totals.createDatePicks,
+      createTimeChanges: totals.createTimeChanges,
+      createSubmitInvalids: totals.createSubmitInvalids,
       bestSlotViews: totals.bestSlotViews,
       demoViews: totals.demoViews,
       demoCompletions: totals.demoCompletions,

@@ -16,7 +16,8 @@ import {
  * buckets days and interprets `from`/`to` in that zone. Adds
  * `bots`, `internal`, `suspectedAutomated`, `suspectedCrawler`, `utm`, `refs`,
  * `ctaClicks`, `engagedVisitors`, `answerSlotPicks`, `answerNameInputs`,
- * `answerSubmitInvalids`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
+ * `answerSubmitInvalids`, `createTitleInputs`, `createDatePicks`,
+ * `createTimeChanges`, `createSubmitInvalids`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
  * `devices`, `languages`, and `countries` without removing
  * existing fields. Bot, internal, suspected-automated, and suspected-crawler
  * rows are excluded from the human totals. `includeSuspected=1` puts the two

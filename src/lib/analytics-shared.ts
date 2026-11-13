@@ -601,6 +601,44 @@ export function claimAnswerFunnelStep(seen: Set<string>, key: string): boolean {
   return true;
 }
 
+/**
+ * Create-form failures that are a validation step.
+ *
+ * The create form calls {@link isCreateValidationReason} before it sends
+ * `create_submit_invalid`. These are the codes from {@link readEventDraft},
+ * fixed-block checks, and {@link createSlotFailure}. A rate limit, a network
+ * failure, and an idempotency bug are not a step in the form.
+ */
+export const CREATE_VALIDATION_REASONS = [
+  "title_required",
+  "title_too_long",
+  "dates_required",
+  "timezone_invalid",
+  "time_invalid",
+  "window_too_short",
+  "times_passed",
+  "too_many",
+] as const;
+
+export type CreateValidationReason = (typeof CREATE_VALIDATION_REASONS)[number];
+
+/**
+ * Whether a create failure should be counted as `create_submit_invalid`.
+ *
+ * The create form calls this for the client check and for the API error.
+ * Unknown codes still show the generic message, and they are not a funnel row.
+ *
+ * @param value - Error code from the form or from `POST /api/events`.
+ * @returns True when `value` is one of {@link CREATE_VALIDATION_REASONS}.
+ * @example
+ * ```ts
+ * isCreateValidationReason("dates_required");
+ * ```
+ */
+export function isCreateValidationReason(value: string): value is CreateValidationReason {
+  return (CREATE_VALIDATION_REASONS as readonly string[]).includes(value);
+}
+
 const MAX_METADATA_KEYS = 16;
 const MAX_METADATA_KEY = 40;
 const MAX_METADATA_STRING = 200;

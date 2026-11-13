@@ -5,6 +5,7 @@ import type { AnalyticsType } from "@/lib/analytics-types";
 import {
   answerFunnelKey,
   claimAnswerFunnelStep,
+  isCreateValidationReason,
   createEngagementScheduler,
   createPageViewDeduper,
   pageViewDeduper,
@@ -26,6 +27,13 @@ import {
 
 const engagementDeduper = createPageViewDeduper();
 const answerFunnelSeen = new Set<string>();
+const createFunnelSeen = new Set<string>();
+
+export type CreateFunnelType =
+  | "create_title_input"
+  | "create_date_pick"
+  | "create_time_change"
+  | "create_submit_invalid";
 
 /**
  * Read or mint an anonymous first-party visitor id (localStorage + cookie).
@@ -174,6 +182,41 @@ export function trackAnswerStepOnce(
   }
 
   trackClientEvent(type, { eventId, ...metadata });
+}
+
+/**
+ * Record one create-form step, at most once per page load.
+ *
+ * The create form calls this the first time a title is typed, a date is
+ * picked, a time range changes, or submit fails validation. Another
+ * keystroke in the same visit does not send a second row. A different
+ * validation reason does. Bot and internal traffic are still dropped later
+ * by the summary, the same as {@link trackAnswerStepOnce}. The title text
+ * is never sent.
+ *
+ * @param type - Funnel event. Not a page view.
+ * @param metadata - Extra fields such as `reason`. No title text.
+ * @example
+ * ```ts
+ * trackCreateStepOnce("create_submit_invalid", { reason: "title_required" });
+ * ```
+ */
+export function trackCreateStepOnce(
+  type: CreateFunnelType,
+  metadata?: Record<string, unknown>,
+): void {
+  if (typeof window === "undefined") return;
+  // Same guard as the form, so a stray caller cannot count a rate limit.
+  if (type === "create_submit_invalid") {
+    const reason = typeof metadata?.reason === "string" ? metadata.reason : "";
+    if (!isCreateValidationReason(reason)) return;
+  }
+  const reason = typeof metadata?.reason === "string" ? metadata.reason : "";
+  const path = sanitizePath(window.location.pathname) ?? "";
+  const key = answerFunnelKey(type, path, reason);
+  // The set lives for this page load. A reload starts empty.
+  if (!claimAnswerFunnelStep(createFunnelSeen, key)) return;
+  trackClientEvent(type, metadata);
 }
 
 /**

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
+import { trackCreateStepOnce } from "@/lib/analytics-client";
+import { isCreateValidationReason } from "@/lib/analytics-shared";
 import { SettingSwitch } from "@/components/setting-switch";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -288,6 +290,9 @@ function CreateEventFormBody({
   const participantWelcome = !edit && isParticipantCreateWelcome(search);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const didFocusTitle = useRef(false);
+  const submitAnchorRef = useRef<HTMLDivElement>(null);
+  // False until the in-flow button leaves the viewport. The bar then keeps Create on screen.
+  const [submitOffscreen, setSubmitOffscreen] = useState(false);
 
   useEffect(() => {
     if (!participantWelcome || didFocusTitle.current) return;
@@ -295,6 +300,20 @@ function CreateEventFormBody({
     // One focus so the title is ready to type. Later keystrokes keep the cursor.
     titleInputRef.current?.focus();
   }, [participantWelcome]);
+
+  useEffect(() => {
+    const node = submitAnchorRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setSubmitOffscreen(!entry.isIntersecting);
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   // Server snapshot is UTC. After hydration the client snapshot is the browser zone.
   const detectedZone = useSyncExternalStore(
     subscribeBrowserTimezone,
@@ -432,6 +451,7 @@ function CreateEventFormBody({
     specificDaysOverride ?? template?.specificDays ?? edit?.specificDays ?? seed?.specificDays ?? [];
 
   const toggleSpecificDay = (day: string) => {
+    trackCreate("create_date_pick");
     setSpecificDaysOverride((prev) => {
       const base = prev ?? template?.specificDays ?? edit?.specificDays ?? seed?.specificDays ?? [];
       return base.includes(day) ? base.filter((item) => item !== day) : [...base, day].sort();
@@ -440,11 +460,13 @@ function CreateEventFormBody({
 
   const addSpecificDay = (day: string) => {
     if (!day || specificDayBase().includes(day)) return;
+    trackCreate("create_date_pick");
     setSpecificDaysOverride([...specificDayBase(), day].sort());
   };
 
   const addDatetime = () => {
     if (!newDate) return;
+    trackCreate("create_date_pick");
     const hour = Math.floor(newTimeMinutes / 60);
     const minute = newTimeMinutes % 60;
     const key = `${newDate}T${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
@@ -465,6 +487,12 @@ function CreateEventFormBody({
     return () => window.removeEventListener("keydown", onKey);
   }, [maybeConfirmOpen]);
 
+  useEffect(() => {
+    // The title sits above the dates. Bring it back when Create fails for a missing name.
+    if (error !== t.create.errors.titleRequired) return;
+    titleInputRef.current?.focus();
+  }, [error, t.create.errors.titleRequired]);
+
   const requestAllowMaybe = (next: boolean) => {
     // Turning たぶん back on does not need a warning.
     if (next || !edit?.hasMaybeAnswer) {
@@ -484,6 +512,21 @@ function CreateEventFormBody({
     return idempotencyKeyRef.current;
   };
 
+  const trackCreate = (
+    type: "create_title_input" | "create_date_pick" | "create_time_change" | "create_submit_invalid",
+    metadata?: Record<string, unknown>,
+  ) => {
+    // Edits are a different job. Mixing them would hide where new events drop.
+    if (edit) return;
+    trackCreateStepOnce(type, metadata);
+  };
+
+  const rejectCreate = (code: string) => {
+    setError(createErrorText(code, t.create.errors));
+    // Rate limits and unknown codes still show text. They are not a form step.
+    if (isCreateValidationReason(code)) trackCreate("create_submit_invalid", { reason: code });
+  };
+
   const saveEvent = async (body: Record<string, unknown>): Promise<boolean> => {
     // The edit form ignores the URL, so read the live query. `?internal=1` has to
     // survive this replace or the created page view is counted.
@@ -496,7 +539,7 @@ function CreateEventFormBody({
       // A second submit while the first is open must not re-enable the button.
       if (result.status === "ignored") return true;
       if (result.status === "failed") {
-        setError(createErrorText(result.error, t.create.errors));
+        rejectCreate(result.error);
         return false;
       }
       // The API returns the Japanese path. English UI shares `/en/e/...`.
@@ -519,7 +562,7 @@ function CreateEventFormBody({
       };
       if (!response.ok) {
         inFlightRef.current = false;
-        setError(createErrorText(typeof data.error === "string" ? data.error : "", t.create.errors));
+        rejectCreate(typeof data.error === "string" ? data.error : "");
         return false;
       }
       // confirmed-cleared still counts as a save. The created page shows both lines.
@@ -557,7 +600,7 @@ function CreateEventFormBody({
     };
 
     if (!title.trim()) {
-      setError(t.create.errors.titleRequired);
+      rejectCreate("title_required");
       return;
     }
 
@@ -570,7 +613,7 @@ function CreateEventFormBody({
     if (intent === "fixed") {
       const read = readFixedBlocks(fixedBlocks);
       if (!read.ok) {
-        setError(createErrorText(read.error, t.create.errors));
+        rejectCreate(read.error);
         return;
       }
       const first = read.blocks[0];
@@ -586,7 +629,7 @@ function CreateEventFormBody({
       };
       const fixedFailure = createSlotFailure(fixedDraft, new Date());
       if (fixedFailure) {
-        setError(createErrorText(fixedFailure, t.create.errors));
+        rejectCreate(fixedFailure);
         return;
       }
       await commit({
@@ -603,17 +646,17 @@ function CreateEventFormBody({
     }
 
     if (dateMode !== "datetimes" && timeEndMinutes <= timeStartMinutes) {
-      setError(t.create.errors.timeInvalid);
+      rejectCreate("time_invalid");
       return;
     }
 
     if (dateMode === "specific" && specificDays.length === 0) {
-      setError(t.create.errors.datesRequired);
+      rejectCreate("dates_required");
       return;
     }
 
     if (dateMode === "datetimes" && specificDatetimes.length === 0) {
-      setError(t.create.errors.datesRequired);
+      rejectCreate("dates_required");
       return;
     }
 
@@ -634,7 +677,7 @@ function CreateEventFormBody({
     // Same rule as POST /api/events, so a short window or a finished day fails here.
     const failure = createSlotFailure(draft, new Date());
     if (failure) {
-      setError(createErrorText(failure, t.create.errors));
+      rejectCreate(failure);
       return;
     }
 
@@ -718,6 +761,16 @@ function CreateEventFormBody({
   ];
 
   const createGuide = intent === "fixed" ? t.guide.createFixed : t.guide.create;
+  const titleMissing = error === t.create.errors.titleRequired;
+  const submitLabel = loading
+    ? edit
+      ? t.create.edit.saving
+      : t.create.form.submitting
+    : edit
+      ? locked && intent === "fixed"
+        ? t.create.edit.saveTitle
+        : t.create.edit.save
+      : t.create.form.submit;
 
   return (
     <>
@@ -734,7 +787,12 @@ function CreateEventFormBody({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form
+          id="create-event-form"
+          noValidate
+          onSubmit={handleSubmit}
+          className={`flex flex-col gap-6 ${submitOffscreen ? "pb-28" : ""}`}
+        >
           {participantWelcome ? (
             <p
               data-participant-create-welcome=""
@@ -794,10 +852,22 @@ function CreateEventFormBody({
               ref={titleInputRef}
               id="title"
               value={title}
-              onChange={(e) => setTitleOverride(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setTitleOverride(next);
+                // A prefilled title is not typing. The first real character is.
+                if (next.trim()) trackCreate("create_title_input");
+              }}
               placeholder={t.create.form.titlePlaceholder}
-              required
+              aria-invalid={titleMissing || undefined}
+              aria-describedby={titleMissing ? "create-title-error" : undefined}
+              className={titleMissing ? "scroll-mt-24 border-red-400 ring-2 ring-red-200" : "scroll-mt-24"}
             />
+            {titleMissing ? (
+              <p id="create-title-error" className="text-sm text-red-700 dark:text-red-300">
+                {t.create.errors.titleRequired}
+              </p>
+            ) : null}
             {template ? (
               <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
                 {t.create.templateHint}
@@ -875,6 +945,7 @@ function CreateEventFormBody({
                 <button
                   key={mode.id}
                   type="button"
+                  aria-pressed={dateMode === mode.id}
                   onClick={() => setDateModeOverride(mode.id)}
                   className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-medium leading-snug transition-colors ${
                     dateMode === mode.id
@@ -886,6 +957,16 @@ function CreateEventFormBody({
                 </button>
               ))}
             </div>
+            <p data-create-date-hint="" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {dateMode === "range"
+                ? fmt(edit ? t.create.form.dateModeRangeNoteEdit : t.create.form.dateModeRangeNote, {
+                    start: formatLocalizedDate(rangeStart, locale),
+                    end: formatLocalizedDate(rangeEnd, locale),
+                  })
+                : dateMode === "specific"
+                  ? t.create.form.dateModeSpecificNote
+                  : t.create.form.dateModeDatetimesNote}
+            </p>
           </div>
 
           {dateMode === "range" ? (
@@ -900,6 +981,7 @@ function CreateEventFormBody({
               onChange={(nextStart, nextEnd) => {
                 setRangeStartOverride(nextStart);
                 setRangeEndOverride(nextEnd);
+                trackCreate("create_date_pick");
               }}
             />
           ) : null}
@@ -930,12 +1012,15 @@ function CreateEventFormBody({
                 <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                   <div className="space-y-2">
                     <Label htmlFor="add-specific-day">{t.create.form.datetimeDate}</Label>
-                    <DateField
-                      id="add-specific-day"
-                      value={newDate}
-                      today={suggestedRange.start}
-                      onChange={setNewDateOverride}
-                    />
+                  <DateField
+                    id="add-specific-day"
+                    value={newDate}
+                    today={suggestedRange.start}
+                    onChange={(iso) => {
+                      setNewDateOverride(iso);
+                      trackCreate("create_date_pick");
+                    }}
+                  />
                   </div>
                   <Button
                     type="button"
@@ -964,7 +1049,10 @@ function CreateEventFormBody({
                     id="newDate"
                     value={newDate}
                     today={suggestedRange.start}
-                    onChange={setNewDateOverride}
+                    onChange={(iso) => {
+                      setNewDateOverride(iso);
+                      trackCreate("create_date_pick");
+                    }}
                   />
                 </div>
                 <div className="space-y-2">
@@ -1070,6 +1158,7 @@ function CreateEventFormBody({
                       value={timeStartMinutes}
                       onChange={(e) => {
                         const next = Number(e.target.value);
+                        trackCreate("create_time_change");
                         setTimeStartOverride(next);
                         setTimeEndOverride((current) => {
                           const auto = defaultTimeEndMinutes(next, slotDuration);
@@ -1094,7 +1183,10 @@ function CreateEventFormBody({
                     <select
                       id="timeEnd"
                       value={timeEndMinutes}
-                      onChange={(e) => setTimeEndOverride(Number(e.target.value))}
+                      onChange={(e) => {
+                        trackCreate("create_time_change");
+                        setTimeEndOverride(Number(e.target.value));
+                      }}
                       className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                     >
                       {endOptions.map((minutes) => (
@@ -1127,6 +1219,7 @@ function CreateEventFormBody({
                         value={block.date}
                         today={suggestedRange.start}
                         onChange={(date) => {
+                          trackCreate("create_date_pick");
                           setFixedOverride(
                             fixedBlocks.map((item, itemIndex) =>
                               itemIndex === index ? { ...item, date } : item,
@@ -1143,6 +1236,7 @@ function CreateEventFormBody({
                           value={block.startMinutes}
                           onChange={(event) => {
                             const startMinutes = Number(event.target.value);
+                            trackCreate("create_time_change");
                             setFixedOverride(
                               fixedBlocks.map((item, itemIndex) => {
                                 if (itemIndex !== index) return item;
@@ -1170,6 +1264,7 @@ function CreateEventFormBody({
                           value={block.endMinutes}
                           onChange={(event) => {
                             const endMinutes = Number(event.target.value);
+                            trackCreate("create_time_change");
                             setFixedOverride(
                               fixedBlocks.map((item, itemIndex) =>
                                 itemIndex === index ? { ...item, endMinutes } : item,
@@ -1247,12 +1342,6 @@ function CreateEventFormBody({
             </a>
           ) : null}
 
-          {error && (
-            <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
-              {error}
-            </p>
-          )}
-
           {intent === "schedule" ? (
             <>
               {maybeConfirmOpen ? (
@@ -1302,20 +1391,40 @@ function CreateEventFormBody({
             </>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
-            {loading
-              ? edit
-                ? t.create.edit.saving
-                : t.create.form.submitting
-              : edit
-                ? locked && intent === "fixed"
-                  ? t.create.edit.saveTitle
-                  : t.create.edit.save
-                : t.create.form.submit}
-          </Button>
+          <div ref={submitAnchorRef} className="space-y-3">
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              >
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+              {submitLabel}
+            </Button>
+          </div>
         </form>
       </CardContent>
     </Card>
+    {submitOffscreen ? (
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+          {error ? (
+            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          ) : null}
+          <Button
+            type="submit"
+            form="create-event-form"
+            className="w-full"
+            disabled={loading}
+            aria-busy={loading}
+          >
+            {submitLabel}
+          </Button>
+        </div>
+      </div>
+    ) : null}
     </>
   );
 }
