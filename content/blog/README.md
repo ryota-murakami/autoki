@@ -38,6 +38,22 @@ lang: ja
 
 一覧は新しい日付が上です。RSS は `/blog/feed.xml` と `/en/blog/feed.xml` です。
 
+## IndexNow
+
+`main` へ push したあと、本番デプロイが終わり、記事の URL が `https://autoki.app` で開けるようになってから IndexNow に送ります。Vercel のビルドやプレビューからは送らないでください。
+
+```bash
+npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/en/blog/YYYY-MM-DD-slug
+```
+
+片方の言語だけ公開したときは、その URL だけを渡します。`200` か `202` なら受理です。サイトマップ全体は引数なしの `npm run indexnow` です。
+
 ## English
 
 Add `content/blog/ja/YYYY-MM-DD-slug.md` and the same filename under `content/blog/en/`. Push to `main`. Frontmatter: `title`, `date`, `description`, `tags`, `lang`. The filename date and `date` must match. `lang` must match the folder. The page adds the signature and the create-form link. Do not paste those into the body.
+
+After the production deploy is live, submit the new URLs. Do not run this from the Vercel build or a preview:
+
+```bash
+npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/en/blog/YYYY-MM-DD-slug
+```

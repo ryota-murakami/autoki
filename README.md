@@ -109,6 +109,8 @@ Authorization: Bearer YOUR_ANALYTICS_API_KEY
 
 Or pass `?key=YOUR_ANALYTICS_API_KEY` instead of the header.
 
+If `ANALYTICS_API_KEY` is unset, the summary endpoint is open only while `NODE_ENV` is not `production`. Production and Vercel preview return 401 until the key is set.
+
 Response shape:
 
 ```json
@@ -179,17 +181,23 @@ Response shape:
 
 ## IndexNow
 
-Bing and Yandex share the IndexNow endpoint. The verification key is the public file [`public/712c5dbe3b3410c0d7ebe29c138db828.txt`](public/712c5dbe3b3410c0d7ebe29c138db828.txt), served at `https://autoki.app/712c5dbe3b3410c0d7ebe29c138db828.txt`.
+Bing, Yandex, Naver, and Seznam share `https://api.indexnow.org/indexnow`. The verification key is the constant `INDEXNOW_KEY` in `src/lib/indexnow.ts`. The same 32 hex characters are the body of [`public/712c5dbe3b3410c0d7ebe29c138db828.txt`](public/712c5dbe3b3410c0d7ebe29c138db828.txt), served at `https://autoki.app/712c5dbe3b3410c0d7ebe29c138db828.txt`. The key is public by design. Do not add a second copy.
 
-After a production deploy:
+Run this only after the production deploy is live. Do not call it from the Vercel build. Preview deployments must not ping IndexNow.
 
 ```bash
 npm run indexnow
 ```
 
-That reads `/sitemap.xml` on `NEXT_PUBLIC_SITE_URL` (default `https://autoki.app`) and POSTs the URL list to `https://api.indexnow.org/indexnow`. A `200` or `202` means the submission was accepted.
+That reads `https://autoki.app/sitemap.xml` and POSTs the public URL list. A `200` or `202` means the batch was accepted. `403` means the key file was missing. `422` means a URL did not match the host.
 
-If `ANALYTICS_API_KEY` is unset, the summary endpoint is open only while `NODE_ENV` is not `production`. Production and Vercel preview return 401 until the key is set.
+Pass URLs to submit only those pages (still filtered). After a diary post is live, future blog runs use:
+
+```bash
+npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/en/blog/YYYY-MM-DD-slug
+```
+
+`/e/*`, `/en/e/*`, `/api/*`, and any host other than `https://autoki.app` are never submitted. Each request carries at most 10,000 URLs.
 
 ## Deploy to Vercel
 
@@ -208,6 +216,7 @@ If `ANALYTICS_API_KEY` is unset, the summary endpoint is open only while `NODE_E
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Unit tests |
 | `npm run indexnow` | Submit the production sitemap to IndexNow |
+| `npm run indexnow -- <url> …` | Submit those public URLs after a post is live |
 | `npm run db:push` | Push Drizzle schema (optional; app auto-inits) |
 
 ## License
