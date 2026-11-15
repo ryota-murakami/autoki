@@ -7,6 +7,9 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
+/** Title edits reach unfurls within a minute, and sooner via revalidatePath. */
+export const revalidate = 60;
+
 /**
  * Dynamic share-page metadata: event name for unfurls, always noindex.
  *

@@ -21,6 +21,7 @@ import {
 } from "@/lib/event-draft";
 import { buildEventEditView, planEventEdit } from "@/lib/event-edit";
 import { isPublicId } from "@/lib/public-id";
+import { revalidateEventShare } from "@/lib/revalidate-event-share";
 import { organizerKeyMatches } from "@/lib/secrets";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -125,6 +126,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (allowMaybe !== undefined) {
         await trackMaybeToggle(request, id, event.allowMaybe, allowMaybe, event.dateMode, hadExistingMaybe);
       }
+      await revalidateEventShare(id);
       return NextResponse.json({
         id,
         title,
@@ -182,6 +184,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       event.dateMode,
       hadExistingMaybe,
     );
+    await revalidateEventShare(id);
 
     return NextResponse.json({
       id,

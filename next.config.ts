@@ -19,6 +19,17 @@ const nextConfig: NextConfig = {
     "/en/blog/*": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],
     "/llms.txt": ["./content/blog/**/*"],
+    // The card reads the bundled font and the fallback PNGs from disk.
+    "/e/:id/opengraph-image-*": [
+      "./src/assets/fonts/**/*",
+      "./public/icon-512.png",
+      "./public/autoki-og-1200x630.png",
+    ],
+    "/en/e/:id/opengraph-image-*": [
+      "./src/assets/fonts/**/*",
+      "./public/icon-512.png",
+      "./public/autoki-og-en-1200x630.png",
+    ],
   },
   async redirects() {
     return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [

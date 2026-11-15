@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import type { Event } from "@/lib/db/schema";
 import type { Locale } from "@/lib/i18n/messages";
 import { hreflangAlternates, localeFromPathname } from "@/lib/i18n/paths";
-import { ogImage } from "@/lib/seo";
+import { eventPageOgImage, type EventOgSource } from "@/lib/event-og";
 
 /**
  * Private event metadata: meaningful OG title, always `noindex`.
@@ -12,7 +11,7 @@ import { ogImage } from "@/lib/seo";
  * paths (`/en/e/...`) get English copy and the English card; the Japanese
  * path stays the Japanese wording. Both still alternate with hreflang.
  *
- * @param event - Event row or null when not found.
+ * @param event - Event row, or null when the row is missing or the read failed.
  * @param path - Canonical path without secrets (`/e/:id` or `/en/e/:id/results`).
  * @param kind - `"share"`, `"results"`, `"created"`, or `"edit"` copy for the description.
  * @returns Next.js {@link Metadata} for the event route.
@@ -22,7 +21,7 @@ import { ogImage } from "@/lib/seo";
  * ```
  */
 export function eventPageMetadata(
-  event: Pick<Event, "title"> | null,
+  event: EventOgSource | null,
   path: string,
   kind: "share" | "results" | "created" | "edit",
 ): Metadata {
@@ -30,7 +29,9 @@ export function eventPageMetadata(
   const fallback = locale === "en" ? "Autoki" : "あうとき";
   const title = event?.title?.trim() || fallback;
   const description = eventDescription(title, kind, locale);
-  const image = ogImage(locale);
+  // Invite pages with a row use the generated card. Everything else stays
+  // on the common PNG, including a failed or missing load.
+  const image = eventPageOgImage(event, path);
   // Share links append utm. Canonical and og:url stay path-only so those
   // params never become the unfurl URL or a second indexable address.
   const alternates = hreflangAlternates(path);
@@ -56,7 +57,7 @@ export function eventPageMetadata(
       card: "summary_large_image",
       title,
       description,
-      images: [image.url],
+      images: [{ url: image.url, alt: image.alt, width: image.width, height: image.height }],
     },
   };
 }

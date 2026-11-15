@@ -78,9 +78,10 @@ export function sanitizePath(value: unknown): string | null {
 /**
  * Documents that must not become page views.
  *
- * `/llms.txt` is the agent overview, not a screen. {@link trackPageView}
- * calls this before arming a beacon so a fetch of that file cannot inflate
- * visitor counts. A trailing slash is the same document.
+ * `/llms.txt` is the agent overview, not a screen. Event OG images are
+ * not screens either: unfurl bots fetch them without loading the page.
+ * {@link trackPageView} calls this before arming a beacon. A trailing
+ * slash is the same document.
  *
  * @param path - Pathname, without a query string.
  * @returns True when analytics should ignore the path.
@@ -92,7 +93,9 @@ export function sanitizePath(value: unknown): string | null {
 export function isUntrackedDocumentPath(path: string): boolean {
   // `/llms.txt/` is the same file. Don't count it as a second page.
   const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
-  return normalized === "/llms.txt";
+  if (normalized === "/llms.txt") return true;
+  // `/e/:id/opengraph-image` (and the route-group suffix) is a PNG, not a visit.
+  return /^\/(?:en\/)?e\/[^/]+\/opengraph-image(?:-[a-z0-9]+)?$/.test(normalized);
 }
 
 /**

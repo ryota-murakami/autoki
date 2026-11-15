@@ -13,6 +13,7 @@ import {
 } from "@/lib/slot-edits";
 import { isPublicId } from "@/lib/public-id";
 import { organizerKeyMatches } from "@/lib/secrets";
+import { revalidateEventShare } from "@/lib/revalidate-event-share";
 import { generateSlotKeys } from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -138,6 +139,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       addedSlots: JSON.stringify(plan.added),
       removedSlots: JSON.stringify(plan.removed),
     });
+    // The card's date span follows adds and removals.
+    await revalidateEventShare(id);
 
     return NextResponse.json({
       slotKeys,
