@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Globe2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { switchLocaleHref } from "@/lib/i18n/paths";
+import { switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
 import type { Locale } from "@/lib/i18n/messages";
 
 /**
@@ -14,25 +14,32 @@ import type { Locale } from "@/lib/i18n/messages";
  * Navigation, not client state: `/` and `/en` are both real documents.
  * The query string is kept so an organizer `?key=` survives the switch.
  *
+ * @param blogPosts - Diary slugs and dates. A missing translation opens the index.
  * @example
  * ```tsx
- * <LanguageSwitcher />
+ * <LanguageSwitcher blogPosts={[]} />
  * ```
  */
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ blogPosts }: { blogPosts: readonly BlogSwitchPost[] }) {
   return (
-    <Suspense fallback={<SwitcherChrome search="" />}>
-      <SwitcherWithSearch />
+    <Suspense fallback={<SwitcherChrome search="" blogPosts={blogPosts} />}>
+      <SwitcherWithSearch blogPosts={blogPosts} />
     </Suspense>
   );
 }
 
-function SwitcherWithSearch() {
+function SwitcherWithSearch({ blogPosts }: { blogPosts: readonly BlogSwitchPost[] }) {
   const searchParams = useSearchParams();
-  return <SwitcherChrome search={searchParams.toString()} />;
+  return <SwitcherChrome search={searchParams.toString()} blogPosts={blogPosts} />;
 }
 
-function SwitcherChrome({ search }: { search: string }) {
+function SwitcherChrome({
+  search,
+  blogPosts,
+}: {
+  search: string;
+  blogPosts: readonly BlogSwitchPost[];
+}) {
   const { locale, t } = useI18n();
   const pathname = usePathname();
 
@@ -52,7 +59,7 @@ function SwitcherChrome({ search }: { search: string }) {
           return (
             <Link
               key={code}
-              href={switchLocaleHref(pathname, search, code)}
+              href={switchLocaleHref(pathname, search, code, { blogPosts })}
               hrefLang={code}
               aria-current={active ? "page" : undefined}
               className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${

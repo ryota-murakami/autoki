@@ -74,6 +74,8 @@ export function AvailabilityGrid({
   onChange: (next: SlotAnswers) => void;
 }) {
   const grid = buildViewerSlotGrid(displaySlots);
+  // Three days fit a phone and should fill a wide card. More days scroll.
+  const fitColumns = grid.days.length > 0 && grid.days.length <= 3;
 
   const cycle = (slot: DisplaySlot) => {
     const nextState = cycleAnswerState(answers[slot.slotKey], { allowMaybe });
@@ -83,20 +85,34 @@ export function AvailabilityGrid({
   return (
     <HorizontalScroll
       hint={scrollHint}
-      className={horizontalScrollClass(
+      className={cn(
         "rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950",
+        fitColumns ? "overflow-x-hidden overflow-y-hidden" : horizontalScrollClass(),
       )}
     >
-      <table className="min-w-max border-collapse text-xs">
+      <table
+        className={cn(
+          "border-collapse text-xs",
+          fitColumns ? "w-full table-fixed" : "min-w-max",
+        )}
+      >
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 min-w-[3.25rem] bg-white px-1 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
+            <th
+              className={cn(
+                "sticky left-0 z-20 bg-white px-1 py-2 text-left font-medium text-slate-500 dark:bg-slate-950",
+                fitColumns ? "w-12" : "min-w-[3.25rem]",
+              )}
+            >
               {"\u00a0"}
             </th>
             {grid.days.map((day) => (
               <th
                 key={day}
-                className="min-w-[5.5rem] px-1 py-2 text-center text-[11px] font-semibold leading-tight text-slate-700 sm:min-w-[6.5rem] dark:text-slate-200"
+                className={cn(
+                  "px-1 py-2 text-center text-[11px] font-semibold leading-tight text-slate-700 dark:text-slate-200",
+                  fitColumns ? "w-auto" : "min-w-[5.5rem] sm:min-w-[6.5rem]",
+                )}
               >
                 {formatLocalizedDate(day, locale)}
               </th>
@@ -129,7 +145,8 @@ export function AvailabilityGrid({
                       data-answer-state={unanswered ? "unanswered" : state}
                       aria-label={`${slot.viewerLabel}: ${stateLabel(state, labels)}`}
                       className={cn(
-                        "flex min-h-11 w-full min-w-[5.25rem] scroll-mb-40 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors sm:min-w-[6.25rem]",
+                        "flex min-h-11 w-full scroll-mb-40 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors",
+                        !fitColumns && "min-w-[5.25rem] sm:min-w-[6.25rem]",
                         cellClass(state),
                       )}
                     >

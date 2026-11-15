@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { inter, notoSansJp } from "@/app/fonts";
 import { listPosts } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
+import type { BlogSwitchPost } from "@/lib/i18n/paths";
 import { I18nProvider } from "@/lib/i18n/provider";
 
 /**
@@ -31,13 +32,21 @@ export function SiteFrame({
 }) {
   // Passed into the client banner so a Japanese-only diary post links to `/en`.
   const englishBlogSlugs = listPosts("en").map((post) => post.slug);
+  // Slug and date only. The header uses this to avoid a 404 on a different topic.
+  const blogPosts: BlogSwitchPost[] = (["ja", "en"] as const).flatMap((code) =>
+    listPosts(code).map((post) => ({
+      slug: post.slug,
+      date: post.date,
+      locale: post.lang,
+    })),
+  );
 
   return (
     <html lang={locale} className={`${notoSansJp.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
         <I18nProvider locale={locale}>
           <PageViewTracker />
-          <SiteHeader />
+          <SiteHeader blogPosts={blogPosts} />
           {/* Search params suspend; the banner is optional and must not block the page. */}
           <Suspense fallback={null}>
             <ProductHuntWelcome />

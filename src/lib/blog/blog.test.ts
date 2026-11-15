@@ -2036,6 +2036,22 @@ describe("blog links, feed, and structured data", () => {
     assert.equal(jaPost.alternates.languages.ja, "https://autoki.app/blog/2026-10-22-hello");
     assert.equal(jaPost.alternates.languages.en, "https://autoki.app/en/blog/2026-10-22-hello");
     assert.equal(jaPost.alternates.languages["x-default"], "https://autoki.app/blog/2026-10-22-hello");
+    for (const entry of entries) {
+      assert.equal(blogUrlExists(entry.url), true, entry.url);
+      for (const href of Object.values(entry.alternates.languages)) {
+        assert.equal(blogUrlExists(href), true, href);
+      }
+    }
+    const indexnow = entries.find(
+      (entry) => entry.url === "https://autoki.app/blog/2026-11-14-indexnow",
+    );
+    const rain = entries.find(
+      (entry) => entry.url === "https://autoki.app/en/blog/2026-11-14-rain-dates",
+    );
+    assert.ok(indexnow);
+    assert.equal(indexnow.alternates.languages.en, undefined);
+    assert.ok(rain);
+    assert.equal(rain.alternates.languages.ja, undefined);
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/en/blog/2026-10-22-hello"),
       true,
@@ -2080,3 +2096,11 @@ describe("blog links, feed, and structured data", () => {
     assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-11-14-indexnow");
   });
 });
+
+function blogUrlExists(url: string): boolean {
+  const path = new URL(url).pathname;
+  if (path === "/blog" || path === "/en/blog") return true;
+  const locale = path.startsWith("/en/") ? "en" : "ja";
+  const slug = path.slice(path.lastIndexOf("/") + 1);
+  return getPost(slug, locale) !== null;
+}

@@ -1003,6 +1003,48 @@ export function getDefaultDateRange(timezone: string, now = new Date()): {
   return { start, end: addCalendarDays(start, 6) };
 }
 
+/**
+ * First day for a blank create form, so the default clock has not started.
+ *
+ * {@link CreateEventForm} uses this for the schedule range and the one
+ * attendance block. Both default to 09:00. After that minute, today's block
+ * is already underway and the preview reports the day as finished once it
+ * ends. Tomorrow still has the whole window ahead. The date picker keeps
+ * the real today from {@link getDefaultDateRange}.
+ *
+ * @param timeZone - Organizer zone the clock is written in.
+ * @param now - Instant compared with today's start.
+ * @param startMinutes - Default window start, minutes from midnight.
+ * @returns `yyyy-MM-dd` in `timeZone`. Today when the start is still ahead.
+ * @example
+ * ```ts
+ * defaultCreateDate("Asia/Tokyo", new Date("2026-11-15T00:00:00.000Z"), 9 * 60);
+ * ```
+ */
+export function defaultCreateDate(
+  timeZone: string,
+  now: Date,
+  startMinutes: number,
+): string {
+  const today = calendarDateInTimeZone(timeZone, now);
+  const start = zonedClock(today, timeZone, startMinutes);
+  // A start that is now, or earlier, is no longer a future default.
+  if (!start || now.getTime() >= start.getTime()) return addCalendarDays(today, 1);
+  return today;
+}
+
+function zonedClock(day: string, timeZone: string, startMinutes: number): Date | null {
+  const minutes = Number.isFinite(startMinutes) ? Math.max(0, Math.round(startMinutes)) : 9 * 60;
+  const clock = `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+  try {
+    const start = fromZonedTime(`${day}T${clock}:00`, timeZone);
+    if (Number.isNaN(start.getTime())) return null;
+    return start;
+  } catch {
+    return null;
+  }
+}
+
 /** Common timezone options for selectors. @example TIMEZONE_OPTIONS */
 export const TIMEZONE_OPTIONS = [
   { value: "Asia/Tokyo", label: "Asia/Tokyo (JST)" },

@@ -46,17 +46,15 @@ describe("event share urls", () => {
     for (const source of SHARE_CHANNELS) {
       const shared = new URL(eventShareUrl(origin, "/e/abc/results?key=secret", source));
       assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc/results");
-      assert.equal(shared.searchParams.get("utm_source"), source);
-      assert.equal(shared.searchParams.get("utm_medium"), SHARE_UTM_MEDIUM);
+      assert.equal(shared.searchParams.get("s"), source);
+      assert.equal(shared.searchParams.get("utm_source"), null);
+      assert.equal(shared.searchParams.get("utm_medium"), null);
       assert.equal(shared.searchParams.get("key"), null);
       assert.equal(sanitizeUtm(source), source);
     }
 
     assert.equal(sanitizeUtm(SHARE_UTM_MEDIUM), "share");
-    assert.equal(
-      eventShareUrl("", "/en/e/abc", "copy"),
-      "/en/e/abc?utm_source=copy&utm_medium=share",
-    );
+    assert.equal(eventShareUrl("", "/en/e/abc", "copy"), "/en/e/abc?s=copy");
   });
 
   it("opens LINE and X with the tracked event url", () => {
@@ -88,8 +86,9 @@ describe("event share urls", () => {
 
     // Assert
     assert.match(message, /忘年会/);
-    assert.match(message, /utm_source=copy/);
-    assert.match(message, /utm_medium=share/);
+    assert.match(message, /s=copy/);
+    assert.equal(message.includes("utm_source"), false);
+    assert.equal(message.includes("utm_medium"), false);
     assert.equal(message.includes("key="), false);
   });
 });

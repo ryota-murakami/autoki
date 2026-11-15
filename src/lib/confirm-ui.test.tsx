@@ -7,6 +7,7 @@ import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { CreatedPageClient } from "@/components/created-page-client";
 import { showsHorizontalScrollHint } from "@/components/horizontal-scroll";
+import { AvailabilityGrid } from "@/components/availability-grid";
 import { ResultsHeatmap } from "@/components/results-heatmap";
 import { ResultsOverview } from "@/components/results-overview";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -284,7 +285,8 @@ describe("recommendation colors", () => {
     // Assert
     assert.match(html, /data-confirmed-state/);
     assert.match(html, /確定済み/);
-    assert.match(html, /この時間で確定/);
+    assert.match(html, /この時間に変更/);
+    assert.equal(html.includes("この時間で確定"), false);
     // Tailwind's disabled: variant is not a disabled control.
     assert.equal(html.includes("disabled="), false);
   });
@@ -325,6 +327,115 @@ describe("heatmap outline", () => {
     assert.match(html, /たぶん含む/);
     assert.match(html, /bg-amber-100/);
     assert.equal(html.includes("ring-amber-400"), false);
+  });
+
+  it("shows a dash on a cell nobody answered and keeps the counts where someone did", () => {
+    // Arrange
+    const answered = { ...slot("2026-10-28T10:00", 1), yesCount: 1, maybeCount: 1 };
+    const emptyKey = "2026-10-29T10:00";
+
+    // Act
+    const html = renderToStaticMarkup(
+      <ResultsHeatmap
+        displaySlots={[
+          { ...display(answered.slotKey), viewerDate: "2026-10-28", viewerTime: "10:00" },
+          { ...display(emptyKey), viewerDate: "2026-10-29", viewerTime: "10:00" },
+        ]}
+        overlaps={[answered]}
+        locale="ja"
+        everyoneYesLabel="全員参加可"
+        everyoneMaybeLabel="たぶん含む"
+        scrollHint="横にスクロール"
+      />,
+    );
+
+    // Assert
+    assert.match(html, /○1/);
+    assert.match(html, /△1/);
+    assert.match(html, /—/);
+    assert.equal(html.includes("○0"), false);
+    assert.equal(html.includes("△0"), false);
+  });
+});
+
+describe("created page actions", () => {
+  it("makes copy the primary button and keeps edit settings quiet", () => {
+    // Arrange / Act
+    const schedule = render(
+      <CreatedPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialIntent="schedule"
+        initialTitle="定例"
+      />,
+    );
+    const attendance = render(
+      <CreatedPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialIntent="fixed"
+        initialTitle="出欠"
+      />,
+    );
+
+    // Assert — the share copy is the green button; edit settings is an outline link
+    for (const html of [schedule, attendance]) {
+      const edit = html.match(/<a[^>]*>設定を直す<\/a>/);
+      assert.ok(edit);
+      assert.match(edit[0], /border-slate-200/);
+      assert.equal(edit[0].includes("bg-emerald-600"), false);
+      assert.match(html, /s=copy/);
+      assert.equal(html.includes("utm_source"), false);
+      assert.equal(html.includes("utm_medium"), false);
+      const copyButtons = [...html.matchAll(/<button[^>]*>[\s\S]*?コピー<\/button>/g)];
+      assert.ok(copyButtons[0]);
+      assert.match(copyButtons[0][0], /bg-emerald-600/);
+      assert.match(copyButtons[1]?.[0] ?? "", /bg-slate-100/);
+    }
+  });
+});
+
+describe("answer grid width", () => {
+  it("stretches three columns across the card and lets four columns scroll", () => {
+    // Arrange
+    const days = ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"];
+    const slots = (count: number) =>
+      days.slice(0, count).map((day) => ({
+        slotKey: `${day}T18:00`,
+        organizerLabel: `${day} 18:00`,
+        viewerLabel: `${day} 18:00`,
+        viewerDate: day,
+        viewerTime: "18:00",
+      }));
+    const labels = { yes: "行ける", maybe: "たぶん", no: "不可", unanswered: "未回答" };
+
+    // Act
+    const three = renderToStaticMarkup(
+      <AvailabilityGrid
+        displaySlots={slots(3)}
+        answers={{}}
+        locale="ja"
+        labels={labels}
+        scrollHint="横にスクロール"
+        onChange={() => undefined}
+      />,
+    );
+    const four = renderToStaticMarkup(
+      <AvailabilityGrid
+        displaySlots={slots(4)}
+        answers={{}}
+        locale="ja"
+        labels={labels}
+        scrollHint="横にスクロール"
+        onChange={() => undefined}
+      />,
+    );
+
+    // Assert
+    assert.match(three, /table-fixed/);
+    assert.equal(three.includes("min-w-max"), false);
+    assert.match(four, /min-w-max/);
+    assert.equal(four.includes("table-fixed"), false);
   });
 });
 

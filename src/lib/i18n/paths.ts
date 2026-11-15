@@ -3,6 +3,18 @@ import type { Locale } from "@/lib/i18n/messages";
 import { getOccasionBySlug, OCCASIONS } from "@/lib/occasions/meta";
 import { getPair, PAIRS } from "@/lib/time-diff/pairs";
 
+/** One diary file the language switcher can land on. No body, so the header can carry the list. */
+export type BlogSwitchPost = {
+  slug: string;
+  date: string;
+  locale: Locale;
+};
+
+export type LocaleSwitchOptions = {
+  /** Diary files in both languages. Omit to keep the same slug. */
+  blogPosts?: readonly BlogSwitchPost[];
+};
+
 /**
  * Map a public pathname to the same screen in Japanese or English.
  *
@@ -13,15 +25,20 @@ import { getPair, PAIRS } from "@/lib/time-diff/pairs";
  *
  * @param pathname - Path only, with or without a query string.
  * @param locale - Locale the visitor should land in.
+ * @param options - Diary list for a blog post that does not share a slug.
  * @returns The path for that locale, still without a query string.
  * @example
  * ```ts
  * pathForLocale("/jisa/tokyo-new-york", "en");
  * ```
  */
-export function pathForLocale(pathname: string, locale: Locale): string {
+export function pathForLocale(
+  pathname: string,
+  locale: Locale,
+  options?: LocaleSwitchOptions,
+): string {
   const route = parseRoute(normalizePathname(pathname));
-  return formatRoute(route, locale);
+  return formatRoute(route, locale, options);
 }
 
 /**
@@ -49,14 +66,20 @@ export function localeFromPathname(pathname: string): Locale {
  * @param pathname - Current path.
  * @param search - Raw query without a leading `?`, or with one.
  * @param locale - Locale to open.
+ * @param options - Diary list. A post with no counterpart opens the index.
  * @returns Path plus the original query when there is one.
  * @example
  * ```ts
  * switchLocaleHref("/e/abc/results", "key=secret", "en");
  * ```
  */
-export function switchLocaleHref(pathname: string, search: string, locale: Locale): string {
-  return withSearch(pathForLocale(pathname, locale), search);
+export function switchLocaleHref(
+  pathname: string,
+  search: string,
+  locale: Locale,
+  options?: LocaleSwitchOptions,
+): string {
+  return withSearch(pathForLocale(pathname, locale, options), search);
 }
 
 /**
@@ -241,6 +264,44 @@ export function blogPostPath(slug: string, locale: Locale): string {
 /** RSS URL for a locale. @example blogFeedPath("ja") */
 export function blogFeedPath(locale: Locale): string {
   return `${blogIndexPath(locale)}/feed.xml`;
+}
+
+/**
+ * Language-switcher path for one diary URL.
+ *
+ * {@link switchLocaleHref} calls this. The same slug wins when that file
+ * exists, because those two files are one article. Otherwise a single
+ * same-day article in the other language is the landing page. Zero or
+ * several same-day articles open the index, so the toggle cannot 404 and
+ * cannot guess between two topics. hreflang stays on the same slug only.
+ * Different topics are not translations.
+ *
+ * @param slug - Filename without an extension, or `feed.xml`.
+ * @param locale - Language the visitor is opening.
+ * @param posts - Both languages. Omit to keep the paired slug.
+ * @returns A blog post path or the index.
+ * @example
+ * ```ts
+ * blogSwitchPath("2026-11-14-indexnow", "en", posts);
+ * ```
+ */
+export function blogSwitchPath(
+  slug: string,
+  locale: Locale,
+  posts?: readonly BlogSwitchPost[],
+): string {
+  if (slug === "feed.xml") return blogFeedPath(locale);
+  // Callers without the diary list keep the historical paired URL.
+  if (!posts) return blogPostPath(slug, locale);
+  const sameSlug = posts.some((post) => post.locale === locale && post.slug === slug);
+  if (sameSlug) return blogPostPath(slug, locale);
+  const source = posts.find((post) => post.slug === slug);
+  if (source) {
+    const sameDay = posts.filter((post) => post.locale === locale && post.date === source.date);
+    // One article that day is the counterpart. Two would be a guess.
+    if (sameDay.length === 1 && sameDay[0]) return blogPostPath(sameDay[0].slug, locale);
+  }
+  return blogIndexPath(locale);
 }
 
 /** Create-form URL for a locale. @example createPath("en") */
@@ -692,7 +753,7 @@ function parseRoute(path: string): Route {
   return { kind: "raw", pathname: path };
 }
 
-function formatRoute(route: Route, locale: Locale): string {
+function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions): string {
   if (route.kind === "home") return locale === "en" ? "/en" : "/";
   if (route.kind === "create") return locale === "en" ? "/en/create" : "/create";
   if (route.kind === "demo") return locale === "en" ? "/en/demo" : "/demo";
@@ -732,7 +793,7 @@ function formatRoute(route: Route, locale: Locale): string {
     return `${base}${route.tail}`;
   }
   if (route.kind === "blog-index") return blogIndexPath(locale);
-  if (route.kind === "blog-post") return blogPostPath(route.slug, locale);
+  if (route.kind === "blog-post") return blogSwitchPath(route.slug, locale, options?.blogPosts);
 
   // Unknown pages still switch by prefix so the header never dead-ends.
   if (locale === "en") {

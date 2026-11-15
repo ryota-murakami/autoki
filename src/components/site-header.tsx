@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
-import { createPath, homePath, timeDiffIndexPath } from "@/lib/i18n/paths";
+import { createPath, homePath, timeDiffIndexPath, type BlogSwitchPost } from "@/lib/i18n/paths";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -14,12 +14,13 @@ import { buttonVariants } from "@/components/ui/button";
  * Rendered from {@link SiteFrame} on every page. Compact labels at 375px
  * so the logo and buttons stay on one row.
  *
+ * @param blogPosts - Diary slugs and dates for the language toggle.
  * @example
  * ```tsx
- * <SiteHeader />
+ * <SiteHeader blogPosts={[]} />
  * ```
  */
-export function SiteHeader() {
+export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[] }) {
   const { t, locale } = useI18n();
   const pathname = usePathname();
   // The button's only job is to open this page, so it stays off while we are here.
@@ -60,7 +61,7 @@ export function SiteHeader() {
             <span className="sm:hidden">{t.nav.timeDiffShort}</span>
             <span className="hidden sm:inline">{t.nav.timeDiff}</span>
           </Link>
-          <LanguageSwitcher />
+          <LanguageSwitcher blogPosts={blogPosts} />
           {onCreatePage ? null : (
             <Link
               href={createPath(locale)}

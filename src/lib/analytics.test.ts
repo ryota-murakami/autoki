@@ -183,6 +183,21 @@ describe("utm query values", () => {
       campaign: "oct-2026",
     });
     assert.equal(utmFromSearchParams(new URLSearchParams("q=日程")), null);
+    assert.deepEqual(utmFromSearchParams(new URLSearchParams("s=copy")), {
+      source: "copy",
+      medium: "share",
+      campaign: null,
+    });
+    assert.deepEqual(utmFromSearchParams(new URLSearchParams("s=line")), {
+      source: "line",
+      medium: "share",
+      campaign: null,
+    });
+    assert.equal(utmFromSearchParams(new URLSearchParams("s=newsletter")), null);
+    assert.deepEqual(
+      utmFromSearchParams(new URLSearchParams("utm_source=newsletter&s=copy")),
+      { source: "newsletter", medium: null, campaign: null },
+    );
     assert.equal(sanitizeUtm("has space"), null);
     assert.equal(sanitizeUtm("ok_tag"), "ok_tag");
   });

@@ -113,23 +113,12 @@ export function CreatedPageClient({
               {t.create.edit.confirmedCleared}
             </p>
           ) : null}
-          {editPath ? (
-            <div className="space-y-2">
-              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {t.create.success.editCandidates}
-              </p>
-              <Link href={editPath} className={buttonVariants({ className: "w-full" })}>
-                {t.create.success.editSettings}
-              </Link>
-            </div>
-          ) : null}
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <Input readOnly value={shareUrl} />
               <Button
                 type="button"
-                variant="secondary"
                 className="w-full shrink-0 sm:w-auto"
                 onClick={() => copyLink(shareUrl, "share")}
               >
@@ -144,6 +133,20 @@ export function CreatedPageClient({
           ) : (
             <EventShareActions path={sharePath} title={title} intent={intent} />
           )}
+
+          {editPath ? (
+            <div className="space-y-2">
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {t.create.success.editCandidates}
+              </p>
+              <Link
+                href={editPath}
+                className={buttonVariants({ variant: "outline", className: "w-full" })}
+              >
+                {t.create.success.editSettings}
+              </Link>
+            </div>
+          ) : null}
 
           {resultsPath ? (
             <div className="space-y-2">
@@ -179,7 +182,7 @@ export function CreatedPageClient({
             {resultsPath ? (
               <Link
                 href={resultsPath}
-                className={buttonVariants({ className: "w-full flex-1" })}
+                className={buttonVariants({ variant: "outline", className: "w-full flex-1" })}
               >
                 {t.create.success.openResults}
               </Link>

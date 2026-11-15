@@ -174,7 +174,11 @@ export function ResultsOverview({
                         data-confirm-primary={isPrimaryChoice ? "" : undefined}
                         onClick={() => confirm.onConfirm(slot.slotKey)}
                       >
-                        {isPending ? t.calendar.confirming : t.calendar.confirm}
+                        {isPending
+                          ? t.calendar.confirming
+                          : confirm.confirmedSlot
+                            ? t.calendar.confirmChange
+                            : t.calendar.confirm}
                       </Button>
                     )
                   ) : null}

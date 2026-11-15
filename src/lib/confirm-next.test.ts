@@ -77,7 +77,7 @@ describe("confirmedInvite", () => {
   it("names the time and the link in both languages", () => {
     // Arrange
     const whenLabel = "10月28日(水) 18:00–19:00 (日本標準時)";
-    const url = "https://autoki.app/e/abc?utm_source=copy&utm_medium=share";
+    const url = "https://autoki.app/e/abc?s=copy";
 
     // Act / Assert — a missing placeholder would ship a broken paste
     for (const locale of ["ja", "en"] as const) {
@@ -91,7 +91,8 @@ describe("confirmedInvite", () => {
       });
       assert.match(text, /定例/);
       assert.match(text, /18:00/);
-      assert.match(text, /utm_source=copy/);
+      assert.match(text, /s=copy/);
+      assert.equal(text.includes("utm_source"), false);
       assert.equal(text.includes("{title}"), false);
       assert.equal(text.includes("{when}"), false);
       assert.equal(text.includes("{url}"), false);

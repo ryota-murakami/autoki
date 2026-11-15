@@ -109,6 +109,12 @@ export function ResultsHeatmap({
 
                   const overlap = byKey.get(display.slotKey);
                   const score = overlap?.score ?? 0;
+                  // A cell nobody marked stays a dash. Counts are for real answers.
+                  const answered =
+                    (overlap?.yesCount ?? 0) +
+                      (overlap?.maybeCount ?? 0) +
+                      (overlap?.noCount ?? 0) >
+                    0;
                   // Outline only when every respondent said ○.
                   const outlined = heatmapOutline(overlap ?? null);
                   const attendance = overlap
@@ -138,10 +144,14 @@ export function ResultsHeatmap({
                           outlined && "ring-2 ring-inset ring-white dark:ring-emerald-200",
                         )}
                       >
-                        <div className="font-bold">{formatScore(score)}</div>
-                        <div className="text-[10px] opacity-80">
-                          ○{overlap?.yesCount ?? 0} △{overlap?.maybeCount ?? 0}
+                        <div className={answered ? "font-bold" : "font-medium text-slate-400"}>
+                          {answered ? formatScore(score) : "—"}
                         </div>
+                        {answered ? (
+                          <div className="text-[10px] opacity-80">
+                            ○{overlap?.yesCount ?? 0} △{overlap?.maybeCount ?? 0}
+                          </div>
+                        ) : null}
                         {attendance ? (
                           <div className="mt-0.5 max-w-full text-[9px] font-semibold leading-none whitespace-nowrap">
                             {attendance}

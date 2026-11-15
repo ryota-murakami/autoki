@@ -3,8 +3,11 @@ import { describe, it } from "node:test";
 import { ALTERNATIVES } from "@/lib/alternatives/meta";
 import { OCCASIONS } from "@/lib/occasions/meta";
 import { PAIRS } from "@/lib/time-diff/pairs";
+import { getPost, listPosts } from "@/lib/blog/posts";
 import {
   absoluteHreflang,
+  blogIndexPath,
+  blogPostPath,
   buildSitemapEntries,
   englishSuggestionHref,
   hreflangAlternates,
@@ -15,6 +18,7 @@ import {
   pathForLocale,
   showsEnglishSuggestion,
   switchLocaleHref,
+  type BlogSwitchPost,
 } from "@/lib/i18n/paths";
 import { browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
 
@@ -140,6 +144,60 @@ describe("locale routing", () => {
     assert.equal(englishSuggestionHref("/not-a-page", ""), "/en");
   });
 
+  it("opens a real diary page from every language toggle", () => {
+    // Arrange — the files on disk, including same-day posts with different slugs
+    const blogPosts: BlogSwitchPost[] = (["ja", "en"] as const).flatMap((locale) =>
+      listPosts(locale).map((post) => ({
+        slug: post.slug,
+        date: post.date,
+        locale: post.lang,
+      })),
+    );
+
+    // Act / Assert — the toggle never builds a URL that 404s
+    for (const post of blogPosts) {
+      const from = blogPostPath(post.slug, post.locale);
+      const to = post.locale === "ja" ? "en" : "ja";
+      const href = switchLocaleHref(from, "internal=1", to, { blogPosts });
+      const path = href.split("?")[0] ?? href;
+      assert.equal(href.endsWith("internal=1") || href.includes("internal=1"), true);
+      if (path === blogIndexPath(to)) continue;
+      const slug = path.slice(path.lastIndexOf("/") + 1);
+      assert.ok(getPost(slug, to), href);
+    }
+    assert.equal(
+      switchLocaleHref("/blog/2026-11-14-indexnow", "", "en", { blogPosts }).split("?")[0],
+      "/en/blog/2026-11-14-rain-dates",
+    );
+    assert.equal(
+      switchLocaleHref("/en/blog/2026-11-14-rain-dates", "", "ja", { blogPosts }).split("?")[0],
+      "/blog/2026-11-14-indexnow",
+    );
+    assert.equal(
+      switchLocaleHref("/blog/2026-10-22-hello", "", "en", { blogPosts }),
+      "/en/blog/2026-10-22-hello",
+    );
+    assert.equal(
+      switchLocaleHref("/blog/feed.xml", "", "en", { blogPosts }),
+      "/en/blog/feed.xml",
+    );
+
+    const ambiguous: BlogSwitchPost[] = [
+      { slug: "2026-12-01-one", date: "2026-12-01", locale: "ja" },
+      { slug: "2026-12-01-alpha", date: "2026-12-01", locale: "en" },
+      { slug: "2026-12-01-beta", date: "2026-12-01", locale: "en" },
+      { slug: "2026-12-02-only", date: "2026-12-02", locale: "ja" },
+    ];
+    assert.equal(
+      switchLocaleHref("/blog/2026-12-01-one", "", "en", { blogPosts: ambiguous }),
+      "/en/blog",
+    );
+    assert.equal(
+      switchLocaleHref("/blog/2026-12-02-only", "", "en", { blogPosts: ambiguous }),
+      "/en/blog",
+    );
+  });
+
   it("offers the English banner on marketing pages and hides it on create and event pages", () => {
     // Arrange / Act / Assert
     assert.equal(showsEnglishSuggestion("/"), true);
@@ -173,6 +231,12 @@ describe("browser language hint", () => {
 });
 
 describe("hreflang alternates", () => {
+  it("drops a share mark from the canonical path", () => {
+    // Arrange / Act / Assert — `?s=copy` is a visit tag, not a second page
+    assert.equal(hreflangAlternates("/e/abc?s=copy").canonical, "/e/abc");
+    assert.equal(hreflangAlternates("/en/e/abc?s=line").canonical, "/en/e/abc");
+  });
+
   it("points ja, en, and x-default at the locale pair with Japanese as the default", () => {
     // Arrange
     const jaPath = "/jisa/tokyo-new-york";

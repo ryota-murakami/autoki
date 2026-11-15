@@ -9,6 +9,7 @@ import {
   formatScore,
   formatSlotInTimezone,
   createSlotFailure,
+  defaultCreateDate,
   defaultTimeEndMinutes,
   durationThatFitsWindow,
   emptyCandidateReason,
@@ -501,6 +502,47 @@ describe("hydrateStoredAnswers", () => {
     // Assert
     assert.equal(hydrated["2026-10-28T19:00"], "unanswered");
     assert.equal(hydrated["2026-10-28T20:00"], "no");
+  });
+});
+
+describe("default create date", () => {
+  it("keeps today before 09:00 and moves to tomorrow once that start has begun", () => {
+    // Arrange — 08:30, 09:00, and 12:00 in Tokyo on 2026-11-15
+    const early = new Date("2026-11-14T23:30:00.000Z");
+    const atStart = new Date("2026-11-15T00:00:00.000Z");
+    const afternoon = new Date("2026-11-15T03:00:00.000Z");
+
+    // Act
+    const stillToday = defaultCreateDate("Asia/Tokyo", early, 9 * 60);
+    const fromNine = defaultCreateDate("Asia/Tokyo", atStart, 9 * 60);
+    const later = defaultCreateDate("Asia/Tokyo", afternoon, 9 * 60);
+    const open = createSlotFailure(
+      {
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "fixed",
+        specificDatetimes: JSON.stringify([`${later}T09:00/11:00`]),
+        timeStart: 0,
+        timeEnd: 24,
+        timeStartMinutes: 9 * 60,
+        timeEndMinutes: 11 * 60,
+        slotDurationMinutes: 120,
+      },
+      afternoon,
+    );
+
+    // Assert — the default 09:00–11:00 block is still ahead, in Tokyo and New York
+    assert.equal(stillToday, "2026-11-15");
+    assert.equal(fromNine, "2026-11-16");
+    assert.equal(later, "2026-11-16");
+    assert.equal(open, null);
+    assert.equal(
+      defaultCreateDate("America/New_York", new Date("2026-11-15T13:59:00.000Z"), 9 * 60),
+      "2026-11-15",
+    );
+    assert.equal(
+      defaultCreateDate("America/New_York", new Date("2026-11-15T14:00:00.000Z"), 9 * 60),
+      "2026-11-16",
+    );
   });
 });
 

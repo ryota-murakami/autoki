@@ -39,6 +39,7 @@ import { labelForZone } from "@/lib/time-diff/cities";
 import {
   addCalendarDays,
   createSlotFailure,
+  defaultCreateDate,
   defaultTimeEndMinutes,
   detectTimezone,
   formatClockMinutes,
@@ -348,6 +349,11 @@ function CreateEventFormBody({
   const title = titleOverride ?? prefill.title ?? template?.formTitle ?? "";
   // Untouched dates follow the zone that will be saved, including the post-hydration browser zone.
   const suggestedRange = useMemo(() => getDefaultDateRange(timezone), [timezone]);
+  // 09:00 has started, so the untouched range and the attendance block begin tomorrow.
+  const rangeAnchor = useMemo(
+    () => defaultCreateDate(timezone, new Date(), 9 * 60),
+    [timezone],
+  );
   // The Change control opens the picker; city-pair links open it on their own.
   const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
   const timezoneOpen = revealFromLink || timezoneForcedOpen;
@@ -374,8 +380,8 @@ function CreateEventFormBody({
         : null,
   );
   const defaultFixedBlocks = useMemo(
-    () => [{ date: suggestedRange.start, startMinutes: 9 * 60, endMinutes: 11 * 60 }],
-    [suggestedRange.start],
+    () => [{ date: rangeAnchor, startMinutes: 9 * 60, endMinutes: 11 * 60 }],
+    [rangeAnchor],
   );
   const fixedBlocks = fixedOverride ?? defaultFixedBlocks;
   const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(
@@ -392,8 +398,8 @@ function CreateEventFormBody({
   const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(
     edit?.rangeEnd ?? seed?.rangeEnd ?? null,
   );
-  const rangeStart = rangeStartOverride ?? suggestedRange.start;
-  const rangeEnd = rangeEndOverride ?? suggestedRange.end;
+  const rangeStart = rangeStartOverride ?? rangeAnchor;
+  const rangeEnd = rangeEndOverride ?? addCalendarDays(rangeAnchor, 6);
   const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(
     edit ? edit.specificDays : seed ? seed.specificDays : null,
   );
@@ -405,7 +411,7 @@ function CreateEventFormBody({
     edit?.specificDatetimes ?? seed?.specificDatetimes ?? [],
   );
   const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
-  const newDate = newDateOverride ?? suggestedRange.start;
+  const newDate = newDateOverride ?? rangeAnchor;
   const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
   const [slotDurationOverride, setSlotDurationOverride] = useState<number | null>(
     edit?.slotDurationMinutes ?? seed?.slotDurationMinutes ?? null,

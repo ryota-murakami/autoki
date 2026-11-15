@@ -304,6 +304,7 @@ export type Messages = {
     downloadIcs: string;
     confirm: string;
     confirming: string;
+    confirmChange: string;
     confirmed: string;
     confirmedState: string;
     confirmedTitle: string;
@@ -766,6 +767,7 @@ export const ja: Messages = {
     downloadIcs: "カレンダーに追加 (.ics)",
     confirm: "この時間で確定",
     confirming: "確定しています…",
+    confirmChange: "この時間に変更",
     confirmed: "確定",
     confirmedState: "確定済み",
     confirmedTitle: "確定した日程",
@@ -779,7 +781,7 @@ export const ja: Messages = {
     stickyLabel: "いちばん重なる時間",
     listHint: "別の時間にするときは、その行の「この時間で確定」を押してください。",
     confirmedListHint:
-      "確定した時間はページ上部に出ています。変えたいときは、別の行を確定してください。",
+      "確定した時間はページ上部に出ています。変えたいときは、別の行の「この時間に変更」を押してください。",
     tellTitle: "参加者に知らせる",
     tellHint:
       "この文面を送ると、開いた人の画面の先頭に確定した時間が出ます。あうときはメールを送りません。",
@@ -1213,6 +1215,7 @@ export const en = {
     downloadIcs: "Add to calendar (.ics)",
     confirm: "Confirm this time",
     confirming: "Confirming…",
+    confirmChange: "Change to this time",
     confirmed: "Confirmed",
     confirmedState: "Confirmed",
     confirmedTitle: "Confirmed time",
@@ -1226,7 +1229,7 @@ export const en = {
     stickyLabel: "Best overlap",
     listHint: "To pick a different time, press Confirm this time on that row.",
     confirmedListHint:
-      "The confirmed time is at the top of this page. Confirm another row to change it.",
+      "The confirmed time is at the top of this page. Press Change to this time on another row.",
     tellTitle: "Tell participants",
     tellHint:
       "Anyone who opens the link sees this time at the top. Autoki does not send email.",
