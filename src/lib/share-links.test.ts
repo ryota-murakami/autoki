@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import { parseCreatePrefill } from "@/lib/create-prefill";
 import { en, formatMessage, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
@@ -7,6 +7,8 @@ import {
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
   SHARE_CHANNELS,
   SHARE_UTM_MEDIUM,
+  CONFIRM_SHARE_MEDIUM,
+  confirmedEventShareUrl,
   eventIdFromEventPath,
   eventShareUrl,
   footerHref,
@@ -90,6 +92,26 @@ describe("event share urls", () => {
     assert.equal(message.includes("utm_source"), false);
     assert.equal(message.includes("utm_medium"), false);
     assert.equal(message.includes("key="), false);
+  });
+
+  test("tags a decided-time link as a confirm copy and drops the organizer key", () => {
+    // Arrange
+    const origin = "https://autoki.app";
+
+    // Act
+    const shared = new URL(
+      confirmedEventShareUrl(origin, "/e/abc/results?key=secret", "copy"),
+    );
+    const relative = confirmedEventShareUrl("", "/en/e/abc", "line");
+
+    // Assert — medium confirm is not the first-invite `s=copy` link
+    assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc/results");
+    assert.equal(shared.searchParams.get("utm_source"), "copy");
+    assert.equal(shared.searchParams.get("utm_medium"), CONFIRM_SHARE_MEDIUM);
+    assert.equal(shared.searchParams.get("s"), null);
+    assert.equal(shared.searchParams.get("key"), null);
+    assert.equal(relative, "/en/e/abc?utm_source=line&utm_medium=confirm");
+    assert.equal(sanitizeUtm(CONFIRM_SHARE_MEDIUM), "confirm");
   });
 });
 

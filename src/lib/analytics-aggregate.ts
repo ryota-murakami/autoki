@@ -70,6 +70,8 @@ export type DailySummary = {
   eventEdits: number;
   /** Organizer set a final slot (`slot_confirm`). Clearing a slot is not counted. */
   slotConfirms: number;
+  /** Organizer copied the decided-time message (`confirm_share_copy`). */
+  confirmShareCopies: number;
   /** `create_event` rows whose metadata `maybe_enabled` is true. */
   maybeEnabled: number;
   /** `create_event` rows whose metadata `maybe_enabled` is false. */
@@ -296,6 +298,8 @@ export function typeToSummaryKey(
       return "eventEdits";
     case "slot_confirm":
       return "slotConfirms";
+    case "confirm_share_copy":
+      return "confirmShareCopies";
     case "settings_maybe_toggled":
       return "maybeToggles";
   }
@@ -324,6 +328,7 @@ function emptyDaily(date: string): DailySummary {
     calendarAdds: 0,
     eventEdits: 0,
     slotConfirms: 0,
+    confirmShareCopies: 0,
     maybeEnabled: 0,
     maybeDisabled: 0,
     maybeToggles: 0,
@@ -508,6 +513,7 @@ function toBreakdown(
  * `calendarAdds` counts `calendar_add` (Google Calendar and .ics).
  * `eventEdits` counts `event_edit` (an organizer changed an existing event).
  * `slotConfirms` counts `slot_confirm` (an organizer set the final slot).
+ * `confirmShareCopies` counts `confirm_share_copy` (the decided-time message was copied).
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
@@ -672,6 +678,7 @@ export function aggregateAnalytics(
       calendarAdds: totals.calendarAdds,
       eventEdits: totals.eventEdits,
       slotConfirms: totals.slotConfirms,
+      confirmShareCopies: totals.confirmShareCopies,
       maybeEnabled: totals.maybeEnabled,
       maybeDisabled: totals.maybeDisabled,
       maybeToggles: totals.maybeToggles,

@@ -11,6 +11,15 @@ export type ShareChannel = (typeof SHARE_CHANNELS)[number];
 export const SHARE_UTM_MEDIUM = "share";
 
 /**
+ * Medium on a link that says the time is already chosen.
+ *
+ * {@link confirmedEventShareUrl} writes this with `utm_source`. A first
+ * invite stays on {@link SHARE_UTM_MEDIUM} so the two opens stay apart
+ * in the utm table.
+ */
+export const CONFIRM_SHARE_MEDIUM = "confirm";
+
+/**
  * Short query on a link a person will read.
  *
  * {@link eventShareUrl} writes `?s=copy` instead of `utm_source` and
@@ -41,12 +50,52 @@ const X_SHARE_ENDPOINT = "https://x.com/intent/tweet";
  * ```
  */
 export function eventShareUrl(origin: string, path: string, source: ShareChannel): string {
-  // Query on `path` is dropped so a results `key` cannot leak onto a public share.
-  const pathname = path.split("#")[0]?.split("?")[0] || "/";
-  const url = new URL(pathname, `${origin.replace(/\/+$/, "") || "https://autoki.app"}/`);
+  const url = shareUrl(origin, path);
   url.searchParams.set(SHARE_QUERY_KEY, source);
   if (!origin) return `${url.pathname}${url.search}`;
   return url.toString();
+}
+
+/**
+ * Public event URL for a message that says the time is already set.
+ *
+ * {@link ConfirmedSchedule} puts this in the paste, and the LINE / X
+ * buttons on that card use it too. Source stays a {@link ShareChannel}.
+ * Medium is {@link CONFIRM_SHARE_MEDIUM}, not {@link SHARE_UTM_MEDIUM},
+ * so a reopen after the decision is not mixed with the first invite.
+ * The organizer secret on `path` is dropped, same as {@link eventShareUrl}.
+ *
+ * @param origin - `window.location.origin`, or `""` during SSR.
+ * @param path - Locale event path such as `/e/abc` or `/en/e/abc`.
+ * @param source - Which button produced the link. The paste uses `copy`.
+ * @returns Absolute URL when `origin` is set, otherwise a path plus query.
+ * @example
+ * ```ts
+ * confirmedEventShareUrl("https://autoki.app", "/e/abc", "copy");
+ * ```
+ */
+export function confirmedEventShareUrl(origin: string, path: string, source: ShareChannel): string {
+  const url = shareUrl(origin, path);
+  url.searchParams.set("utm_source", source);
+  url.searchParams.set("utm_medium", CONFIRM_SHARE_MEDIUM);
+  if (!origin) return `${url.pathname}${url.search}`;
+  return url.toString();
+}
+
+/**
+ * Event URL with no query yet.
+ *
+ * {@link eventShareUrl} and {@link confirmedEventShareUrl} both start
+ * here so a results `key` cannot ride along on a public link.
+ *
+ * @param origin - Browser origin, or `""` before hydration.
+ * @param path - Locale event path. Query and hash are ignored.
+ * @returns A URL object. Callers add the campaign params.
+ */
+function shareUrl(origin: string, path: string): URL {
+  // Query on `path` is dropped so a results `key` cannot leak onto a public share.
+  const pathname = path.split("#")[0]?.split("?")[0] || "/";
+  return new URL(pathname, `${origin.replace(/\/+$/, "") || "https://autoki.app"}/`);
 }
 
 /**

@@ -7,10 +7,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/provider";
 import { formatMessage } from "@/lib/i18n/messages";
+import { trackClientEvent } from "@/lib/analytics-client";
 import {
+  confirmedEventShareUrl,
   eventShareUrl,
   lineShareHref,
   xShareHref,
+  type ShareChannel,
 } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 
@@ -55,6 +58,7 @@ function shareSupportServerSnapshot(): boolean {
  * @param title - Event name. Empty only when the event has no title.
  * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times. Ignored when `messages` is set.
  * @param messages - Replaces the invite lines. {@link ConfirmedSchedule} passes the decided-time wording.
+ * @param purpose - `confirm` tags links with medium `confirm` and records a copy of that message.
  * @example
  * ```tsx
  * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" />
@@ -65,6 +69,7 @@ export function EventShareActions({
   title,
   intent = "schedule",
   messages,
+  purpose = "invite",
 }: {
   path: string;
   title: string;
@@ -74,6 +79,8 @@ export function EventShareActions({
     invite: string;
     inviteLabel: string;
   };
+  /** Decided-time card. The first invite on the created page stays `invite`. */
+  purpose?: "invite" | "confirm";
 }) {
   const { t } = useI18n();
   const origin = useWindowOrigin();
@@ -83,8 +90,12 @@ export function EventShareActions({
     shareSupportServerSnapshot,
   );
 
-  const copyUrl = eventShareUrl(origin, path, "copy");
-  const lineHref = origin ? lineShareHref(eventShareUrl(origin, path, "line")) : "";
+  const trackedUrl = (source: ShareChannel) =>
+    purpose === "confirm"
+      ? confirmedEventShareUrl(origin, path, source)
+      : eventShareUrl(origin, path, source);
+  const copyUrl = trackedUrl("copy");
+  const lineHref = origin ? lineShareHref(trackedUrl("line")) : "";
   // A confirmed time replaces both the schedule and the attendance invite.
   const fixed = !messages && intent === "fixed";
   const shareText =
@@ -96,7 +107,7 @@ export function EventShareActions({
       : fixed
         ? t.create.success.shareTextFixedPlain
         : t.create.success.shareTextPlain);
-  const xHref = origin ? xShareHref(eventShareUrl(origin, path, "x"), shareText) : "";
+  const xHref = origin ? xShareHref(trackedUrl("x"), shareText) : "";
   const invite =
     messages?.invite ??
     formatMessage(
@@ -115,7 +126,10 @@ export function EventShareActions({
   const inviteLabel = messages?.inviteLabel ?? t.create.success.inviteLabel;
 
   const shareNative = async () => {
-    const url = eventShareUrl(window.location.origin, path, "webshare");
+    const url =
+      purpose === "confirm"
+        ? confirmedEventShareUrl(window.location.origin, path, "webshare")
+        : eventShareUrl(window.location.origin, path, "webshare");
     try {
       await navigator.share({
         title: title || undefined,
@@ -127,39 +141,63 @@ export function EventShareActions({
     }
   };
 
+  const channels = (
+    <div className="grid grid-cols-2 gap-2">
+      <ShareAnchor href={lineHref} label={t.create.success.shareOnLine} />
+      <ShareAnchor href={xHref} label={t.create.success.shareOnX} />
+      {canWebShare ? (
+        <button
+          type="button"
+          onClick={shareNative}
+          className={buttonVariants({
+            variant: "outline",
+            className: "col-span-2 w-full",
+          })}
+        >
+          <Share2 className="h-4 w-4" aria-hidden />
+          {t.create.success.shareNative}
+        </button>
+      ) : null}
+    </div>
+  );
+  const paste = (
+    <div className="space-y-2">
+      <Label>{inviteLabel}</Label>
+      <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+        {invite}
+      </p>
+      <CopyTextButton
+        text={invite}
+        label={t.create.success.copyInvite}
+        copiedLabel={t.create.success.copied}
+        variant={messages ? "default" : "secondary"}
+        className={messages ? "w-full" : undefined}
+        track={purpose === "confirm" ? "confirm_share_copy" : undefined}
+        onCopied={
+          purpose === "confirm"
+            ? () => {
+                trackClientEvent("confirm_share_copy", { path });
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2">
-        <ShareAnchor href={lineHref} label={t.create.success.shareOnLine} />
-        <ShareAnchor href={xHref} label={t.create.success.shareOnX} />
-        {canWebShare ? (
-          <button
-            type="button"
-            onClick={shareNative}
-            className={buttonVariants({
-              variant: "outline",
-              className: "col-span-2 w-full",
-            })}
-          >
-            <Share2 className="h-4 w-4" aria-hidden />
-            {t.create.success.shareNative}
-          </button>
-        ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <Label>{inviteLabel}</Label>
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-          {invite}
-        </p>
-        <CopyTextButton
-          text={invite}
-          label={t.create.success.copyInvite}
-          copiedLabel={t.create.success.copied}
-          variant={messages ? "default" : "secondary"}
-          className={messages ? "w-full" : undefined}
-        />
-      </div>
+      {/* The decided message is what gets pasted into LINE. Channel buttons follow it. */}
+      {purpose === "confirm" ? (
+        <>
+          {paste}
+          {channels}
+        </>
+      ) : (
+        <>
+          {channels}
+          {paste}
+        </>
+      )}
     </div>
   );
 }

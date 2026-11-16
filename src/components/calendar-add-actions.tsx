@@ -26,6 +26,8 @@ type CalendarAddActionsProps = {
   organizerTimezone: string;
   viewerTimezone: string;
   durationMinutes: number;
+  /** Participant confirmed page. The organizer card keeps the quieter outline buttons. */
+  prominent?: boolean;
 };
 
 /**
@@ -51,6 +53,7 @@ export function CalendarAddActions({
   organizerTimezone,
   viewerTimezone,
   durationMinutes,
+  prominent = false,
 }: CalendarAddActionsProps) {
   const { t, locale } = useI18n();
   const range = useMemo(
@@ -77,14 +80,23 @@ export function CalendarAddActions({
   };
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+    <div
+      className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap"
+      data-calendar-emphasis={prominent ? "primary" : "quiet"}
+    >
       <a
         href={googleHref}
         target="_blank"
         rel="noopener noreferrer"
         data-calendar="google"
         data-slot-key={slotKey}
-        className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+        className={cn(
+          buttonVariants({
+            variant: prominent ? "default" : "outline",
+            size: prominent ? "lg" : "sm",
+          }),
+          actionClass,
+        )}
         onClick={() => track("google")}
       >
         {t.calendar.addGoogle}
@@ -95,7 +107,10 @@ export function CalendarAddActions({
           download
           data-calendar="ics"
           data-slot-key={slotKey}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+          className={cn(
+            buttonVariants({ variant: "outline", size: prominent ? "lg" : "sm" }),
+            actionClass,
+          )}
         >
           {t.calendar.downloadIcs}
         </a>
@@ -104,7 +119,10 @@ export function CalendarAddActions({
           type="button"
           data-calendar="ics"
           data-slot-key={slotKey}
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }), actionClass)}
+          className={cn(
+            buttonVariants({ variant: "outline", size: prominent ? "lg" : "sm" }),
+            actionClass,
+          )}
           onClick={() => {
             track("ics");
             downloadIcsFile(

@@ -25,6 +25,8 @@ export function CopyTextButton({
   copiedLabel,
   variant = "secondary",
   className,
+  onCopied,
+  track,
 }: {
   text: string;
   label: string;
@@ -32,6 +34,10 @@ export function CopyTextButton({
   /** Confirmed-time share uses the primary style. Sample invites stay secondary. */
   variant?: "default" | "secondary";
   className?: string;
+  /** Runs after the clipboard write succeeds. A denied clipboard does not call this. */
+  onCopied?: () => void;
+  /** Rendered as `data-track` so tests can see which copy this button records. */
+  track?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -40,11 +46,13 @@ export function CopyTextButton({
       type="button"
       variant={variant}
       className={className}
+      data-track={track}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
+          onCopied?.();
         } catch {
           setCopied(false);
         }

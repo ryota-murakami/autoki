@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import { NextRequest } from "next/server";
 import { analyticsContextFromRequest, analyticsSummaryAllowed } from "./analytics";
 import {
@@ -759,6 +759,44 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.total, 2);
     assert.equal(summary.daily[0]?.slotConfirms, 1);
     assert.equal(summary.daily[0]?.calendarAdds, 1);
+  });
+
+  test("counts a copied decided-time message apart from calendar adds and internal checks", () => {
+    // Arrange — copying the LINE paste is not a calendar add
+    const rows = [
+      {
+        type: "confirm_share_copy",
+        createdAt: "2026-10-29T02:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/results",
+        internal: 0,
+      },
+      {
+        type: "confirm_share_copy",
+        createdAt: "2026-10-29T02:05:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc/results",
+        internal: 1,
+      },
+      {
+        type: "calendar_add",
+        createdAt: "2026-10-29T02:06:00.000Z",
+        visitorId: "visitor-guest00000001",
+        path: "/e/abc",
+        metadata: '{"type":"google"}',
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.confirmShareCopies, 1);
+    assert.equal(summary.totals.calendarAdds, 1);
+    assert.equal(summary.totals.slotConfirms, 0);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.daily[0]?.confirmShareCopies, 1);
   });
 
   it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {

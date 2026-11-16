@@ -8,7 +8,7 @@ import { formatSlotRange } from "@/lib/calendar";
 import { confirmedInvite } from "@/lib/confirm-next";
 import { formatMessage } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/provider";
-import { eventShareUrl } from "@/lib/share-links";
+import { confirmedEventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 
 type ConfirmedScheduleProps = {
@@ -69,7 +69,7 @@ export function ConfirmedSchedule({
     ? confirmedInvite({
         title,
         whenLabel: label,
-        url: eventShareUrl(origin, tellParticipants.path, "copy"),
+        url: confirmedEventShareUrl(origin, tellParticipants.path, "copy"),
         withTitle: t.calendar.decidedInviteWithTitle,
         plain: t.calendar.decidedInvite,
       })
@@ -105,6 +105,7 @@ export function ConfirmedSchedule({
             <EventShareActions
               path={tellParticipants.path}
               title={title}
+              purpose="confirm"
               messages={{
                 shareText,
                 invite,
@@ -125,6 +126,8 @@ export function ConfirmedSchedule({
             organizerTimezone={organizerTimezone}
             viewerTimezone={viewerTimezone}
             durationMinutes={durationMinutes}
+            // The organizer's primary action is the paste above. Participants land here to save the time.
+            prominent={!tellParticipants}
           />
         </div>
         {onClear ? (

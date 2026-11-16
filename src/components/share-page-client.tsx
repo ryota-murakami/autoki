@@ -8,7 +8,12 @@ import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { PageGuide } from "@/components/page-guide";
-import { ParticipantFooter, ParticipantSavedScreen } from "@/components/participant-prompts";
+import {
+  confirmedParticipantLead,
+  ParticipantCreateCta,
+  ParticipantFooter,
+  ParticipantSavedScreen,
+} from "@/components/participant-prompts";
 import { absoluteEventUrl } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
 import {
@@ -288,6 +293,12 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   }
 
   const eventUrl = absoluteEventUrl(origin, eventPath(event.id, locale));
+  const publicPath = eventPath(event.id, locale);
+  const showingSaved = (submitted || hasStoredAnswer) && !editing;
+  const lead = confirmedParticipantLead({
+    confirmed: Boolean(event.confirmedSlot),
+    justSaved: showingSaved && submitted,
+  });
   const confirmed = event.confirmedSlot ? (
     <ConfirmedSchedule
       title={event.title}
@@ -299,17 +310,24 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       eventUrl={eventUrl}
     />
   ) : null;
+  const confirmedCreate = lead.showReturnCta ? (
+    <div data-confirmed-create>
+      <ParticipantCreateCta eventPath={publicPath} className="mb-6" />
+    </div>
+  ) : null;
 
   // Answered participants are the people most likely to host the next poll.
   if ((submitted || hasStoredAnswer) && !editing) {
     return (
       <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
         {confirmed}
+        {confirmedCreate}
         <ParticipantSavedScreen
           justSaved={submitted}
           eventTitle={event.title}
           displayName={displayName}
-          eventPath={eventPath(event.id, locale)}
+          eventPath={publicPath}
+          hideReturnCta={lead.hideSavedReturnCta}
           onEdit={() => {
             setSubmitted(false);
             setEditing(true);
@@ -354,6 +372,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   return (
     <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       {confirmed}
+      {confirmedCreate}
       <PageGuide
         title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
         steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}

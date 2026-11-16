@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import { type FormEvent, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
-import { ParticipantSavedScreen } from "@/components/participant-prompts";
+import {
+  confirmedParticipantLead,
+  ParticipantSavedScreen,
+} from "@/components/participant-prompts";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { PARTICIPANT_AFTER_SUBMIT_PLACEMENT } from "@/lib/share-links";
 
@@ -25,6 +28,40 @@ function savedScreen(locale: "ja" | "en", justSaved: boolean, eventPath: string)
     </ParticipantSavedScreen>,
   );
 }
+
+describe("confirmed participant lead", () => {
+  test("puts the create prompt under a confirmed time except at the moment of saving", () => {
+    // Arrange / Act
+    const reopen = confirmedParticipantLead({ confirmed: true, justSaved: false });
+    const fresh = confirmedParticipantLead({ confirmed: true, justSaved: true });
+    const open = confirmedParticipantLead({ confirmed: false, justSaved: false });
+
+    // Assert — a LINE reopen has no stored save, so the pill sits under the time
+    assert.deepEqual(reopen, { showReturnCta: true, hideSavedReturnCta: true });
+    assert.deepEqual(fresh, { showReturnCta: false, hideSavedReturnCta: true });
+    assert.deepEqual(open, { showReturnCta: false, hideSavedReturnCta: false });
+  });
+
+  test("hides the second create pill when the confirmed card already shows it", () => {
+    // Arrange / Act
+    const html = render(
+      "ja",
+      <ParticipantSavedScreen
+        justSaved={false}
+        eventTitle="金曜の打ち合わせ"
+        displayName="田中"
+        eventPath="/e/abc"
+        hideReturnCta
+        onEdit={() => undefined}
+      />,
+    );
+
+    // Assert
+    assert.match(html, /このブラウザでは回答済みです/);
+    assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
+    assert.equal(html.includes("あなたも日程調整を作る"), false);
+  });
+});
 
 describe("saved answer confirmation", () => {
   it("shows the host invitation above the edit button after submit, with the results still on the page", () => {

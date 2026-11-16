@@ -776,7 +776,7 @@ export const ja: Messages = {
     awaitingOrganizer: "主催者が日程を確定すると、カレンダーに追加できます。",
     nextTitle: "いちばん重なる時間",
     nextHint:
-      "確定すると、参加者の画面の先頭にこの時間が出ます。メールは届かないので、あとでリンクを送って知らせてください。",
+      "確定すると、LINEに貼れる文面が出ます。開いた人の画面の先頭に、この時間とカレンダー追加が出ます。メールは送りません。",
     otherTimes: "ほかの時間を見る",
     stickyLabel: "いちばん重なる時間",
     listHint: "別の時間にするときは、その行の「この時間で確定」を押してください。",
@@ -1224,7 +1224,7 @@ export const en = {
     awaitingOrganizer: "You can add this to your calendar once the organizer confirms a time.",
     nextTitle: "Best overlap",
     nextHint:
-      "Confirming shows this time at the top of the page people already have. Autoki does not send email, so share the link afterward.",
+      "Confirming gives you a short message to paste into a chat. Opening it shows this time and add-to-calendar at the top. Autoki does not send email.",
     otherTimes: "See the other times",
     stickyLabel: "Best overlap",
     listHint: "To pick a different time, press Confirm this time on that row.",

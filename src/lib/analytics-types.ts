@@ -30,6 +30,8 @@ export const ANALYTICS_TYPES = [
   "settings_maybe_toggled",
   /** Organizer set the one confirmed slot. Clearing it is not this event. */
   "slot_confirm",
+  /** Organizer copied the decided-time message. Not a share-button click. */
+  "confirm_share_copy",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

@@ -40,6 +40,37 @@ export function savedAnswerCreatePrompt(justSaved: boolean): SavedAnswerCreatePr
 }
 
 /**
+ * Where the create prompt sits once a time is confirmed.
+ *
+ * {@link SharePageClient} calls this for both the answer form and the
+ * saved-answer screen. A confirmed visit leads with the decided time.
+ * The older pill goes directly under that card, except at the moment of
+ * a fresh save, which already shows {@link ParticipantAfterSubmitCard}.
+ * The saved screen then hides its own copy of the pill.
+ *
+ * @param confirmed - The organizer has set one slot.
+ * @param justSaved - This session just stored an answer. False on a reopen and on the form.
+ * @returns Whether to render {@link ParticipantCreateCta} under the schedule, and whether the saved screen should skip its pill.
+ * @example
+ * ```ts
+ * confirmedParticipantLead({ confirmed: true, justSaved: false });
+ * ```
+ */
+export function confirmedParticipantLead(input: {
+  confirmed: boolean;
+  justSaved: boolean;
+}): { showReturnCta: boolean; hideSavedReturnCta: boolean } {
+  if (!input.confirmed) {
+    return { showReturnCta: false, hideSavedReturnCta: false };
+  }
+  // The success card already asks them to host. A second pill would stack two asks.
+  if (input.justSaved) {
+    return { showReturnCta: false, hideSavedReturnCta: true };
+  }
+  return { showReturnCta: true, hideSavedReturnCta: true };
+}
+
+/**
  * Invitation in the confirmation, the moment an answer is saved.
  *
  * {@link ParticipantSavedScreen} renders this above the edit button and
@@ -105,6 +136,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * @param displayName - Name shown on a later visit, in place of the thank-you line.
  * @param eventPath - Locale path recorded on the after-submit click.
  * @param onEdit - Opens the answer form again.
+ * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
  * @param children - Results that stay above the older pill.
  * @example
  * ```tsx
@@ -117,6 +149,7 @@ export function ParticipantSavedScreen({
   displayName,
   eventPath,
   onEdit,
+  hideReturnCta = false,
   children,
 }: {
   justSaved: boolean;
@@ -124,6 +157,8 @@ export function ParticipantSavedScreen({
   displayName: string;
   eventPath: string;
   onEdit: () => void;
+  /** True when the confirmed-time card already rendered {@link ParticipantCreateCta}. */
+  hideReturnCta?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useI18n();
@@ -150,7 +185,10 @@ export function ParticipantSavedScreen({
         </CardContent>
       </Card>
       {children}
-      {prompt === "legacy_pill" ? <ParticipantCreateCta eventPath={eventPath} /> : null}
+      {/* A confirmed reopen already placed this pill under the decided time. */}
+      {prompt === "legacy_pill" && !hideReturnCta ? (
+        <ParticipantCreateCta eventPath={eventPath} />
+      ) : null}
     </>
   );
 }
@@ -172,12 +210,19 @@ export function ParticipantSavedScreen({
  * <ParticipantCreateCta eventPath="/e/abc" />
  * ```
  */
-export function ParticipantCreateCta({ eventPath }: { eventPath: string }) {
+export function ParticipantCreateCta({
+  eventPath,
+  className,
+}: {
+  eventPath: string;
+  /** Replaces the default top margin when the pill sits under the confirmed card. */
+  className?: string;
+}) {
   const { t, locale } = useI18n();
   const href = participantCtaHref(locale, eventIdFromEventPath(eventPath));
 
   return (
-    <p className="mt-6 text-center">
+    <p className={cn("text-center", className ?? "mt-6")}>
       <Link
         href={href}
         data-cta-placement="participant_cta"

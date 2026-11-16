@@ -95,10 +95,18 @@ describe("confirmed schedule", () => {
     assert.match(html, /参加者に知らせる/);
     assert.match(html, /決まりました/);
     assert.match(html, /18:00/);
+    assert.match(html, /utm_source=copy/);
+    assert.match(html, /utm_medium=confirm/);
+    assert.match(html, /data-track="confirm_share_copy"/);
+    assert.match(html, /data-calendar-emphasis="quiet"/);
     assert.match(html, /data-calendar="google"/);
     assert.match(html, /data-calendar="ics"/);
     assert.match(html, /確定を解除/);
+    assert.equal(html.includes("s=copy"), false);
     assert.equal(html.includes("メールを送りました"), false);
+    const copyAt = html.indexOf('data-track="confirm_share_copy"');
+    const lineAt = html.indexOf("LINEで送る");
+    assert.ok(copyAt >= 0 && lineAt > copyAt);
   });
 
   it("hides organizer actions from a participant who can still add the time", () => {
@@ -123,8 +131,11 @@ describe("confirmed schedule", () => {
     assert.equal(html.includes("Clear confirmation"), false);
     assert.equal(html.includes("data-confirm-slot"), false);
     assert.match(html, /Add it to your calendar/);
+    assert.match(html, /data-calendar-emphasis="primary"/);
     assert.match(html, /data-calendar="google"/);
     assert.match(html, /data-calendar="ics"/);
+    assert.equal(html.includes("data-track=\"confirm_share_copy\""), false);
+    assert.match(html, /bg-emerald-600/);
   });
 });
 
