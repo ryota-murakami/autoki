@@ -7,9 +7,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/lib/i18n/provider";
 import { formatMessage } from "@/lib/i18n/messages";
-import { trackClientEvent } from "@/lib/analytics-client";
+import { trackClientEvent, trackShareClick, type ShareClickChannel, type ShareClickPlacement } from "@/lib/analytics-client";
 import {
+  answerSharePath,
   confirmedEventShareUrl,
+  eventIdFromEventPath,
   eventShareUrl,
   lineShareHref,
   xShareHref,
@@ -59,9 +61,10 @@ function shareSupportServerSnapshot(): boolean {
  * @param intent - `fixed` asks for 参加 / 不参加 / 未定. Schedule asks for free times. Ignored when `messages` is set.
  * @param messages - Replaces the invite lines. {@link ConfirmedSchedule} passes the decided-time wording.
  * @param purpose - `confirm` tags links with medium `confirm` and records a copy of that message.
+ * @param placement - Which screen holds the buttons. Recorded on `share_click`.
  * @example
  * ```tsx
- * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" />
+ * <EventShareActions path="/e/abc" title="忘年会" intent="schedule" placement="created" />
  * ```
  */
 export function EventShareActions({
@@ -70,6 +73,7 @@ export function EventShareActions({
   intent = "schedule",
   messages,
   purpose = "invite",
+  placement,
 }: {
   path: string;
   title: string;
@@ -81,9 +85,19 @@ export function EventShareActions({
   };
   /** Decided-time card. The first invite on the created page stays `invite`. */
   purpose?: "invite" | "confirm";
+  /** Screen that owns the buttons. The decided-time paste does not emit `share_click`. */
+  placement: ShareClickPlacement;
 }) {
   const { t } = useI18n();
   const origin = useWindowOrigin();
+  const answerPath = answerSharePath(path);
+  const eventId = eventIdFromEventPath(answerPath);
+
+  const recordShare = (channel: ShareClickChannel) => {
+    // The decided-time paste is confirm_share_copy. Counting it here would record one copy twice.
+    if (placement === "confirm" && channel === "copy") return;
+    trackShareClick({ eventId, placement, channel, path: answerPath });
+  };
   const canWebShare = useSyncExternalStore(
     subscribeShareSupport,
     shareSupportSnapshot,
@@ -126,6 +140,7 @@ export function EventShareActions({
   const inviteLabel = messages?.inviteLabel ?? t.create.success.inviteLabel;
 
   const shareNative = async () => {
+    recordShare("native");
     const url =
       purpose === "confirm"
         ? confirmedEventShareUrl(window.location.origin, path, "webshare")
@@ -143,12 +158,27 @@ export function EventShareActions({
 
   const channels = (
     <div className="grid grid-cols-2 gap-2">
-      <ShareAnchor href={lineHref} label={t.create.success.shareOnLine} />
-      <ShareAnchor href={xHref} label={t.create.success.shareOnX} />
+      <ShareAnchor
+        href={lineHref}
+        label={t.create.success.shareOnLine}
+        placement={placement}
+        channel="line"
+        onClick={() => recordShare("line")}
+      />
+      <ShareAnchor
+        href={xHref}
+        label={t.create.success.shareOnX}
+        placement={placement}
+        channel="x"
+        onClick={() => recordShare("x")}
+      />
       {canWebShare ? (
         <button
           type="button"
           onClick={shareNative}
+          data-track="share_click"
+          data-share-placement={placement}
+          data-share-channel="native"
           className={buttonVariants({
             variant: "outline",
             className: "col-span-2 w-full",
@@ -172,20 +202,24 @@ export function EventShareActions({
         copiedLabel={t.create.success.copied}
         variant={messages ? "default" : "secondary"}
         className={messages ? "w-full" : undefined}
-        track={purpose === "confirm" ? "confirm_share_copy" : undefined}
+        track={purpose === "confirm" ? "confirm_share_copy" : "share_click"}
+        sharePlacement={purpose === "confirm" ? undefined : placement}
+        shareChannel={purpose === "confirm" ? undefined : "copy"}
         onCopied={
           purpose === "confirm"
             ? () => {
                 trackClientEvent("confirm_share_copy", { path });
               }
-            : undefined
+            : () => {
+                recordShare("copy");
+              }
         }
       />
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-share-placement={placement}>
       {/* The decided message is what gets pasted into LINE. Channel buttons follow it. */}
       {purpose === "confirm" ? (
         <>
@@ -210,19 +244,46 @@ export function EventShareActions({
  *
  * @param href - Absolute LINE or X URL, or `""` before hydration.
  * @param label - Button text.
+ * @param placement - Screen recorded on `share_click`.
+ * @param channel - `line` or `x`.
+ * @param onClick - Records the click. Absent until the origin is known.
  */
-function ShareAnchor({ href, label }: { href: string; label: string }) {
+function ShareAnchor({
+  href,
+  label,
+  placement,
+  channel,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  placement: ShareClickPlacement;
+  channel: "line" | "x";
+  onClick?: () => void;
+}) {
   const className = buttonVariants({ variant: "outline", className: "w-full" });
+  const track = {
+    "data-track": "share_click",
+    "data-share-placement": placement,
+    "data-share-channel": channel,
+  };
   if (!href) {
     return (
-      <span aria-disabled="true" className={`${className} opacity-50`}>
+      <span aria-disabled="true" className={`${className} opacity-50`} {...track}>
         {label}
       </span>
     );
   }
 
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      onClick={onClick}
+      {...track}
+    >
       {label}
     </a>
   );

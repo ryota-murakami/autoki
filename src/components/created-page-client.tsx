@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { createPath, eventPath } from "@/lib/i18n/paths";
+import { trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import { EventShareActions } from "@/components/event-share-actions";
@@ -120,7 +121,18 @@ export function CreatedPageClient({
               <Button
                 type="button"
                 className="w-full shrink-0 sm:w-auto"
-                onClick={() => copyLink(shareUrl, "share")}
+                data-track="share_click"
+                data-share-placement="created"
+                data-share-channel="copy"
+                onClick={() => {
+                  trackShareClick({
+                    eventId,
+                    placement: "created",
+                    channel: "copy",
+                    path: sharePath,
+                  });
+                  void copyLink(shareUrl, "share");
+                }}
               >
                 {copiedField === "share" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copiedField === "share" ? t.create.success.copied : t.create.success.copy}
@@ -131,7 +143,12 @@ export function CreatedPageClient({
           {titleStatus === "loading" ? (
             <p className="text-sm text-slate-500">{t.share.loading}</p>
           ) : (
-            <EventShareActions path={sharePath} title={title} intent={intent} />
+            <EventShareActions
+              path={sharePath}
+              title={title}
+              intent={intent}
+              placement="created"
+            />
           )}
 
           {editPath ? (
@@ -161,7 +178,8 @@ export function CreatedPageClient({
                   variant="secondary"
                   className="w-full shrink-0 sm:w-auto"
                   onClick={() => {
-                    if (resultsUrl) copyLink(resultsUrl, "results");
+                    // This URL holds the organizer key. It is not the answer link.
+                    if (resultsUrl) void copyLink(resultsUrl, "results");
                   }}
                 >
                   {copiedField === "results" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

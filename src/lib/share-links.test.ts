@@ -8,6 +8,7 @@ import {
   SHARE_CHANNELS,
   SHARE_UTM_MEDIUM,
   CONFIRM_SHARE_MEDIUM,
+  answerSharePath,
   confirmedEventShareUrl,
   eventIdFromEventPath,
   eventShareUrl,
@@ -47,7 +48,7 @@ describe("event share urls", () => {
     // Act / Assert
     for (const source of SHARE_CHANNELS) {
       const shared = new URL(eventShareUrl(origin, "/e/abc/results?key=secret", source));
-      assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc/results");
+      assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc");
       assert.equal(shared.searchParams.get("s"), source);
       assert.equal(shared.searchParams.get("utm_source"), null);
       assert.equal(shared.searchParams.get("utm_medium"), null);
@@ -105,13 +106,45 @@ describe("event share urls", () => {
     const relative = confirmedEventShareUrl("", "/en/e/abc", "line");
 
     // Assert — medium confirm is not the first-invite `s=copy` link
-    assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc/results");
+    assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc");
     assert.equal(shared.searchParams.get("utm_source"), "copy");
     assert.equal(shared.searchParams.get("utm_medium"), CONFIRM_SHARE_MEDIUM);
     assert.equal(shared.searchParams.get("s"), null);
     assert.equal(shared.searchParams.get("key"), null);
     assert.equal(relative, "/en/e/abc?utm_source=line&utm_medium=confirm");
     assert.equal(sanitizeUtm(CONFIRM_SHARE_MEDIUM), "confirm");
+  });
+
+  test("the results URL keeps the organizer key and the shared link is /e/<id>", () => {
+    // Arrange — the organizer page carries the secret. The answer link must not.
+    const secret = "organizer-secret-key";
+    const resultsUrl = `https://autoki.app/e/abc/results?key=${secret}`;
+
+    // Act
+    const shared = eventShareUrl("https://autoki.app", `/e/abc/results?key=${secret}`, "copy");
+    const line = lineShareHref(
+      eventShareUrl("https://autoki.app", `/en/e/abc/results?key=${secret}`, "line"),
+    );
+    const english = confirmedEventShareUrl(
+      "",
+      `/en/e/abc/created?key=${secret}`,
+      "x",
+    );
+
+    // Assert
+    assert.equal(resultsUrl.includes(secret), true);
+    assert.equal(resultsUrl.includes("/results"), true);
+    assert.equal(shared, "https://autoki.app/e/abc?s=copy");
+    assert.equal(shared.includes(secret), false);
+    assert.equal(shared.includes("key="), false);
+    assert.equal(shared.includes("/results"), false);
+    assert.equal(decodeURIComponent(line).includes("https://autoki.app/en/e/abc?s=line"), true);
+    assert.equal(line.includes(secret), false);
+    assert.equal(decodeURIComponent(line).includes("/results"), false);
+    assert.equal(english, "/en/e/abc?utm_source=x&utm_medium=confirm");
+    assert.equal(english.includes(secret), false);
+    assert.equal(answerSharePath("/e/abc/results?key=secret"), "/e/abc");
+    assert.equal(answerSharePath("/e/results"), "/e/results");
   });
 });
 

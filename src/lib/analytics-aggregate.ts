@@ -72,6 +72,11 @@ export type DailySummary = {
   slotConfirms: number;
   /** Organizer copied the decided-time message (`confirm_share_copy`). */
   confirmShareCopies: number;
+  /**
+   * Organizer pressed a share control for the answer link (`share_click`).
+   * The decided-time paste is `confirmShareCopies`, not this counter.
+   */
+  shareClicks: number;
   /** `create_event` rows whose metadata `maybe_enabled` is true. */
   maybeEnabled: number;
   /** `create_event` rows whose metadata `maybe_enabled` is false. */
@@ -300,6 +305,8 @@ export function typeToSummaryKey(
       return "slotConfirms";
     case "confirm_share_copy":
       return "confirmShareCopies";
+    case "share_click":
+      return "shareClicks";
     case "settings_maybe_toggled":
       return "maybeToggles";
   }
@@ -329,6 +336,7 @@ function emptyDaily(date: string): DailySummary {
     eventEdits: 0,
     slotConfirms: 0,
     confirmShareCopies: 0,
+    shareClicks: 0,
     maybeEnabled: 0,
     maybeDisabled: 0,
     maybeToggles: 0,
@@ -514,6 +522,8 @@ function toBreakdown(
  * `eventEdits` counts `event_edit` (an organizer changed an existing event).
  * `slotConfirms` counts `slot_confirm` (an organizer set the final slot).
  * `confirmShareCopies` counts `confirm_share_copy` (the decided-time message was copied).
+ * `shareClicks` counts `share_click` (the organizer pressed copy, LINE, X, or the
+ * device share sheet for the answer link). A `confirm_share_copy` row is not a share click.
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
@@ -679,6 +689,7 @@ export function aggregateAnalytics(
       eventEdits: totals.eventEdits,
       slotConfirms: totals.slotConfirms,
       confirmShareCopies: totals.confirmShareCopies,
+      shareClicks: totals.shareClicks,
       maybeEnabled: totals.maybeEnabled,
       maybeDisabled: totals.maybeDisabled,
       maybeToggles: totals.maybeToggles,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { ShareClickPlacement } from "@/lib/analytics-client";
 
 /**
  * Copies a sample invite the host can paste into LINE, Slack, or a group chat.
@@ -27,6 +28,8 @@ export function CopyTextButton({
   className,
   onCopied,
   track,
+  sharePlacement,
+  shareChannel,
 }: {
   text: string;
   label: string;
@@ -38,6 +41,10 @@ export function CopyTextButton({
   onCopied?: () => void;
   /** Rendered as `data-track` so tests can see which copy this button records. */
   track?: string;
+  /** `data-share-placement`. Omitted on the decided-time paste. */
+  sharePlacement?: ShareClickPlacement;
+  /** `data-share-channel`. Omitted on the decided-time paste. */
+  shareChannel?: "copy" | "line" | "x" | "native";
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -47,6 +54,8 @@ export function CopyTextButton({
       variant={variant}
       className={className}
       data-track={track}
+      data-share-placement={sharePlacement}
+      data-share-channel={shareChannel}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);

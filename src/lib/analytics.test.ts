@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
 import { NextRequest } from "next/server";
-import { analyticsContextFromRequest, analyticsSummaryAllowed } from "./analytics";
+import { analyticsContextFromRequest, analyticsSummaryAllowed, isAnalyticsType } from "./analytics";
 import {
   aggregateAnalytics,
   analyticsRangeBounds,
   bucketDate,
   resolveTimeZone,
+  typeToSummaryKey,
 } from "./analytics-aggregate";
 import {
   classifyUserAgent,
@@ -793,10 +794,75 @@ describe("aggregateAnalytics", () => {
 
     // Assert
     assert.equal(summary.totals.confirmShareCopies, 1);
+    assert.equal(summary.totals.shareClicks, 0);
     assert.equal(summary.totals.calendarAdds, 1);
     assert.equal(summary.totals.slotConfirms, 0);
     assert.equal(summary.totals.internal, 1);
     assert.equal(summary.daily[0]?.confirmShareCopies, 1);
+    assert.equal(summary.daily[0]?.shareClicks, 0);
+  });
+
+  test("counts organizer share clicks by day and leaves the decided-time copy on its own counter", () => {
+    // Arrange — two real presses one day, one the next, plus an internal press and the decided-time paste
+    const rows = [
+      {
+        type: "share_click",
+        createdAt: "2026-11-16T01:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/created",
+        metadata: '{"eventId":"abc","placement":"created","channel":"copy"}',
+        internal: 0,
+      },
+      {
+        type: "share_click",
+        createdAt: "2026-11-16T15:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/results",
+        metadata: '{"eventId":"abc","placement":"results","channel":"line"}',
+        internal: 0,
+      },
+      {
+        type: "share_click",
+        createdAt: "2026-11-17T01:00:00.000Z",
+        visitorId: "visitor-organizer0002",
+        path: "/e/def/results",
+        metadata: '{"eventId":"def","placement":"results","channel":"native"}',
+        internal: 0,
+      },
+      {
+        type: "share_click",
+        createdAt: "2026-11-16T02:00:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc/results",
+        metadata: '{"eventId":"abc","placement":"results","channel":"copy"}',
+        internal: 1,
+      },
+      {
+        type: "confirm_share_copy",
+        createdAt: "2026-11-16T03:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/results",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(isAnalyticsType("share_click"), true);
+    assert.equal(typeToSummaryKey("share_click"), "shareClicks");
+    assert.equal(summary.totals.shareClicks, 3);
+    assert.equal(summary.totals.confirmShareCopies, 1);
+    assert.equal(summary.totals.shareOpens, 0);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 4);
+    assert.equal(summary.daily[0]?.date, "2026-11-16");
+    assert.equal(summary.daily[0]?.shareClicks, 2);
+    assert.equal(summary.daily[0]?.confirmShareCopies, 1);
+    assert.equal(summary.daily[1]?.date, "2026-11-17");
+    assert.equal(summary.daily[1]?.shareClicks, 1);
+    assert.equal(summary.daily[1]?.confirmShareCopies, 0);
   });
 
   it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {

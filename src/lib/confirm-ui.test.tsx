@@ -6,6 +6,7 @@ import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { CreatedPageClient } from "@/components/created-page-client";
+import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { showsHorizontalScrollHint } from "@/components/horizontal-scroll";
 import { AvailabilityGrid } from "@/components/availability-grid";
 import { ResultsHeatmap } from "@/components/results-heatmap";
@@ -98,6 +99,13 @@ describe("confirmed schedule", () => {
     assert.match(html, /utm_source=copy/);
     assert.match(html, /utm_medium=confirm/);
     assert.match(html, /data-track="confirm_share_copy"/);
+    assert.equal((html.match(/data-track="confirm_share_copy"/g) ?? []).length, 1);
+    // LINE and X record share_click. The decided-time paste does not.
+    assert.equal((html.match(/data-track="share_click"/g) ?? []).length, 2);
+    assert.match(html, /data-share-channel="line"/);
+    assert.match(html, /data-share-channel="x"/);
+    assert.match(html, /data-share-placement="confirm"/);
+    assert.equal(html.includes('data-share-channel="copy"'), false);
     assert.match(html, /data-calendar-emphasis="quiet"/);
     assert.match(html, /data-calendar="google"/);
     assert.match(html, /data-calendar="ics"/);
@@ -136,6 +144,56 @@ describe("confirmed schedule", () => {
     assert.match(html, /data-calendar="ics"/);
     assert.equal(html.includes("data-track=\"confirm_share_copy\""), false);
     assert.match(html, /bg-emerald-600/);
+  });
+});
+
+describe("zero answer nudge", () => {
+  it("shows the Japanese prompt and an answer link without the organizer key", () => {
+    // Arrange — the results address carries the secret. The nudge must not.
+    const secret = "organizer-secret-key";
+    const resultsUrl = `/e/abc/results?key=${secret}`;
+
+    // Act
+    const html = render(
+      <ZeroAnswerNudge path={resultsUrl} title="内部確認" intent="schedule" />,
+    );
+
+    // Assert
+    assert.equal(resultsUrl.includes(secret), true);
+    assert.match(html, /data-zero-answer-nudge/);
+    assert.match(html, /まだ回答がありません。回答用リンクをグループに送りましょう/);
+    assert.match(html, /LINEで送る/);
+    assert.match(html, /Xで送る/);
+    assert.match(html, /\/e\/abc\?s=copy/);
+    assert.match(html, /data-share-placement="results"/);
+    assert.match(html, /data-share-channel="copy"/);
+    assert.match(html, /data-share-channel="line"/);
+    assert.equal(html.includes(secret), false);
+    assert.equal(html.includes("key="), false);
+    assert.equal(html.includes("/results"), false);
+  });
+
+  it("shows the English prompt and an English answer link", () => {
+    // Arrange
+    const secret = "organizer-secret-key";
+
+    // Act
+    const html = renderToStaticMarkup(
+      <I18nProvider locale="en">
+        <ZeroAnswerNudge
+          path={`/en/e/abc/results?key=${secret}`}
+          title="Internal check"
+          intent="schedule"
+        />
+      </I18nProvider>,
+    );
+
+    // Assert
+    assert.match(html, /No answers yet\. Send the answer link to the group\./);
+    assert.match(html, /Share on LINE/);
+    assert.match(html, /\/en\/e\/abc\?s=copy/);
+    assert.equal(html.includes(secret), false);
+    assert.equal(html.includes("/results"), false);
   });
 });
 

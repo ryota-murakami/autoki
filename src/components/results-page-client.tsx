@@ -10,6 +10,7 @@ import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
+import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +21,7 @@ import type { FixedBlock } from "@/lib/fixed-attendance";
 import { absoluteEventUrl, formatSlotRange } from "@/lib/calendar";
 import { confirmNext } from "@/lib/confirm-next";
 import { eventPath } from "@/lib/i18n/paths";
+import { trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
@@ -238,9 +240,19 @@ export function ResultsPageClient({
   };
 
   const copyShareLink = async () => {
-    await navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    trackShareClick({
+      eventId,
+      placement: "results",
+      channel: "copy",
+      path: sharePath,
+    });
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   };
 
   if (loading) {
@@ -298,6 +310,14 @@ export function ResultsPageClient({
         </div>
       </div>
 
+      {data.responseCount === 0 ? (
+        <ZeroAnswerNudge
+          path={sharePath}
+          title={data.event.title}
+          intent={data.event.dateMode === "fixed" ? "fixed" : "schedule"}
+        />
+      ) : null}
+
       {data.event.dateMode !== "fixed" && data.event.confirmedSlot ? (
         <ConfirmedSchedule
           title={data.event.title}
@@ -354,6 +374,9 @@ export function ResultsPageClient({
               type="button"
               variant="secondary"
               className="w-full shrink-0 sm:w-auto"
+              data-track="share_click"
+              data-share-placement="results"
+              data-share-channel="copy"
               onClick={copyShareLink}
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

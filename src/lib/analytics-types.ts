@@ -32,6 +32,13 @@ export const ANALYTICS_TYPES = [
   "slot_confirm",
   /** Organizer copied the decided-time message. Not a share-button click. */
   "confirm_share_copy",
+  /**
+   * Organizer pressed copy, LINE, X, or the device share sheet for the answer link.
+   * Metadata is `eventId`, `placement` (`created` | `results` | `confirm`), and
+   * `channel` (`copy` | `line` | `x` | `native`). The decided-time paste stays
+   * `confirm_share_copy` and is not also this event.
+   */
+  "share_click",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

@@ -63,6 +63,7 @@ First-party only: events live in the `analytics_events` table on Turso/libSQL. N
 | `page_view` | One row per real client navigation (landing, create, share, results, demo) |
 | `create_event` | Event created |
 | `share_open` | Share page loaded |
+| `share_click` | Organizer pressed copy, LINE, X, or the device share sheet for the answer link (`metadata.placement`, `metadata.channel`). The decided-time paste stays `confirm_share_copy`. |
 | `availability_submit` | Invitee submits availability |
 | `best_slot_view` | Organizer opens results |
 | `demo_view` | Answer-screen demo opened (`/demo` or `/en/demo`) |

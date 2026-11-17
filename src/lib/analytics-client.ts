@@ -72,6 +72,48 @@ export function getOrCreateVisitorId(): string | null {
   }
 }
 
+/** Screens that hold an organizer share control for the answer link. */
+export const SHARE_CLICK_PLACEMENTS = ["created", "results", "confirm"] as const;
+
+export type ShareClickPlacement = (typeof SHARE_CLICK_PLACEMENTS)[number];
+
+/** Buttons that send the answer link. Native share is `native`, not the URL's `webshare`. */
+export const SHARE_CLICK_CHANNELS = ["copy", "line", "x", "native"] as const;
+
+export type ShareClickChannel = (typeof SHARE_CLICK_CHANNELS)[number];
+
+/**
+ * Record that the organizer pressed a share control for the answer link.
+ *
+ * The created page, the results page, and the zero-answer nudge call this.
+ * LINE, X, and the device sheet on the decided-time card call it with
+ * placement `confirm`. The paste on that card stays `confirm_share_copy`
+ * and must not call this, so one copy is not two counters.
+ *
+ * @param input.eventId - Public event id. Omitted when the path has none.
+ * @param input.placement - Which screen held the button.
+ * @param input.channel - Which button. The device sheet is `native`.
+ * @param input.path - Locale event path. A query is dropped before it is stored.
+ * @returns Nothing. A failed beacon is ignored.
+ * @example
+ * ```ts
+ * trackShareClick({ eventId: "abc", placement: "results", channel: "copy", path: "/e/abc" });
+ * ```
+ */
+export function trackShareClick(input: {
+  eventId?: string | null;
+  placement: ShareClickPlacement;
+  channel: ShareClickChannel;
+  path?: string;
+}): void {
+  trackClientEvent("share_click", {
+    placement: input.placement,
+    channel: input.channel,
+    ...(input.eventId ? { eventId: input.eventId } : {}),
+    ...(input.path ? { path: input.path } : {}),
+  });
+}
+
 /**
  * POST an analytics event from the browser without blocking the UI.
  *

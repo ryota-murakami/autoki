@@ -254,6 +254,8 @@ export type Messages = {
     heatmap: string;
     heatmapHint: string;
     noResponses: string;
+    /** Shown above the share buttons while the event has no answers. */
+    noAnswersNudge: string;
     shareLink: string;
     copy: string;
     copied: string;
@@ -717,6 +719,7 @@ export const ja: Messages = {
     heatmap: "ヒートマップ",
     heatmapHint: "列が日付、行が時刻です。枠線は全員が○の時間です。",
     noResponses: "まだ回答がありません。共有リンクを送って回答を集めましょう。",
+    noAnswersNudge: "まだ回答がありません。回答用リンクをグループに送りましょう",
     shareLink: "共有リンク",
     copy: "コピー",
     copied: "コピーしました",
@@ -1165,6 +1168,7 @@ export const en = {
     heatmap: "Heatmap",
     heatmapHint: "Columns are days, rows are times. The outline marks times everyone answered yes.",
     noResponses: "No responses yet. Share the link to collect availability.",
+    noAnswersNudge: "No answers yet. Send the answer link to the group.",
     shareLink: "Share link",
     copy: "Copy",
     copied: "Copied",

@@ -37,8 +37,9 @@ const X_SHARE_ENDPOINT = "https://x.com/intent/tweet";
  *
  * {@link EventShareActions} and the copy buttons on the created and results
  * pages call this. The mark is {@link SHARE_QUERY_KEY}, not a visible
- * `utm_*` pair. A `key` on `path` is dropped so the organizer secret
- * cannot ride along when someone shares the answer link.
+ * `utm_*` pair. A `key` on `path` is dropped, and `/results`, `/created`,
+ * and `/edit` are removed, so the organizer secret cannot ride along and
+ * the link stays the participant page `/e/<id>`.
  *
  * @param origin - `window.location.origin`, or `""` during SSR.
  * @param path - Locale event path such as `/e/abc` or `/en/e/abc`.
@@ -63,7 +64,8 @@ export function eventShareUrl(origin: string, path: string, source: ShareChannel
  * buttons on that card use it too. Source stays a {@link ShareChannel}.
  * Medium is {@link CONFIRM_SHARE_MEDIUM}, not {@link SHARE_UTM_MEDIUM},
  * so a reopen after the decision is not mixed with the first invite.
- * The organizer secret on `path` is dropped, same as {@link eventShareUrl}.
+ * The organizer secret on `path` is dropped, and organizer-only tails are
+ * removed, same as {@link eventShareUrl}.
  *
  * @param origin - `window.location.origin`, or `""` during SSR.
  * @param path - Locale event path such as `/e/abc` or `/en/e/abc`.
@@ -92,9 +94,29 @@ export function confirmedEventShareUrl(origin: string, path: string, source: Sha
  * @param path - Locale event path. Query and hash are ignored.
  * @returns A URL object. Callers add the campaign params.
  */
-function shareUrl(origin: string, path: string): URL {
-  // Query on `path` is dropped so a results `key` cannot leak onto a public share.
+/**
+ * Answer-page path for a link people will open.
+ *
+ * The results address is `/e/<id>/results?key=...`. {@link shareUrl} calls
+ * this so a share control that still has that address sends `/e/<id>` and
+ * drops the organizer secret.
+ *
+ * @param path - Event path, query and hash allowed.
+ * @returns Pathname of `/e/<id>` or `/en/e/<id>`. Other paths are query-free only.
+ * @example
+ * ```ts
+ * answerSharePath("/e/abc/results?key=secret");
+ * ```
+ */
+export function answerSharePath(path: string): string {
   const pathname = path.split("#")[0]?.split("?")[0] || "/";
+  // Organizer screens sit after the public id. The id itself is left alone.
+  return pathname.replace(/^(\/(?:en\/)?e\/[^/]+)\/(?:results|created|edit)\/?$/, "$1");
+}
+
+function shareUrl(origin: string, path: string): URL {
+  // Query is dropped, and `/results` is not the link invitees open.
+  const pathname = answerSharePath(path);
   return new URL(pathname, `${origin.replace(/\/+$/, "") || "https://autoki.app"}/`);
 }
 

@@ -106,6 +106,7 @@ export function ConfirmedSchedule({
               path={tellParticipants.path}
               title={title}
               purpose="confirm"
+              placement="confirm"
               messages={{
                 shareText,
                 invite,
