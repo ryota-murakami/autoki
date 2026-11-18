@@ -34,6 +34,7 @@ import { detectTimezone, getDisplaySlots } from "@/lib/slots";
 function formatGuestNames(names: string[], locale: Locale): string {
   // Japanese lists use 、 and do not insert "and".
   if (locale === "ja") return names.join("、");
+  if (locale === "ko") return names.join(", ");
   if (names.length < 2) return names[0] ?? "";
   const last = names[names.length - 1] ?? "";
   if (names.length === 2) return `${names[0]} and ${last}`;

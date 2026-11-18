@@ -63,6 +63,9 @@ describe("/llms.txt", () => {
     assert.equal(body.includes("/api/"), false);
     assert.equal(linked.includes(`${SITE}/create`), true);
     assert.equal(linked.includes(`${SITE}/en`), true);
+    assert.equal(linked.includes(`${SITE}/ko`), true);
+    assert.equal(linked.includes(`${SITE}/ko/create`), true);
+    assert.equal(linked.includes(`${SITE}/ko/demo`), true);
     assert.equal(linked.includes(`${SITE}/demo`), true);
     assert.equal(linked.includes(`${SITE}/tsukaikata/bonenkai`), true);
     assert.equal(linked.includes(`${SITE}/en/use-cases/holiday-party`), true);
@@ -78,6 +81,9 @@ describe("/llms.txt", () => {
     assert.equal(isPrivateAgentPath("/e/abc"), true);
     assert.equal(isPrivateAgentPath("/e/abc/results"), true);
     assert.equal(isPrivateAgentPath("/en/e/abc"), true);
+    assert.equal(isPrivateAgentPath("/ko/e/abc"), true);
+    assert.equal(isPrivateAgentPath("/ko"), false);
+    assert.equal(isPrivateAgentPath("/ko/create"), false);
     assert.equal(isPrivateAgentPath("/api/events"), true);
     assert.equal(isPrivateAgentPath("/create"), false);
     assert.equal(isPrivateAgentPath("/en"), false);

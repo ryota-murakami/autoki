@@ -1,4 +1,5 @@
 import { Inter, Noto_Sans_JP } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
  * Self-hosted Noto Sans JP — primary face for Japanese (and other CJK) glyphs.
@@ -33,4 +34,25 @@ export const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
+});
+
+/**
+ * Hangul for `/ko`. Latin stays on Inter, and Japanese event titles still use
+ * {@link notoSansJp}. `preload` stays off so Japanese and English pages do
+ * not download these files.
+ *
+ * @example
+ * ```tsx
+ * <html className={notoSansKr.variable} lang="ko">
+ * ```
+ */
+export const notoSansKr = localFont({
+  src: [
+    { path: "../assets/fonts/NotoSansKR-400.woff", weight: "400", style: "normal" },
+    { path: "../assets/fonts/NotoSansKR-500.woff", weight: "500", style: "normal" },
+    { path: "../assets/fonts/NotoSansKR-700.woff", weight: "700", style: "normal" },
+  ],
+  variable: "--font-noto-sans-kr",
+  display: "swap",
+  preload: false,
 });

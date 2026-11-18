@@ -28,10 +28,11 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  */
 export function OccasionIndexView({ locale }: { locale: Locale }) {
   const copy = occasionIndexCopy(locale);
+  const content = locale === "en" ? "en" : "ja";
   const site = getSiteUrl();
   const indexPath = occasionIndexPath(locale);
   const pages = OCCASIONS.flatMap((occasion) => {
-    const side = occasion[locale];
+    const side = occasion[content];
     if (!side) return [];
     return [{ id: occasion.id, ...side }];
   });

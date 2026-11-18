@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it, test } from "node:test";
 import { parseCreatePrefill } from "@/lib/create-prefill";
-import { en, formatMessage, ja } from "@/lib/i18n/messages";
+import { en, formatMessage, getMessages, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
@@ -86,6 +86,11 @@ describe("event share urls", () => {
       title: "忘年会",
       url,
     });
+    const koreanUrl = eventShareUrl("https://autoki.app", "/ko/e/abc/created?key=secret", "copy");
+    const korean = formatMessage(getMessages("ko").create.success.inviteWithTitle, {
+      title: "송년회",
+      url: koreanUrl,
+    });
 
     // Assert
     assert.match(message, /忘年会/);
@@ -93,6 +98,13 @@ describe("event share urls", () => {
     assert.equal(message.includes("utm_source"), false);
     assert.equal(message.includes("utm_medium"), false);
     assert.equal(message.includes("key="), false);
+    assert.equal(
+      korean,
+      "“송년회”에 되는 시간이 언제인가요? 계정은 필요 없습니다.\nhttps://autoki.app/ko/e/abc?s=copy",
+    );
+    assert.equal(korean.includes("key="), false);
+    assert.equal(korean.includes("secret"), false);
+    assert.equal(getMessages("ko").share.errors.nameRequired, "이름을 입력해 주세요");
   });
 
   test("tags a decided-time link as a confirm copy and drops the organizer key", () => {
@@ -145,6 +157,12 @@ describe("event share urls", () => {
     assert.equal(english.includes(secret), false);
     assert.equal(answerSharePath("/e/abc/results?key=secret"), "/e/abc");
     assert.equal(answerSharePath("/e/results"), "/e/results");
+    assert.equal(answerSharePath("/ko/e/abc/results?key=secret"), "/ko/e/abc");
+    const korean = eventShareUrl("https://autoki.app", `/ko/e/abc/created?key=${secret}`, "copy");
+    assert.equal(korean, "https://autoki.app/ko/e/abc?s=copy");
+    assert.equal(korean.includes(secret), false);
+    assert.equal(korean.includes("key="), false);
+    assert.equal(korean.includes("/created"), false);
   });
 });
 
@@ -161,6 +179,10 @@ describe("participant create links", () => {
     // Assert
     assert.equal(jaHref, "/create?utm_source=event&utm_medium=participant_cta");
     assert.equal(enHref, "/en/create?utm_source=event&utm_medium=participant_cta");
+    assert.equal(
+      participantCtaHref("ko"),
+      "/ko/create?utm_source=event&utm_medium=participant_cta",
+    );
     assert.equal(footer, "/en/create?utm_source=event&utm_medium=footer");
     assert.equal(footerHref("ja"), "/create?utm_source=event&utm_medium=footer");
     assert.equal(prefill.template, null);

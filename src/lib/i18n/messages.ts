@@ -1,4 +1,6 @@
-export type Locale = "ja" | "en";
+import { ko } from "@/lib/i18n/messages-ko";
+
+export type Locale = "ja" | "en" | "ko";
 
 export type Messages = {
   appName: string;
@@ -359,6 +361,7 @@ export type Messages = {
     language: string;
     ja: string;
     en: string;
+    ko: string;
     hour: string;
   };
 };
@@ -811,6 +814,7 @@ export const ja: Messages = {
     language: "言語",
     ja: "日本語",
     en: "English",
+    ko: "한국어",
     hour: "時",
   },
 } satisfies Messages;
@@ -1262,12 +1266,15 @@ export const en = {
     language: "Language",
     ja: "日本語",
     en: "English",
+    ko: "한국어",
     hour: "h",
   },
 } satisfies Messages;
 
 export function getMessages(locale: Locale): Messages {
-  return locale === "en" ? en : ja;
+  if (locale === "en") return en;
+  if (locale === "ko") return ko;
+  return ja;
 }
 
 /** Replace {key} placeholders in translated strings. @example formatMessage("Hello {name}", { name: "World" }) */

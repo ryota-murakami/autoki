@@ -82,7 +82,7 @@ export function TimeDiffPairView({ slug, locale }: { slug: string; locale: Local
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <TimeDiffArticle copy={copy} facts={facts} related={related} locale={locale} />
+      <TimeDiffArticle copy={copy} facts={facts} related={related} locale={locale === "en" ? "en" : "ja"} />
     </>
   );
 }

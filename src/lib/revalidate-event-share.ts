@@ -17,8 +17,10 @@ export async function revalidateEventShare(id: string): Promise<void> {
   const paths = [
     `/e/${id}`,
     `/en/e/${id}`,
+    `/ko/e/${id}`,
     eventOgImagePath(id, "ja"),
     eventOgImagePath(id, "en"),
+    eventOgImagePath(id, "ko"),
   ];
   try {
     const { revalidatePath } = await import("next/cache");

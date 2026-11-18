@@ -31,7 +31,8 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  * ```
  */
 export function OccasionPageView({ slug, locale }: { slug: string; locale: Locale }) {
-  const occasion = getOccasionBySlug(slug, locale);
+  const content = locale === "en" ? "en" : "ja";
+  const occasion = getOccasionBySlug(slug, content);
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) notFound();
 
@@ -40,7 +41,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
   const comparisons = comparisonsForOccasion(occasion.id, locale);
   const related = occasion.related.flatMap((id) => {
     const other = getOccasion(id);
-    const side = other?.[locale];
+    const side = other?.[content];
     if (!other || !side) return [];
     return [{ id: other.id, slug: side.slug, label: side.label, blurb: side.blurb }];
   });

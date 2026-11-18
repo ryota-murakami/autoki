@@ -97,7 +97,7 @@ export function isUntrackedDocumentPath(path: string): boolean {
   const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
   if (normalized === "/llms.txt") return true;
   // `/e/:id/opengraph-image` (and the route-group suffix) is a PNG, not a visit.
-  return /^\/(?:en\/)?e\/[^/]+\/opengraph-image(?:-[a-z0-9]+)?$/.test(normalized);
+  return /^\/(?:(?:en|ko)\/)?e\/[^/]+\/opengraph-image(?:-[a-z0-9]+)?$/.test(normalized);
 }
 
 /**

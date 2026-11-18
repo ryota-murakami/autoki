@@ -52,6 +52,28 @@ export const EN_OG_IMAGE_PATH = "/autoki-og-en-1200x630.png";
 export const EN_OG_IMAGE_ALT =
   "Autoki — Collect everyone's free times and pick a date fast";
 
+export const KO_SITE_NAME = "Autoki";
+
+export const KO_SITE_TITLE = "Autoki — 모두의 빈 시간을 모아 바로 날짜를 정하세요";
+
+export const KO_SITE_DESCRIPTION =
+  "날짜를 공유하고 모두가 되는 시간을 모읍니다. 같은 시간대에서도 쓸 수 있고, 시차가 있어도 됩니다. 무료, 계정 없음.";
+
+export const KO_SITE_KEYWORDS = [
+  "일정 조율",
+  "일정 맞추기",
+  "빈 시간",
+  "그룹 일정",
+  "회의 시간",
+  "시간대",
+  "시차",
+  "Autoki",
+  "あうとき",
+];
+
+export const KO_OG_IMAGE_PATH = "/autoki-og-ko-1200x630.png";
+export const KO_OG_IMAGE_ALT = "Autoki — 모두의 빈 시간을 모아 바로 날짜를 정하세요";
+
 /**
  * Absolute site origin used for metadata, sitemap, and same-origin referrer checks.
  *

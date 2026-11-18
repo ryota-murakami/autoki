@@ -47,6 +47,7 @@ describe("month calendar", () => {
     // Arrange / Act / Assert
     assert.deepEqual(WEEKDAY_LABELS.ja, ["日", "月", "火", "水", "木", "金", "土"]);
     assert.deepEqual(WEEKDAY_LABELS.en, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    assert.deepEqual(WEEKDAY_LABELS.ko, ["일", "월", "화", "수", "목", "금", "토"]);
     assert.equal(weekdayIndex("2026-10-25"), 0);
     assert.equal(weekdayIndex("2026-10-28"), 3);
     assert.equal(monthTitle("2026-10", "ja"), "2026年10月");

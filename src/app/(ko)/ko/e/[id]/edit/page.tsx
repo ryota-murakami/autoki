@@ -1,0 +1,41 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { EventEditClient } from "@/components/event-edit-client";
+import { eventPageMetadata } from "@/lib/event-metadata";
+import { getEventById } from "@/lib/events";
+
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ key?: string }>;
+};
+
+/**
+ * Korean organizer edit page. The key is not part of the canonical URL.
+ *
+ * @param params - Event id.
+ * @returns Metadata marked noindex.
+ */
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const event = await getEventById(id);
+    return eventPageMetadata(event, `/ko/e/${id}/edit`, "edit");
+  } catch {
+    return eventPageMetadata(null, `/ko/e/${id}/edit`, "edit");
+  }
+}
+
+/** Korean settings editor. Share URLs stay on `/ko/e/...`. */
+export default async function KoreanEventEditPage({ params, searchParams }: PageProps) {
+  const { id } = await params;
+  const { key } = await searchParams;
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-slate-500">…</div>
+      }
+    >
+      <EventEditClient eventId={id} organizerKey={key ?? null} />
+    </Suspense>
+  );
+}

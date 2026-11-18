@@ -47,7 +47,8 @@ export function occasionIndexMetadata(locale: Locale): Metadata {
  * ```
  */
 export function occasionPageMetadata(slug: string, locale: Locale): Metadata {
-  const occasion = getOccasionBySlug(slug, locale);
+  const content = locale === "en" ? "en" : "ja";
+  const occasion = getOccasionBySlug(slug, content);
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) return {};
 

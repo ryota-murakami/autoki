@@ -834,7 +834,8 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = 
  * ```
  */
 export function occasionCopy(id: string, locale: Locale): OccasionPageCopy | null {
-  return pages[id]?.[locale] ?? null;
+  const content = locale === "en" ? "en" : "ja";
+  return pages[id]?.[content] ?? null;
 }
 
 /**

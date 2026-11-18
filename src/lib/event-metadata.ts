@@ -26,7 +26,7 @@ export function eventPageMetadata(
   kind: "share" | "results" | "created" | "edit",
 ): Metadata {
   const locale: Locale = localeFromPathname(path);
-  const fallback = locale === "en" ? "Autoki" : "あうとき";
+  const fallback = locale === "ja" ? "あうとき" : "Autoki";
   const title = event?.title?.trim() || fallback;
   const description = eventDescription(title, kind, locale);
   // Invite pages with a row use the generated card. Everything else stays
@@ -50,7 +50,7 @@ export function eventPageMetadata(
       title,
       description,
       url: alternates.canonical,
-      locale: locale === "en" ? "en_US" : "ja_JP",
+      locale: locale === "en" ? "en_US" : locale === "ko" ? "ko_KR" : "ja_JP",
       images: [image],
     },
     twitter: {
@@ -78,6 +78,19 @@ function eventDescription(
       return `${title} — Change the event settings. The share link stays the same.`;
     }
     return `${title} — See which hours overlap on Autoki.`;
+  }
+
+  if (locale === "ko") {
+    if (kind === "share") {
+      return `${title} — Autoki에서 되는 시간을 표시해 주세요.`;
+    }
+    if (kind === "created") {
+      return `${title} — 공유 링크가 준비되었습니다. 결과 주소에는 비밀 키가 있으니 저장하세요.`;
+    }
+    if (kind === "edit") {
+      return `${title} — 이벤트 설정을 바꿉니다. 공유 링크는 그대로입니다.`;
+    }
+    return `${title} — Autoki에서 겹치는 시간을 봅니다.`;
   }
 
   if (kind === "share") {

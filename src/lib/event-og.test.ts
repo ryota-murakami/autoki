@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   EN_EVENT_OG_SUFFIX,
   JA_EVENT_OG_SUFFIX,
+  KO_EVENT_OG_SUFFIX,
   eventOgImagePath,
   eventOgTitleLayout,
   eventOgVersion,
@@ -48,6 +49,7 @@ describe("event og card copy", () => {
     // Act / Assert
     assert.equal(formatEventOgPeriod(span, "ja"), "11/20(金)〜11/27(金)");
     assert.equal(formatEventOgPeriod(span, "en"), "11/20 (Fri) – 11/27 (Fri)");
+    assert.equal(formatEventOgPeriod(span, "ko"), "11/20(금)~11/27(금)");
     assert.equal(formatEventOgPeriod(oneDay, "ja"), "11/20(金)");
     assert.equal(formatEventOgPeriod({ title: "名前だけ" }, "ja"), null);
   });
@@ -70,12 +72,15 @@ describe("event og card copy", () => {
     // Arrange / Act
     const ja = fillMetadataSegment("/(ja)/e/[id]", { id: "vwzcZ8LpMw" }, "opengraph-image", false);
     const en = fillMetadataSegment("/(en)/en/e/[id]", { id: "vwzcZ8LpMw" }, "opengraph-image", false);
+    const ko = fillMetadataSegment("/(ko)/ko/e/[id]", { id: "vwzcZ8LpMw" }, "opengraph-image", false);
 
     // Assert
     assert.equal(ja, eventOgImagePath("vwzcZ8LpMw", "ja"));
     assert.equal(en, eventOgImagePath("vwzcZ8LpMw", "en"));
+    assert.equal(ko, eventOgImagePath("vwzcZ8LpMw", "ko"));
     assert.equal(JA_EVENT_OG_SUFFIX, "1qystc");
     assert.equal(EN_EVENT_OG_SUFFIX, "1mfkpi");
+    assert.equal(KO_EVENT_OG_SUFFIX, "11fy2y");
   });
 });
 
@@ -90,6 +95,9 @@ describe("event og image file", () => {
     const en = Buffer.from(
       await renderEventOpenGraphImage("en", { ...span, title: "Dinner" }, enPeriod),
     );
+    const ko = Buffer.from(
+      await renderEventOpenGraphImage("ko", { ...span, title: "송년회" }, formatEventOgPeriod(span, "ko")),
+    );
 
     // Assert
     assert.equal(ja.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
@@ -98,9 +106,14 @@ describe("event og image file", () => {
     assert.equal(ja.readUInt32BE(20), 630);
     assert.equal(en.readUInt32BE(16), 1200);
     assert.equal(en.readUInt32BE(20), 630);
+    assert.equal(ko.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(ko.readUInt32BE(16), 1200);
+    assert.equal(ko.readUInt32BE(20), 630);
     assert.ok(ja.length > 10_000);
     assert.ok(en.length > 10_000);
+    assert.ok(ko.length > 10_000);
     assert.notEqual(ja.equals(en), true);
+    assert.notEqual(ko.equals(ja), true);
   });
 
   it("returns the common PNG when the event cannot be drawn", async () => {
@@ -114,5 +127,10 @@ describe("event og image file", () => {
     // Assert
     assert.equal(response.headers.get("content-type"), "image/png");
     assert.equal(body.equals(expected), true);
+    const korean = await staticEventOgResponse("ko");
+    const koreanBody = Buffer.from(await korean.arrayBuffer());
+    const koreanFile = await readFile(join(process.cwd(), "public/autoki-og-ko-1200x630.png"));
+    assert.equal(korean.headers.get("content-type"), "image/png");
+    assert.equal(koreanBody.equals(koreanFile), true);
   });
 });

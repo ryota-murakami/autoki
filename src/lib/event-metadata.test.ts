@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Metadata } from "next";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { EN_OG_IMAGE_PATH, OG_IMAGE_PATH } from "@/lib/site";
+import { EN_OG_IMAGE_PATH, KO_OG_IMAGE_PATH, OG_IMAGE_PATH } from "@/lib/site";
 
 const dinner = {
   title: "忘年会",
@@ -77,6 +77,18 @@ describe("event page metadata", () => {
     assert.notEqual(shareImage.url, firstImage(renamed).url);
     assert.equal(firstImage(missing).url, OG_IMAGE_PATH);
     assert.equal(firstImage(missingEnglish).url, EN_OG_IMAGE_PATH);
+    const korean = eventPageMetadata(dinner, "/ko/e/abc?utm_source=copy&utm_medium=share", "share");
+    const koreanImage = firstImage(korean);
+    assert.match(koreanImage.url, /^\/ko\/e\/abc\/opengraph-image-11fy2y\?v=[a-z0-9]+$/);
+    assert.equal(
+      koreanImage.alt,
+      "忘年会 — 11/20(금)~11/27(금). 되는 시간을 눌러 답해 주세요",
+    );
+    assert.equal(korean.openGraph?.locale, "ko_KR");
+    assert.equal(languageHref(korean, "ko"), "/ko/e/abc");
+    assert.equal(languageHref(korean, "ja"), "/e/abc");
+    assert.equal(canonicalOf(korean), "/ko/e/abc");
+    assert.equal(firstImage(eventPageMetadata(null, "/ko/e/missing", "share")).url, KO_OG_IMAGE_PATH);
     assert.equal(firstImage(results).url, OG_IMAGE_PATH);
     assert.equal(twitterCard(missing), "summary_large_image");
   });
@@ -98,7 +110,7 @@ function robotsIndex(meta: Metadata): boolean | undefined {
   return robots.index ?? undefined;
 }
 
-function languageHref(meta: Metadata, lang: "ja" | "en"): string | undefined {
+function languageHref(meta: Metadata, lang: "ja" | "en" | "ko"): string | undefined {
   const href = meta.alternates?.languages?.[lang];
   return typeof href === "string" ? href : undefined;
 }

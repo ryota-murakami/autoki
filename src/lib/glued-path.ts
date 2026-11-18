@@ -46,7 +46,7 @@ const JUNK_CHARS = new Set<string>([
   "‥",
 ]);
 
-const EVENT_PATH = /^\/(?:en\/)?e\/([^/]+)(?:\/(results|created|edit))?$/;
+const EVENT_PATH = /^\/(?:(?:en|ko)\/)?e\/([^/]+)(?:\/(results|created|edit))?$/;
 const BLOG_FILE = /^(\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)\.(md|mdx)$/;
 
 const EXTRA_PUBLIC_PATHS = [
@@ -65,6 +65,7 @@ const EXACT_PUBLIC_PATHS = new Set<string>(EXTRA_PUBLIC_PATHS);
 for (const route of indexableRoutes()) {
   if (route.ja) EXACT_PUBLIC_PATHS.add(route.ja);
   if (route.en) EXACT_PUBLIC_PATHS.add(route.en);
+  if (route.ko) EXACT_PUBLIC_PATHS.add(route.ko);
 }
 
 let publishedBlogPaths: Set<string> | null = null;

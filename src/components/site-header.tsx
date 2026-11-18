@@ -54,7 +54,7 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
         </Link>
         <div className="flex shrink-0 items-center gap-3">
           <Link
-            href={timeDiffIndexPath(locale)}
+            href={locale === "ja" ? timeDiffIndexPath("ja") : timeDiffIndexPath("en")}
             title={t.nav.timeDiff}
             className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300"
           >

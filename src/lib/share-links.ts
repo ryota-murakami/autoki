@@ -111,7 +111,7 @@ export function confirmedEventShareUrl(origin: string, path: string, source: Sha
 export function answerSharePath(path: string): string {
   const pathname = path.split("#")[0]?.split("?")[0] || "/";
   // Organizer screens sit after the public id. The id itself is left alone.
-  return pathname.replace(/^(\/(?:en\/)?e\/[^/]+)\/(?:results|created|edit)\/?$/, "$1");
+  return pathname.replace(/^(\/(?:(?:en|ko)\/)?e\/[^/]+)\/(?:results|created|edit)\/?$/, "$1");
 }
 
 function shareUrl(origin: string, path: string): URL {
@@ -176,7 +176,7 @@ export function xShareHref(pageUrl: string, text: string): string {
  */
 export function eventIdFromEventPath(eventPath: string): string | null {
   const pathname = eventPath.split("#")[0]?.split("?")[0] ?? "";
-  const match = /^\/(?:en\/)?e\/([^/]+)/.exec(pathname);
+  const match = /^\/(?:(?:en|ko)\/)?e\/([^/]+)/.exec(pathname);
   if (!match?.[1]) return null;
   let id = match[1];
   try {

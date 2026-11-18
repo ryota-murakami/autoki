@@ -51,6 +51,8 @@ describe("recoverGluedPath", () => {
       ["/create！続き", "/create"],
       ["/en/create)", "/en/create"],
       ["/en)本文", "/en"],
+      ["/ko)", "/ko"],
+      ["/ko/create)", "/ko/create"],
     ] as const;
 
     // Act / Assert
@@ -67,6 +69,7 @@ describe("recoverGluedPath", () => {
     assert.equal(recoverGluedPath(`/e/${id})`), `/e/${id}`);
     assert.equal(recoverGluedPath(`/e/${id}/results。続き`), `/e/${id}/results`);
     assert.equal(recoverGluedPath(`/en/e/${id}/results)`), `/en/e/${id}/results`);
+    assert.equal(recoverGluedPath(`/ko/e/${id}/results)`), `/ko/e/${id}/results`);
     assert.equal(recoverGluedPath(`/e/${id}/created!`), `/e/${id}/created`);
     assert.equal(recoverGluedPath(`/e/${id}/edit]`), `/e/${id}/edit`);
     assert.equal(recoverGluedPath(`/e/${id}`), null);

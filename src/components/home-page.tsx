@@ -80,6 +80,24 @@ export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason 
       placement: "seasonal_bonenkai",
       ...copy,
     };
+  } else if (locale === "ko") {
+    // The article itself stays in English. The card copy is Korean.
+    if (englishSeason === "friendsgiving") {
+      seasonal = {
+        href: occasionPath("friendsgiving", "en"),
+        placement: "seasonal_friendsgiving",
+        kicker: "프렌즈기빙",
+        title: "프렌즈기빙 시간을 정해 보세요",
+        body: "날짜를 몇 개 공유하면 모두가 되는 시간이 보입니다. 가입은 없습니다.",
+        cta: "프렌즈기빙 잡기",
+      };
+    } else {
+      seasonal = {
+        href: occasionPath("holiday-party", "en"),
+        placement: "seasonal_holiday_party",
+        ...copy,
+      };
+    }
   } else if (englishSeason === "friendsgiving") {
     // Through Thanksgiving. Copy stays date-neutral so it is still true on the day.
     seasonal = {
@@ -226,7 +244,7 @@ export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason 
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
                   <p className="text-slate-500">
-                    autoki.app{locale === "en" ? "/en" : ""}/e/x7k2m9…
+                    autoki.app{locale === "en" ? "/en" : locale === "ko" ? "/ko" : ""}/e/x7k2m9…
                   </p>
                 </div>
               </div>

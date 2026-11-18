@@ -16,20 +16,23 @@ export const DEMO_TEMPLATE_ID = "bonenkai";
 /** Three evenings fit the answer grid on a 390px screen. */
 const DEMO_DAY_LIMIT = 3;
 
-const DEMO_TITLES = {
+const DEMO_TITLES: Record<Locale, string> = {
   ja: "忘年会",
   en: "Team dinner",
-} as const;
+  ko: "송년회",
+};
 
-const DEMO_ZONES = {
+const DEMO_ZONES: Record<Locale, string> = {
   ja: "Asia/Tokyo",
   en: "America/New_York",
-} as const;
+  ko: "Asia/Seoul",
+};
 
-const DEMO_NAMES = {
+const DEMO_NAMES: Record<Locale, readonly string[]> = {
   ja: ["佐藤", "鈴木", "高橋"],
   en: ["Alex", "Jordan", "Sam"],
-} as const;
+  ko: ["김민수", "이서연", "박지훈"],
+};
 
 export type DemoParticipant = {
   displayName: string;
@@ -115,8 +118,9 @@ export function buildDemoFixture(locale: Locale, now: Date): DemoFixture {
  */
 export function demoCreateHref(locale: Locale): string {
   const base = createTemplatePath(locale, DEMO_TEMPLATE_ID);
-  if (locale === "en") {
-    return `${base}&title=${encodeURIComponent(DEMO_TITLES.en)}`;
+  // The catalog title is Japanese. English and Korean pass their own name.
+  if (locale !== "ja") {
+    return `${base}&title=${encodeURIComponent(DEMO_TITLES[locale])}`;
   }
   return base;
 }

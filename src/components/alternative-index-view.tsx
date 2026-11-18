@@ -29,6 +29,7 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  */
 export function AlternativeIndexView({ locale }: { locale: Locale }) {
   const copy = alternativeIndexCopy(locale);
+  const content = locale === "en" ? "en" : "ja";
   const site = getSiteUrl();
   const indexPath = alternativeIndexPath(locale);
   const homeLabel = locale === "en" ? "Home" : "ホーム";
@@ -40,7 +41,7 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
       return [{ ...row, href: createPath(locale) }];
     }
     const item = getAlternative(row.id);
-    const side = item?.[locale];
+    const side = item?.[content];
     if (!side) return [];
     return [{ ...row, href: alternativePath(side.slug, locale) }];
   });
@@ -160,7 +161,7 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
             .filter((row) => row.id !== "autoki")
             .map((row) => {
               const item = getAlternative(row.id);
-              const blurb = item?.[locale]?.blurb;
+              const blurb = item?.[content]?.blurb;
               return (
                 <li key={row.id}>
                   <Link

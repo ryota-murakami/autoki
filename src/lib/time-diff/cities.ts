@@ -326,8 +326,9 @@ export function cityById(id: string): City | undefined {
  * labelForZone("Asia/Tokyo", "ja");
  * ```
  */
-export function labelForZone(timeZone: string, locale: "ja" | "en"): string {
+export function labelForZone(timeZone: string, locale: "ja" | "en" | "ko"): string {
   const city = CITIES.find((item) => item.timeZone === timeZone);
   if (!city) return timeZone;
-  return locale === "en" ? city.nameEn : city.nameJa;
+  // Korean screens have no city catalog. English names stay readable.
+  return locale === "ja" ? city.nameJa : city.nameEn;
 }

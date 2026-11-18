@@ -24,6 +24,17 @@ describe("formatLocalizedDate", () => {
     // Assert
     assert.equal(label, "Oct 19 (Mon)");
   });
+
+  it("renders Korean weekday as 10월 19일 (월) so KO UI is not English Mon", () => {
+    // Arrange
+    const date = "2026-10-19";
+
+    // Act
+    const label = formatLocalizedDate(date, "ko");
+
+    // Assert
+    assert.equal(label, "10월 19일 (월)");
+  });
 });
 
 describe("formatLocalizedDateShort", () => {
@@ -34,5 +45,6 @@ describe("formatLocalizedDateShort", () => {
     // Act / Assert
     assert.equal(formatLocalizedDateShort(date, "ja"), "10/19 (月)");
     assert.equal(formatLocalizedDateShort(date, "en"), "10/19 (Mon)");
+    assert.equal(formatLocalizedDateShort(date, "ko"), "10/19 (월)");
   });
 });

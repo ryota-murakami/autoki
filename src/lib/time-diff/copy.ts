@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n/messages";
 import type { City } from "@/lib/time-diff/cities";
 import {
   formatCityWall,
@@ -10,7 +11,7 @@ import {
   type PairFacts,
 } from "@/lib/time-diff/compute";
 
-export type Locale = "ja" | "en";
+export type { Locale };
 
 export type PairFaq = { question: string; answer: string };
 

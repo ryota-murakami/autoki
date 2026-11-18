@@ -99,5 +99,6 @@ describe("demoCreateHref", () => {
     assert.equal(enHref, "/en/create?template=bonenkai&title=Team%20dinner");
     assert.equal(en.template, "bonenkai");
     assert.equal(en.title, "Team dinner");
+    assert.equal(demoCreateHref("ko"), "/ko/create?template=bonenkai&title=%EC%86%A1%EB%85%84%ED%9A%8C");
   });
 });

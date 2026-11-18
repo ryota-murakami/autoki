@@ -124,7 +124,8 @@ export function getAlternative(id: string): AlternativeMeta | undefined {
  * ```
  */
 export function getAlternativeBySlug(slug: string, locale: Locale): AlternativeMeta | undefined {
-  return ALTERNATIVES.find((item) => item[locale]?.slug === slug);
+  const content = locale === "en" ? "en" : "ja";
+  return ALTERNATIVES.find((item) => item[content]?.slug === slug);
 }
 
 /**
@@ -144,7 +145,8 @@ export function comparisonsForOccasion(
   const ids = OCCASION_COMPARISONS[occasionId] ?? [];
   return ids.flatMap((id) => {
     const item = getAlternative(id);
-    const side = item?.[locale];
+    const content = locale === "en" ? "en" : "ja";
+    const side = item?.[content];
     if (!item || !side) return [];
     return [{ id: item.id, ...side }];
   });

@@ -11,11 +11,13 @@ import { addCalendarDays } from "@/lib/slots";
 export const WEEKDAY_LABELS: Record<Locale, readonly string[]> = {
   ja: ["日", "月", "火", "水", "木", "金", "土"],
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  ko: ["일", "월", "화", "수", "목", "금", "토"],
 };
 
 const WEEKDAY_LONG: Record<Locale, readonly string[]> = {
   ja: ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"],
   en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ko: ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"],
 };
 
 const MONTH_LONG_EN = [
@@ -151,6 +153,7 @@ export function monthTitle(month: string, locale: Locale): string {
   const year = Number(match[1]);
   const monthIndex = Number(match[2]) - 1;
   if (locale === "ja") return `${year}年${monthIndex + 1}月`;
+  if (locale === "ko") return `${year}년 ${monthIndex + 1}월`;
   return `${MONTH_LONG_EN[monthIndex] ?? match[2]} ${year}`;
 }
 
@@ -181,7 +184,9 @@ export function accessibleDayLabel(
   const base =
     locale === "ja"
       ? `${year}年${month}月${day}日 ${longName}`
-      : `${longName}, ${MONTH_LONG_EN[month - 1] ?? month} ${day}, ${year}`;
+      : locale === "ko"
+        ? `${year}년 ${month}월 ${day}일 ${longName}`
+        : `${longName}, ${MONTH_LONG_EN[month - 1] ?? month} ${day}, ${year}`;
   if (iso === today) return `${base}, ${todayWord}`;
   return base;
 }

@@ -298,7 +298,7 @@ function groupHours(rows: HourRow[], include: (row: HourRow) => boolean): Meetin
  * formatDuration(210, "ja"); // "3時間30分"
  * ```
  */
-export function formatDuration(totalMinutes: number, locale: "ja" | "en"): string {
+export function formatDuration(totalMinutes: number, locale: "ja" | "en" | "ko"): string {
   const abs = Math.abs(Math.round(totalMinutes));
   const hours = Math.floor(abs / 60);
   const minutes = abs % 60;
@@ -306,6 +306,11 @@ export function formatDuration(totalMinutes: number, locale: "ja" | "en"): strin
     if (hours === 0) return `${minutes}分`;
     if (minutes === 0) return `${hours}時間`;
     return `${hours}時間${minutes}分`;
+  }
+  if (locale === "ko") {
+    if (hours === 0) return `${minutes}분`;
+    if (minutes === 0) return `${hours}시간`;
+    return `${hours}시간 ${minutes}분`;
   }
   const hourLabel = hours === 1 ? "1 hour" : `${hours} hours`;
   if (hours === 0) return minutes === 1 ? "1 minute" : `${minutes} minutes`;
@@ -382,12 +387,18 @@ export function formatJaDate(instant: Date): string {
  * formatCityWall(new Date("2026-03-08T07:00:00Z"), "America/New_York", "ja");
  * ```
  */
-export function formatCityWall(instant: Date, timeZone: string, locale: "ja" | "en"): string {
+export function formatCityWall(instant: Date, timeZone: string, locale: "ja" | "en" | "ko"): string {
   if (locale === "ja") {
     const label = formatInTimeZone(instant, timeZone, "yyyy-M-d-H-m");
     const [year, month, day, hour, minute] = label.split("-");
     const minuteLabel = minute === "0" ? "" : `${minute}分`;
     return `${year}年${month}月${day}日 ${hour}時${minuteLabel}`;
+  }
+  if (locale === "ko") {
+    const label = formatInTimeZone(instant, timeZone, "yyyy-M-d-H-m");
+    const [year, month, day, hour, minute] = label.split("-");
+    const minuteLabel = minute === "0" ? "" : ` ${minute}분`;
+    return `${year}년 ${month}월 ${day}일 ${hour}시${minuteLabel}`;
   }
   return formatInTimeZone(instant, timeZone, "MMM d, yyyy HH:mm");
 }

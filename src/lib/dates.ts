@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { enUS, ja } from "date-fns/locale";
+import { enUS, ja, ko } from "date-fns/locale";
 import type { Locale } from "@/lib/i18n/messages";
 
 /**
@@ -22,16 +22,18 @@ function toCalendarDate(date: Date | string): Date {
  * follow JA/EN instead of the runtime default.
  *
  * @param locale - Autoki UI locale from {@link useI18n}.
- * @returns `ja` or `enUS` date-fns locale.
+ * @returns `ja`, `ko`, or `enUS` date-fns locale.
  */
 export function dateFnsLocale(locale: Locale) {
-  return locale === "en" ? enUS : ja;
+  if (locale === "en") return enUS;
+  if (locale === "ko") return ko;
+  return ja;
 }
 
 /**
  * Calendar day heading with localized weekday.
  *
- * JA is `10月19日 (月)`; EN is `Oct 19 (Mon)`.
+ * JA is `10月19日 (月)`; KO is `10월 19일 (월)`; EN is `Oct 19 (Mon)`.
  *
  * @param date - `Date` or `yyyy-MM-dd` string (parsed as a calendar day).
  * @param locale - Autoki UI locale.
@@ -49,6 +51,9 @@ export function formatLocalizedDate(
   if (locale === "ja") {
     return format(value, "M月d日 (E)", { locale: ja });
   }
+  if (locale === "ko") {
+    return format(value, "M월 d일 (E)", { locale: ko });
+  }
   return format(value, "MMM d (EEE)", { locale: enUS });
 }
 
@@ -63,6 +68,9 @@ export function formatLocalizedDateTime(date: Date, locale: Locale): string {
   if (locale === "ja") {
     return format(date, "M月d日 (E) HH:mm", { locale: ja });
   }
+  if (locale === "ko") {
+    return format(date, "M월 d일 (E) HH:mm", { locale: ko });
+  }
   return format(date, "MMM d (EEE) HH:mm", { locale: enUS });
 }
 
@@ -71,7 +79,7 @@ export function formatLocalizedDateTime(date: Date, locale: Locale): string {
  *
  * @param date - `Date` or `yyyy-MM-dd`.
  * @param locale - Autoki UI locale.
- * @returns Short localized day (`10/19 (月)` / `10/19 (Mon)`).
+ * @returns Short localized day (`10/19 (月)` / `10/19 (월)` / `10/19 (Mon)`).
  */
 export function formatLocalizedDateShort(
   date: Date | string,
@@ -80,6 +88,9 @@ export function formatLocalizedDateShort(
   const value = toCalendarDate(date);
   if (locale === "ja") {
     return format(value, "M/d (E)", { locale: ja });
+  }
+  if (locale === "ko") {
+    return format(value, "M/d (E)", { locale: ko });
   }
   return format(value, "M/d (EEE)", { locale: enUS });
 }

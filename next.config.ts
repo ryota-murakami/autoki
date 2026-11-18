@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
       "./public/icon-512.png",
       "./public/autoki-og-en-1200x630.png",
     ],
+    "/ko/e/:id/opengraph-image-*": [
+      "./src/assets/fonts/**/*",
+      "./public/icon-512.png",
+      "./public/autoki-og-ko-1200x630.png",
+    ],
   },
   async redirects() {
     return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [

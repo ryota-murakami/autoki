@@ -173,7 +173,8 @@ function table(
     after: ComparisonFact;
   },
 ): { featureColumn: string; autokiColumn: string; rows: ComparisonRow[] } {
-  const ours = autokiRows[locale];
+  const content = locale === "en" ? "en" : "ja";
+  const ours = autokiRows[content];
   const labels = comparisonLabels(locale);
 
   const pair = (feature: string, autoki: string, them: ComparisonFact): ComparisonRow => ({
@@ -958,9 +959,10 @@ const indexCopyEn: AlternativeIndexCopy = {
  * ```
  */
 export function alternativeCopy(id: AlternativeId, locale: Locale): AlternativePageCopy | null {
+  const content = locale === "en" ? "en" : "ja";
   const entry = getAlternative(id);
-  if (!entry?.[locale]) return null;
-  return pages[id][locale] ?? null;
+  if (!entry?.[content]) return null;
+  return pages[id][content] ?? null;
 }
 
 /**

@@ -27,6 +27,12 @@ export default function RootNotFound() {
           <Link href="/en/create" hrefLang="en" className="text-emerald-700 hover:underline">
             Create an event
           </Link>
+          <Link href="/ko" hrefLang="ko" className="text-emerald-700 hover:underline">
+            한국어
+          </Link>
+          <Link href="/ko/create" hrefLang="ko" className="text-emerald-700 hover:underline">
+            이벤트 만들기
+          </Link>
         </div>
       </div>
     </SiteFrame>

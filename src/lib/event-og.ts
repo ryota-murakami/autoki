@@ -4,6 +4,8 @@ import { generateSlotKeys, parseSlotKey, type EventSlotConfig } from "@/lib/slot
 import {
   EN_OG_IMAGE_ALT,
   EN_OG_IMAGE_PATH,
+  KO_OG_IMAGE_ALT,
+  KO_OG_IMAGE_PATH,
   OG_IMAGE_ALT,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_PATH,
@@ -46,11 +48,13 @@ export type EventOgImage = {
 export const EVENT_OG_CTA = {
   ja: "空いている時間をタップで回答",
   en: "Tap the times you're free",
+  ko: "되는 시간을 눌러 답해 주세요",
 } as const;
 
 export const EVENT_OG_BRAND = {
   ja: "あうとき",
   en: "Autoki",
+  ko: "Autoki",
 } as const;
 
 /**
@@ -63,10 +67,13 @@ export const EVENT_OG_BRAND = {
  */
 export const JA_EVENT_OG_SUFFIX = "1qystc";
 export const EN_EVENT_OG_SUFFIX = "1mfkpi";
+/** `djb2("/(ko)/ko/e/[id]").toString(36).slice(0, 6)`, matching Next's metadata route. */
+export const KO_EVENT_OG_SUFFIX = "11fy2y";
 
-const SHARE_PATH = /^\/(?:en\/)?e\/([^/]+)$/;
+const SHARE_PATH = /^\/(?:(?:en|ko)\/)?e\/([^/]+)$/;
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const JA_WEEK = ["日", "月", "火", "水", "木", "金", "土"] as const;
+const KO_WEEK = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const EN_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 /**
@@ -102,6 +109,9 @@ export function eventIdFromSharePath(path: string): string | null {
 export function eventOgImagePath(id: string, locale: Locale): string {
   if (locale === "en") {
     return `/en/e/${id}/opengraph-image-${EN_EVENT_OG_SUFFIX}`;
+  }
+  if (locale === "ko") {
+    return `/ko/e/${id}/opengraph-image-${KO_EVENT_OG_SUFFIX}`;
   }
   return `/e/${id}/opengraph-image-${JA_EVENT_OG_SUFFIX}`;
 }
@@ -186,6 +196,7 @@ function formatOgDay(isoDate: string, locale: Locale): string {
   const day = Number(match[3]);
   const week = weekdayIndex(isoDate);
   if (locale === "ja") return `${month}/${day}(${JA_WEEK[week]})`;
+  if (locale === "ko") return `${month}/${day}(${KO_WEEK[week]})`;
   return `${month}/${day} (${EN_WEEK[week]})`;
 }
 
@@ -211,6 +222,7 @@ export function formatEventOgPeriod(event: EventOgSource, locale: Locale): strin
   if (!first) return null;
   if (dates.length === 1 || first === last) return first;
   if (locale === "ja") return `${first}〜${last}`;
+  if (locale === "ko") return `${first}~${last}`;
   return `${first} – ${last}`;
 }
 
@@ -268,6 +280,7 @@ export function eventOgAlt(
   if (!period) return `${name} — ${cta}`;
   // Japanese sentences close with `。`. English keeps a period and a space.
   if (locale === "ja") return `${name} — ${period}。${cta}`;
+  if (locale === "ko") return `${name} — ${period}. ${cta}`;
   return `${name} — ${period}. ${cta}`;
 }
 
@@ -322,6 +335,14 @@ export function eventPageOgImage(event: EventOgSource | null, path: string): Eve
         width: OG_IMAGE_WIDTH,
         height: OG_IMAGE_HEIGHT,
         alt: EN_OG_IMAGE_ALT,
+      };
+    }
+    if (locale === "ko") {
+      return {
+        url: KO_OG_IMAGE_PATH,
+        width: OG_IMAGE_WIDTH,
+        height: OG_IMAGE_HEIGHT,
+        alt: KO_OG_IMAGE_ALT,
       };
     }
     return {

@@ -4,6 +4,8 @@ import { hreflangAlternates } from "@/lib/i18n/paths";
 import {
   EN_OG_IMAGE_ALT,
   EN_OG_IMAGE_PATH,
+  KO_OG_IMAGE_ALT,
+  KO_OG_IMAGE_PATH,
   OG_IMAGE_ALT,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_PATH,
@@ -36,12 +38,27 @@ export function ogImage(locale: Locale): OgImage {
       alt: EN_OG_IMAGE_ALT,
     };
   }
+  if (locale === "ko") {
+    return {
+      url: KO_OG_IMAGE_PATH,
+      width: OG_IMAGE_WIDTH,
+      height: OG_IMAGE_HEIGHT,
+      alt: KO_OG_IMAGE_ALT,
+    };
+  }
   return {
     url: OG_IMAGE_PATH,
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
     alt: OG_IMAGE_ALT,
   };
+}
+
+/** Open Graph locale tag. Korean is `ko_KR`. */
+export function openGraphLocale(locale: Locale): "ja_JP" | "en_US" | "ko_KR" {
+  if (locale === "en") return "en_US";
+  if (locale === "ko") return "ko_KR";
+  return "ja_JP";
 }
 
 /**
@@ -67,8 +84,10 @@ export function pageSocial(
     alternates: hreflangAlternates(opts.path),
     openGraph: {
       type: "website",
-      locale: locale === "en" ? "en_US" : "ja_JP",
-      alternateLocale: [locale === "en" ? "ja_JP" : "en_US"],
+      locale: openGraphLocale(locale),
+      alternateLocale: (["ja_JP", "en_US", "ko_KR"] as const).filter(
+        (code) => code !== openGraphLocale(locale),
+      ),
       url: opts.path,
       title: opts.title,
       description: opts.description,

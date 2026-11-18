@@ -10,6 +10,7 @@ import { getOccasionBySlug } from "@/lib/occasions/meta";
 import { publicPageEntries } from "@/lib/public-pages";
 import {
   EN_SITE_DESCRIPTION,
+  KO_SITE_DESCRIPTION,
   SITE_DESCRIPTION,
   SITE_NAME,
   getSiteUrl,
@@ -55,6 +56,7 @@ export function isPrivateAgentPath(pathname: string): boolean {
   if (pathname === "/api" || pathname.startsWith("/api/")) return true;
   if (pathname === "/e" || pathname.startsWith("/e/")) return true;
   if (pathname === "/en/e" || pathname.startsWith("/en/e/")) return true;
+  if (pathname === "/ko/e" || pathname.startsWith("/ko/e/")) return true;
   return false;
 }
 
@@ -194,7 +196,10 @@ function sectionFor(path: string): LlmsSection {
     path === "/create" ||
     path === "/en/create" ||
     path === "/demo" ||
-    path === "/en/demo"
+    path === "/en/demo" ||
+    path === "/ko" ||
+    path === "/ko/create" ||
+    path === "/ko/demo"
   ) {
     return "product";
   }
@@ -243,20 +248,27 @@ function describePath(path: string): { name: string; note: string } {
   const locale = localeFromPathname(path);
   const messages = getMessages(locale);
   const language = messages.common[locale];
+  // Article catalogs are ja/en. Korean scheduler pages return above this.
+  const content: "ja" | "en" = locale === "en" ? "en" : "ja";
 
-  if (path === "/" || path === "/en") {
+  if (path === "/" || path === "/en" || path === "/ko") {
     return {
       name: `${messages.nav.home} (${language})`,
-      note: locale === "en" ? EN_SITE_DESCRIPTION : SITE_DESCRIPTION,
+      note:
+        locale === "en"
+          ? EN_SITE_DESCRIPTION
+          : locale === "ko"
+            ? KO_SITE_DESCRIPTION
+            : SITE_DESCRIPTION,
     };
   }
-  if (path === "/create" || path === "/en/create") {
+  if (path === "/create" || path === "/en/create" || path === "/ko/create") {
     return {
       name: `${messages.create.title} (${language})`,
       note: messages.create.subtitle,
     };
   }
-  if (path === "/demo" || path === "/en/demo") {
+  if (path === "/demo" || path === "/en/demo" || path === "/ko/demo") {
     return {
       name: `${messages.demo.badge} (${language})`,
       note: `${messages.demo.lead} ${messages.demo.savedNote}`,
@@ -271,7 +283,7 @@ function describePath(path: string): { name: string; note: string } {
     return { name: copy.h1, note: copy.description };
   }
   if (path === "/jisa" || path === "/en/time-difference") {
-    const copy = indexCopy(locale);
+    const copy = indexCopy(content);
     return { name: copy.h1, note: copy.description };
   }
   if (path === "/jisa/keisan" || path === "/en/meeting-planner") {
@@ -286,14 +298,14 @@ function describePath(path: string): { name: string; note: string } {
   const useCase =
     /^\/tsukaikata\/([^/]+)$/.exec(path) ?? /^\/en\/use-cases\/([^/]+)$/.exec(path);
   if (useCase?.[1]) {
-    const side = getOccasionBySlug(useCase[1], locale)?.[locale];
+    const side = getOccasionBySlug(useCase[1], content)?.[content];
     if (side) return { name: side.label, note: side.blurb };
   }
 
   const comparison =
     /^\/hikaku\/([^/]+)$/.exec(path) ?? /^\/en\/alternatives\/([^/]+)$/.exec(path);
   if (comparison?.[1]) {
-    const side = getAlternativeBySlug(comparison[1], locale)?.[locale];
+    const side = getAlternativeBySlug(comparison[1], content)?.[content];
     if (side) {
       const note =
         locale === "en"
@@ -403,7 +415,7 @@ function featureGuide(): string {
       "en",
     ),
     prose([en.demo.lead, en.demo.savedNote], "en"),
-    "Japanese URLs have no language prefix. English URLs start with /en. The language is the path, not the Accept-Language header.",
+    "Japanese URLs have no language prefix. English URLs start with /en. Korean screens start at /ko. The language is the path, not the Accept-Language header. The blog and the guides stay in English or Japanese.",
   ].join("\n\n");
 }
 

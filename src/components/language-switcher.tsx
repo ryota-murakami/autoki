@@ -9,10 +9,11 @@ import { switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
 import type { Locale } from "@/lib/i18n/messages";
 
 /**
- * Link between the Japanese and English URL of the current page.
+ * Link between the Japanese, English, and Korean URL of the current page.
  *
- * Navigation, not client state: `/` and `/en` are both real documents.
+ * Navigation, not client state: `/`, `/en`, and `/ko` are real documents.
  * The query string is kept so an organizer `?key=` survives the switch.
+ * A guide or diary post has no Korean page, so 한국어 opens `/ko`.
  *
  * @param blogPosts - Diary slugs and dates. A missing translation opens the index.
  * @example
@@ -53,22 +54,23 @@ function SwitcherChrome({
         aria-hidden
       />
       <div className="flex items-center">
-        {(["ja", "en"] as Locale[]).map((code) => {
+        {(["ja", "en", "ko"] as Locale[]).map((code) => {
           const active = locale === code;
-          const label = code === "ja" ? t.common.ja : t.common.en;
+          const label = code === "ja" ? t.common.ja : code === "ko" ? t.common.ko : t.common.en;
+          const short = code === "ja" ? "JA" : code === "ko" ? "KO" : "EN";
           return (
             <Link
               key={code}
               href={switchLocaleHref(pathname, search, code, { blogPosts })}
               hrefLang={code}
               aria-current={active ? "page" : undefined}
-              className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs ${
                 active
                   ? "bg-emerald-600 text-white"
                   : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               }`}
             >
-              <span className="sm:hidden">{code === "ja" ? "JA" : "EN"}</span>
+              <span className="sm:hidden">{short}</span>
               <span className="hidden sm:inline">{label}</span>
             </Link>
           );

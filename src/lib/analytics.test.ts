@@ -83,7 +83,10 @@ describe("page-view tracking", () => {
     assert.equal(isUntrackedDocumentPath("/e/abc/opengraph-image-1qystc"), true);
     assert.equal(isUntrackedDocumentPath("/e/abc/opengraph-image-1qystc/"), true);
     assert.equal(isUntrackedDocumentPath("/en/e/abc/opengraph-image-1mfkpi"), true);
+    assert.equal(isUntrackedDocumentPath("/ko/e/abc/opengraph-image-11fy2y"), true);
     assert.equal(isUntrackedDocumentPath("/e/abc"), false);
+    assert.equal(isUntrackedDocumentPath("/ko"), false);
+    assert.equal(isUntrackedDocumentPath("/ko/create"), false);
   });
 });
 

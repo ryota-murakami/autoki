@@ -67,6 +67,8 @@ const SOCIAL_LINKS = [
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
   const linkClass = "hover:text-emerald-700 dark:hover:text-emerald-300";
+  // Guides and city pairs are not translated into Korean. Those links open English.
+  const articles: "ja" | "en" = locale === "ja" ? "ja" : "en";
 
   return (
     <footer className="border-t border-slate-200 py-8 text-sm text-slate-500 dark:border-slate-800">
@@ -75,18 +77,18 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <p className="font-medium text-slate-700 dark:text-slate-200">{t.landing.useCasesTitle}</p>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {OCCASIONS.map((occasion) => {
-              const side = occasion[locale];
+              const side = occasion[articles];
               if (!side) return null;
               return (
                 <li key={occasion.id}>
-                  <Link href={occasionPath(side.slug, locale)} className={linkClass}>
+                  <Link href={occasionPath(side.slug, articles)} className={linkClass}>
                     {side.label}
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <Link href={occasionIndexPath(locale)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
+          <Link href={occasionIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
             {t.landing.useCasesAll}
           </Link>
         </nav>
@@ -95,13 +97,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {POPULAR_TIME_DIFFS.map((item) => (
               <li key={item.slug}>
-                <Link href={timeDiffPairPath(item.slug, locale)} className={linkClass}>
-                  {item[locale]}
+                <Link href={timeDiffPairPath(item.slug, articles)} className={linkClass}>
+                  {item[articles]}
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href={timeDiffIndexPath(locale)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
+          <Link href={timeDiffIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
             {t.landing.timeDiffAll}
           </Link>
         </nav>
@@ -111,15 +113,15 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           {t.landing.ctaSecondary}
         </CtaLink>
         <span aria-hidden="true">·</span>
-        <Link href={alternativeIndexPath(locale)} className={linkClass}>
+        <Link href={alternativeIndexPath(articles)} className={linkClass}>
           {t.landing.footerCompare}
         </Link>
         <span aria-hidden="true">·</span>
-        <Link href={meetingPlannerPath(locale)} className={linkClass}>
+        <Link href={meetingPlannerPath(articles)} className={linkClass}>
           {t.landing.footerPlanner}
         </Link>
         <span aria-hidden="true">·</span>
-        <Link href={blogIndexPath(locale)} className={linkClass}>
+        <Link href={blogIndexPath(articles)} className={linkClass}>
           {t.landing.footerBlog}
         </Link>
       </p>

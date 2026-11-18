@@ -1,4 +1,4 @@
-import { enUS, ja } from "date-fns/locale";
+import { enUS, ja, ko } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import type { Locale } from "@/lib/i18n/messages";
 import { parseSlotKey } from "@/lib/slots";
@@ -156,7 +156,11 @@ export function buildIcsEvent(input: {
  */
 export function calendarDetails(eventUrl: string, locale: Locale): string {
   const lead =
-    locale === "ja" ? "あうときで調整した予定です。" : "Scheduled with Autoki.";
+    locale === "ja"
+      ? "あうときで調整した予定です。"
+      : locale === "ko"
+        ? "Autoki에서 정한 일정입니다."
+        : "Scheduled with Autoki.";
   if (!eventUrl) return lead;
   return `${lead}\n${eventUrl}`;
 }
@@ -177,7 +181,7 @@ export function calendarDetails(eventUrl: string, locale: Locale): string {
  * ```
  */
 export function friendlyTimeZoneLabel(timeZone: string, at: Date, locale: Locale): string {
-  const language = locale === "ja" ? "ja" : "en";
+  const language = locale === "ja" ? "ja" : locale === "ko" ? "ko" : "en";
   for (const timeZoneName of ["longGeneric", "long", "short"] as const) {
     try {
       const name = new Intl.DateTimeFormat(language, { timeZone, timeZoneName })
@@ -228,6 +232,14 @@ export function formatSlotRange(
     const endLabel = sameDay
       ? formatInTimeZone(end, zone, "H:mm", { locale: ja })
       : formatInTimeZone(end, zone, "M月d日(E) H:mm", { locale: ja });
+    return `${startLabel}–${endLabel} (${zoneLabel})`;
+  }
+
+  if (locale === "ko") {
+    const startLabel = formatInTimeZone(start, zone, "M월 d일 (E) HH:mm", { locale: ko });
+    const endLabel = sameDay
+      ? formatInTimeZone(end, zone, "HH:mm", { locale: ko })
+      : formatInTimeZone(end, zone, "M월 d일 (E) HH:mm", { locale: ko });
     return `${startLabel}–${endLabel} (${zoneLabel})`;
   }
 

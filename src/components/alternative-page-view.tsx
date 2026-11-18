@@ -31,9 +31,10 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  * ```
  */
 export function AlternativePageView({ slug, locale }: { slug: string; locale: Locale }) {
-  const item = getAlternativeBySlug(slug, locale);
+  const content = locale === "en" ? "en" : "ja";
+  const item = getAlternativeBySlug(slug, content);
   const copy = item ? alternativeCopy(item.id, locale) : null;
-  const side = item?.[locale];
+  const side = item?.[content];
   if (!item || !copy || !side) notFound();
 
   const site = getSiteUrl();
@@ -41,7 +42,7 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
   const indexLabel = locale === "en" ? "Alternatives" : "比較";
   const homeLabel = locale === "en" ? "Home" : "ホーム";
   const others = ALTERNATIVES.flatMap((other) => {
-    const otherSide = other[locale];
+    const otherSide = other[content];
     if (!otherSide || other.id === item.id) return [];
     return [{ id: other.id, ...otherSide }];
   });

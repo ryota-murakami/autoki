@@ -46,6 +46,12 @@ body {
   min-height: 100vh;
 }
 
+/* Hangul before the Japanese face, so a Korean page does not draw boxes. */
+html[lang="ko"] body {
+  font-family: var(--font-inter), var(--font-noto-sans-kr), var(--font-noto-sans-jp),
+    ui-sans-serif, system-ui, sans-serif;
+}
+
 ::selection {
   background: #a7f3d0;
   color: #064e3b;

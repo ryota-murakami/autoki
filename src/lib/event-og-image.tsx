@@ -11,9 +11,11 @@ import type { Locale } from "@/lib/i18n/messages";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/lib/site";
 
 const FONT_PATH = join(process.cwd(), "src/assets/fonts/NotoSansJP-Bold.ttf");
+const KO_FONT_PATH = join(process.cwd(), "src/assets/fonts/NotoSansKR-700.woff");
 const ICON_PATH = join(process.cwd(), "public/icon-512.png");
 
 let fontPromise: Promise<Buffer> | null = null;
+let koFontPromise: Promise<Buffer> | null = null;
 let iconPromise: Promise<string> | null = null;
 
 /**
@@ -28,6 +30,16 @@ let iconPromise: Promise<string> | null = null;
 function loadOgFont(): Promise<Buffer> {
   fontPromise ??= readFile(FONT_PATH);
   return fontPromise;
+}
+
+/**
+ * Hangul for the Korean card. Japanese titles still use {@link loadOgFont}.
+ *
+ * @returns Noto Sans KR Bold, covering Hangul syllables.
+ */
+function loadKoreanOgFont(): Promise<Buffer> {
+  koFontPromise ??= readFile(KO_FONT_PATH);
+  return koFontPromise;
 }
 
 /**
@@ -53,7 +65,11 @@ function loadOgIcon(): Promise<string> {
  */
 export async function staticEventOgResponse(locale: Locale): Promise<Response> {
   const file =
-    locale === "en" ? "autoki-og-en-1200x630.png" : "autoki-og-1200x630.png";
+    locale === "en"
+      ? "autoki-og-en-1200x630.png"
+      : locale === "ko"
+        ? "autoki-og-ko-1200x630.png"
+        : "autoki-og-1200x630.png";
   const data = await readFile(join(process.cwd(), "public", file));
   return new Response(data, {
     headers: { "Content-Type": "image/png" },
@@ -82,7 +98,11 @@ export async function renderEventOpenGraphImage(
   event: EventOgSource,
   period: string | null,
 ): Promise<Uint8Array> {
-  const [font, icon] = await Promise.all([loadOgFont(), loadOgIcon()]);
+  const [font, koFont, icon] = await Promise.all([
+    loadOgFont(),
+    locale === "ko" ? loadKoreanOgFont() : Promise.resolve(null),
+    loadOgIcon(),
+  ]);
   const title = eventOgTitleLayout(event.title, locale);
   const brand = EVENT_OG_BRAND[locale];
   const cta = EVENT_OG_CTA[locale];
@@ -189,6 +209,17 @@ export async function renderEventOpenGraphImage(
           weight: 700,
           style: "normal",
         },
+        // Same family so a Hangul title uses KR and a Japanese title uses JP.
+        ...(koFont
+          ? [
+              {
+                name: "Noto Sans JP",
+                data: koFont,
+                weight: 700 as const,
+                style: "normal" as const,
+              },
+            ]
+          : []),
       ],
     },
   );

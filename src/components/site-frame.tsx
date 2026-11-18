@@ -3,7 +3,7 @@ import { LocaleSuggestion } from "@/components/locale-suggestion";
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { ProductHuntWelcome } from "@/components/product-hunt-welcome";
 import { SiteHeader } from "@/components/site-header";
-import { inter, notoSansJp } from "@/app/fonts";
+import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
 import { listPosts } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
 import type { BlogSwitchPost } from "@/lib/i18n/paths";
@@ -42,7 +42,10 @@ export function SiteFrame({
   );
 
   return (
-    <html lang={locale} className={`${notoSansJp.variable} ${inter.variable}`}>
+    <html
+      lang={locale}
+      className={`${notoSansJp.variable} ${inter.variable}${locale === "ko" ? ` ${notoSansKr.variable}` : ""}`}
+    >
       <body className="font-sans antialiased">
         <I18nProvider locale={locale}>
           <PageViewTracker />

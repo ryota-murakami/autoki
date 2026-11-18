@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
-import { englishSuggestionHref, showsEnglishSuggestion } from "@/lib/i18n/paths";
+import { browserPrefersKorean, browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
+import {
+  englishSuggestionHref,
+  koreanSuggestionHref,
+  showsEnglishSuggestion,
+} from "@/lib/i18n/paths";
 import { useI18n } from "@/lib/i18n/provider";
 
 const DISMISS_KEY = "autoki-en-suggest-dismissed";
+const KO_DISMISS_KEY = "autoki-ko-suggest-dismissed";
 const LEGACY_LOCALE_KEY = "autoki-locale";
 
 /**
@@ -33,62 +38,70 @@ export function LocaleSuggestion({
   const { locale } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"en" | "ko" | null>(null);
 
   useEffect(() => {
     if (locale !== "ja") return;
     // Create and /e/* are working screens. The banner stays on marketing pages.
     if (!showsEnglishSuggestion(pathname)) return;
     try {
-      if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
       const languages = window.navigator.languages?.length
         ? window.navigator.languages
         : [window.navigator.language];
+      // Korean readers get the Korean hint, not the English one.
+      if (browserPrefersKorean(languages)) {
+        if (window.localStorage.getItem(KO_DISMISS_KEY) === "1") return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- show the hint after mount so SSR stays banner-free
+        setKind("ko");
+        return;
+      }
+      if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
       const storedEnglish = window.localStorage.getItem(LEGACY_LOCALE_KEY) === "en";
       // Browser language exists only on the client. SSR stays banner-free.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- show the hint after mount so SSR stays banner-free
-      if (browserPrefersNonJapanese(languages) || storedEnglish) setOpen(true);
+      if (browserPrefersNonJapanese(languages) || storedEnglish) setKind("en");
     } catch {
       // Storage can throw in private mode; the page still works without the hint.
     }
   }, [locale, pathname]);
 
-  if (!open || locale !== "ja" || !showsEnglishSuggestion(pathname)) return null;
+  if (!kind || locale !== "ja" || !showsEnglishSuggestion(pathname)) return null;
 
-  const href = englishSuggestionHref(pathname, searchParams.toString(), {
-    englishBlogSlugs,
-  });
+  const korean = kind === "ko";
+  const href = korean
+    ? koreanSuggestionHref(pathname, searchParams.toString())
+    : englishSuggestionHref(pathname, searchParams.toString(), { englishBlogSlugs });
 
   const dismiss = () => {
     try {
-      window.localStorage.setItem(DISMISS_KEY, "1");
+      window.localStorage.setItem(korean ? KO_DISMISS_KEY : DISMISS_KEY, "1");
     } catch {
       // Dismiss still hides the banner for this view.
     }
-    setOpen(false);
+    setKind(null);
   };
 
   return (
     <div
-      data-testid="english-version-banner"
+      data-testid={korean ? "korean-version-banner" : "english-version-banner"}
       role="region"
-      aria-label="English version"
+      aria-label={korean ? "한국어 버전" : "English version"}
       className="border-b border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1 sm:px-6">
         <Link
           href={href}
-          hrefLang="en"
+          hrefLang={korean ? "ko" : "en"}
           className="min-w-0 flex-1 text-xs font-medium leading-5 text-emerald-900 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-700 sm:text-sm dark:text-emerald-100 dark:hover:text-white"
         >
-          English version available <span aria-hidden="true">→</span>
+          {korean ? "한국어로 보기" : "English version available"} <span aria-hidden="true">→</span>
         </Link>
         <button
           type="button"
           onClick={dismiss}
           className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-emerald-900 hover:bg-emerald-100 dark:text-emerald-100 dark:hover:bg-emerald-900"
         >
-          Close
+          {korean ? "닫기" : "Close"}
         </button>
       </div>
     </div>
