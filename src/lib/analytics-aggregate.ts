@@ -86,9 +86,10 @@ export type DailySummary = {
   total: number;
   /**
    * Visitors whose whole day in the requested time zone was one direct
-   * landing on a deep SEO page. Left out of this day's human counters.
-   * Not included in `total`. On `totals`, this is distinct visitors across
-   * the range, the same way `uniqueVisitors` is.
+   * landing on a deep SEO page or the create form, over in
+   * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Left out of this day's human
+   * counters. Not included in `total`. On `totals`, this is distinct
+   * visitors across the range, the same way `uniqueVisitors` is.
    */
   suspectedCrawler: number;
 };
@@ -119,6 +120,17 @@ export const SUSPECTED_BURST_WINDOW_MS = 60_000;
  * opening one shared link in the same minute.
  */
 export const SUSPECTED_BURST_MIN_VISITORS = 8;
+
+/**
+ * Quiet one-page landings longer than this stay in the human count.
+ *
+ * The automated fleet finishes `page_view` → `page_engage` in about 4–7
+ * seconds, just after {@link ENGAGE_VISIBLE_MS}. Fifteen seconds stays above
+ * that gap and below someone who leaves and opens the same URL again later
+ * the same day. {@link findSuspectedCrawlerByDay} compares the first and last
+ * direct view or engage on that day.
+ */
+export const SUSPECTED_CRAWLER_MAX_SPAN_MS = 15_000;
 
 export type PathBreakdown = {
   path: string;
@@ -505,12 +517,14 @@ function toBreakdown(
  * {@link SUSPECTED_BURST_WINDOW_MS} are omitted the same way and counted as
  * `suspectedAutomated`. A shared link (`utm` / `ref` / referrer) or any
  * other event, including `page_engage`, keeps the visitor.
- * Separately, a visitor whose events on one calendar day in `tz` are a
- * single direct `page_view` on a deep SEO page (see
- * {@link isDeepContentLandingPath}), plus any `page_engage` on that same
- * path, is `suspectedCrawler` for that day. Language and country are not
- * read. A referrer, UTM, `ref`, a second page, or any other event type
- * keeps the day. Burst visitors stay in `suspectedAutomated` only.
+ * Separately, a visitor whose events on one calendar day in `tz` are direct
+ * `page_view` and `page_engage` rows on a single quiet document (see
+ * {@link isQuietCrawlerLandingPath}), all inside
+ * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, is `suspectedCrawler` for that day.
+ * Repeated hits on that same path still count as one landing. Language and
+ * country are not read. A referrer, UTM, `ref`, a second path, a later
+ * return, or any other event type keeps the day. Home and `/e/...` are not
+ * quiet documents. Burst visitors stay in `suspectedAutomated` only.
  * `totals.suspectedCrawler` counts distinct visitors; each day counts that
  * day. `options.includeSuspected` (the summary route's `includeSuspected=1`)
  * puts both groups back into the human counters and still reports the counts.
@@ -797,11 +811,12 @@ function rowHasAcquisitionSignal(row: AnalyticsRow): boolean {
  * comparison pages (index and article). English comparison is
  * `/en/alternatives`, not `/en/compare`. The planner's English URL is
  * `/en/meeting-planner`. Time-difference and use-case indexes stay out:
- * `/jisa` and `/tsukaikata` are linked from the product. Home, create,
- * demo, diary, and `/e/...` stay out because people open those directly.
- * {@link findSuspectedCrawlerByDay} calls this for the one landing path.
+ * `/jisa` and `/tsukaikata` are linked from the product. Home, demo, diary,
+ * and `/e/...` stay out because people open those directly. The create form
+ * is not a deep document; {@link isCreateLandingPath} adds it.
+ * {@link isQuietCrawlerLandingPath} calls this for the one landing path.
  *
- * @param path - Stored path, query already stripped.
+ * @param path - Stored path. A query string or trailing slash is ignored.
  * @returns Whether one direct hit on this path looks like a crawler landing.
  * @example
  * ```ts
@@ -809,7 +824,7 @@ function rowHasAcquisitionSignal(row: AnalyticsRow): boolean {
  * ```
  */
 function isDeepContentLandingPath(path: string): boolean {
-  const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  const normalized = normalizeLandingPath(path);
   // Planner is `/jisa/keisan` in Japanese and a different path in English.
   if (normalized === "/jisa/keisan" || normalized === "/en/meeting-planner") return true;
   // Comparison indexes are themselves the SEO document (`/hikaku`, `/en/alternatives`).
@@ -820,6 +835,66 @@ function isDeepContentLandingPath(path: string): boolean {
   if (/^\/tsukaikata\/[^/]+$/.test(normalized)) return true;
   if (/^\/en\/use-cases\/[^/]+$/.test(normalized)) return true;
   return false;
+}
+
+/**
+ * Pathname used to decide whether several rows are the same document.
+ *
+ * {@link isQuietCrawlerLandingPath} and {@link findSuspectedCrawlerByDay} call
+ * this so `/create/`, `/create?tz=Asia/Tokyo`, and `/jisa/keisan/` do not look
+ * like a second page. Query and hash are not part of the page the visitor opened.
+ *
+ * @param path - Stored path, or {@link UNKNOWN_PATH}.
+ * @returns Path without a query, hash, or trailing slash.
+ * @example
+ * ```ts
+ * normalizeLandingPath("/jisa/keisan/?date=2026-11-18");
+ * ```
+ */
+function normalizeLandingPath(path: string): string {
+  const withoutQuery = path.split("#")[0]?.split("?")[0] ?? path;
+  if (withoutQuery.length > 1 && withoutQuery.endsWith("/")) return withoutQuery.slice(0, -1);
+  return withoutQuery;
+}
+
+/**
+ * Create form, in every locale. People also open it directly, but a visit
+ * that never touches the form is the same shape as the deep-page fleet.
+ *
+ * {@link isQuietCrawlerLandingPath} calls this. Home and `/e/...` are not
+ * create URLs and stay human in {@link findSuspectedCrawlerByDay}.
+ *
+ * @param path - Stored path.
+ * @returns Whether the path is `/create`, `/en/create`, or `/ko/create`.
+ * @example
+ * ```ts
+ * isCreateLandingPath("/en/create/");
+ * ```
+ */
+function isCreateLandingPath(path: string): boolean {
+  const normalized = normalizeLandingPath(path);
+  return normalized === "/create" || normalized === "/en/create" || normalized === "/ko/create";
+}
+
+/**
+ * Documents a no-referrer one-page visit should not count as a person.
+ *
+ * {@link findSuspectedCrawlerByDay} calls this after the acquisition and
+ * span checks. Deep SEO pages and the create form are included. Home
+ * (`/`, `/en`, `/ko`), demo, diary, the time-difference and use-case
+ * indexes, and shared links (`/e/...`, `/en/e/...`, `/ko/e/...`) return
+ * false: chat apps strip the referrer, and those URLs are how real
+ * visitors arrive.
+ *
+ * @param path - Stored path for the only document that day.
+ * @returns Whether the landing is eligible for `suspectedCrawler`.
+ * @example
+ * ```ts
+ * isQuietCrawlerLandingPath("/create");
+ * ```
+ */
+function isQuietCrawlerLandingPath(path: string): boolean {
+  return isDeepContentLandingPath(path) || isCreateLandingPath(path);
 }
 
 /**
@@ -919,19 +994,21 @@ type VisitorDayActivity = {
   visitorId: string;
   pageViews: AnalyticsRow[];
   engagePaths: string[];
+  engageAt: number[];
   meaningful: number;
   acquired: boolean;
 };
 
 /**
- * Visitors whose calendar day is one direct landing on a deep SEO page.
+ * Visitors whose calendar day is one short direct landing on a quiet page.
  *
  * {@link aggregateAnalytics} calls this after {@link findSuspectedAutomatedVisitorIds}.
- * A day qualifies when that visitor has exactly one `page_view`, the path is
- * {@link isDeepContentLandingPath}, nothing that day has a referrer, UTM, or
- * `ref`, and the only other rows are `page_engage` on the same path.
- * Language and country are ignored. Burst visitors are skipped so a fleet
- * is not counted twice. The result is keyed by the day in `tz`.
+ * A day qualifies when every row is a direct `page_view` or `page_engage`,
+ * {@link normalizeLandingPath} collapses them onto one
+ * {@link isQuietCrawlerLandingPath} document, and the first and last event
+ * are within {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Language and country are
+ * ignored. Burst visitors are skipped so a fleet is not counted twice.
+ * The result is keyed by the day in `tz`.
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone from {@link resolveTimeZone}.
@@ -954,7 +1031,8 @@ function findSuspectedCrawlerByDay(
     if (rowIsInternal(row) || rowIsBot(row)) continue;
     const visitorId = row.visitorId;
     if (!visitorId || burstVisitors.has(visitorId)) continue;
-    if (Number.isNaN(Date.parse(row.createdAt))) continue;
+    const at = Date.parse(row.createdAt);
+    if (Number.isNaN(at)) continue;
 
     const date = bucketDate(row.createdAt, tz);
     const key = `${date}\u0000${visitorId}`;
@@ -963,12 +1041,16 @@ function findSuspectedCrawlerByDay(
       visitorId,
       pageViews: [],
       engagePaths: [],
+      engageAt: [],
       meaningful: 0,
       acquired: false,
     };
     if (rowHasAcquisitionSignal(row)) bucket.acquired = true;
     if (row.type === "page_view") bucket.pageViews.push(row);
-    else if (row.type === "page_engage") bucket.engagePaths.push(pathFromRow(row));
+    else if (row.type === "page_engage") {
+      bucket.engagePaths.push(pathFromRow(row));
+      bucket.engageAt.push(at);
+    }
     // create, share, availability, demo, CTA, and anything else are a person.
     else bucket.meaningful += 1;
     activity.set(key, bucket);
@@ -976,15 +1058,29 @@ function findSuspectedCrawlerByDay(
 
   const byDay = new Map<string, Set<string>>();
   for (const bucket of activity.values()) {
-    // A reload or a second URL the same day is not a one-hit crawler.
-    if (bucket.pageViews.length !== 1) continue;
+    // No page view means there is nothing to call a landing.
+    if (bucket.pageViews.length === 0) continue;
     if (bucket.meaningful > 0 || bucket.acquired) continue;
-    const landingRow = bucket.pageViews[0];
-    if (!landingRow) continue;
-    const landing = pathFromRow(landingRow);
-    if (!isDeepContentLandingPath(landing)) continue;
-    // Engagement on another path is a second page.
-    if (bucket.engagePaths.some((path) => path !== landing)) continue;
+    const landingPaths = new Set(
+      bucket.pageViews.map((row) => normalizeLandingPath(pathFromRow(row))),
+    );
+    // A second URL the same day is someone browsing.
+    if (landingPaths.size !== 1) continue;
+    const landing = landingPaths.values().next().value;
+    if (!landing || !isQuietCrawlerLandingPath(landing)) continue;
+    // Engagement on another path is a second page. Slash and query do not count.
+    if (bucket.engagePaths.some((path) => normalizeLandingPath(path) !== landing)) continue;
+
+    const times = bucket.pageViews.map((row) => Date.parse(row.createdAt));
+    for (const at of bucket.engageAt) times.push(at);
+    let earliest = times[0] ?? 0;
+    let latest = earliest;
+    for (const at of times) {
+      if (at < earliest) earliest = at;
+      if (at > latest) latest = at;
+    }
+    // Opening the same URL again later is a person, not the short fleet pattern.
+    if (latest - earliest > SUSPECTED_CRAWLER_MAX_SPAN_MS) continue;
 
     const visitors = byDay.get(bucket.date) ?? new Set<string>();
     visitors.add(bucket.visitorId);

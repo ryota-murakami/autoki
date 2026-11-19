@@ -7,6 +7,7 @@ import {
   analyticsRangeBounds,
   bucketDate,
   resolveTimeZone,
+  SUSPECTED_CRAWLER_MAX_SPAN_MS,
   typeToSummaryKey,
 } from "./analytics-aggregate";
 import {
@@ -370,6 +371,13 @@ describe("aggregateAnalytics", () => {
       {
         type: "page_view",
         createdAt: "2026-09-10T01:00:00.000Z",
+        visitorId: "visitor-bbbbbbbbbbbb",
+        path: "/create",
+        referrerHost: null,
+      },
+      {
+        type: "create_title_input",
+        createdAt: "2026-09-10T01:00:30.000Z",
         visitorId: "visitor-bbbbbbbbbbbb",
         path: "/create",
         referrerHost: null,
@@ -1513,8 +1521,8 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.suspectedAutomated, 0);
   });
 
-  it("keeps a visitor who engages during a direct burst", () => {
-    // Arrange — the fleet never engages; the person who stays does.
+  it("keeps a visitor who types a title during a direct create burst", () => {
+    // Arrange — the fleet never engages. Starting the form is a person, even on /en/create.
     const start = Date.parse("2026-11-03T15:01:00.000Z");
     const burst = Array.from({ length: 8 }, (_, index) => ({
       type: "page_view",
@@ -1549,6 +1557,15 @@ describe("aggregateAnalytics", () => {
         uaClass: "desktop",
         internal: 0,
       },
+      {
+        type: "create_title_input",
+        createdAt: "2026-11-03T15:01:09.000Z",
+        visitorId: "visitor-stayed-00001",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
     ];
 
     // Act
@@ -1558,18 +1575,20 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.uniqueVisitors, 1);
     assert.equal(summary.totals.engagedVisitors, 1);
     assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.createTitleInputs, 1);
     assert.equal(summary.totals.suspectedAutomated, 8);
+    assert.equal(summary.totals.suspectedCrawler, 0);
     assert.deepEqual(summary.countries, [{ country: "FR", pageViews: 1, uniqueVisitors: 1 }]);
   });
 
   it("keeps one direct visitor who never engages", () => {
-    // Arrange
+    // Arrange — home is a direct open. A lone /create hit is covered with the crawler landings.
     const rows = [
       {
         type: "page_view",
         createdAt: "2026-11-03T15:01:00.000Z",
         visitorId: "visitor-alone-direct1",
-        path: "/en/create",
+        path: "/",
         referrerHost: null,
         uaClass: "desktop",
         language: "en",
@@ -1588,7 +1607,7 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.totals.engagedVisitors, 0);
     assert.equal(summary.totals.suspectedAutomated, 0);
     assert.deepEqual(summary.paths, [
-      { path: "/en/create", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
+      { path: "/", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
     ]);
     assert.deepEqual(summary.referrers, [
       { host: "(direct)", pageViews: 1, uniqueVisitors: 1 },
@@ -1598,7 +1617,7 @@ describe("aggregateAnalytics", () => {
   it("keeps bare visitors who arrive together on different paths", () => {
     // Arrange — 4 on the home page and 4 on create. Neither path is a burst.
     const start = Date.parse("2026-11-03T15:01:00.000Z");
-    const rows = ["/", "/en/create"].flatMap((path, pathIndex) =>
+    const rows = ["/", "/demo"].flatMap((path, pathIndex) =>
       Array.from({ length: 4 }, (_, index) => ({
         type: "page_view",
         createdAt: new Date(start + index * 1_000).toISOString(),
@@ -1620,13 +1639,13 @@ describe("aggregateAnalytics", () => {
   });
 
   it("keeps seven direct visitors who land together", () => {
-    // Arrange — one short of a burst, so a small group of bounces stays human.
+    // Arrange — one short of a burst on the home page, so a small group stays human.
     const start = Date.parse("2026-11-03T15:01:00.000Z");
     const rows = Array.from({ length: 7 }, (_, index) => ({
       type: "page_view",
       createdAt: new Date(start + index * 1_000).toISOString(),
-      visitorId: `small-group-${index}`,
-      path: "/en/create",
+        visitorId: `small-group-${index}`,
+        path: "/",
       referrerHost: null,
       uaClass: "desktop",
       language: "en",
@@ -1651,7 +1670,7 @@ describe("aggregateAnalytics", () => {
         type: "page_view",
         createdAt: new Date(start + index * 1_000).toISOString(),
         visitorId: `spread-visitor-${index}`,
-        path: "/en/create",
+        path: "/",
         referrerHost: null,
         uaClass: "desktop",
         language: "en",
@@ -1662,7 +1681,7 @@ describe("aggregateAnalytics", () => {
         type: "page_view",
         createdAt: new Date(start + 60_001).toISOString(),
         visitorId: "spread-visitor-late",
-        path: "/en/create",
+        path: "/",
         referrerHost: null,
         uaClass: "desktop",
         language: "en",
@@ -1959,28 +1978,36 @@ describe("suspected crawler landings", () => {
     assert.equal(summary.totals.suspectedCrawler, 0);
   });
 
-  it("keeps a single no-referrer hit on the home page, create, or a shared event", () => {
+  it("keeps a single no-referrer hit on the home page, demo, or a shared event", () => {
     // Arrange — people open these by typing or from a chat app that strips the referrer.
-    const rows = ["/", "/create", "/e/abc", "/en", "/en/create", "/en/e/abc", "/demo"].map(
-      (path, index) => ({
-        type: "page_view",
-        createdAt: "2026-11-09T02:15:00.000Z",
-        visitorId: `direct-product-${index}`,
-        path,
-        referrerHost: null,
-        uaClass: "mobile",
-        language: "ja",
-        country: "JP",
-        internal: 0,
-      }),
-    );
+    const rows = [
+      "/",
+      "/e/abc",
+      "/en",
+      "/en/e/abc",
+      "/demo",
+      "/ko",
+      "/ko/e/abc",
+      "/ko/demo",
+      "/e/abc/results",
+    ].map((path, index) => ({
+      type: "page_view",
+      createdAt: "2026-11-09T02:15:00.000Z",
+      visitorId: `direct-product-${index}`,
+      path,
+      referrerHost: null,
+      uaClass: "mobile",
+      language: "ja",
+      country: "JP",
+      internal: 0,
+    }));
 
     // Act
     const summary = aggregateAnalytics(rows, "Asia/Tokyo");
 
     // Assert
-    assert.equal(summary.totals.uniqueVisitors, 7);
-    assert.equal(summary.totals.pageViews, 7);
+    assert.equal(summary.totals.uniqueVisitors, 9);
+    assert.equal(summary.totals.pageViews, 9);
     assert.equal(summary.totals.suspectedCrawler, 0);
   });
 
@@ -2285,6 +2312,401 @@ describe("suspected crawler landings", () => {
     assert.deepEqual(summary.paths, [
       { path: "/", pageViews: 1, uniqueVisitors: 1, engagedVisitors: 0 },
     ]);
+  });
+
+  it("drops a no-referrer create landing that only engages within fifteen seconds", () => {
+    // Arrange — the 2026-11-18 fleet shape, in Japanese so language is not the rule.
+    assert.equal(SUSPECTED_CRAWLER_MAX_SPAN_MS, 15_000);
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T02:00:00.000Z",
+        visitorId: "fleet-create-ja-0001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        utmSource: null,
+        utmMedium: null,
+        utmCampaign: null,
+        ref: null,
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-18T02:00:06.000Z",
+        visitorId: "fleet-create-ja-0001",
+        path: "/create?tz=Asia/Tokyo",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T03:00:00.000Z",
+        visitorId: "fleet-create-en-0001",
+        path: "/en/create/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "en",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T04:00:00.000Z",
+        visitorId: "fleet-create-ko-0001",
+        path: "/ko/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ko",
+        country: "KR",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — query, trailing slash, and locale creates are the same quiet landing.
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.suspectedCrawler, 3);
+    assert.deepEqual(summary.paths, []);
+    assert.deepEqual(summary.languages, []);
+    assert.deepEqual(summary.countries, []);
+  });
+
+  it("drops two page views of /jisa/keisan when they finish within fifteen seconds", () => {
+    // Arrange — a second beacon on the same planner URL is still one landing.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T05:00:00.000Z",
+        visitorId: "fleet-keisan-0000001",
+        path: "/jisa/keisan/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T05:00:05.000Z",
+        visitorId: "fleet-keisan-0000001",
+        path: "/jisa/keisan?date=2026-11-18&tz=Asia/Tokyo",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-18T05:00:07.000Z",
+        visitorId: "fleet-keisan-0000001",
+        path: "/jisa/keisan",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+    assert.deepEqual(summary.paths, []);
+  });
+
+  it("puts a quiet create landing back into unique visitors when includeSuspected is set", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T02:00:00.000Z",
+        visitorId: "fleet-create-ja-0001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T03:00:00.000Z",
+        visitorId: "human-home-00000002",
+        path: "/",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const filtered = aggregateAnalytics(rows, "Asia/Tokyo");
+    const unfiltered = aggregateAnalytics(rows, "Asia/Tokyo", { includeSuspected: true });
+
+    // Assert — the classification count stays, and the raw headline count returns.
+    assert.equal(filtered.totals.uniqueVisitors, 1);
+    assert.equal(filtered.totals.suspectedCrawler, 1);
+    assert.equal(unfiltered.totals.uniqueVisitors, 2);
+    assert.equal(unfiltered.totals.pageViews, 2);
+    assert.equal(unfiltered.totals.suspectedCrawler, 1);
+    assert.deepEqual(
+      unfiltered.paths.map((entry) => entry.path),
+      ["/", "/create"],
+    );
+  });
+
+  it("drops a create landing that lasts exactly fifteen seconds", () => {
+    // Arrange
+    const start = Date.parse("2026-11-18T06:30:00.000Z");
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: new Date(start).toISOString(),
+        visitorId: "fleet-create-edge0001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: new Date(start + 15_000).toISOString(),
+        visitorId: "fleet-create-edge0001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+    assert.equal(summary.totals.engagedVisitors, 0);
+  });
+
+  it("keeps a create landing that lasts longer than fifteen seconds", () => {
+    // Arrange — the beacon fired late, so this is not the 4–7 second fleet.
+    const start = Date.parse("2026-11-18T06:00:00.000Z");
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: new Date(start).toISOString(),
+        visitorId: "human-create-slow001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: new Date(start + 15_001).toISOString(),
+        visitorId: "human-create-slow001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a second open of the same planner URL later the same day", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T01:00:00.000Z",
+        visitorId: "human-keisan-later01",
+        path: "/jisa/keisan",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T01:02:00.000Z",
+        visitorId: "human-keisan-later01",
+        path: "/jisa/keisan",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 2);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps an organizer who creates an event after opening /create directly", () => {
+    // Arrange — 11/16 shape: direct create, then the form, then a saved event.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-16T02:00:00.000Z",
+        visitorId: "organizer-1116-00001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-16T02:00:05.000Z",
+        visitorId: "organizer-1116-00001",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "create_title_input",
+        createdAt: "2026-11-16T02:00:20.000Z",
+        visitorId: "organizer-1116-00001",
+        path: "/create",
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-16T02:01:00.000Z",
+        visitorId: "organizer-1116-00001",
+        path: "/create",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.createTitleInputs, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a guest who answers from a shared link with no referrer", () => {
+    // Arrange — LINE drops the referrer. The answer page is still a person.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-17T03:00:00.000Z",
+        visitorId: "guest-answer-1117-01",
+        path: "/e/abc",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        utmSource: null,
+        ref: null,
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-17T03:00:05.000Z",
+        visitorId: "guest-answer-1117-01",
+        path: "/e/abc",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-11-17T03:01:00.000Z",
+        visitorId: "guest-answer-1117-01",
+        path: "/e/abc",
+        referrerHost: null,
+        uaClass: "mobile",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a create landing that arrived with a ref", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-18T02:00:00.000Z",
+        visitorId: "human-create-ref-001",
+        path: "/create",
+        referrerHost: null,
+        ref: "newsletter",
+        uaClass: "desktop",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.refs, [{ ref: "newsletter", pageViews: 1, uniqueVisitors: 1 }]);
   });
 
   it("leaves a known bot user agent in bots instead of suspectedCrawler", () => {

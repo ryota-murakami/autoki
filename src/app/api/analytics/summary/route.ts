@@ -21,8 +21,12 @@ import {
  * `confirmShareCopies`, `shareClicks`,
  * `devices`, `languages`, and `countries` without removing
  * existing fields. Bot, internal, suspected-automated, and suspected-crawler
- * rows are excluded from the human totals. `includeSuspected=1` puts the two
- * suspected groups back into those totals and still reports the counts. `refs`
+ * rows are excluded from the human totals. A suspected crawler is a direct
+ * visit, with no referrer, UTM, or `ref`, whose only events are `page_view`
+ * and `page_engage` on one deep SEO page or create URL and which finishes
+ * within 15 seconds. Home and `/e/...` stay in the human totals.
+ * `includeSuspected=1` puts the two suspected groups back into those totals
+ * and still reports the counts. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).
  * `engagedVisitors` counts visitors whose beacon fired after they stayed
  * or interacted. `page_engage` rows are not included in `pageViews` or `total`.
