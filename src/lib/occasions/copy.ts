@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/messages";
+import { koIndex, koPages } from "@/lib/occasions/copy-ko";
 import type { OccasionPageCopy } from "@/lib/occasions/types";
 
 const jaIndex: OccasionPageCopy = {
@@ -76,7 +77,7 @@ const enIndex: OccasionPageCopy = {
   relatedHeading: "Choose a plan",
 };
 
-const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = {
+const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy; ko?: OccasionPageCopy }> = {
   bonenkai: {
     ja: {
       htmlTitle: "忘年会の日程調整 — 登録不要・無料で空き時間を集める｜あうとき",
@@ -819,6 +820,47 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = 
   },
 };
 
+// Korean articles live in {@link koPages} so this file stays the ja/en catalog.
+for (const [id, ko] of Object.entries(koPages)) {
+  pages[id] = { ...pages[id], ko };
+}
+
+/**
+ * Short labels the use-case templates print outside the article body.
+ *
+ * Breadcrumbs and the index's comparison link call this. The guides label
+ * matches the index h1 in Japanese and Korean. English keeps the shorter
+ * word already in the breadcrumb.
+ *
+ * @param locale - Page language.
+ * @returns Home, guides, and comparison-link labels.
+ * @example
+ * ```ts
+ * occasionFrameLabels("ko").guides;
+ * ```
+ */
+export function occasionFrameLabels(locale: Locale): { home: string; guides: string; compare: string } {
+  if (locale === "en") {
+    return {
+      home: "Home",
+      guides: "Guides",
+      compare: "Compare Doodle, When2meet, Rallly, and Crab Fit",
+    };
+  }
+  if (locale === "ko") {
+    return {
+      home: "홈",
+      guides: "모임 날짜 정하기",
+      compare: "다른 도구와 비교",
+    };
+  }
+  return {
+    home: "ホーム",
+    guides: "場面ごとの使い方",
+    compare: "調整さん・伝助・Doodle・When2meetと比べる",
+  };
+}
+
 /**
  * Landing copy for one occasion, in one language.
  *
@@ -834,18 +876,19 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy }> = 
  * ```
  */
 export function occasionCopy(id: string, locale: Locale): OccasionPageCopy | null {
-  const content = locale === "en" ? "en" : "ja";
-  return pages[id]?.[content] ?? null;
+  return pages[id]?.[locale] ?? null;
 }
 
 /**
  * Copy for the index that lists every use case in one language.
  *
- * `/tsukaikata` and `/en/use-cases` both render this.
+ * `/tsukaikata`, `/en/use-cases`, and `/ko/use-cases` render this.
  *
  * @param locale - Page language.
  * @returns Index headings, a sample message, and a short FAQ.
  */
 export function occasionIndexCopy(locale: Locale): OccasionPageCopy {
-  return locale === "en" ? enIndex : jaIndex;
+  if (locale === "en") return enIndex;
+  if (locale === "ko") return koIndex;
+  return jaIndex;
 }

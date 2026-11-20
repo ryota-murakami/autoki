@@ -10,15 +10,15 @@ import {
   occasionIndexPath,
   occasionPath,
 } from "@/lib/i18n/paths";
-import { occasionIndexCopy } from "@/lib/occasions/copy";
+import { occasionFrameLabels, occasionIndexCopy } from "@/lib/occasions/copy";
 import { OCCASIONS } from "@/lib/occasions/meta";
-import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
+import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
  * Index of scheduling occasions in one language.
  *
- * `/tsukaikata` and `/en/use-cases` render this. Each card links to the
- * article, which is where the prefilled create button lives.
+ * `/tsukaikata`, `/en/use-cases`, and `/ko/use-cases` render this. Each card
+ * links to the article, which is where the prefilled create button lives.
  *
  * @param locale - Which names and links to print.
  * @example
@@ -28,11 +28,11 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  */
 export function OccasionIndexView({ locale }: { locale: Locale }) {
   const copy = occasionIndexCopy(locale);
-  const content = locale === "en" ? "en" : "ja";
+  const labels = occasionFrameLabels(locale);
   const site = getSiteUrl();
   const indexPath = occasionIndexPath(locale);
   const pages = OCCASIONS.flatMap((occasion) => {
-    const side = occasion[content];
+    const side = occasion[locale];
     if (!side) return [];
     return [{ id: occasion.id, ...side }];
   });
@@ -47,7 +47,7 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
         inLanguage: locale,
         isPartOf: {
           "@type": "WebSite",
-          name: locale === "en" ? EN_SITE_NAME : SITE_NAME,
+          name: locale === "ja" ? SITE_NAME : locale === "ko" ? KO_SITE_NAME : EN_SITE_NAME,
           url: absoluteUrl(site, homePath(locale)),
         },
         mainEntity: {
@@ -83,7 +83,7 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <nav className="text-sm text-slate-500">
           <Link href={homePath(locale)} className="hover:text-emerald-700">
-            {locale === "en" ? "Home" : "ホーム"}
+            {labels.home}
           </Link>
           <span aria-hidden="true"> / </span>
           <span className="text-slate-700 dark:text-slate-300">{copy.h1}</span>
@@ -144,9 +144,7 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
             href={alternativeIndexPath(locale)}
             className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
           >
-            {locale === "en"
-              ? "Compare Doodle, When2meet, Rallly, and Crab Fit"
-              : "調整さん・伝助・Doodle・When2meetと比べる"}
+            {labels.compare}
           </Link>
         </p>
         <div className="mt-6">

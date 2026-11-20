@@ -67,7 +67,7 @@ const SOCIAL_LINKS = [
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
   const linkClass = "hover:text-emerald-700 dark:hover:text-emerald-300";
-  // Guides and city pairs are not translated into Korean. Those links open English.
+  // City pairs, comparisons, and the diary have no Korean pages. Those links stay English.
   const articles: "ja" | "en" = locale === "ja" ? "ja" : "en";
 
   return (
@@ -77,18 +77,18 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <p className="font-medium text-slate-700 dark:text-slate-200">{t.landing.useCasesTitle}</p>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {OCCASIONS.map((occasion) => {
-              const side = occasion[articles];
+              const side = occasion[locale];
               if (!side) return null;
               return (
                 <li key={occasion.id}>
-                  <Link href={occasionPath(side.slug, articles)} className={linkClass}>
+                  <Link href={occasionPath(side.slug, locale)} className={linkClass}>
                     {side.label}
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <Link href={occasionIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
+          <Link href={occasionIndexPath(locale)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
             {t.landing.useCasesAll}
           </Link>
         </nav>

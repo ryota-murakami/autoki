@@ -41,12 +41,14 @@ export type OccasionLocaleMeta = {
  * A scheduling occasion. A side is `null` when that language has no page.
  *
  * Paired sides share an id so hreflang and the create `template` query stay
- * stable when the slugs differ (`bonenkai` / `holiday-party`).
+ * stable when the slugs differ (`bonenkai` / `holiday-party` /
+ * `songnyeonhoe`).
  */
 export type OccasionMeta = {
   id: string;
   ja: OccasionLocaleMeta | null;
   en: OccasionLocaleMeta | null;
+  ko: OccasionLocaleMeta | null;
   related: string[];
 };
 

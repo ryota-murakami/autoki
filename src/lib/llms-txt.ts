@@ -30,7 +30,7 @@ type LlmsLink = {
 
 const SECTION_HEADINGS: Array<{ id: LlmsSection; heading: string }> = [
   { id: "product", heading: "はじめる / Start" },
-  { id: "use", heading: "場面ごとの使い方 / Scheduling guides" },
+  { id: "use", heading: "場面ごとの使い方 / Scheduling guides / 모임 날짜 정하기" },
   { id: "compare", heading: "比較 / Comparisons" },
   { id: "time", heading: "時差 / Time zones" },
   { id: "blog", heading: "ブログ / Blog" },
@@ -206,8 +206,10 @@ function sectionFor(path: string): LlmsSection {
   if (
     path === "/tsukaikata" ||
     path === "/en/use-cases" ||
+    path === "/ko/use-cases" ||
     path.startsWith("/tsukaikata/") ||
-    path.startsWith("/en/use-cases/")
+    path.startsWith("/en/use-cases/") ||
+    path.startsWith("/ko/use-cases/")
   ) {
     return "use";
   }
@@ -248,7 +250,7 @@ function describePath(path: string): { name: string; note: string } {
   const locale = localeFromPathname(path);
   const messages = getMessages(locale);
   const language = messages.common[locale];
-  // Article catalogs are ja/en. Korean scheduler pages return above this.
+  // City-pair copy is ja/en. Korean use-case pages resolve with `locale` below.
   const content: "ja" | "en" = locale === "en" ? "en" : "ja";
 
   if (path === "/" || path === "/en" || path === "/ko") {
@@ -274,7 +276,7 @@ function describePath(path: string): { name: string; note: string } {
       note: `${messages.demo.lead} ${messages.demo.savedNote}`,
     };
   }
-  if (path === "/tsukaikata" || path === "/en/use-cases") {
+  if (path === "/tsukaikata" || path === "/en/use-cases" || path === "/ko/use-cases") {
     const copy = occasionIndexCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
@@ -296,9 +298,11 @@ function describePath(path: string): { name: string; note: string } {
   }
 
   const useCase =
-    /^\/tsukaikata\/([^/]+)$/.exec(path) ?? /^\/en\/use-cases\/([^/]+)$/.exec(path);
+    /^\/tsukaikata\/([^/]+)$/.exec(path) ??
+    /^\/en\/use-cases\/([^/]+)$/.exec(path) ??
+    /^\/ko\/use-cases\/([^/]+)$/.exec(path);
   if (useCase?.[1]) {
-    const side = getOccasionBySlug(useCase[1], content)?.[content];
+    const side = getOccasionBySlug(useCase[1], locale)?.[locale];
     if (side) return { name: side.label, note: side.blurb };
   }
 
@@ -330,7 +334,7 @@ function describePath(path: string): { name: string; note: string } {
 
   return {
     name: path,
-    note: locale === "en" ? "Public page." : "公開ページ。",
+    note: locale === "en" ? "Public page." : locale === "ko" ? "공개 페이지." : "公開ページ。",
   };
 }
 

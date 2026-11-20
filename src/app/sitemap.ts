@@ -3,7 +3,7 @@ import { publicPageEntries } from "@/lib/public-pages";
 import { getSiteUrl } from "@/lib/site";
 
 /**
- * Public indexable routes in Japanese and English. Event pages stay out.
+ * Public indexable routes in Japanese, English, and Korean. Event pages stay out.
  *
  * English time-difference URLs sit beside `/jisa` so a query like
  * "Tokyo New York time difference" has a URL of its own. Comparison URLs

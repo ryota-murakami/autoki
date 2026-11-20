@@ -57,10 +57,9 @@ export function resolveOccasionTemplate(
   const occasion = getOccasion(id);
   if (!occasion) return null;
 
-  // Prefer the page the visitor is reading. The other side covers a
-  // language switch on an unpaired template such as 新年会.
-  // Korean reuses the Japanese date plan (same calendar, no Korean article).
-  const side = (locale === "en" ? occasion.en : occasion.ja) ?? occasion.ja ?? occasion.en;
+  // Prefer the page the visitor is reading. Another side covers a language
+  // switch onto a template that exists in only one language, such as 한일 모임.
+  const side = occasion[locale] ?? occasion.ja ?? occasion.en ?? occasion.ko;
   if (!side) return null;
 
   const today = zonedCalendarDay(now, timeZone);

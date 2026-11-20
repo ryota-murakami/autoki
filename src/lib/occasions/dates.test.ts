@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseCreatePrefill } from "@/lib/create-prefill";
+import { occasionCopy } from "@/lib/occasions/copy";
 import { datesForPlan, resolveOccasionTemplate, zonedCalendarDay } from "@/lib/occasions/dates";
+import { OCCASIONS } from "@/lib/occasions/meta";
 
 const noon = new Date("2026-10-20T12:00:00Z");
 
@@ -47,6 +49,36 @@ describe("resolveOccasionTemplate", () => {
     assert.equal(named.template, "meeting");
     assert.equal(named.title, "Custom");
     assert.equal(junk.template, null);
+  });
+
+  it("fills the Korean 송년회 title on the same December Fridays as 忘年会", () => {
+    // Arrange / Act
+    const template = resolveOccasionTemplate("bonenkai", "ko", noon, "Asia/Seoul");
+    const joint = resolveOccasionTemplate("hanil", "ko", noon, "Asia/Seoul");
+
+    // Assert — 2026-10-20 is a Tuesday, so the next December Fridays are the 4th, 11th, and 18th.
+    assert.ok(template);
+    assert.equal(template.formTitle, "송년회");
+    assert.deepEqual(template.specificDays, ["2026-12-04", "2026-12-11", "2026-12-18"]);
+    assert.equal(template.timeStartMinutes, 19 * 60);
+    assert.equal(template.timeEndMinutes, 22 * 60);
+    assert.ok(joint);
+    assert.equal(joint.formTitle, "한일 모임");
+    assert.equal(joint.timeStartMinutes, 19 * 60);
+  });
+
+  it("keeps Korean copy only on occasions that have a Korean page", () => {
+    // Arrange / Act / Assert
+    for (const occasion of OCCASIONS) {
+      const copy = occasionCopy(occasion.id, "ko");
+      if (occasion.ko) {
+        assert.ok(copy, occasion.id);
+        assert.equal(copy.h1.length > 0, true);
+        assert.equal(copy.cta, "이 내용으로 만들기");
+      } else {
+        assert.equal(copy, null, occasion.id);
+      }
+    }
   });
 
   it("uses the next Friday nights once December has passed, instead of waiting until next winter", () => {

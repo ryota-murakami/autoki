@@ -12,16 +12,16 @@ import {
   occasionIndexPath,
   occasionPath,
 } from "@/lib/i18n/paths";
-import { occasionCopy } from "@/lib/occasions/copy";
+import { occasionCopy, occasionFrameLabels } from "@/lib/occasions/copy";
 import { getOccasion, getOccasionBySlug } from "@/lib/occasions/meta";
-import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
+import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
  * One use-case article plus FAQ JSON-LD.
  *
- * `/tsukaikata/[slug]` and `/en/use-cases/[slug]` both render this. The
- * primary button opens the create form with this occasion's template. Unknown
- * slugs 404.
+ * `/tsukaikata/[slug]`, `/en/use-cases/[slug]`, and `/ko/use-cases/[slug]`
+ * render this. The primary button opens the create form with this occasion's
+ * template. Unknown slugs 404.
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
@@ -31,8 +31,8 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  * ```
  */
 export function OccasionPageView({ slug, locale }: { slug: string; locale: Locale }) {
-  const content = locale === "en" ? "en" : "ja";
-  const occasion = getOccasionBySlug(slug, content);
+  const labels = occasionFrameLabels(locale);
+  const occasion = getOccasionBySlug(slug, locale);
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) notFound();
 
@@ -41,7 +41,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
   const comparisons = comparisonsForOccasion(occasion.id, locale);
   const related = occasion.related.flatMap((id) => {
     const other = getOccasion(id);
-    const side = other?.[content];
+    const side = other?.[locale];
     if (!other || !side) return [];
     return [{ id: other.id, slug: side.slug, label: side.label, blurb: side.blurb }];
   });
@@ -56,7 +56,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
         inLanguage: locale,
         isPartOf: {
           "@type": "WebSite",
-          name: locale === "en" ? EN_SITE_NAME : SITE_NAME,
+          name: locale === "ja" ? SITE_NAME : locale === "ko" ? KO_SITE_NAME : EN_SITE_NAME,
           url: absoluteUrl(site, homePath(locale)),
         },
       },
@@ -66,13 +66,13 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
           {
             "@type": "ListItem",
             position: 1,
-            name: locale === "en" ? "Home" : "ホーム",
+            name: labels.home,
             item: absoluteUrl(site, homePath(locale)),
           },
           {
             "@type": "ListItem",
             position: 2,
-            name: locale === "en" ? "Guides" : "場面ごとの使い方",
+            name: labels.guides,
             item: absoluteUrl(site, occasionIndexPath(locale)),
           },
           { "@type": "ListItem", position: 3, name: copy.h1, item: url },
@@ -100,11 +100,11 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
       <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <nav className="text-sm text-slate-500">
           <Link href={homePath(locale)} className="hover:text-emerald-700">
-            {locale === "en" ? "Home" : "ホーム"}
+            {labels.home}
           </Link>
           <span aria-hidden="true"> / </span>
           <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
-            {locale === "en" ? "Guides" : "場面ごとの使い方"}
+            {labels.guides}
           </Link>
           <span aria-hidden="true"> / </span>
           <span className="text-slate-700 dark:text-slate-300">{copy.h1}</span>
@@ -155,7 +155,11 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
         {comparisons.length > 0 ? (
           <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-              {locale === "en" ? "Compare with other tools" : "ほかのツールと比べる"}
+              {locale === "en"
+                ? "Compare with other tools"
+                : locale === "ko"
+                  ? "다른 도구와 비교"
+                  : "ほかのツールと比べる"}
             </h2>
             <ul className="mt-4 space-y-3">
               {comparisons.map((tool) => (

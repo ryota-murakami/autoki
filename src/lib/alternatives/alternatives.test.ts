@@ -96,6 +96,7 @@ describe("comparison pages", () => {
     const en = comparisonsForOccasion("meeting", "en").map((item) => item.slug);
     const party = comparisonsForOccasion("bonenkai", "en").map((item) => item.slug);
     const reunion = comparisonsForOccasion("reunion", "ja").map((item) => item.slug);
+    const korean = comparisonsForOccasion("bonenkai", "ko");
     const indexes = (["ja", "en"] as Locale[]).map((locale) => alternativeIndexCopy(locale));
 
     // Assert
@@ -103,6 +104,7 @@ describe("comparison pages", () => {
     assert.deepEqual(en, ["doodle", "when2meet", "rallly", "crab-fit"]);
     assert.deepEqual(party, ["doodle"]);
     assert.deepEqual(reunion, ["chouseisan"]);
+    assert.deepEqual(korean, []);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "chouseisan"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "chouseisan"), false);

@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n/messages";
 import type { OccasionMeta, Weekday } from "@/lib/occasions/types";
 
 const FRI: Weekday[] = [5];
@@ -19,7 +20,7 @@ const WEEKEND: Weekday[] = [6, 0];
 export const OCCASIONS: OccasionMeta[] = [
   {
     id: "bonenkai",
-    related: ["nomikai", "shinnenkai", "kansogeikai"],
+    related: ["nomikai", "shinnenkai", "kansogeikai", "hanil"],
     ja: {
       slug: "bonenkai",
       label: "忘年会",
@@ -60,10 +61,30 @@ export const OCCASIONS: OccasionMeta[] = [
         fallback: { kind: "next-dows", dows: FRI, count: 4 },
       },
     },
+    ko: {
+      slug: "songnyeonhoe",
+      label: "송년회",
+      formTitle: "송년회",
+      blurb: "12월 금요일 저녁을 후보로, 되는 사람의 시간을 모읍니다.",
+      timeStartMinutes: 19 * 60,
+      timeEndMinutes: 22 * 60,
+      slotDurationMinutes: 60,
+      dates: {
+        kind: "season-dows",
+        startMonth: 12,
+        startDay: 1,
+        endMonth: 12,
+        endDay: 20,
+        dows: FRI,
+        limit: 4,
+        horizonDays: 200,
+        fallback: { kind: "next-dows", dows: FRI, count: 4 },
+      },
+    },
   },
   {
     id: "shinnenkai",
-    related: ["bonenkai", "nomikai", "family"],
+    related: ["bonenkai", "nomikai", "family", "hanil"],
     ja: {
       slug: "shinnenkai",
       label: "新年会",
@@ -85,6 +106,26 @@ export const OCCASIONS: OccasionMeta[] = [
       },
     },
     en: null,
+    ko: {
+      slug: "sinnyeonhoe",
+      label: "신년회",
+      formTitle: "신년회",
+      blurb: "1월 금요일 저녁을 후보로, 연초 일정이 굳기 전에 빈 시간을 모읍니다.",
+      timeStartMinutes: 19 * 60,
+      timeEndMinutes: 22 * 60,
+      slotDurationMinutes: 60,
+      dates: {
+        kind: "season-dows",
+        startMonth: 1,
+        startDay: 8,
+        endMonth: 1,
+        endDay: 23,
+        dows: FRI,
+        limit: 4,
+        horizonDays: 200,
+        fallback: { kind: "next-dows", dows: FRI, count: 4 },
+      },
+    },
   },
   {
     id: "nomikai",
@@ -100,6 +141,7 @@ export const OCCASIONS: OccasionMeta[] = [
       dates: { kind: "next-dows", dows: WEEKDAYS, count: 4 },
     },
     en: null,
+    ko: null,
   },
   {
     id: "kansogeikai",
@@ -125,10 +167,11 @@ export const OCCASIONS: OccasionMeta[] = [
       },
     },
     en: null,
+    ko: null,
   },
   {
     id: "reunion",
-    related: ["family", "trip", "nomikai"],
+    related: ["family", "trip", "nomikai", "hanil"],
     ja: {
       slug: "dosokai",
       label: "同窓会・クラス会",
@@ -149,10 +192,20 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: FRI_SAT, count: 4 },
     },
+    ko: {
+      slug: "dongchanghoe",
+      label: "동창회",
+      formTitle: "동창회",
+      blurb: "토요일 오후를 후보로, 멀리 있는 친구도 답하기 쉽게 합니다.",
+      timeStartMinutes: 14 * 60,
+      timeEndMinutes: 18 * 60,
+      slotDurationMinutes: 60,
+      dates: { kind: "next-dows", dows: SAT, count: 4 },
+    },
   },
   {
     id: "club",
-    related: ["meeting", "nomikai", "study-group"],
+    related: ["meeting", "nomikai", "study-group", "hanil"],
     ja: {
       slug: "circle",
       label: "サークル・部活",
@@ -170,6 +223,16 @@ export const OCCASIONS: OccasionMeta[] = [
       blurb: "Weeknight hours for a club, a volunteer shift, or a recurring meetup.",
       timeStartMinutes: 18 * 60,
       timeEndMinutes: 20 * 60,
+      slotDurationMinutes: 60,
+      dates: { kind: "next-dows", dows: WEEKDAYS, count: 4 },
+    },
+    ko: {
+      slug: "dongari",
+      label: "동아리·스터디",
+      formTitle: "동아리 모임",
+      blurb: "다음 평일 저녁을 후보로, 연습이나 스터디 날을 맞춥니다.",
+      timeStartMinutes: 19 * 60,
+      timeEndMinutes: 21 * 60,
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: WEEKDAYS, count: 4 },
     },
@@ -197,6 +260,7 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: WEEKDAYS, count: 5 },
     },
+    ko: null,
   },
   {
     id: "online-nomikai",
@@ -212,10 +276,11 @@ export const OCCASIONS: OccasionMeta[] = [
       dates: { kind: "next-dows", dows: FRI_SAT, count: 4 },
     },
     en: null,
+    ko: null,
   },
   {
     id: "family",
-    related: ["reunion", "trip", "shinnenkai"],
+    related: ["reunion", "trip", "shinnenkai", "hanil"],
     ja: {
       slug: "kazoku",
       label: "家族・親戚の集まり",
@@ -236,10 +301,20 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: SAT, count: 3 },
     },
+    ko: {
+      slug: "gajok",
+      label: "가족 모임",
+      formTitle: "가족 모임",
+      blurb: "토요일 낮을 후보로, 친척의 일정을 한곳에 모읍니다.",
+      timeStartMinutes: 11 * 60,
+      timeEndMinutes: 16 * 60,
+      slotDurationMinutes: 60,
+      dates: { kind: "next-dows", dows: SAT, count: 3 },
+    },
   },
   {
     id: "trip",
-    related: ["family", "reunion", "bonenkai"],
+    related: ["family", "reunion", "bonenkai", "hanil"],
     ja: {
       slug: "ryokou",
       label: "旅行",
@@ -260,6 +335,16 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: WEEKEND, count: 4 },
     },
+    ko: {
+      slug: "yeohaeng",
+      label: "친구와 여행",
+      formTitle: "친구와 여행",
+      blurb: "다음 주말 낮을 후보로, 같이 떠날 수 있는 날을 찾습니다.",
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 18 * 60,
+      slotDurationMinutes: 60,
+      dates: { kind: "next-dows", dows: WEEKEND, count: 4 },
+    },
   },
   {
     id: "friendsgiving",
@@ -275,6 +360,7 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "friendsgiving" },
     },
+    ko: null,
   },
   {
     id: "book-club",
@@ -290,6 +376,7 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: TUE, count: 4 },
     },
+    ko: null,
   },
   {
     id: "game-night",
@@ -305,6 +392,7 @@ export const OCCASIONS: OccasionMeta[] = [
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: FRI, count: 4 },
     },
+    ko: null,
   },
   {
     id: "study-group",
@@ -319,6 +407,23 @@ export const OCCASIONS: OccasionMeta[] = [
       timeEndMinutes: 20 * 60,
       slotDurationMinutes: 60,
       dates: { kind: "next-dows", dows: MON_THU, count: 4 },
+    },
+    ko: null,
+  },
+  {
+    id: "hanil",
+    related: ["bonenkai", "family", "reunion", "trip"],
+    ja: null,
+    en: null,
+    ko: {
+      slug: "hanil",
+      label: "한일 모임",
+      formTitle: "한일 모임",
+      blurb: "다음 금요일 저녁을 후보로, 서울과 도쿄가 같이 되는 시간을 모읍니다.",
+      timeStartMinutes: 19 * 60,
+      timeEndMinutes: 22 * 60,
+      slotDurationMinutes: 60,
+      dates: { kind: "next-dows", dows: FRI, count: 4 },
     },
   },
 ];
@@ -339,17 +444,14 @@ export function getOccasion(id: string): OccasionMeta | undefined {
 /**
  * Occasion by the slug that appears in the URL for that language.
  *
- * Route handlers call this before rendering. A Japanese slug never resolves
- * on an English URL.
+ * Route handlers call this before rendering. A slug only matches the
+ * language it was written for, so `bonenkai` does not open a Korean URL.
  *
  * @param slug - Path segment.
  * @param locale - Which slug family to search.
  * @returns The occasion, or undefined.
  */
-export function getOccasionBySlug(
-  slug: string,
-  locale: "ja" | "en",
-): OccasionMeta | undefined {
+export function getOccasionBySlug(slug: string, locale: Locale): OccasionMeta | undefined {
   return OCCASIONS.find((occasion) => occasion[locale]?.slug === slug);
 }
 

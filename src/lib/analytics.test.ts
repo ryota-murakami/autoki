@@ -2018,6 +2018,7 @@ describe("suspected crawler landings", () => {
       "/en/time-difference",
       "/tsukaikata",
       "/en/use-cases",
+      "/ko/use-cases",
       "/blog/2026-11-09-sofort",
       "/en/blog/2026-11-09-friendsgiving-math",
     ].map((path, index) => ({
@@ -2036,8 +2037,8 @@ describe("suspected crawler landings", () => {
     const summary = aggregateAnalytics(rows, "Asia/Tokyo");
 
     // Assert
-    assert.equal(summary.totals.uniqueVisitors, 6);
-    assert.equal(summary.totals.pageViews, 6);
+    assert.equal(summary.totals.uniqueVisitors, 7);
+    assert.equal(summary.totals.pageViews, 7);
     assert.equal(summary.totals.suspectedCrawler, 0);
   });
 
@@ -2051,6 +2052,7 @@ describe("suspected crawler landings", () => {
       "/en/meeting-planner",
       "/tsukaikata/bonenkai",
       "/en/use-cases/friendsgiving",
+      "/ko/use-cases/songnyeonhoe",
       "/hikaku",
       "/hikaku/doodle",
       "/en/alternatives",
@@ -2074,8 +2076,8 @@ describe("suspected crawler landings", () => {
     // Assert
     assert.equal(summary.totals.uniqueVisitors, 0);
     assert.equal(summary.totals.pageViews, 0);
-    assert.equal(summary.totals.suspectedCrawler, 11);
-    assert.equal(summary.daily[0]?.suspectedCrawler, 11);
+    assert.equal(summary.totals.suspectedCrawler, 12);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 12);
     assert.deepEqual(summary.paths, []);
     assert.deepEqual(summary.languages, []);
   });

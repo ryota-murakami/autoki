@@ -52,11 +52,11 @@ function HeroTitle({ title }: { title: string }) {
  *
  * The hero keeps the generic create button and the demo button, because
  * most visits are for a blank scheduler. A seasonal card sits above that
- * hero. Japanese opens the 忘年会 guide. English opens the Friendsgiving
- * guide through Thanksgiving, then the holiday-party guide. The date is
- * chosen by {@link EnglishHomePage} and passed in, so this client
- * component does not read the clock. The full use-case list stays in
- * {@link SiteFooter}.
+ * hero. Japanese and Korean open the year-end guide. English opens the
+ * Friendsgiving guide through Thanksgiving, then the holiday-party guide.
+ * The date is chosen by {@link EnglishHomePage} and passed in, so this
+ * client component does not read the clock. The full use-case list stays
+ * in {@link SiteFooter}.
  *
  * Rendered by the Japanese and English home routes.
  *
@@ -81,23 +81,12 @@ export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason 
       ...copy,
     };
   } else if (locale === "ko") {
-    // The article itself stays in English. The card copy is Korean.
-    if (englishSeason === "friendsgiving") {
-      seasonal = {
-        href: occasionPath("friendsgiving", "en"),
-        placement: "seasonal_friendsgiving",
-        kicker: "프렌즈기빙",
-        title: "프렌즈기빙 시간을 정해 보세요",
-        body: "날짜를 몇 개 공유하면 모두가 되는 시간이 보입니다. 가입은 없습니다.",
-        cta: "프렌즈기빙 잡기",
-      };
-    } else {
-      seasonal = {
-        href: occasionPath("holiday-party", "en"),
-        placement: "seasonal_holiday_party",
-        ...copy,
-      };
-    }
+    // 송년회 stays up all year, the same way the Japanese 忘年会 card does.
+    seasonal = {
+      href: occasionPath("songnyeonhoe", "ko"),
+      placement: "seasonal_bonenkai",
+      ...copy,
+    };
   } else if (englishSeason === "friendsgiving") {
     // Through Thanksgiving. Copy stays date-neutral so it is still true on the day.
     seasonal = {

@@ -133,6 +133,7 @@ export function getAlternativeBySlug(slug: string, locale: Locale): AlternativeM
  *
  * Only occasions where people already compare these tools. Missing
  * translations are dropped so a Japanese page never links to an English-only URL.
+ * Korean returns nothing: there is no Korean comparison article.
  *
  * @param occasionId - Catalog id such as `meeting`.
  * @param locale - Page language.
@@ -143,6 +144,9 @@ export function comparisonsForOccasion(
   locale: Locale,
 ): Array<AlternativeSide & { id: AlternativeId }> {
   const ids = OCCASION_COMPARISONS[occasionId] ?? [];
+  // Korean guides have no comparison articles. Falling through to Japanese
+  // slugs would link `/en/alternatives/chouseisan`, which 404s.
+  if (locale === "ko") return [];
   return ids.flatMap((id) => {
     const item = getAlternative(id);
     const content = locale === "en" ? "en" : "ja";

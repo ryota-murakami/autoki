@@ -834,6 +834,7 @@ function isDeepContentLandingPath(path: string): boolean {
   if (/^\/en\/time-difference\/[^/]+$/.test(normalized)) return true;
   if (/^\/tsukaikata\/[^/]+$/.test(normalized)) return true;
   if (/^\/en\/use-cases\/[^/]+$/.test(normalized)) return true;
+  if (/^\/ko\/use-cases\/[^/]+$/.test(normalized)) return true;
   return false;
 }
 

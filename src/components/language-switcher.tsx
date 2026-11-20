@@ -13,7 +13,7 @@ import type { Locale } from "@/lib/i18n/messages";
  *
  * Navigation, not client state: `/`, `/en`, and `/ko` are real documents.
  * The query string is kept so an organizer `?key=` survives the switch.
- * A guide or diary post has no Korean page, so 한국어 opens `/ko`.
+ * A diary post, a city pair, or a guide with no Korean article opens `/ko`.
  *
  * @param blogPosts - Diary slugs and dates. A missing translation opens the index.
  * @example

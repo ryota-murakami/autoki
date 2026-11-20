@@ -53,6 +53,8 @@ describe("recoverGluedPath", () => {
       ["/en)本文", "/en"],
       ["/ko)", "/ko"],
       ["/ko/create)", "/ko/create"],
+      ["/ko/use-cases)", "/ko/use-cases"],
+      ["/ko/use-cases/songnyeonhoe)", "/ko/use-cases/songnyeonhoe"],
     ] as const;
 
     // Act / Assert

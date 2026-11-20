@@ -21,9 +21,10 @@ export type LocaleSwitchOptions = {
  * Japanese stays on the unprefixed URLs (`/`, `/jisa/...`). English lives
  * under `/en`, with time-difference pages at `/en/time-difference/...`
  * because that is the query people search for. Korean lives under `/ko`
- * for the scheduler only (home, create, demo, event). Guides and the diary
- * have no Korean document, so the switcher opens `/ko`. The language
- * switcher, sitemap, and hreflang tags all call this so the pairs cannot drift.
+ * for the scheduler and for use-case guides that have a Korean article.
+ * A guide, city pair, or diary post with no Korean document opens `/ko`.
+ * The language switcher, sitemap, and hreflang tags all call this so the
+ * pairs cannot drift.
  *
  * @param pathname - Path only, with or without a query string.
  * @param locale - Locale the visitor should land in.
@@ -151,7 +152,7 @@ export function englishSuggestionHref(
 export function koreanSuggestionHref(pathname: string, search = ""): string {
   const path = normalizePathname(pathname);
   const route = parseRoute(path);
-  // Guides and the diary have no `/ko` document. Home cannot 404.
+  // A guide or diary post with no Korean article opens the Korean home.
   const target = hasKoreanDocument(route) ? pathForLocale(path, "ko") : "/ko";
   return withSearch(target, search);
 }
@@ -392,32 +393,36 @@ export function meetingPlannerPath(locale: Locale): string {
  * Index of use-case landing pages.
  *
  * Japanese stays unprefixed at `/tsukaikata`. English is `/en/use-cases`
- * because that is the phrase the English pages are written for.
+ * and Korean is `/ko/use-cases`, the phrases those pages are written for.
  *
  * @param locale - Which index URL to build.
  * @returns The index path.
  * @example
  * ```ts
- * occasionIndexPath("en");
+ * occasionIndexPath("ko");
  * ```
  */
 export function occasionIndexPath(locale: Locale): string {
-  return locale === "ja" ? "/tsukaikata" : "/en/use-cases";
+  if (locale === "en") return "/en/use-cases";
+  if (locale === "ko") return "/ko/use-cases";
+  return "/tsukaikata";
 }
 
 /**
  * One use-case article. The slug is the one for `locale`, not the other language.
  *
- * @param slug - `bonenkai` or `holiday-party`, matching the page being linked.
+ * @param slug - `bonenkai`, `holiday-party`, or `songnyeonhoe`, matching the page being linked.
  * @param locale - URL family.
- * @returns `/tsukaikata/...` or `/en/use-cases/...`.
+ * @returns `/tsukaikata/...`, `/en/use-cases/...`, or `/ko/use-cases/...`.
  * @example
  * ```ts
- * occasionPath("holiday-party", "en");
+ * occasionPath("songnyeonhoe", "ko");
  * ```
  */
 export function occasionPath(slug: string, locale: Locale): string {
-  return locale === "ja" ? `/tsukaikata/${slug}` : `/en/use-cases/${slug}`;
+  if (locale === "en") return `/en/use-cases/${slug}`;
+  if (locale === "ko") return `/ko/use-cases/${slug}`;
+  return `/tsukaikata/${slug}`;
 }
 
 /**
@@ -518,10 +523,11 @@ export type HreflangAlternates = {
 /**
  * Canonical plus ja / en / ko / x-default for one public page.
  *
- * `ko` is omitted when that screen has no Korean document, so a guide does
- * not advertise `/ko`. `x-default` is the Japanese URL. That is the
- * unprefixed site, and we do not negotiate language, so unmatched crawlers
- * should keep the original.
+ * `ko` is omitted when that screen has no Korean document, so a city pair
+ * does not advertise `/ko`. `x-default` is the Japanese URL when one exists.
+ * That is the unprefixed site, and we do not negotiate language, so
+ * unmatched crawlers should keep the original. A Korean-only guide uses
+ * its own URL as `x-default`.
  *
  * @param pathname - Either locale's path for the page.
  * @returns Relative alternates. Next resolves them with `metadataBase`.
@@ -561,26 +567,33 @@ export function hreflangAlternates(pathname: string): HreflangAlternates {
 /**
  * Hreflang for one use-case article. Indexes fall through to the normal pair.
  *
- * A Japanese-only page such as 新年会 lists `ja` and `x-default` only.
- * Called from {@link hreflangAlternates} before the generic path swap.
+ * A page lists only the languages that article exists in. 新年会 is `ja`
+ * and `ko`. Friendsgiving stays English. 한일 모임 is Korean only, so
+ * `x-default` is that Korean URL. Called from {@link hreflangAlternates}
+ * before the generic path swap, which would otherwise point a missing
+ * translation at the index.
  */
 function occasionHreflang(path: string): HreflangAlternates | null {
   const jaMatch = /^\/tsukaikata\/([^/]+)$/.exec(path);
   const enMatch = /^\/en\/use-cases\/([^/]+)$/.exec(path);
-  if (!jaMatch && !enMatch) return null;
+  const koMatch = /^\/ko\/use-cases\/([^/]+)$/.exec(path);
+  const match = jaMatch ?? enMatch ?? koMatch;
+  if (!match) return null;
 
-  const locale: Locale = jaMatch ? "ja" : "en";
-  const slug = (jaMatch ?? enMatch)?.[1] ?? "";
+  const locale: Locale = jaMatch ? "ja" : enMatch ? "en" : "ko";
+  const slug = match[1] ?? "";
   const occasion = getOccasionBySlug(slug, locale);
   const ja = occasion?.ja ? `/tsukaikata/${occasion.ja.slug}` : undefined;
   const en = occasion?.en ? `/en/use-cases/${occasion.en.slug}` : undefined;
-  const canonical = locale === "en" ? (en ?? path) : (ja ?? path);
+  const ko = occasion?.ko ? `/ko/use-cases/${occasion.ko.slug}` : undefined;
+  const canonical = locale === "en" ? (en ?? path) : locale === "ko" ? (ko ?? path) : (ja ?? path);
   return {
     canonical,
     languages: {
       ...(ja ? { ja } : {}),
       ...(en ? { en } : {}),
-      "x-default": ja ?? en ?? path,
+      ...(ko ? { ko } : {}),
+      "x-default": ja ?? en ?? ko ?? path,
     },
   };
 }
@@ -678,7 +691,13 @@ export function indexableRoutes(): IndexableRoute[] {
       priority: 0.9,
       changeFrequency: "weekly",
     },
-    { ja: "/tsukaikata", en: "/en/use-cases", priority: 0.8, changeFrequency: "weekly" },
+    {
+      ja: "/tsukaikata",
+      en: "/en/use-cases",
+      ko: "/ko/use-cases",
+      priority: 0.8,
+      changeFrequency: "weekly",
+    },
     { ja: "/hikaku", en: "/en/alternatives", priority: 0.8, changeFrequency: "weekly" },
     ...PAIRS.map((pair) => ({
       ja: `/jisa/${pair.slug}`,
@@ -689,6 +708,8 @@ export function indexableRoutes(): IndexableRoute[] {
     ...OCCASIONS.map((occasion) => ({
       ja: occasion.ja ? `/tsukaikata/${occasion.ja.slug}` : null,
       en: occasion.en ? `/en/use-cases/${occasion.en.slug}` : null,
+      // A Korean-only guide such as 한일 모임 still needs a sitemap row.
+      ...(occasion.ko ? { ko: `/ko/use-cases/${occasion.ko.slug}` } : {}),
       priority: 0.6,
       changeFrequency: "monthly" as const,
     })),
@@ -722,7 +743,7 @@ export type SitemapEntry = {
  */
 export function buildSitemapEntries(site: string, lastModified: Date): SitemapEntry[] {
   return indexableRoutes().flatMap((route) => {
-    const source = route.ja ?? route.en;
+    const source = route.ja ?? route.en ?? route.ko;
     if (!source) return [];
     const languages = absoluteHreflang(site, source).languages;
     const shared = {
@@ -748,7 +769,7 @@ type Route =
   | { kind: "planner" }
   | { kind: "time-pair"; slug: string }
   | { kind: "use-index" }
-  | { kind: "use-case"; slug: string; locale: "ja" | "en" }
+  | { kind: "use-case"; slug: string; locale: Locale }
   | { kind: "compare-index" }
   | { kind: "compare"; slug: string; locale: "ja" | "en" }
   | { kind: "event"; id: string; tail: "" | "/results" | "/created" | "/edit" }
@@ -764,12 +785,20 @@ function normalizePathname(pathname: string): string {
 }
 
 function hasKoreanDocument(route: Route): boolean {
-  return (
+  if (
     route.kind === "home" ||
     route.kind === "create" ||
     route.kind === "demo" ||
-    route.kind === "event"
-  );
+    route.kind === "event" ||
+    route.kind === "use-index"
+  ) {
+    return true;
+  }
+  // Only the occasions that have a Korean article. 飲み会 stays on /ko.
+  if (route.kind === "use-case") {
+    return Boolean(getOccasionBySlug(route.slug, route.locale)?.ko);
+  }
+  return false;
 }
 
 /** `/en` and `/ko` come off so a raw path can be prefixed again. */
@@ -794,13 +823,17 @@ function parseRoute(path: string): Route {
   if (path === "/jisa" || path === "/en/time-difference") return { kind: "time-index" };
   // Before the city-pair regex so `/jisa/keisan` is not treated as a pair slug.
   if (path === "/jisa/keisan" || path === "/en/meeting-planner") return { kind: "planner" };
-  if (path === "/tsukaikata" || path === "/en/use-cases") return { kind: "use-index" };
+  if (path === "/tsukaikata" || path === "/en/use-cases" || path === "/ko/use-cases") {
+    return { kind: "use-index" };
+  }
   if (path === "/hikaku" || path === "/en/alternatives") return { kind: "compare-index" };
 
   const jaUse = /^\/tsukaikata\/([^/]+)$/.exec(path);
-  if (jaUse) return { kind: "use-case", slug: jaUse[1], locale: "ja" };
+  if (jaUse?.[1]) return { kind: "use-case", slug: jaUse[1], locale: "ja" };
   const enUse = /^\/en\/use-cases\/([^/]+)$/.exec(path);
-  if (enUse) return { kind: "use-case", slug: enUse[1], locale: "en" };
+  if (enUse?.[1]) return { kind: "use-case", slug: enUse[1], locale: "en" };
+  const koUse = /^\/ko\/use-cases\/([^/]+)$/.exec(path);
+  if (koUse?.[1]) return { kind: "use-case", slug: koUse[1], locale: "ko" };
 
   const jaAlt = /^\/hikaku\/([^/]+)$/.exec(path);
   if (jaAlt?.[1]) return { kind: "compare", slug: jaAlt[1], locale: "ja" };
@@ -831,7 +864,7 @@ function parseRoute(path: string): Route {
 }
 
 function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions): string {
-  // Diary, guides, and city pairs have no Korean page. Land on the home screen.
+  // Diary, city pairs, and guides without a Korean article open the home screen.
   if (locale === "ko" && !hasKoreanDocument(route)) return "/ko";
   if (route.kind === "home") return corePath(locale, "/");
   if (route.kind === "create") return corePath(locale, "/create");
@@ -848,13 +881,13 @@ function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions
       : `/jisa/${route.slug}`;
   }
   if (route.kind === "use-index") {
-    return locale === "en" ? "/en/use-cases" : "/tsukaikata";
+    return occasionIndexPath(locale);
   }
   if (route.kind === "use-case") {
     const occasion = getOccasionBySlug(route.slug, route.locale);
-    const side = locale === "en" ? occasion?.en : occasion?.ja;
+    const side = occasion?.[locale];
     // No translation: the language switcher opens the index instead of a 404.
-    if (!side) return locale === "en" ? "/en/use-cases" : "/tsukaikata";
+    if (!side) return occasionIndexPath(locale);
     return occasionPath(side.slug, locale);
   }
   if (route.kind === "compare-index") {

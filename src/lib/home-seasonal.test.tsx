@@ -5,10 +5,13 @@ import { HomePage } from "@/components/home-page";
 import { OccasionIndexView } from "@/components/occasion-index-view";
 import { OccasionPageView } from "@/components/occasion-page-view";
 import type { EnglishHomeSeason } from "@/lib/home-season";
+import type { Locale } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { occasionIndexCopy } from "@/lib/occasions/copy";
+import { occasionPageMetadata } from "@/lib/occasions/metadata";
+import { KO_OG_IMAGE_PATH } from "@/lib/site";
 
-function renderHome(locale: "ja" | "en", englishSeason?: EnglishHomeSeason): string {
+function renderHome(locale: Locale, englishSeason?: EnglishHomeSeason): string {
   return renderToStaticMarkup(
     <I18nProvider locale={locale}>
       <HomePage englishSeason={englishSeason} />
@@ -119,6 +122,81 @@ describe("Japanese use-case label", () => {
     assert.equal(index.includes("集まり別"), false);
     assert.match(article, /場面ごとの使い方/);
     assert.equal(article.includes(">使い方<"), false);
+  });
+});
+
+describe("Korean use-case pages", () => {
+  it("opens the 송년회 guide from the homepage and lists the Korean guides in the footer", () => {
+    // Arrange / Act — an English season must not send /ko to the English article
+    const html = renderHome("ko", "friendsgiving");
+
+    // Assert
+    assert.match(html, /송년회나 팀 회식/);
+    assert.match(html, /12월 금요일 저녁이 이미 들어 있습니다/);
+    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/ko\/use-cases\/songnyeonhoe"/);
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/ko\/create"/);
+    assert.match(html, /무료로 시작/);
+    assert.match(html, /href="\/ko\/use-cases"/);
+    assert.match(html, /모든 안내 보기/);
+    assert.match(html, /동아리·스터디/);
+    assert.match(html, /한일 모임/);
+    assert.equal(html.includes("seasonal_friendsgiving"), false);
+    assert.equal(html.includes("/en/use-cases"), false);
+    assert.equal(html.includes("/tsukaikata"), false);
+  });
+
+  it("links each Korean guide to a prefilled /ko/create form", () => {
+    // Arrange
+    const index = renderToStaticMarkup(<OccasionIndexView locale="ko" />);
+    const article = renderToStaticMarkup(
+      <OccasionPageView slug="songnyeonhoe" locale="ko" />,
+    );
+    const study = renderToStaticMarkup(<OccasionPageView slug="dongari" locale="ko" />);
+    const joint = renderToStaticMarkup(<OccasionPageView slug="hanil" locale="ko" />);
+
+    // Assert
+    assert.match(index, /<h1[^>]*>모임 날짜 정하기<\/h1>/);
+    assert.match(index, /href="\/ko\/use-cases\/yeohaeng"/);
+    assert.match(index, /href="\/ko\/create"/);
+    assert.match(article, /<h1[^>]*>송년회 날짜 정하기<\/h1>/);
+    assert.match(article, /href="\/ko\/create\?template=bonenkai"/);
+    assert.match(article, /가능, 미정, 불가/);
+    assert.match(article, /href="\/ko\/use-cases"/);
+    assert.equal(article.includes("/hikaku/"), false);
+    assert.equal(article.includes("/en/alternatives/"), false);
+    assert.match(study, /href="\/ko\/create\?template=club"/);
+    assert.match(study, /스터디/);
+    assert.match(joint, /href="\/ko\/create\?template=hanil"/);
+    assert.match(joint, /저녁 7시는 양쪽 다 저녁 7시/);
+    assert.equal(joint.includes("항공권도 잡아 주나요?"), true);
+  });
+
+  it("sets Korean canonical, hreflang, and the shared Korean social image", () => {
+    // Arrange / Act
+    const page = occasionPageMetadata("songnyeonhoe", "ko");
+    const onlyKorean = occasionPageMetadata("hanil", "ko");
+    const index = occasionIndexCopy("ko");
+
+    // Assert
+    assert.equal(index.h1, "모임 날짜 정하기");
+    assert.equal(
+      page.title && typeof page.title === "object" && "absolute" in page.title
+        ? page.title.absolute
+        : "",
+      "송년회 날짜 투표 — 되는 저녁을 모아 날짜 정하기 | Autoki",
+    );
+    assert.match(page.description ?? "", /일정 조율/);
+    assert.equal(page.alternates?.canonical, "/ko/use-cases/songnyeonhoe");
+    assert.equal(page.alternates?.languages?.ja, "/tsukaikata/bonenkai");
+    assert.equal(page.alternates?.languages?.en, "/en/use-cases/holiday-party");
+    assert.equal(page.alternates?.languages?.ko, "/ko/use-cases/songnyeonhoe");
+    assert.equal(page.alternates?.languages?.["x-default"], "/tsukaikata/bonenkai");
+    assert.equal(page.openGraph?.locale, "ko_KR");
+    assert.match(JSON.stringify(page.openGraph?.images), new RegExp(KO_OG_IMAGE_PATH));
+    assert.equal(onlyKorean.alternates?.canonical, "/ko/use-cases/hanil");
+    assert.equal(onlyKorean.alternates?.languages?.ja, undefined);
+    assert.equal(onlyKorean.alternates?.languages?.ko, "/ko/use-cases/hanil");
+    assert.equal(onlyKorean.alternates?.languages?.["x-default"], "/ko/use-cases/hanil");
   });
 });
 

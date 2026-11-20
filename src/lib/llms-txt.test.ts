@@ -69,6 +69,11 @@ describe("/llms.txt", () => {
     assert.equal(linked.includes(`${SITE}/demo`), true);
     assert.equal(linked.includes(`${SITE}/tsukaikata/bonenkai`), true);
     assert.equal(linked.includes(`${SITE}/en/use-cases/holiday-party`), true);
+    assert.equal(linked.includes(`${SITE}/ko/use-cases`), true);
+    assert.equal(linked.includes(`${SITE}/ko/use-cases/songnyeonhoe`), true);
+    assert.equal(linked.includes(`${SITE}/ko/use-cases/hanil`), true);
+    assert.equal(body.includes("송년회"), true);
+    assert.equal(body.includes("한일 모임"), true);
     assert.equal(linked.includes(`${SITE}/hikaku`), true);
     assert.equal(linked.includes(`${SITE}/en/alternatives`), true);
     assert.equal(linked.includes(`${SITE}/blog`), true);
@@ -89,6 +94,8 @@ describe("/llms.txt", () => {
     assert.equal(isPrivateAgentPath("/en"), false);
     assert.equal(isPrivateAgentPath("/en/create"), false);
     assert.equal(isPrivateAgentPath("/en/use-cases"), false);
+    assert.equal(isPrivateAgentPath("/ko/use-cases"), false);
+    assert.equal(isPrivateAgentPath("/ko/use-cases/songnyeonhoe"), false);
     assert.equal(isPrivateAgentPath("/en/alternatives"), false);
     assert.equal(isPrivateAgentPath("/events"), false);
   });

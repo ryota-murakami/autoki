@@ -8,7 +8,7 @@ import { pageSocial } from "@/lib/seo";
 /**
  * Title, description, canonical, and social tags for the use-case index.
  *
- * `/tsukaikata` and `/en/use-cases` both call this. The absolute title keeps
+ * `/tsukaikata`, `/en/use-cases`, and `/ko/use-cases` call this. The absolute title keeps
  * the brand in the tab without the layout appending it a second time.
  *
  * @param locale - Page language.
@@ -47,8 +47,7 @@ export function occasionIndexMetadata(locale: Locale): Metadata {
  * ```
  */
 export function occasionPageMetadata(slug: string, locale: Locale): Metadata {
-  const content = locale === "en" ? "en" : "ja";
-  const occasion = getOccasionBySlug(slug, content);
+  const occasion = getOccasionBySlug(slug, locale);
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) return {};
 

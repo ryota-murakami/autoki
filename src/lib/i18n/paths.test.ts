@@ -122,16 +122,27 @@ describe("locale routing", () => {
     assert.equal(pathForLocale("/ko/e/abc/edit", "en"), "/en/e/abc/edit");
     assert.equal(localeFromPathname("/ko"), "ko");
     assert.equal(localeFromPathname("/ko/create"), "ko");
-    // Guides, diary, and city pairs have no Korean document.
+    // Diary, city pairs, comparisons, and guides without a Korean article open /ko.
     assert.equal(pathForLocale("/blog/2026-10-22-hello", "ko"), "/ko");
     assert.equal(pathForLocale("/jisa/tokyo-new-york", "ko"), "/ko");
-    assert.equal(pathForLocale("/tsukaikata/bonenkai", "ko"), "/ko");
+    assert.equal(pathForLocale("/tsukaikata/nomikai", "ko"), "/ko");
     assert.equal(pathForLocale("/hikaku/doodle", "ko"), "/ko");
+    assert.equal(pathForLocale("/tsukaikata", "ko"), "/ko/use-cases");
+    assert.equal(pathForLocale("/tsukaikata/bonenkai", "ko"), "/ko/use-cases/songnyeonhoe");
+    assert.equal(pathForLocale("/en/use-cases/holiday-party", "ko"), "/ko/use-cases/songnyeonhoe");
+    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "ja"), "/tsukaikata/bonenkai");
+    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "en"), "/en/use-cases/holiday-party");
+    assert.equal(pathForLocale("/ko/use-cases/sinnyeonhoe", "en"), "/en/use-cases");
+    assert.equal(pathForLocale("/ko/use-cases/hanil", "ja"), "/tsukaikata");
+    assert.equal(pathForLocale("/en/use-cases/friendsgiving", "ko"), "/ko");
     assert.equal(switchLocaleHref("/e/abc/results", "key=secret", "ko"), "/ko/e/abc/results?key=secret");
     assert.equal(koreanSuggestionHref("/", "ref=bing"), "/ko?ref=bing");
     assert.equal(koreanSuggestionHref("/create", "template=bonenkai"), "/ko/create?template=bonenkai");
     assert.equal(koreanSuggestionHref("/jisa", ""), "/ko");
     assert.equal(koreanSuggestionHref("/blog/2026-10-22-hello", ""), "/ko");
+    assert.equal(koreanSuggestionHref("/tsukaikata", "ref=bing"), "/ko/use-cases?ref=bing");
+    assert.equal(koreanSuggestionHref("/tsukaikata/bonenkai", ""), "/ko/use-cases/songnyeonhoe");
+    assert.equal(koreanSuggestionHref("/tsukaikata/nomikai", ""), "/ko");
     assert.equal(browserPrefersKorean(["ko-KR", "en"]), true);
     assert.equal(browserPrefersKorean(["ko_KR"]), true);
     assert.equal(browserPrefersKorean(["en-US", "ko"]), false);
@@ -306,6 +317,9 @@ describe("hreflang alternates", () => {
     const both = OCCASIONS.filter((occasion) => occasion.ja && occasion.en).length;
     const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
     const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
+    const koOccasions = OCCASIONS.filter((occasion) => occasion.ko).length;
+    // Home, create, demo, and the use-case index. City pairs stay ja/en.
+    const koBasics = 4;
 
     // Act
     const entries = buildSitemapEntries("https://autoki.app", stamped);
@@ -322,8 +336,17 @@ describe("hreflang alternates", () => {
     assert.equal(english.length, pairedBasics + both + enOnly + altBoth + altEnOnly);
     assert.equal(
       entries.length,
-      pairedBasics * 2 + both * 2 + jaOnly + enOnly + altBoth * 2 + altJaOnly + altEnOnly + 3,
+      pairedBasics * 2 +
+        both * 2 +
+        jaOnly +
+        enOnly +
+        altBoth * 2 +
+        altJaOnly +
+        altEnOnly +
+        koBasics +
+        koOccasions,
     );
+    assert.equal(koOccasions, 7);
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/ko"),
       true,
@@ -392,13 +415,30 @@ describe("hreflang alternates", () => {
     assert.equal(fromEn.canonical, "/en/use-cases/holiday-party");
     assert.equal(fromJa.languages.ja, "/tsukaikata/bonenkai");
     assert.equal(fromJa.languages.en, "/en/use-cases/holiday-party");
+    assert.equal(fromJa.languages.ko, "/ko/use-cases/songnyeonhoe");
     assert.equal(fromJa.languages["x-default"], "/tsukaikata/bonenkai");
     assert.deepEqual(fromEn.languages, fromJa.languages);
+    assert.deepEqual(hreflangAlternates("/ko/use-cases/songnyeonhoe").languages, fromJa.languages);
+    assert.equal(
+      hreflangAlternates("/ko/use-cases/songnyeonhoe").canonical,
+      "/ko/use-cases/songnyeonhoe",
+    );
     assert.equal(shinnen.languages.ja, "/tsukaikata/shinnenkai");
     assert.equal(shinnen.languages.en, undefined);
+    assert.equal(shinnen.languages.ko, "/ko/use-cases/sinnyeonhoe");
     assert.equal(shinnen.languages["x-default"], "/tsukaikata/shinnenkai");
     assert.equal(friendsgiving.languages.ja, undefined);
     assert.equal(friendsgiving.languages.en, "/en/use-cases/friendsgiving");
+    assert.equal(friendsgiving.languages.ko, undefined);
+    const hanil = hreflangAlternates("/ko/use-cases/hanil");
+    assert.equal(hanil.canonical, "/ko/use-cases/hanil");
+    assert.equal(hanil.languages.ja, undefined);
+    assert.equal(hanil.languages.en, undefined);
+    assert.equal(hanil.languages.ko, "/ko/use-cases/hanil");
+    assert.equal(hanil.languages["x-default"], "/ko/use-cases/hanil");
+    assert.equal(hreflangAlternates("/tsukaikata").languages.ko, "/ko/use-cases");
+    assert.equal(hreflangAlternates("/en/use-cases").languages.ko, "/ko/use-cases");
+    assert.equal(hreflangAlternates("/ko/use-cases").canonical, "/ko/use-cases");
     assert.equal(switched, "/en/use-cases");
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai"),
@@ -411,6 +451,28 @@ describe("hreflang alternates", () => {
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/shinnenkai"),
       false,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/ko/use-cases"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/ko/use-cases/songnyeonhoe"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/ko/use-cases/hanil"),
+      true,
+    );
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai")?.alternates
+        .languages.ko,
+      "https://autoki.app/ko/use-cases/songnyeonhoe",
+    );
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/ko/use-cases/hanil")?.alternates
+        .languages.ja,
+      undefined,
     );
     assert.equal(
       entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai")
