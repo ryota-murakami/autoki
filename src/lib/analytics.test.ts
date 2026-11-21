@@ -6,6 +6,7 @@ import {
   aggregateAnalytics,
   analyticsRangeBounds,
   bucketDate,
+  CREATE_TEMPLATE_NONE,
   resolveTimeZone,
   SUSPECTED_CRAWLER_MAX_SPAN_MS,
   typeToSummaryKey,
@@ -2942,5 +2943,92 @@ describe("maybe switch counts", () => {
     assert.equal(summary.totals.total, 3);
     assert.equal(summary.daily[0]?.maybeDisabled, 1);
     assert.equal(summary.daily[0]?.maybeToggles, 1);
+  });
+});
+
+describe("creates by template", () => {
+  it("groups human creates by template and leaves internal and bot rows out", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:00:00.000Z",
+        visitorId: "visitor-bonenkai00001",
+        path: "/create",
+        metadata: '{"eventId":"a","maybe_enabled":true,"template":"bonenkai"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:01:00.000Z",
+        visitorId: "visitor-bonenkai00002",
+        path: "/create",
+        metadata: '{"eventId":"b","template":"bonenkai"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:02:00.000Z",
+        visitorId: "visitor-meeting000001",
+        path: "/create",
+        metadata: '{"eventId":"c","template":"meeting"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:03:00.000Z",
+        visitorId: "visitor-blankcreate001",
+        path: "/create",
+        metadata: '{"eventId":"d","maybe_enabled":true}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:04:00.000Z",
+        visitorId: "visitor-junktemplate01",
+        path: "/create",
+        metadata: '{"eventId":"e","template":"Holiday party"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:05:00.000Z",
+        visitorId: "visitor-internalbonen1",
+        path: "/create",
+        metadata: '{"eventId":"f","template":"bonenkai"}',
+        internal: 1,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T01:06:00.000Z",
+        visitorId: "visitor-botbonenkai001",
+        path: "/create",
+        metadata: '{"eventId":"g","template":"bonenkai"}',
+        uaClass: "bot",
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-20T01:07:00.000Z",
+        visitorId: "visitor-bonenkai00001",
+        path: "/",
+        metadata: '{"template":"bonenkai"}',
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — page views do not become creates, and the old counters stay
+    assert.equal(summary.totals.eventsCreated, 5);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.bots, 1);
+    assert.equal(summary.totals.maybeEnabled, 2);
+    assert.deepEqual(summary.createsByTemplate, [
+      { template: "bonenkai", eventsCreated: 2 },
+      { template: CREATE_TEMPLATE_NONE, eventsCreated: 2 },
+      { template: "meeting", eventsCreated: 1 },
+    ]);
   });
 });

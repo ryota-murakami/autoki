@@ -14,6 +14,7 @@ import {
   readVisitorIdFromRequest,
   trackAnalyticsSafe,
 } from "@/lib/analytics";
+import { readCreateTemplate } from "@/lib/create-prefill";
 import { readEventDraft, type EventDraft, type EventDraftInput } from "@/lib/event-draft";
 import { RATE_WINDOW_MS, takeRateLimit } from "@/lib/rate-limit";
 import { generateSlotKeys } from "@/lib/slots";
@@ -21,6 +22,8 @@ import { generateSlotKeys } from "@/lib/slots";
 export type CreateEventBody = EventDraftInput & {
   /** UUID minted once per create-form mount. Omitted by older clients. */
   idempotencyKey?: string;
+  /** Occasion id from `?template=`. Analytics only. Not stored on the event. */
+  template?: string;
 };
 
 type CreatedEvent = {
@@ -178,6 +181,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const template = readCreateTemplate(body.template);
     await trackAnalyticsSafe({
       type: "create_event",
       visitorId: readVisitorIdFromRequest(request),
@@ -186,6 +190,8 @@ export async function POST(request: NextRequest) {
         eventId: outcome.id,
         slotCount: outcome.slotCount,
         maybe_enabled: draft.allowMaybe,
+        // A blank form has no template. Omit the key instead of storing an empty string.
+        ...(template ? { template } : {}),
       },
       ...analyticsContextFromRequest(request),
     });

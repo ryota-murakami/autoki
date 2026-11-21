@@ -40,6 +40,8 @@ export const ko = {
       body: "한 번 누르면 되는 사람을 모으기 시작합니다.",
       cta: "이 저녁으로 시작",
     },
+    quickStart: "용도부터 시작",
+    quickStartHint: "날짜와 시간이 채워진 만들기 화면이 열립니다.",
     features: {
       title: "할 수 있는 일",
       share: {
@@ -232,6 +234,8 @@ export const ko = {
       previewCurrent: "지금 사람들에게 보이는 후보",
       confirmedCleared: "확정했던 시간이 후보에서 빠져서, 확정을 해제했습니다.",
     },
+    quickStart: "용도부터 시작",
+    quickStartHint: "고르면 날짜와 시간이 들어갑니다.",
     prefill: "주최자 시간대는 {zone}입니다.",
     prefillWith:
       "주최자 시간대는 {zone}입니다. {guest}에 있는 사람은 공유 링크를 열고 자기 현지 시간으로 답합니다.",

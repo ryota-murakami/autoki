@@ -30,6 +30,7 @@ export type { AnalyticsPayload, AnalyticsType } from "@/lib/analytics-types";
 export {
   aggregateAnalytics,
   analyticsRangeBounds,
+  CREATE_TEMPLATE_NONE,
   resolveTimeZone,
 } from "@/lib/analytics-aggregate";
 export type {
@@ -42,6 +43,7 @@ export type {
   ReferrerBreakdown,
   RefBreakdown,
   SummaryTotals,
+  TemplateBreakdown,
   UtmBreakdown,
 } from "@/lib/analytics-aggregate";
 

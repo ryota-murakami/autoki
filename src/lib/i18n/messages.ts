@@ -27,6 +27,10 @@ export type Messages = {
       body: string;
       cta: string;
     };
+    /** Label above the use-case chips on the home hero. */
+    quickStart: string;
+    /** One line under {@link Messages.landing.quickStart}. */
+    quickStartHint: string;
     features: {
       title: string;
       share: { title: string; description: string };
@@ -148,6 +152,10 @@ export type Messages = {
       previewCurrent: string;
       confirmedCleared: string;
     };
+    /** Label above the use-case chips on a blank create form. */
+    quickStart: string;
+    /** One line under {@link Messages.create.quickStart}. */
+    quickStartHint: string;
     prefill: string;
     prefillWith: string;
     templateHint: string;
@@ -392,6 +400,8 @@ export const ja: Messages = {
       body: "タップひとつで、誰が空いているか集め始められます。",
       cta: "忘年会ではじめる",
     },
+    quickStart: "用途から始める",
+    quickStartHint: "候補日が入った作成画面が開きます。",
     features: {
       title: "できること",
       share: {
@@ -590,6 +600,8 @@ export const ja: Messages = {
       previewCurrent: "いま参加者に見えている候補",
       confirmedCleared: "確定していた時間は新しい候補に含まれないため、解除しました。",
     },
+    quickStart: "用途から始める",
+    quickStartHint: "選ぶと、候補日と時間が入ります。",
     prefill: "{zone} を主催者のタイムゾーンに設定しました。",
     prefillWith:
       "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
@@ -845,6 +857,8 @@ export const en = {
       body: "One tap and you start collecting who's free.",
       cta: "Start with these evenings",
     },
+    quickStart: "Start from a use case",
+    quickStartHint: "Opens the form with dates and hours filled in.",
     features: {
       title: "What you can do",
       share: {
@@ -1043,6 +1057,8 @@ export const en = {
       previewCurrent: "Candidates people see now",
       confirmedCleared: "The confirmed time is no longer a candidate, so it was cleared.",
     },
+    quickStart: "Start from a use case",
+    quickStartHint: "Choosing one fills in the dates and hours.",
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
       "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",

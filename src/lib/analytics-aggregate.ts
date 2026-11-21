@@ -178,6 +178,20 @@ export type RefBreakdown = {
   uniqueVisitors: number;
 };
 
+/**
+ * `create_event` rows with no usable `metadata.template`.
+ *
+ * Blank forms and rows saved before the template field land here, so
+ * {@link AnalyticsAggregate.createsByTemplate} still adds up to `eventsCreated`.
+ */
+export const CREATE_TEMPLATE_NONE = "(none)";
+
+/** Human creates grouped by the occasion id stored on `create_event`. */
+export type TemplateBreakdown = {
+  template: string;
+  eventsCreated: number;
+};
+
 export type AnalyticsAggregate = {
   daily: DailySummary[];
   totals: SummaryTotals;
@@ -188,6 +202,8 @@ export type AnalyticsAggregate = {
   devices: DeviceBreakdown[];
   languages: LanguageBreakdown[];
   countries: CountryBreakdown[];
+  /** Human `create_event` rows by occasion id. `(none)` is a form with no template. */
+  createsByTemplate: TemplateBreakdown[];
 };
 
 /**
@@ -546,6 +562,10 @@ function toBreakdown(
  * `page_engage` rows do not increment pageViews or `total`. They only add the
  * visitor to `engagedVisitors` on the totals, the day, and the path.
  * `devices`, `languages`, and `countries` count human page views only.
+ * `createsByTemplate` counts human `create_event` rows by `metadata.template`.
+ * A missing or unsafe id is {@link CREATE_TEMPLATE_NONE}. Bot, internal,
+ * suspected-automated, and suspected-crawler rows stay out, the same way
+ * `eventsCreated` does. `includeSuspected` puts those creates back in.
  *
  * @returns Daily series, range totals, and top path/referrer/utm/device tables.
  * @example
@@ -569,6 +589,7 @@ export function aggregateAnalytics(
   const devices = new Map<string, CountBucket>();
   const languages = new Map<string, CountBucket>();
   const countries = new Map<string, CountBucket>();
+  const templates = new Map<string, number>();
   const totals = emptyDaily("");
   let bots = 0;
   let internal = 0;
@@ -625,9 +646,10 @@ export function aggregateAnalytics(
       totals[key] += 1;
     }
 
-    // maybe_enabled is a property of the create, not its own event type.
+    // maybe_enabled and template are properties of the create, not event types.
     if (row.type === "create_event") {
-      const enabled = parseMetadata(row.metadata)?.maybe_enabled;
+      const metadata = parseMetadata(row.metadata);
+      const enabled = metadata?.maybe_enabled;
       if (enabled === true) {
         day.summary.maybeEnabled += 1;
         totals.maybeEnabled += 1;
@@ -635,6 +657,8 @@ export function aggregateAnalytics(
         day.summary.maybeDisabled += 1;
         totals.maybeDisabled += 1;
       }
+      const template = templateIdFromMetadata(metadata);
+      templates.set(template, (templates.get(template) ?? 0) + 1);
     }
 
     // Unique visitors are defined from page_view + anonymous first-party id.
@@ -720,7 +744,51 @@ export function aggregateAnalytics(
     devices: toBreakdown(devices, "device") as DeviceBreakdown[],
     languages: toBreakdown(languages, "language") as LanguageBreakdown[],
     countries: toBreakdown(countries, "country") as CountryBreakdown[],
+    createsByTemplate: toTemplateBreakdown(templates),
   };
+}
+
+const TEMPLATE_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
+
+/**
+ * Occasion id on a `create_event` row, or {@link CREATE_TEMPLATE_NONE}.
+ *
+ * {@link aggregateAnalytics} calls this so a missing field and a crafted
+ * string share one bucket. The create route only writes a real occasion id.
+ *
+ * @param metadata - Parsed `metadata` JSON, or null.
+ * @returns A short id, or `(none)`.
+ */
+function templateIdFromMetadata(metadata: Record<string, unknown> | null): string {
+  const value = metadata?.template;
+  if (typeof value !== "string") return CREATE_TEMPLATE_NONE;
+  const id = value.trim();
+  if (!TEMPLATE_ID_PATTERN.test(id)) return CREATE_TEMPLATE_NONE;
+  return id;
+}
+
+/**
+ * Sort template counts for the summary response.
+ *
+ * {@link aggregateAnalytics} calls this after the row loop. Higher counts
+ * come first. Equal counts use the id so the order does not depend on
+ * insertion. The list stops at {@link BREAKDOWN_LIMIT}.
+ *
+ * @param counts - Occasion id, or `(none)`, to human create count.
+ * @returns The breakdown, largest first. `(none)` follows a named id when the counts match.
+ */
+function toTemplateBreakdown(counts: Map<string, number>): TemplateBreakdown[] {
+  return [...counts.entries()]
+    .map(([template, eventsCreated]) => ({ template, eventsCreated }))
+    .sort((a, b) => {
+      const byCount = b.eventsCreated - a.eventsCreated;
+      if (byCount !== 0) return byCount;
+      // Blank forms stay after a named occasion when the counts match.
+      if (a.template === CREATE_TEMPLATE_NONE) return 1;
+      if (b.template === CREATE_TEMPLATE_NONE) return -1;
+      return a.template.localeCompare(b.template);
+    })
+    .slice(0, BREAKDOWN_LIMIT);
 }
 
 /**

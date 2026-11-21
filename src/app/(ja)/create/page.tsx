@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
+import { TemplateQuickStart } from "@/components/template-quick-start";
 import { trackCreateStepOnce } from "@/lib/analytics-client";
 import { isCreateValidationReason } from "@/lib/analytics-shared";
 import { SettingSwitch } from "@/components/setting-switch";
@@ -24,6 +25,7 @@ import { isParticipantCreateWelcome } from "@/lib/share-links";
 import { readEventDraft } from "@/lib/event-draft";
 import { eventSettingsSignature, type EventEditView } from "@/lib/event-edit";
 import { resolveOccasionTemplate } from "@/lib/occasions/dates";
+import { templateQuickStart } from "@/lib/template-chips";
 import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
@@ -187,6 +189,8 @@ function serverTimezoneSnapshot() {
  *
  * Pass `search` to skip the URL read. Tests and the `from` fetch use that.
  * `seed` is the public event copied from `?from=`. Null keeps a blank form.
+ * A blank visit shows use-case chips. `now` fixes their season in tests.
+ * `?template=` fills the form and hides the chips.
  *
  * @example <CreateEventForm />
  */
@@ -194,14 +198,21 @@ export function CreateEventForm({
   edit,
   search,
   seed = null,
+  now,
 }: {
   edit?: EventEditForm;
   search?: string;
   seed?: CreateFormSeed | null;
+  /** Clock for the use-case chips. The page omits it. Tests pass a fixed instant. */
+  now?: Date;
 } = {}) {
   // The edit form is already seeded. Search params would suspend the page.
-  if (edit) return <CreateEventFormBody edit={edit} search="" />;
-  if (search !== undefined) return <CreateEventFormBody search={search} seed={seed} />;
+  if (edit) return <CreateEventFormBody edit={edit} search="" now={now} />;
+  if (search !== undefined) {
+    // A chip sets `template`. Remount so the blank range does not stick over the prefill.
+    const templateKey = parseCreatePrefill(search).template ?? "";
+    return <CreateEventFormBody key={templateKey} search={search} seed={seed} now={now} />;
+  }
   return (
     <Suspense
       fallback={
@@ -279,10 +290,12 @@ function CreateEventFormBody({
   edit,
   search,
   seed = null,
+  now,
 }: {
   edit?: EventEditForm;
   search: string;
   seed?: CreateFormSeed | null;
+  now?: Date;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
@@ -539,9 +552,14 @@ function CreateEventFormBody({
     const currentSearch = typeof window === "undefined" ? "" : window.location.search;
 
     if (!edit) {
-      const result = await submitCreateEvent(inFlightRef, body, ensureIdempotencyKey(), {
-        onStart: () => setLoading(true),
-      });
+      const result = await submitCreateEvent(
+        inFlightRef,
+        prefill.template ? { ...body, template: prefill.template } : body,
+        ensureIdempotencyKey(),
+        {
+          onStart: () => setLoading(true),
+        },
+      );
       // A second submit while the first is open must not re-enable the button.
       if (result.status === "ignored") return true;
       if (result.status === "failed") {
@@ -799,6 +817,17 @@ function CreateEventFormBody({
           onSubmit={handleSubmit}
           className={`flex flex-col gap-6 ${submitOffscreen ? "pb-28" : ""}`}
         >
+          {!edit && !seed && !prefill.template ? (
+            <TemplateQuickStart
+              chips={templateQuickStart(locale, now ?? new Date())}
+              placement="template_chip_create"
+              locale={locale}
+              title={t.create.quickStart}
+              hint={t.create.quickStartHint}
+              search={search}
+              align="start"
+            />
+          ) : null}
           {participantWelcome ? (
             <p
               data-participant-create-welcome=""

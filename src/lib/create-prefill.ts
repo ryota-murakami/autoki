@@ -69,6 +69,28 @@ export function isSelectableTimeZone(value: string): boolean {
 }
 
 /**
+ * Occasion id safe to store on a `create_event` row.
+ *
+ * `POST /api/events` calls this with the optional `template` field from the
+ * create form. Unknown ids are dropped so a crafted body cannot invent a
+ * breakdown bucket. The event row itself does not store this.
+ *
+ * @param value - Raw `template` from the JSON body.
+ * @returns A catalog id, or null.
+ * @example
+ * ```ts
+ * readCreateTemplate("bonenkai");
+ * ```
+ */
+export function readCreateTemplate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  // Same shape {@link parseCreatePrefill} accepts, and it must be a real occasion.
+  if (!TEMPLATE_PATTERN.test(id) || !isOccasionId(id)) return null;
+  return id;
+}
+
+/**
  * Read time-difference deep links into the create form.
  *
  * Pair pages link to `/create?tz=&with=&title=`. Triggered when the

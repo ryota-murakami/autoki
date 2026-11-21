@@ -1,6 +1,7 @@
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
 import { englishHomeSeason } from "@/lib/home-season";
+import { templateQuickStart } from "@/lib/template-chips";
 
 // Rebuild during the day so the banner flips the morning after Thanksgiving.
 export const revalidate = 3_600;
@@ -15,11 +16,12 @@ export const revalidate = 3_600;
  * @example GET /en
  */
 export default function EnglishHomePage() {
-  const englishSeason = englishHomeSeason(new Date());
+  const now = new Date();
+  const englishSeason = englishHomeSeason(now);
   return (
     <>
       <WebApplicationJsonLd locale="en" />
-      <HomePage englishSeason={englishSeason} />
+      <HomePage englishSeason={englishSeason} templateChips={templateQuickStart("en", now)} />
     </>
   );
 }

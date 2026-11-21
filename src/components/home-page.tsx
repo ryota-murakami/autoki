@@ -4,7 +4,9 @@ import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react"
 import { useI18n } from "@/lib/i18n/provider";
 import type { EnglishHomeSeason } from "@/lib/home-season";
 import { createPath, demoPath, occasionPath } from "@/lib/i18n/paths";
+import { templateQuickStart, type TemplateChip } from "@/lib/template-chips";
 import { CtaLink } from "@/components/cta-link";
+import { TemplateQuickStart } from "@/components/template-quick-start";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,16 +57,26 @@ function HeroTitle({ title }: { title: string }) {
  * hero. Japanese and Korean open the year-end guide. English opens the
  * Friendsgiving guide through Thanksgiving, then the holiday-party guide.
  * The date is chosen by {@link EnglishHomePage} and passed in, so this
- * client component does not read the clock. The full use-case list stays
+ * client component does not read the clock. Use-case chips sit under the
+ * primary button and open `?template=` forms. The full use-case list stays
  * in {@link SiteFooter}.
  *
- * Rendered by the Japanese and English home routes.
+ * Rendered by the Japanese, English, and Korean home routes.
  *
- * @param englishSeason - Banner for `/en`. Omitted on the Japanese page.
+ * @param englishSeason - Banner for `/en`. Omitted on the Japanese and Korean pages.
+ * @param templateChips - Ordered chips from {@link templateQuickStart}. The server page passes them so the row matches the request clock. Omitted uses the current instant.
  */
-export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason }) {
+export function HomePage({
+  englishSeason,
+  templateChips,
+}: {
+  englishSeason?: EnglishHomeSeason;
+  templateChips?: TemplateChip[];
+}) {
   const { t, locale } = useI18n();
   const copy = t.landing.seasonal;
+  // The server page passes the row. A direct render, including tests, uses now.
+  const chips = templateChips ?? templateQuickStart(locale, new Date());
   let seasonal: {
     href: string;
     placement: "seasonal_bonenkai" | "seasonal_friendsgiving" | "seasonal_holiday_party";
@@ -171,6 +183,15 @@ export function HomePage({ englishSeason }: { englishSeason?: EnglishHomeSeason 
             >
               {t.landing.tryAnswer}
             </CtaLink>
+          </div>
+          <div className="mt-6 sm:mt-8">
+            <TemplateQuickStart
+              chips={chips}
+              placement="template_chip_home"
+              locale={locale}
+              title={t.landing.quickStart}
+              hint={t.landing.quickStartHint}
+            />
           </div>
         </div>
       </section>

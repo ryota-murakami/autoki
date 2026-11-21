@@ -1,5 +1,6 @@
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
+import { templateQuickStart } from "@/lib/template-chips";
 
 /**
  * Korean landing page.
@@ -13,7 +14,7 @@ export default function KoreanHomePage() {
   return (
     <>
       <WebApplicationJsonLd locale="ko" />
-      <HomePage />
+      <HomePage templateChips={templateQuickStart("ko", new Date())} />
     </>
   );
 }

@@ -19,8 +19,10 @@ import {
  * `answerSubmitInvalids`, `createTitleInputs`, `createDatePicks`,
  * `createTimeChanges`, `createSubmitInvalids`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
  * `confirmShareCopies`, `shareClicks`,
- * `devices`, `languages`, and `countries` without removing
- * existing fields. Bot, internal, suspected-automated, and suspected-crawler
+ * `devices`, `languages`, `countries`, and `createsByTemplate` without removing
+ * existing fields. `createsByTemplate` groups human `create_event` rows by
+ * `metadata.template`. A create with no template is `(none)`.
+ * Bot, internal, suspected-automated, and suspected-crawler
  * rows are excluded from the human totals. A suspected crawler is a direct
  * visit, with no referrer, UTM, or `ref`, whose only events are `page_view`
  * and `page_engage` on one deep SEO page or create URL and which finishes
@@ -83,8 +85,18 @@ export async function GET(request: NextRequest) {
       .from(analyticsEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const { daily, totals, paths, referrers, utm, refs, devices, languages, countries } =
-      aggregateAnalytics(rows, tz, { includeSuspected });
+    const {
+      daily,
+      totals,
+      paths,
+      referrers,
+      utm,
+      refs,
+      devices,
+      languages,
+      countries,
+      createsByTemplate,
+    } = aggregateAnalytics(rows, tz, { includeSuspected });
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
@@ -98,6 +110,7 @@ export async function GET(request: NextRequest) {
       devices,
       languages,
       countries,
+      createsByTemplate,
     });
   } catch (error) {
     console.error("analytics summary failed", error);
