@@ -118,6 +118,7 @@ describe("Japanese use-case label", () => {
     assert.equal(home.includes("集まり別"), false);
     assert.equal(home.includes("場面ごとの日程調整"), false);
     assert.match(index, /<h1[^>]*>場面ごとの使い方<\/h1>/);
+    assert.equal(index.includes("(English)"), false);
     assert.match(occasionIndexCopy("ja").htmlTitle, /^場面ごとの使い方 — 忘年会/);
     assert.equal(index.includes("集まり別"), false);
     assert.match(article, /場面ごとの使い方/);
@@ -158,6 +159,8 @@ describe("Korean use-case pages", () => {
     assert.match(index, /<h1[^>]*>모임 날짜 정하기<\/h1>/);
     assert.match(index, /href="\/ko\/use-cases\/yeohaeng"/);
     assert.match(index, /href="\/ko\/create"/);
+    assert.match(index, /href="\/en\/alternatives"/);
+    assert.match(index, /다른 도구와 비교 \(English\)/);
     assert.match(article, /<h1[^>]*>송년회 날짜 정하기<\/h1>/);
     assert.match(article, /href="\/ko\/create\?template=bonenkai"/);
     assert.match(article, /가능, 미정, 불가/);

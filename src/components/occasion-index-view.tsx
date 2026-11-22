@@ -9,6 +9,7 @@ import {
   homePath,
   occasionIndexPath,
   occasionPath,
+  withEnglishMark,
 } from "@/lib/i18n/paths";
 import { occasionFrameLabels, occasionIndexCopy } from "@/lib/occasions/copy";
 import { OCCASIONS } from "@/lib/occasions/meta";
@@ -144,7 +145,7 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
             href={alternativeIndexPath(locale)}
             className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
           >
-            {labels.compare}
+            {withEnglishMark(locale, labels.compare)}
           </Link>
         </p>
         <div className="mt-6">

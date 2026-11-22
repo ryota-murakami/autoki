@@ -232,7 +232,7 @@ export function isInviteeAnswerPath(pathname: string): boolean {
 /**
  * Mark a Korean link whose page exists only in English.
  *
- * {@link SiteFooter} and {@link SiteHeader} call this. Korean has no
+ * {@link SiteFooter}, {@link SiteHeader}, and {@link OccasionIndexView} call this. Korean has no
  * time-difference, blog, comparison, or planner pages, so those links stay
  * on `/en`. The suffix tells the reader the next page is English.
  *
