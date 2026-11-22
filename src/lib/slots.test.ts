@@ -15,6 +15,7 @@ import {
   emptyCandidateReason,
   generateSlotKeys,
   getBestSlots,
+  confirmedWindowSpan,
   mergeConsecutiveBestSlots,
   heatmapFillClass,
   getDefaultDateRange,
@@ -744,6 +745,22 @@ describe("mergeConsecutiveBestSlots", () => {
 
     // Assert
     assert.equal(windows.length, 2);
+  });
+
+  it("uses the merged span when the confirmed key is the start of that block", () => {
+    // Arrange
+    const slots = [
+      row("2026-11-24T10:00", 2, ["田中", "佐藤"]),
+      row("2026-11-24T11:00", 2, ["田中", "佐藤"]),
+    ];
+
+    // Act
+    const span = confirmedWindowSpan(slots, 60, "2026-11-24T10:00");
+    const other = confirmedWindowSpan(slots, 60, "2026-11-24T11:00");
+
+    // Assert — the stored key is 10:00, and 11:00 alone is not a window start
+    assert.equal(span, 120);
+    assert.equal(other, 60);
   });
 });
 

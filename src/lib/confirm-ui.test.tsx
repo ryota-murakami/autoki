@@ -118,6 +118,26 @@ describe("confirmed schedule", () => {
     assert.ok(copyAt >= 0 && lineAt > copyAt);
   });
 
+  it("writes the merged span into the decided-time message", () => {
+    // Arrange / Act — confirm stores 18:00, and the two hours are one block
+    const html = render(
+      <ConfirmedSchedule
+        title="定例"
+        slotKey="2026-10-28T18:00"
+        organizerTimezone="Asia/Tokyo"
+        viewerTimezone="Asia/Tokyo"
+        durationMinutes={120}
+        eventId="evtConfirm1"
+        eventUrl="https://autoki.app/e/evtConfirm1"
+        tellParticipants={{ path: "/e/evtConfirm1" }}
+      />,
+    );
+
+    // Assert
+    assert.match(html, /18:00–20:00/);
+    assert.equal(html.includes("18:00–19:00"), false);
+  });
+
   it("hides organizer actions from a participant who can still add the time", () => {
     // Arrange / Act
     const html = renderToStaticMarkup(

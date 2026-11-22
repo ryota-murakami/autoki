@@ -75,6 +75,8 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bestSlots, setBestSlots] = useState<PublicBestSlot[]>([]);
+  // Null until highlights return. The banner then uses one slot.
+  const [confirmedSpan, setConfirmedSpan] = useState<number | null>(null);
   const origin = useWindowOrigin();
 
   useEffect(() => {
@@ -95,6 +97,20 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           confirmedSlot: data.confirmedSlot ?? null,
           allowMaybe,
         });
+        // The public event payload has no merged length. Highlights does.
+        if (data.confirmedSlot) {
+          try {
+            const highlights = await fetch(`/api/events/${eventId}/highlights`);
+            if (highlights.ok) {
+              const extra = (await highlights.json()) as { confirmedSpanMinutes?: number };
+              if (typeof extra.confirmedSpanMinutes === "number") {
+                setConfirmedSpan(extra.confirmedSpanMinutes);
+              }
+            }
+          } catch {
+            // The banner falls back to a single slot.
+          }
+        }
         trackClientEvent("share_open", { eventId });
 
         const stored = readStoredAnswer(eventId);
@@ -144,9 +160,13 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         if (!response.ok || cancelled) return;
         const payload = (await response.json()) as {
           confirmedSlot: string | null;
+          confirmedSpanMinutes?: number;
           bestSlots: PublicBestSlot[];
         };
         if (cancelled) return;
+        if (typeof payload.confirmedSpanMinutes === "number") {
+          setConfirmedSpan(payload.confirmedSpanMinutes);
+        }
         setBestSlots(payload.bestSlots ?? []);
         setEvent((current) =>
           current
@@ -311,7 +331,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       slotKey={event.confirmedSlot}
       organizerTimezone={event.organizerTimezone}
       viewerTimezone={timezone}
-      durationMinutes={event.slotDurationMinutes}
+      durationMinutes={confirmedSpan ?? event.slotDurationMinutes}
       eventId={event.id}
       eventUrl={eventUrl}
     />

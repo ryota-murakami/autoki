@@ -25,6 +25,7 @@ import { trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
+  confirmedWindowSpan,
   detectTimezone,
   formatScore,
   getDisplaySlots,
@@ -329,7 +330,11 @@ export function ResultsPageClient({
           slotKey={data.event.confirmedSlot}
           organizerTimezone={data.event.organizerTimezone}
           viewerTimezone={timezone}
-          durationMinutes={data.event.slotDurationMinutes}
+          durationMinutes={confirmedWindowSpan(
+            windows,
+            data.event.slotDurationMinutes,
+            data.event.confirmedSlot,
+          )}
           eventId={eventId}
           eventUrl={eventUrl}
           clearDisabled={pendingSlot !== null}

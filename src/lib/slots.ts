@@ -1339,6 +1339,37 @@ export function mergeConsecutiveBestSlots(
   );
 }
 
+/**
+ * Minutes to show for a confirmed start key.
+ *
+ * Confirm stores the first slot. {@link ConfirmedSchedule} and the
+ * highlights payload use this so two touching hours read as one block
+ * on the banner, the paste, and the calendar. A key that is not the
+ * start of a window stays one slot long.
+ *
+ * @param slots - Ranked rows, or windows that already have `spanMinutes`.
+ * @param durationMinutes - Length of one unmerged slot.
+ * @param confirmedSlot - Stored start key, or null when nothing is confirmed.
+ * @returns The merged span when `confirmedSlot` starts a window, otherwise one slot.
+ * @example
+ * ```ts
+ * confirmedWindowSpan(bestSlots, 60, "2026-11-24T10:00");
+ * ```
+ */
+export function confirmedWindowSpan(
+  slots: Array<SlotOverlap & { spanMinutes?: number }>,
+  durationMinutes: number,
+  confirmedSlot: string | null,
+): number {
+  const fallback =
+    Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes : 60;
+  if (!confirmedSlot) return fallback;
+  const match = mergeConsecutiveBestSlots(slots, fallback).find(
+    (window) => window.slotKey === confirmedSlot,
+  );
+  return match && match.spanMinutes > 0 ? match.spanMinutes : fallback;
+}
+
 /** Wall-clock minutes of a slot key, so 23:00 and the next 00:00 can join. */
 function wallMinutes(slotKey: string): number {
   const parsed = parseSlotKey(slotKey);
