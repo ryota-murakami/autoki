@@ -13,11 +13,19 @@ export const SHARE_UTM_MEDIUM = "share";
 /**
  * Medium on a link that says the time is already chosen.
  *
- * {@link confirmedEventShareUrl} writes this with `utm_source`. A first
- * invite stays on {@link SHARE_UTM_MEDIUM} so the two opens stay apart
- * in the utm table.
+ * {@link confirmedEventShareUrl} writes this inside {@link SHARE_QUERY_KEY}
+ * as `s=confirm-copy`. A first invite stays on {@link SHARE_UTM_MEDIUM} so
+ * the two opens stay apart in the utm table.
  */
 export const CONFIRM_SHARE_MEDIUM = "confirm";
+
+/**
+ * Prefix that marks a decided-time share inside {@link SHARE_QUERY_KEY}.
+ *
+ * {@link confirmedEventShareUrl} writes `confirm-copy`. {@link fieldsFromShareAlias}
+ * restores the channel as the source and {@link CONFIRM_SHARE_MEDIUM} as the medium.
+ */
+export const CONFIRM_SHARE_QUERY_PREFIX = "confirm-";
 
 /**
  * Short query on a link a person will read.
@@ -61,11 +69,12 @@ export function eventShareUrl(origin: string, path: string, source: ShareChannel
  * Public event URL for a message that says the time is already set.
  *
  * {@link ConfirmedSchedule} puts this in the paste, and the LINE / X
- * buttons on that card use it too. Source stays a {@link ShareChannel}.
- * Medium is {@link CONFIRM_SHARE_MEDIUM}, not {@link SHARE_UTM_MEDIUM},
- * so a reopen after the decision is not mixed with the first invite.
- * The organizer secret on `path` is dropped, and organizer-only tails are
- * removed, same as {@link eventShareUrl}.
+ * buttons on that card use it too. The query is `s=confirm-copy`, the same
+ * short shape as a first invite. {@link fieldsFromShareAlias} restores
+ * source `copy` and medium {@link CONFIRM_SHARE_MEDIUM}, so a reopen after
+ * the decision is not mixed with the first invite. The organizer secret on
+ * `path` is dropped, and organizer-only tails are removed, same as
+ * {@link eventShareUrl}.
  *
  * @param origin - `window.location.origin`, or `""` during SSR.
  * @param path - Locale event path such as `/e/abc` or `/en/e/abc`.
@@ -78,10 +87,36 @@ export function eventShareUrl(origin: string, path: string, source: ShareChannel
  */
 export function confirmedEventShareUrl(origin: string, path: string, source: ShareChannel): string {
   const url = shareUrl(origin, path);
-  url.searchParams.set("utm_source", source);
-  url.searchParams.set("utm_medium", CONFIRM_SHARE_MEDIUM);
+  url.searchParams.set(SHARE_QUERY_KEY, `${CONFIRM_SHARE_QUERY_PREFIX}${source}`);
   if (!origin) return `${url.pathname}${url.search}`;
   return url.toString();
+}
+
+/**
+ * Restore source and medium from the short `s` query.
+ *
+ * {@link utmFromSearchParams} calls this after explicit `utm_*` values win.
+ * `s=copy` is a first invite. `s=confirm-copy` is the decided-time message.
+ * Anything else is not a campaign.
+ *
+ * @param alias - Raw `s` value, already length-checked.
+ * @returns Channel plus medium, or null when `s` is not one of ours.
+ * @example
+ * ```ts
+ * fieldsFromShareAlias("confirm-copy");
+ * ```
+ */
+export function fieldsFromShareAlias(
+  alias: string,
+): { source: ShareChannel; medium: string } | null {
+  if ((SHARE_CHANNELS as readonly string[]).includes(alias)) {
+    return { source: alias as ShareChannel, medium: SHARE_UTM_MEDIUM };
+  }
+  // Decided-time links keep the channel after the prefix.
+  if (!alias.startsWith(CONFIRM_SHARE_QUERY_PREFIX)) return null;
+  const source = alias.slice(CONFIRM_SHARE_QUERY_PREFIX.length);
+  if (!(SHARE_CHANNELS as readonly string[]).includes(source)) return null;
+  return { source: source as ShareChannel, medium: CONFIRM_SHARE_MEDIUM };
 }
 
 /**

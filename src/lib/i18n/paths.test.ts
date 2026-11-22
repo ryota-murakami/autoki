@@ -15,6 +15,8 @@ import {
   indexableRoutes,
   localeFromPathname,
   createdRedirectPath,
+  isInviteeAnswerPath,
+  withEnglishMark,
   localizeReturnedPath,
   pathForLocale,
   showsEnglishSuggestion,
@@ -256,6 +258,31 @@ describe("locale routing", () => {
     assert.equal(showsEnglishSuggestion("/e/abc/created"), false);
     assert.equal(showsEnglishSuggestion("/demo"), false);
     assert.equal(showsEnglishSuggestion("/hikaku"), false);
+  });
+});
+
+describe("answer-page chrome", () => {
+  it("quiets create on the invitee screen and the demo, and leaves organizer pages loud", () => {
+    // Arrange / Act / Assert
+    assert.equal(isInviteeAnswerPath("/e/abc"), true);
+    assert.equal(isInviteeAnswerPath("/en/e/abc"), true);
+    assert.equal(isInviteeAnswerPath("/ko/e/abc/"), true);
+    assert.equal(isInviteeAnswerPath("/demo"), true);
+    assert.equal(isInviteeAnswerPath("/ko/demo"), true);
+    assert.equal(isInviteeAnswerPath("/e/abc/results"), false);
+    assert.equal(isInviteeAnswerPath("/en/e/abc/created"), false);
+    assert.equal(isInviteeAnswerPath("/e/abc/edit"), false);
+    assert.equal(isInviteeAnswerPath("/create"), false);
+    assert.equal(isInviteeAnswerPath("/ko/create"), false);
+  });
+
+  it("marks Korean links that open an English page", () => {
+    // Arrange / Act / Assert
+    assert.equal(withEnglishMark("ko", "시차"), "시차 (English)");
+    assert.equal(withEnglishMark("ko", "도쿄 × 뉴욕"), "도쿄 × 뉴욕 (English)");
+    assert.equal(withEnglishMark("ja", "時差"), "時差");
+    assert.equal(withEnglishMark("en", "Time difference"), "Time difference");
+    assert.equal(withEnglishMark("ko", "시차 (English)"), "시차 (English)");
   });
 });
 

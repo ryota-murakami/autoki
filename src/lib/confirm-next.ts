@@ -48,7 +48,7 @@ export function confirmNext(input: {
  *
  * @param title - Event name. Blank uses the plain template.
  * @param whenLabel - Localized range already formatted for the viewer.
- * @param url - Public event URL, including the copy utm tags.
+ * @param url - Public event URL, including the short confirm mark.
  * @param withTitle - Template with `{title}`, `{when}`, and `{url}`.
  * @param plain - Template used when the title is blank.
  * @returns The message, with placeholders replaced.

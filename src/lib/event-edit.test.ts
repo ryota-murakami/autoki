@@ -420,6 +420,17 @@ describe("candidate preview", () => {
     assert.equal(preview.days[0]?.hiddenTimes, 1);
   });
 
+  it("prints an attendance block as a range when only the start is stored", () => {
+    // Arrange / Act
+    const preview = buildCandidatePreview(["2026-11-02T09:00"], {
+      durationByKey: { "2026-11-02T09:00": 120 },
+    });
+
+    // Assert — 09:00 alone hid a 09:00–11:00 block
+    assert.deepEqual(preview.days[0]?.times, ["09:00–11:00"]);
+    assert.equal(preview.slotCount, 1);
+  });
+
   it("labels a legacy hourly key as a clock with minutes", () => {
     // Arrange / Act
     const preview = buildCandidatePreview(["2026-11-02T10", "2026-11-02T11"]);

@@ -46,10 +46,26 @@ body {
   min-height: 100vh;
 }
 
-/* Hangul before the Japanese face, so a Korean page does not draw boxes. */
+/* Hangul before the Japanese face, so a Korean page does not draw boxes.
+   keep-all stops 겹치는 / 가능 from breaking mid-word. anywhere only breaks
+   a token that would otherwise spill the page. */
 html[lang="ko"] body {
   font-family: var(--font-inter), var(--font-noto-sans-kr), var(--font-noto-sans-jp),
     ui-sans-serif, system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Japanese compounds (早見表, 不可, 都市) stay whole. Chrome can break at phrases. */
+html[lang="ja"] body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@supports (word-break: auto-phrase) {
+  html[lang="ja"] body {
+    word-break: auto-phrase;
+  }
 }
 
 ::selection {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { notFound } from "next/navigation";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { Button } from "@/components/ui/button";
@@ -134,7 +134,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
             {copy.sampleHeading}
           </h2>
-          <pre className="mt-3 whitespace-pre-wrap rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+          <pre className="mt-3 whitespace-pre-wrap rounded-2xl border border-slate-200 bg-slate-50 p-4 font-sans text-sm leading-6 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
             {copy.sample}
           </pre>
           <div className="mt-3">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResultsPageClient } from "@/components/results-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getEventById } from "@/lib/events";
+import { getEventById, requireEvent } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Organizer results page requiring secret key query param. @example /e/[id]/results?key=... */
 export default async function EventResultsPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  await requireEvent(id);
   const { key } = await searchParams;
 
   return <ResultsPageClient eventId={id} organizerKey={key ?? null} />;

@@ -203,6 +203,15 @@ describe("utm query values", () => {
       medium: "share",
       campaign: null,
     });
+    assert.deepEqual(utmFromSearchParams(new URLSearchParams("s=confirm-copy")), {
+      source: "copy",
+      medium: "confirm",
+      campaign: null,
+    });
+    assert.deepEqual(
+      utmFromSearchParams(new URLSearchParams("utm_source=copy&utm_medium=confirm")),
+      { source: "copy", medium: "confirm", campaign: null },
+    );
     assert.equal(utmFromSearchParams(new URLSearchParams("s=newsletter")), null);
     assert.deepEqual(
       utmFromSearchParams(new URLSearchParams("utm_source=newsletter&s=copy")),

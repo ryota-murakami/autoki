@@ -64,14 +64,14 @@ describe("confirmed participant lead", () => {
 });
 
 describe("saved answer confirmation", () => {
-  it("shows the host invitation above the edit button after submit, with the results still on the page", () => {
+  it("shows the saved answer before one outline host invitation under the results", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-participant-after-submit");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — success copy, then the host card, then edit, then results
+    // Assert — success copy and edit, then results, then one quieter create action
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
     assert.match(html, /次は、あなたの集まりを作る/);
@@ -85,9 +85,11 @@ describe("saved answer confirmation", () => {
     const inviteLink = html.slice(html.lastIndexOf("<a ", placementAt), html.indexOf(">", placementAt) + 1);
     assert.match(inviteLink, /min-h-12/);
     assert.match(inviteLink, /\bw-full\b/);
+    assert.match(inviteLink, /border/);
+    assert.equal(inviteLink.includes("bg-emerald-600"), false);
     assert.equal(inviteLink.includes("h-9"), false);
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
-    assert.ok(inviteAt >= 0 && editAt > inviteAt && resultsAt > editAt);
+    assert.ok(editAt >= 0 && resultsAt > editAt && inviteAt > resultsAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {

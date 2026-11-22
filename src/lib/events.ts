@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events, type Event } from "@/lib/db/schema";
@@ -19,6 +20,27 @@ export async function getEventById(id: string): Promise<Event | null> {
   const db = await ensureDb();
   const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
   return event ?? null;
+}
+
+/**
+ * Load an event or answer 404 before the page streams.
+ *
+ * Share, results, created, and edit pages call this. A missing id used to
+ * render the client shell with HTTP 200 and only 「イベントが見つかりません」.
+ *
+ * @param id - Public event id from the route.
+ * @returns The event row.
+ * @throws When the id is missing. Next.js turns that into the locale 404.
+ * @example
+ * ```ts
+ * const event = await requireEvent(id);
+ * ```
+ */
+export async function requireEvent(id: string): Promise<Event> {
+  const event = await getEventById(id);
+  // Missing and unreachable both become the locale 404, not a 200 shell.
+  if (!event) notFound();
+  return event;
 }
 
 /**

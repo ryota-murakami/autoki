@@ -7,6 +7,7 @@ import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
+import { InternalLink } from "@/components/internal-link";
 import { PageGuide } from "@/components/page-guide";
 import {
   confirmedParticipantLead,
@@ -15,7 +16,9 @@ import {
   ParticipantSavedScreen,
 } from "@/components/participant-prompts";
 import { absoluteEventUrl } from "@/lib/calendar";
-import { eventPath } from "@/lib/i18n/paths";
+import { formatLocalizedDate } from "@/lib/dates";
+import { fixedClockLabel } from "@/lib/fixed-attendance";
+import { eventPath, homePath } from "@/lib/i18n/paths";
 import {
   clearStoredAnswer,
   readStoredAnswer,
@@ -287,7 +290,10 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   if (notFound || !event) {
     return (
       <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
-        {t.share.notFound}
+        <p>{t.share.notFound}</p>
+        <InternalLink href={homePath(locale)} className="mt-4 inline-flex text-emerald-700 hover:underline">
+          {t.nav.home}
+        </InternalLink>
       </ParticipantShell>
     );
   }
@@ -316,10 +322,42 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     </div>
   ) : null;
 
+  const ownAttendance =
+    event.dateMode === "fixed" ? (
+      <ul data-own-attendance className="space-y-2">
+        {event.fixedBlocks.map((block) => {
+          const clocks = fixedClockLabel(block, event.organizerTimezone, timezone);
+          const state = answers[block.slotKey];
+          const label =
+            state === "yes"
+              ? t.share.fixed.yes
+              : state === "no"
+                ? t.share.fixed.no
+                : state === "maybe"
+                  ? t.share.fixed.maybe
+                  : t.share.unanswered;
+          return (
+            <li
+              key={block.slotKey}
+              className="rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700"
+            >
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                {formatLocalizedDate(block.date, locale)}
+              </p>
+              <p className="font-semibold text-slate-900 dark:text-white">{clocks.organizerRange}</p>
+              <p className="text-emerald-700 dark:text-emerald-300">{label}</p>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
+
   // Answered participants are the people most likely to host the next poll.
+  // Fixed attendance stays the same width as the form. A wider saved card jumped on phones.
   if ((submitted || hasStoredAnswer) && !editing) {
+    const answeredWidth = event.dateMode === "fixed" ? "max-w-lg" : "max-w-2xl";
     return (
-      <ParticipantShell className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+      <ParticipantShell className={`mx-auto w-full ${answeredWidth} px-4 py-6 sm:px-6 sm:py-10`}>
         {confirmed}
         {confirmedCreate}
         <ParticipantSavedScreen
@@ -328,6 +366,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           displayName={displayName}
           eventPath={publicPath}
           hideReturnCta={lead.hideSavedReturnCta}
+          leading={ownAttendance}
           onEdit={() => {
             setSubmitted(false);
             setEditing(true);
@@ -350,7 +389,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
 
   if (event.dateMode === "fixed") {
     return (
-      <ParticipantShell className="mx-auto max-w-lg px-4 py-6 sm:px-6 sm:py-10">
+      <ParticipantShell className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
         <FixedAttendanceForm
           eventTitle={event.title}
           blocks={event.fixedBlocks}

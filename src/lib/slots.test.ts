@@ -15,6 +15,7 @@ import {
   emptyCandidateReason,
   generateSlotKeys,
   getBestSlots,
+  mergeConsecutiveBestSlots,
   heatmapFillClass,
   getDefaultDateRange,
   getDisplaySlots,
@@ -30,6 +31,7 @@ import {
   parseSpecificDatetimes,
   type AvailabilityInput,
   type EventSlotConfig,
+  type SlotOverlap,
 } from "./slots";
 
 const hourlyLegacy: EventSlotConfig = {
@@ -671,6 +673,77 @@ describe("buildViewerSlotGrid", () => {
     assert.deepEqual(grid.days, ["2026-10-18"]);
     assert.deepEqual(grid.times, ["08:00"]);
     assert.equal(grid.at("2026-10-18", "08:00")?.slotKey, "2026-10-19T00:00");
+  });
+});
+
+describe("mergeConsecutiveBestSlots", () => {
+  function row(slotKey: string, score: number, names: string[]): SlotOverlap {
+    return {
+      slotKey,
+      score,
+      count: score,
+      yesCount: names.length,
+      maybeCount: 0,
+      noCount: 0,
+      unansweredCount: 0,
+      yesNames: names,
+      maybeNames: [],
+      noNames: [],
+      unansweredNames: [],
+      names,
+      everyoneCanAttend: true,
+      everyoneYes: true,
+      organizerLabel: slotKey,
+    };
+  }
+
+  it("joins touching hours when the same people have the same score", () => {
+    // Arrange
+    const slots = [
+      row("2026-11-24T11:00", 2, ["田中", "佐藤"]),
+      row("2026-11-24T10:00", 2, ["田中", "佐藤"]),
+    ];
+
+    // Act
+    const windows = mergeConsecutiveBestSlots(slots, 60);
+
+    // Assert — one 10:00–12:00 block, score stays 2, confirm key is the start
+    assert.equal(windows.length, 1);
+    assert.equal(windows[0]?.slotKey, "2026-11-24T10:00");
+    assert.equal(windows[0]?.spanMinutes, 120);
+    assert.equal(windows[0]?.score, 2);
+  });
+
+  it("keeps a lower score as its own row", () => {
+    // Arrange
+    const slots = [
+      row("2026-10-28T18:00", 2, ["田中"]),
+      row("2026-10-28T19:00", 1, ["田中"]),
+    ];
+
+    // Act
+    const windows = mergeConsecutiveBestSlots(slots, 60);
+
+    // Assert
+    assert.deepEqual(
+      windows.map((slot) => slot.slotKey),
+      ["2026-10-28T18:00", "2026-10-28T19:00"],
+    );
+    assert.equal(windows[0]?.spanMinutes, 60);
+  });
+
+  it("does not join the same score when the names differ", () => {
+    // Arrange
+    const slots = [
+      row("2026-11-24T10:00", 1, ["田中"]),
+      row("2026-11-24T11:00", 1, ["佐藤"]),
+    ];
+
+    // Act
+    const windows = mergeConsecutiveBestSlots(slots, 60);
+
+    // Assert
+    assert.equal(windows.length, 2);
   });
 });
 

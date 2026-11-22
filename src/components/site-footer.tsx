@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { CtaLink } from "@/components/cta-link";
 import type { Locale } from "@/lib/i18n/messages";
 import { getMessages } from "@/lib/i18n/messages";
@@ -13,6 +13,7 @@ import {
   occasionPath,
   timeDiffIndexPath,
   timeDiffPairPath,
+  withEnglishMark,
 } from "@/lib/i18n/paths";
 import { OCCASIONS } from "@/lib/occasions/meta";
 
@@ -24,29 +25,20 @@ import { OCCASIONS } from "@/lib/occasions/meta";
  * does not depend on an extra hop.
  */
 const POPULAR_TIME_DIFFS = [
-  { slug: "tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York" },
-  { slug: "tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London" },
-  { slug: "tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore" },
-  { slug: "tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney" },
-  { slug: "tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul" },
-  { slug: "london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York" },
+  { slug: "tokyo-new-york", ja: "東京 × ニューヨーク", en: "Tokyo × New York", ko: "도쿄 × 뉴욕" },
+  { slug: "tokyo-london", ja: "東京 × ロンドン", en: "Tokyo × London", ko: "도쿄 × 런던" },
+  { slug: "tokyo-singapore", ja: "東京 × シンガポール", en: "Tokyo × Singapore", ko: "도쿄 × 싱가포르" },
+  { slug: "tokyo-sydney", ja: "東京 × シドニー", en: "Tokyo × Sydney", ko: "도쿄 × 시드니" },
+  { slug: "tokyo-seoul", ja: "東京 × ソウル", en: "Tokyo × Seoul", ko: "도쿄 × 서울" },
+  { slug: "london-new-york", ja: "ロンドン × ニューヨーク", en: "London × New York", ko: "런던 × 뉴욕" },
 ] as const;
 
 /**
- * Official account links. Both locales use the same accessible names
- * because the brand in the label is あうとき.
+ * Official accounts. Japanese keeps あうとき. English and Korean say Autoki.
  */
 const SOCIAL_LINKS = [
-  {
-    href: "https://x.com/autoki_app",
-    label: "あうとき on X",
-    Icon: XMark,
-  },
-  {
-    href: "https://bsky.app/profile/autoki-app.bsky.social",
-    label: "あうとき on Bluesky",
-    Icon: BlueskyMark,
-  },
+  { href: "https://x.com/autoki_app", network: "X", Icon: XMark },
+  { href: "https://bsky.app/profile/autoki-app.bsky.social", network: "Bluesky", Icon: BlueskyMark },
 ] as const;
 
 /**
@@ -69,6 +61,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const linkClass = "hover:text-emerald-700 dark:hover:text-emerald-300";
   // City pairs, comparisons, and the diary have no Korean pages. Those links stay English.
   const articles: "ja" | "en" = locale === "ja" ? "ja" : "en";
+  const pairLabel = (item: (typeof POPULAR_TIME_DIFFS)[number]) =>
+    withEnglishMark(locale, locale === "ja" ? item.ja : locale === "ko" ? item.ko : item.en);
+  const englishLabel = (label: string) => withEnglishMark(locale, label);
+  const brand = locale === "ja" ? "あうとき" : "Autoki";
 
   return (
     <footer className="border-t border-slate-200 py-8 text-sm text-slate-500 dark:border-slate-800">
@@ -98,13 +94,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             {POPULAR_TIME_DIFFS.map((item) => (
               <li key={item.slug}>
                 <Link href={timeDiffPairPath(item.slug, articles)} className={linkClass}>
-                  {item[articles]}
+                  {pairLabel(item)}
                 </Link>
               </li>
             ))}
           </ul>
           <Link href={timeDiffIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
-            {t.landing.timeDiffAll}
+            {englishLabel(t.landing.timeDiffAll)}
           </Link>
         </nav>
       </div>
@@ -114,26 +110,26 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </CtaLink>
         <span aria-hidden="true">·</span>
         <Link href={alternativeIndexPath(articles)} className={linkClass}>
-          {t.landing.footerCompare}
+          {englishLabel(t.landing.footerCompare)}
         </Link>
         <span aria-hidden="true">·</span>
         <Link href={meetingPlannerPath(articles)} className={linkClass}>
-          {t.landing.footerPlanner}
+          {englishLabel(t.landing.footerPlanner)}
         </Link>
         <span aria-hidden="true">·</span>
         <Link href={blogIndexPath(articles)} className={linkClass}>
-          {t.landing.footerBlog}
+          {englishLabel(t.landing.footerBlog)}
         </Link>
       </p>
       <ul className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4">
         {/* Same gap and hover color as the text links above. */}
-        {SOCIAL_LINKS.map(({ href, label, Icon }) => (
+        {SOCIAL_LINKS.map(({ href, network, Icon }) => (
           <li key={href}>
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer me"
-              aria-label={label}
+              aria-label={`${brand} on ${network}`}
               className={`inline-flex ${linkClass}`}
             >
               <Icon />

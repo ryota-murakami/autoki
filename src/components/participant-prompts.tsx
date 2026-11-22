@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import type { ReactNode } from "react";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { useI18n } from "@/lib/i18n/provider";
@@ -110,7 +110,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
           });
         }}
         className={cn(
-          buttonVariants({ size: "lg" }),
+          buttonVariants({ variant: "outline", size: "lg" }),
           "mt-3 h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center text-balance leading-snug",
         )}
       >
@@ -127,9 +127,9 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * Confirmation after an invitee stores an answer.
  *
  * {@link SharePageClient} renders this instead of the answer form.
- * On a fresh save the host card is the first action and editing stays
- * under it. {@link savedAnswerCreatePrompt} puts that card here, and the
- * older pill under `children` (the results) when the page is only reopened.
+ * On a fresh save the person's own result stays first. The host card is one
+ * outline action under the results. {@link savedAnswerCreatePrompt} puts that
+ * card here, and the older pill under `children` when the page is only reopened.
  *
  * @param justSaved - True when this session just submitted or updated.
  * @param eventTitle - Name of the gathering they answered.
@@ -137,7 +137,8 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * @param eventPath - Locale path recorded on the after-submit click.
  * @param onEdit - Opens the answer form again.
  * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
- * @param children - Results that stay above the older pill.
+ * @param leading - Own attendance, shown inside the confirmation before edit.
+ * @param children - Results that stay above the host card.
  * @example
  * ```tsx
  * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" onEdit={() => undefined} />
@@ -150,6 +151,7 @@ export function ParticipantSavedScreen({
   eventPath,
   onEdit,
   hideReturnCta = false,
+  leading,
   children,
 }: {
   justSaved: boolean;
@@ -159,6 +161,8 @@ export function ParticipantSavedScreen({
   onEdit: () => void;
   /** True when the confirmed-time card already rendered {@link ParticipantCreateCta}. */
   hideReturnCta?: boolean;
+  /** Own choice, such as 参加 on a fixed attendance event. */
+  leading?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useI18n();
@@ -175,16 +179,19 @@ export function ParticipantSavedScreen({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Fresh save: host invite first, then edit. A reopen keeps only the edit button. */}
-          {prompt === "after_submit" ? (
-            <ParticipantAfterSubmitCard eventPath={eventPath} />
-          ) : null}
+          {leading}
           <Button variant="outline" onClick={onEdit} className="w-full">
             {t.share.alreadyAnsweredCta}
           </Button>
         </CardContent>
       </Card>
       {children}
+      {/* Fresh save: one outline create action under the person's own result. */}
+      {prompt === "after_submit" ? (
+        <div className="mt-6">
+          <ParticipantAfterSubmitCard eventPath={eventPath} />
+        </div>
+      ) : null}
       {/* A confirmed reopen already placed this pill under the decided time. */}
       {prompt === "legacy_pill" && !hideReturnCta ? (
         <ParticipantCreateCta eventPath={eventPath} />

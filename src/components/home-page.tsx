@@ -207,7 +207,7 @@ export function HomePage({
             { icon: Globe, ...t.landing.features.timezone },
           ].map(({ icon: Icon, title, description }) => (
             <Card key={title} className="h-full">
-              <CardContent className="flex h-full flex-col gap-4 pt-6">
+              <CardContent className="flex h-full flex-col gap-4 pt-4 sm:pt-6">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                   <Icon className="h-5 w-5" aria-hidden />
                 </div>

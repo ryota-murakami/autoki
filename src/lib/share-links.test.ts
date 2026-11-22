@@ -117,13 +117,13 @@ describe("event share urls", () => {
     );
     const relative = confirmedEventShareUrl("", "/en/e/abc", "line");
 
-    // Assert — medium confirm is not the first-invite `s=copy` link
+    // Assert — short confirm mark, not a visible utm pair, and not the first-invite `s=copy`
     assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc");
-    assert.equal(shared.searchParams.get("utm_source"), "copy");
-    assert.equal(shared.searchParams.get("utm_medium"), CONFIRM_SHARE_MEDIUM);
-    assert.equal(shared.searchParams.get("s"), null);
+    assert.equal(shared.searchParams.get("s"), "confirm-copy");
+    assert.equal(shared.searchParams.get("utm_source"), null);
+    assert.equal(shared.searchParams.get("utm_medium"), null);
     assert.equal(shared.searchParams.get("key"), null);
-    assert.equal(relative, "/en/e/abc?utm_source=line&utm_medium=confirm");
+    assert.equal(relative, "/en/e/abc?s=confirm-line");
     assert.equal(sanitizeUtm(CONFIRM_SHARE_MEDIUM), "confirm");
   });
 
@@ -153,7 +153,11 @@ describe("event share urls", () => {
     assert.equal(decodeURIComponent(line).includes("https://autoki.app/en/e/abc?s=line"), true);
     assert.equal(line.includes(secret), false);
     assert.equal(decodeURIComponent(line).includes("/results"), false);
-    assert.equal(english, "/en/e/abc?utm_source=x&utm_medium=confirm");
+    assert.equal(english, "/en/e/abc?s=confirm-x");
+    assert.equal(
+      eventShareUrl("https://autoki.app", "/e/abc?internal=1", "copy"),
+      "https://autoki.app/e/abc?s=copy",
+    );
     assert.equal(english.includes(secret), false);
     assert.equal(answerSharePath("/e/abc/results?key=secret"), "/e/abc");
     assert.equal(answerSharePath("/e/results"), "/e/results");

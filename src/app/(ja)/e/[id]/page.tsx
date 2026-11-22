@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SharePageClient } from "@/components/share-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getEventById } from "@/lib/events";
+import { getEventById, requireEvent } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -29,5 +29,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Public share page route for invitee availability. @example /e/[id] */
 export default async function EventSharePage({ params }: PageProps) {
   const { id } = await params;
+  await requireEvent(id);
   return <SharePageClient eventId={id} />;
 }

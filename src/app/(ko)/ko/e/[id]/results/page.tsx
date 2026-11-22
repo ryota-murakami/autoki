@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResultsPageClient } from "@/components/results-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getEventById } from "@/lib/events";
+import { getEventById, requireEvent } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Korean organizer results. Same event as `/e/[id]/results`. */
 export default async function KoreanEventResultsPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  await requireEvent(id);
   const { key } = await searchParams;
   return <ResultsPageClient eventId={id} organizerKey={key ?? null} />;
 }

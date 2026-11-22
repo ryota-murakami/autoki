@@ -106,10 +106,13 @@ function CandidateGridPreview({
   lead,
   error,
   keys,
+  durationByKey,
 }: {
   lead: string;
   error: string | null;
   keys: string[];
+  /** Start-only keys, such as a 09:00–11:00 attendance block, need their length here. */
+  durationByKey?: Record<string, number>;
 }) {
   const { t, locale, format: fmt } = useI18n();
   if (error) {
@@ -126,7 +129,7 @@ function CandidateGridPreview({
       </p>
     );
   }
-  const preview = buildCandidatePreview(keys);
+  const preview = buildCandidatePreview(keys, { durationByKey });
   return (
     <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40">
       <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-50">{lead}</p>
@@ -1366,6 +1369,19 @@ function CreateEventFormBody({
                 : null
             }
             keys={previewModel.keys}
+            durationByKey={
+              intent === "fixed"
+                ? Object.fromEntries(
+                    fixedBlocks.flatMap((block) => {
+                      const span = block.endMinutes - block.startMinutes;
+                      // A zero-length block has no range to print.
+                      if (span <= 0) return [];
+                      const key = `${block.date}T${formatClockMinutes(block.startMinutes)}`;
+                      return [[key, span] as const];
+                    }),
+                  )
+                : undefined
+            }
           />
 
           {edit && locked && edit.dateMode !== "fixed" ? (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CreatedPageClient } from "@/components/created-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getCreatedPageSeed, getEventById } from "@/lib/events";
+import { getCreatedPageSeed, getEventById, requireEvent } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Organizer “save these links” page after create. @example /e/[id]/created?key=... */
 export default async function EventCreatedPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  await requireEvent(id);
   const { key, notice } = await searchParams;
   const seeded = await getCreatedPageSeed(id);
   return (

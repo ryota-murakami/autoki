@@ -10,6 +10,7 @@ import { formatSlotRange } from "@/lib/calendar";
 import {
   bestTimeLabel,
   formatScore,
+  mergeConsecutiveBestSlots,
   overlapAttendanceLabel,
   recommendationSurface,
   type DisplaySlot,
@@ -32,7 +33,8 @@ type ResultsPerson = {
  *
  * @param organizerTimezone - Zone the slot keys were written in.
  * @param timezone - Zone selected in "show times in".
- * @param bestSlots - Top rows from {@link getBestSlots}.
+ * @param bestSlots - Top rows from {@link getBestSlots}. Consecutive rows with the same people are merged.
+ * @param hideLead - Drop the first window when {@link ConfirmNextStep} already shows it.
  * @example
  * ```tsx
  * <ResultsOverview organizerTimezone="Asia/Tokyo" timezone="Asia/Tokyo" ... />
@@ -49,6 +51,7 @@ export function ResultsOverview({
   confirm,
   addedAtBySlot,
   allowMaybe = true,
+  hideLead = false,
 }: {
   organizerTimezone: string;
   displaySlots: DisplaySlot[];
@@ -68,11 +71,18 @@ export function ResultsOverview({
   addedAtBySlot?: Record<string, string>;
   /** False hides the maybe half-point from the score line. △ names stay. */
   allowMaybe?: boolean;
+  /** True when the hero already shows the first window, so this list must not repeat it. */
+  hideLead?: boolean;
 }) {
   const { t, locale, format: fmt } = useI18n();
+  const duration = calendar?.durationMinutes ?? 60;
+  const windows = mergeConsecutiveBestSlots(bestSlots, duration);
+  // The hero owns window 0. An empty remainder means there is no second time to list.
+  const shown = hideLead ? windows.slice(1) : windows;
 
   return (
     <>
+      {hideLead && shown.length === 0 ? null : (
       <Card id="best-slots" className="mb-6 scroll-mt-24">
         <CardHeader>
           <CardTitle>{t.results.bestSlots}</CardTitle>
@@ -86,14 +96,15 @@ export function ResultsOverview({
           ) : null}
         </CardHeader>
         <CardContent className="space-y-3">
-          {bestSlots.length === 0 ? (
+          {shown.length === 0 ? (
             <p className="text-sm text-slate-500">{t.results.noResponses}</p>
           ) : (
-            bestSlots.map((slot, index) => {
+            shown.map((slot, index) => {
               const isConfirmed = confirm?.confirmedSlot === slot.slotKey;
               const isPending = confirm?.pendingSlot === slot.slotKey;
               // The top row matches the hero. Other rows stay available, but quieter.
-              const isPrimaryChoice = Boolean(confirm) && !confirm?.confirmedSlot && index === 0;
+              const isPrimaryChoice =
+                Boolean(confirm) && !confirm?.confirmedSlot && !hideLead && index === 0;
               const attendance = overlapAttendanceLabel(slot, {
                 allYes: t.results.everyoneCanAttend,
                 includingMaybe: t.results.everyoneMaybe,
@@ -118,7 +129,7 @@ export function ResultsOverview({
                               slot.slotKey,
                               organizerTimezone,
                               timezone,
-                              calendar.durationMinutes,
+                              slot.spanMinutes,
                               locale,
                             )
                           : bestTimeLabel(
@@ -188,6 +199,7 @@ export function ResultsOverview({
           )}
         </CardContent>
       </Card>
+      )}
 
       <Card className="mb-6 min-w-0">
         <CardHeader>

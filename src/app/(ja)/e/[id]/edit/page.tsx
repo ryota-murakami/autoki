@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { EventEditClient } from "@/components/event-edit-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
-import { getEventById } from "@/lib/events";
+import { getEventById, requireEvent } from "@/lib/events";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 /** Change settings on an existing event. @example /e/[id]/edit?key=... */
 export default async function EventEditPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  await requireEvent(id);
   const { key } = await searchParams;
   return (
     <Suspense

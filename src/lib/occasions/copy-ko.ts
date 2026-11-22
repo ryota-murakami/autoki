@@ -52,7 +52,7 @@ export const koIndex: OccasionPageCopy = {
  */
 export const koPages: Record<string, OccasionPageCopy> = {
   bonenkai: {
-    htmlTitle: "송년회 날짜 투표 — 되는 저녁을 모아 날짜 정하기 | Autoki",
+    htmlTitle: "송년회 날짜 정하기 — 되는 저녁을 모아 날짜를 정합니다 | Autoki",
     description:
       "송년회 날짜 정하기를 링크 하나로 합니다. 12월 금요일 저녁이 들어 있고, 되는 시간을 표시하면 겹치는 저녁이 보입니다. 가입 없이 무료로 일정 조율.",
     h1: "송년회 날짜 정하기",

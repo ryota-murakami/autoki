@@ -212,11 +212,51 @@ export function localizeReturnedPath(path: string, locale: Locale): string {
 }
 
 /**
+ * True on the invitee answer screen, including the demo.
+ *
+ * {@link SiteHeader} uses this to quiet the create button while someone is
+ * answering. Organizer screens (`/results`, `/created`, `/edit`) stay loud.
+ *
+ * @param pathname - Current path, without a query.
+ * @returns Whether the header create control should step back.
+ * @example
+ * ```ts
+ * isInviteeAnswerPath("/ko/e/abc");
+ * ```
+ */
+export function isInviteeAnswerPath(pathname: string): boolean {
+  if (/^\/(?:(?:en|ko)\/)?demo\/?$/.test(pathname)) return true;
+  return /^\/(?:(?:en|ko)\/)?e\/[^/]+\/?$/.test(pathname);
+}
+
+/**
+ * Mark a Korean link whose page exists only in English.
+ *
+ * {@link SiteFooter} and {@link SiteHeader} call this. Korean has no
+ * time-difference, blog, comparison, or planner pages, so those links stay
+ * on `/en`. The suffix tells the reader the next page is English.
+ *
+ * @param locale - Screen language. Only `ko` is marked.
+ * @param label - Visible link text.
+ * @returns The label, with ` (English)` on Korean screens.
+ * @example
+ * ```ts
+ * withEnglishMark("ko", "시차");
+ * ```
+ */
+export function withEnglishMark(locale: Locale, label: string): string {
+  if (locale !== "ko") return label;
+  if (label.endsWith("(English)")) return label;
+  return `${label} (English)`;
+}
+
+/**
  * Copy `internal` onto a path the app is about to open.
  *
- * The create and edit forms call this before `router.replace`. The proxy
- * sets the internal cookie only when the next request still has the flag.
- * Dropping it made the post-create page view look like a public visit.
+ * The create and edit forms call this before `router.replace`. {@link InternalLink}
+ * calls it for ordinary navigation. The proxy sets the internal cookie only
+ * when the next request still has the flag. Dropping it made the post-create
+ * page view look like a public visit.
  *
  * @param path - Destination, query allowed.
  * @param current - The page query (`window.location.search` or a test string).

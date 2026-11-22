@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { DateField } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
 import {
   calendarDateInTimeZone,
+  defaultCreateDate,
   formatClockMinutes,
   listHalfHourMinutes,
   type DisplaySlot,
@@ -75,11 +76,34 @@ export function CandidateSlotsEditor({
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.candidates;
   const today = calendarDateInTimeZone(organizerTimezone);
-  const [date, setDate] = useState(today);
+  // Same rule as the create form: 10:00 that has already passed starts on tomorrow.
+  const [date, setDate] = useState(() =>
+    defaultCreateDate(organizerTimezone, new Date(), 10 * 60),
+  );
   const [timeMinutes, setTimeMinutes] = useState(10 * 60);
+  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    const openFromHash = () => {
+      if (window.location.hash === "#candidates") setOpen(true);
+    };
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // A second click while the hash is already set does not fire hashchange.
+      if (target.closest("a[href='#candidates']")) setOpen(true);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", openFromHash);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
 
   const timeOptions = legacyHourly
     ? listHalfHourMinutes(false).filter((minutes) => minutes % 60 === 0)
@@ -144,12 +168,26 @@ export function CandidateSlotsEditor({
   };
 
   return (
-    <Card id="candidates" className="mb-6 scroll-mt-24">
+    <Card id="candidates" className="mb-6 scroll-mt-24" data-candidates-open={open ? "" : undefined}>
       <CardHeader>
-        <CardTitle>{copy.title}</CardTitle>
-        <CardDescription>{copy.hint}</CardDescription>
+        <CardTitle>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 text-left"
+            aria-expanded={open}
+            aria-controls="candidate-editor-panel"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span>{copy.title}</span>
+            <span aria-hidden className="text-lg leading-none text-slate-500">
+              {open ? "−" : "+"}
+            </span>
+          </button>
+        </CardTitle>
+        {open ? <CardDescription>{copy.hint}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="space-y-4">
+      {open ? (
+      <CardContent id="candidate-editor-panel" className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_8rem_auto]">
           <div className="space-y-2">
             <Label htmlFor="candidate-date">
@@ -279,6 +317,7 @@ export function CandidateSlotsEditor({
           })}
         </ul>
       </CardContent>
+      ) : null}
     </Card>
   );
 }

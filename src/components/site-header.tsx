@@ -1,10 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
-import { createPath, homePath, timeDiffIndexPath, type BlogSwitchPost } from "@/lib/i18n/paths";
+import {
+  createPath,
+  homePath,
+  isInviteeAnswerPath,
+  timeDiffIndexPath,
+  withEnglishMark,
+  type BlogSwitchPost,
+} from "@/lib/i18n/paths";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -22,9 +29,12 @@ import { buttonVariants } from "@/components/ui/button";
  */
 export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[] }) {
   const { t, locale } = useI18n();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   // The button's only job is to open this page, so it stays off while we are here.
   const onCreatePage = pathname === createPath(locale);
+  // Answering should outrank creating. Organizer pages keep the solid button.
+  const createVariant = isInviteeAnswerPath(pathname) ? "outline" : "default";
+  const timeDiffHref = locale === "ja" ? timeDiffIndexPath("ja") : timeDiffIndexPath("en");
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
@@ -54,18 +64,20 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
         </Link>
         <div className="flex shrink-0 items-center gap-3">
           <Link
-            href={locale === "ja" ? timeDiffIndexPath("ja") : timeDiffIndexPath("en")}
-            title={t.nav.timeDiff}
+            href={timeDiffHref}
+            title={withEnglishMark(locale, t.nav.timeDiff)}
             className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300"
           >
-            <span className="sm:hidden">{t.nav.timeDiffShort}</span>
-            <span className="hidden sm:inline">{t.nav.timeDiff}</span>
+            <span className="sm:hidden">{withEnglishMark(locale, t.nav.timeDiffShort)}</span>
+            <span className="hidden sm:inline">{withEnglishMark(locale, t.nav.timeDiff)}</span>
           </Link>
           <LanguageSwitcher blogPosts={blogPosts} />
           {onCreatePage ? null : (
             <Link
               href={createPath(locale)}
+              data-header-create={createVariant}
               className={buttonVariants({
+                variant: createVariant,
                 size: "sm",
                 className: "h-9 px-3 sm:h-11 sm:px-5",
               })}

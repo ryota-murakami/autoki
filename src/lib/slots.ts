@@ -1280,6 +1280,93 @@ export function getBestSlots(
     .slice(0, limit);
 }
 
+/** One recommended block. {@link spanMinutes} is the merged length, not a summed score. */
+export type RankedWindow = SlotOverlap & { spanMinutes: number };
+
+/**
+ * Collapse consecutive slots that the same people answered the same way.
+ *
+ * {@link ResultsPageClient} and {@link ResultsOverview} call this so
+ * 10:00–11:00 and 11:00–12:00 with the same names become one 10:00–12:00
+ * row. The hero and the list then share that row instead of repeating it.
+ * A different score or a different roster stays its own row. Confirm still
+ * stores the first slot key.
+ *
+ * @param slots - Ranked rows, usually {@link getBestSlots}.
+ * @param durationMinutes - Length of one unmerged slot.
+ * @returns Windows ranked by score, then yes count, then longer span.
+ * @example
+ * ```ts
+ * mergeConsecutiveBestSlots(bestSlots, 60);
+ * ```
+ */
+export function mergeConsecutiveBestSlots(
+  slots: Array<SlotOverlap & { spanMinutes?: number }>,
+  durationMinutes: number,
+): RankedWindow[] {
+  const duration =
+    Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes : 60;
+  const ordered = [...slots].sort(
+    (a, b) => wallMinutes(a.slotKey) - wallMinutes(b.slotKey) || a.slotKey.localeCompare(b.slotKey),
+  );
+  const groups: RankedWindow[] = [];
+
+  for (const slot of ordered) {
+    const span = slot.spanMinutes && slot.spanMinutes > 0 ? slot.spanMinutes : duration;
+    const prev = groups.at(-1);
+    const prevStart = prev ? wallMinutes(prev.slotKey) : Number.NaN;
+    const start = wallMinutes(slot.slotKey);
+    // Touching the previous window, with the same people and the same score.
+    if (
+      prev &&
+      Number.isFinite(prevStart) &&
+      Number.isFinite(start) &&
+      start === prevStart + prev.spanMinutes &&
+      sameAttendance(prev, slot)
+    ) {
+      prev.spanMinutes += span;
+      continue;
+    }
+    groups.push({ ...slot, spanMinutes: span });
+  }
+
+  return groups.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.yesCount - a.yesCount ||
+      b.spanMinutes - a.spanMinutes ||
+      a.slotKey.localeCompare(b.slotKey),
+  );
+}
+
+/** Wall-clock minutes of a slot key, so 23:00 and the next 00:00 can join. */
+function wallMinutes(slotKey: string): number {
+  const parsed = parseSlotKey(slotKey);
+  if (!parsed.date || Number.isNaN(parsed.hour) || Number.isNaN(parsed.minute)) return Number.NaN;
+  const [year, month, day] = parsed.date.split("-").map(Number);
+  if (!year || !month || !day) return Number.NaN;
+  return Date.UTC(year, month - 1, day, parsed.hour, parsed.minute) / 60_000;
+}
+
+/** Same score and the same names, in the order {@link computeOverlap} wrote them. */
+function sameAttendance(a: SlotOverlap, b: SlotOverlap): boolean {
+  if (a.score !== b.score) return false;
+  return (
+    sameNames(a.yesNames, b.yesNames) &&
+    sameNames(a.maybeNames, b.maybeNames) &&
+    sameNames(a.noNames, b.noNames) &&
+    sameNames(a.unansweredNames, b.unansweredNames)
+  );
+}
+
+function sameNames(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
+}
+
 /**
  * Heatmap color intensity from 0–1 score ratio.
  *

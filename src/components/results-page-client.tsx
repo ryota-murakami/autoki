@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
@@ -28,6 +28,7 @@ import {
   detectTimezone,
   formatScore,
   getDisplaySlots,
+  mergeConsecutiveBestSlots,
   overlapAttendanceLabel,
   type SlotOverlap,
 } from "@/lib/slots";
@@ -169,7 +170,11 @@ export function ResultsPageClient({
     : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const eventUrl = absoluteEventUrl(origin, eventPath(eventId, locale));
-  const recommended = data?.bestSlots[0] ?? null;
+  // Same windows the list uses, so the hero is not a second copy of row 1.
+  const windows = data
+    ? mergeConsecutiveBestSlots(data.bestSlots, data.event.slotDurationMinutes)
+    : [];
+  const recommended = windows[0] ?? null;
   const next = confirmNext({
     dateMode: data?.event.dateMode ?? "range",
     responseCount: data?.responseCount ?? 0,
@@ -203,7 +208,7 @@ export function ResultsPageClient({
           recommended.slotKey,
           data.event.organizerTimezone,
           timezone,
-          data.event.slotDurationMinutes,
+          recommended.spanMinutes,
           locale,
         )
       : "";
@@ -339,7 +344,7 @@ export function ResultsPageClient({
           detail={recommendedDetail}
           pendingSlot={pendingSlot}
           error={confirmError}
-          showOtherTimes={data.bestSlots.length > 1}
+          showOtherTimes={windows.length > 1}
           onConfirm={(slotKey) => confirmSlot(slotKey)}
         />
       ) : null}
@@ -365,25 +370,28 @@ export function ResultsPageClient({
         </div>
       ) : null}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>{t.results.shareLink}</Label>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-            <Input readOnly value={shareUrl} />
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full shrink-0 sm:w-auto"
-              data-track="share_click"
-              data-share-placement="results"
-              data-share-channel="copy"
-              onClick={copyShareLink}
-            >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? t.results.copied : t.results.copy}
-            </Button>
+      <div className={cn("mb-6 grid gap-4", data.responseCount > 0 && "sm:grid-cols-2")}>
+        {/* Zero answers already copy the link from the green card. */}
+        {data.responseCount > 0 ? (
+          <div className="space-y-2">
+            <Label>{t.results.shareLink}</Label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+              <Input readOnly value={shareUrl} />
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full shrink-0 sm:w-auto"
+                data-track="share_click"
+                data-share-placement="results"
+                data-share-channel="copy"
+                onClick={copyShareLink}
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? t.results.copied : t.results.copy}
+              </Button>
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className="space-y-2">
           <Label htmlFor="results-timezone">{t.results.timezoneLabel}</Label>
           <TimezoneSelect
@@ -433,7 +441,8 @@ export function ResultsPageClient({
           organizerTimezone={data.event.organizerTimezone}
           displaySlots={displaySlots}
           overlaps={data.overlaps}
-          bestSlots={data.bestSlots}
+          bestSlots={windows}
+          hideLead={next.kind === "confirm"}
           responses={data.responses}
           timezone={timezone}
           calendar={{

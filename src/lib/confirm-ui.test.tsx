@@ -96,8 +96,9 @@ describe("confirmed schedule", () => {
     assert.match(html, /参加者に知らせる/);
     assert.match(html, /決まりました/);
     assert.match(html, /18:00/);
-    assert.match(html, /utm_source=copy/);
-    assert.match(html, /utm_medium=confirm/);
+    assert.match(html, /s=confirm-copy/);
+    assert.equal(html.includes("utm_source="), false);
+    assert.equal(html.includes("utm_medium="), false);
     assert.match(html, /data-track="confirm_share_copy"/);
     assert.equal((html.match(/data-track="confirm_share_copy"/g) ?? []).length, 1);
     // LINE and X record share_click. The decided-time paste does not.
@@ -224,6 +225,65 @@ describe("results best times", () => {
     // Assert
     assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 1);
     assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 2);
+    assert.match(html, /この時間で確定/);
+    assert.match(html, /id="best-slots"/);
+  });
+
+  it("shows one 18:00–20:00 row when the same people can make both hours", () => {
+    // Arrange
+    const ten = slot("2026-10-28T18:00", 2);
+    const eleven = slot("2026-10-28T19:00", 2);
+
+    // Act
+    const html = render(
+      <ResultsOverview
+        organizerTimezone="Asia/Tokyo"
+        displaySlots={[display(ten.slotKey), display(eleven.slotKey)]}
+        overlaps={[ten, eleven]}
+        bestSlots={[ten, eleven]}
+        responses={[{ displayName: "田中", answers: { [ten.slotKey]: "yes", [eleven.slotKey]: "yes" } }]}
+        timezone="Asia/Tokyo"
+        calendar={{ durationMinutes: 60 }}
+        confirm={{
+          confirmedSlot: null,
+          pendingSlot: null,
+          error: null,
+          onConfirm: () => undefined,
+        }}
+      />,
+    );
+
+    // Assert — one band, still the primary confirm, not two cards
+    assert.match(html, /18:00–20:00/);
+    assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 1);
+    assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 1);
+  });
+
+  it("hides the lead row when the hero already shows that time", () => {
+    // Arrange / Act
+    const html = render(
+      <ResultsOverview
+        organizerTimezone="Asia/Tokyo"
+        displaySlots={[display(first.slotKey), display(second.slotKey)]}
+        overlaps={[first, second]}
+        bestSlots={[first, second]}
+        responses={[{ displayName: "田中", answers: { [first.slotKey]: "yes" } }]}
+        timezone="Asia/Tokyo"
+        calendar={{ durationMinutes: 60 }}
+        hideLead
+        confirm={{
+          confirmedSlot: null,
+          pendingSlot: null,
+          error: null,
+          onConfirm: () => undefined,
+        }}
+      />,
+    );
+
+    // Assert — the score-2 hour is the hero, so only the quieter hour remains
+    assert.equal(html.includes("data-confirm-primary"), false);
+    assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 1);
+    assert.match(html, /data-confirm-slot="2026-10-28T19:00"/);
     assert.match(html, /この時間で確定/);
     assert.match(html, /id="best-slots"/);
   });

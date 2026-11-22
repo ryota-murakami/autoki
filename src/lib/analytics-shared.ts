@@ -1,4 +1,4 @@
-import { SHARE_CHANNELS, SHARE_QUERY_KEY, SHARE_UTM_MEDIUM } from "@/lib/share-links";
+import { fieldsFromShareAlias, SHARE_QUERY_KEY } from "@/lib/share-links";
 
 export const VISITOR_COOKIE_NAME = "autoki_vid";
 export const VISITOR_STORAGE_KEY = "autoki_vid";
@@ -280,10 +280,11 @@ export type UtmFields = {
  * Read campaign tags from a query string.
  *
  * Explicit `utm_source`, `utm_medium`, and `utm_campaign` win. A share link
- * uses {@link SHARE_QUERY_KEY} (`s=copy`) instead, and this expands it to
- * the same source plus medium `share` so a group opening one event is not
- * counted as a direct burst. Returns null when none of these are present
- * so a direct visit is not stored as an empty campaign.
+ * uses {@link SHARE_QUERY_KEY} (`s=copy`, or `s=confirm-copy` after a time
+ * is chosen). {@link fieldsFromShareAlias} expands that back so a group
+ * opening one event is not counted as a direct burst. Returns null when
+ * none of these are present so a direct visit is not stored as an empty
+ * campaign.
  *
  * @param params - Page or referrer search params.
  * @returns Sanitized fields, or null when no campaign tag is present.
@@ -298,10 +299,9 @@ export function utmFromSearchParams(params: URLSearchParams): UtmFields | null {
   const campaign = sanitizeUtm(params.get("utm_campaign"));
   if (source || medium || campaign) return { source, medium, campaign };
   const alias = sanitizeUtm(params.get(SHARE_QUERY_KEY));
-  // Only the four share buttons. Any other `s` is not a campaign.
-  if (alias && (SHARE_CHANNELS as readonly string[]).includes(alias)) {
-    return { source: alias, medium: SHARE_UTM_MEDIUM, campaign: null };
-  }
+  const fields = alias ? fieldsFromShareAlias(alias) : null;
+  // `s=copy` and `s=confirm-copy` only. Any other `s` is not a campaign.
+  if (fields) return { source: fields.source, medium: fields.medium, campaign: null };
   return null;
 }
 

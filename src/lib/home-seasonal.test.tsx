@@ -183,7 +183,7 @@ describe("Korean use-case pages", () => {
       page.title && typeof page.title === "object" && "absolute" in page.title
         ? page.title.absolute
         : "",
-      "송년회 날짜 투표 — 되는 저녁을 모아 날짜 정하기 | Autoki",
+      "송년회 날짜 정하기 — 되는 저녁을 모아 날짜를 정합니다 | Autoki",
     );
     assert.match(page.description ?? "", /일정 조율/);
     assert.equal(page.alternates?.canonical, "/ko/use-cases/songnyeonhoe");
