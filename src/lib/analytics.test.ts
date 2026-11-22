@@ -8,6 +8,10 @@ import {
   bucketDate,
   CREATE_TEMPLATE_NONE,
   resolveTimeZone,
+  DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE,
+  DISTRIBUTED_CRAWLER_MIN_COUNTRIES,
+  DISTRIBUTED_CRAWLER_MIN_PATHS,
+  DISTRIBUTED_CRAWLER_MIN_VISITORS,
   SUSPECTED_CRAWLER_MAX_SPAN_MS,
   typeToSummaryKey,
 } from "./analytics-aggregate";
@@ -2735,6 +2739,544 @@ describe("suspected crawler landings", () => {
     assert.equal(summary.totals.bots, 1);
     assert.equal(summary.totals.suspectedCrawler, 0);
     assert.equal(summary.totals.uniqueVisitors, 0);
+  });
+
+  it("drops a dispersed zh desktop fleet of one-page diary and home bounces from visitors", () => {
+    // Arrange — 2026-11-21 JST shape. Quiet SEO pages are already excluded; these are /ko and diary.
+    assert.equal(DISTRIBUTED_CRAWLER_MIN_VISITORS, 8);
+    assert.equal(DISTRIBUTED_CRAWLER_MIN_PATHS, 3);
+    assert.equal(DISTRIBUTED_CRAWLER_MIN_COUNTRIES, 4);
+    assert.equal(DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE, 0.7);
+    const countries = [
+      ...Array.from({ length: 12 }, () => "CN"),
+      ...Array.from({ length: 6 }, () => "SG"),
+      ...Array.from({ length: 2 }, () => "HK"),
+      ...Array.from({ length: 3 }, () => "MX"),
+      "US",
+      "DK",
+      "FR",
+    ];
+    const paths = [
+      "/ko",
+      "/blog/2026-11-07-a",
+      "/blog/2026-11-08-a",
+      "/blog/2026-11-09-a",
+      "/blog/2026-11-10-a",
+      "/blog/2026-11-11-a",
+      "/blog/2026-11-12-a",
+      "/blog/2026-11-13-a",
+      "/blog/2026-11-14-a",
+      "/blog/2026-11-15-a",
+      "/blog/2026-11-16-a",
+      "/blog/2026-11-17-a",
+    ];
+    const start = Date.parse("2026-11-20T18:00:00.000Z");
+    const fleet = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-fleet-1121-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      utmSource: null,
+      ref: null,
+      internal: 0,
+    }));
+    const humans = [
+      ...Array.from({ length: 4 }, (_, index) => ({
+        type: "page_view",
+        createdAt: new Date(start + (30 + index) * 60_000).toISOString(),
+        visitorId: `ja-mobile-${index}`,
+        path: "/",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      })),
+      {
+        type: "page_view",
+        createdAt: "2026-11-20T20:00:00.000Z",
+        visitorId: "zh-human-created",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-11-20T20:01:00.000Z",
+        visitorId: "zh-human-created",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics([...fleet, ...humans], "Asia/Tokyo");
+
+    // Assert — the 26 bounces are gone. JP mobile and the zh person who created stay.
+    assert.equal(countries.length, 26);
+    assert.equal(summary.totals.uniqueVisitors, 5);
+    assert.equal(summary.totals.pageViews, 5);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.suspectedCrawler, 26);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.equal(summary.totals.bots, 0);
+    assert.equal(summary.daily[0]?.date, "2026-11-21");
+    assert.equal(summary.daily[0]?.uniqueVisitors, 5);
+    assert.equal(summary.daily[0]?.pageViews, 5);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 26);
+    assert.deepEqual(summary.languages, [
+      { language: "ja", pageViews: 4, uniqueVisitors: 4 },
+      { language: "zh", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.countries, [
+      { country: "JP", pageViews: 4, uniqueVisitors: 4 },
+      { country: "CN", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(summary.devices, [
+      { device: "mobile", pageViews: 4, uniqueVisitors: 4 },
+      { device: "desktop", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+    assert.deepEqual(
+      summary.paths.map((entry) => entry.path),
+      ["/", "/create"],
+    );
+  });
+
+  it("keeps a zh reader who engaged during the desktop fleet", () => {
+    // Arrange — the beacon is a person. They must not fill the fleet quota either.
+    const start = Date.parse("2026-11-21T02:00:00.000Z");
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
+    const countries = ["CN", "SG", "HK", "US", "MX", "DK", "FR"];
+    const fleet = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-fleet-short-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+    const rows = [
+      ...fleet,
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T02:30:00.000Z",
+        visitorId: "zh-reader-engage",
+        path: "/blog/2026-11-07-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-21T02:30:05.000Z",
+        visitorId: "zh-reader-engage",
+        path: "/blog/2026-11-07-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — seven bounces are under the fleet size, and the reader stays with them.
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.engagedVisitors, 1);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("drops eight dispersed one-page zh bounces and keeps the reader who engaged", () => {
+    // Arrange — zh and zh-CN are the same language. The engaged reader is not an eighth crawler.
+    const start = Date.parse("2026-11-21T04:00:00.000Z");
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-17-a"];
+    const countries = ["CN", "CN", "CN", "SG", "HK", "US", "MX", "FR"];
+    const fleet = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-fleet-eight-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: index % 2 === 0 ? "zh" : "zh-CN",
+      country,
+      internal: 0,
+    }));
+    const rows = [
+      ...fleet,
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T04:40:00.000Z",
+        visitorId: "zh-reader-clicked",
+        path: "/blog/2026-11-07-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-11-21T04:41:00.000Z",
+        visitorId: "zh-reader-clicked",
+        path: "/blog/2026-11-07-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T04:42:00.000Z",
+        visitorId: "zh-mobile-real",
+        path: "/ko",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 2);
+    assert.equal(summary.totals.pageViews, 2);
+    assert.equal(summary.totals.ctaClicks, 1);
+    assert.equal(summary.totals.suspectedCrawler, 8);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.deepEqual(summary.languages, [{ language: "zh", pageViews: 2, uniqueVisitors: 2 }]);
+    assert.deepEqual(summary.countries, [{ country: "CN", pageViews: 2, uniqueVisitors: 2 }]);
+    assert.deepEqual(
+      summary.devices.map((entry) => entry.device),
+      ["desktop", "mobile"],
+    );
+  });
+
+  it("keeps a handful of real zh visits when the group is too small to be a fleet", () => {
+    // Arrange — three direct diary opens, three countries. Not the 11/21 fleet.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-11-15T02:00:00.000Z",
+        visitorId: "zh-real-small-1",
+        path: "/ko",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-15T03:00:00.000Z",
+        visitorId: "zh-real-small-2",
+        path: "/blog/2026-11-07-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-15T04:00:00.000Z",
+        visitorId: "zh-real-small-3",
+        path: "/blog/2026-11-08-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "US",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 3);
+    assert.equal(summary.totals.pageViews, 3);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.languages, [{ language: "zh", pageViews: 3, uniqueVisitors: 3 }]);
+  });
+
+  it("keeps Japanese diary readers when every bounce is from Japan", () => {
+    // Arrange — many one-page visits, but one country, so this is not a rotating fleet.
+    const paths = ["/blog/2026-11-07-a", "/blog/2026-11-08-a", "/blog/2026-11-09-a", "/"];
+    const start = Date.parse("2026-11-21T01:00:00.000Z");
+    const rows = Array.from({ length: 12 }, (_, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `ja-reader-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "ja",
+      country: "JP",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 12);
+    assert.equal(summary.totals.pageViews, 12);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.countries, [{ country: "JP", pageViews: 12, uniqueVisitors: 12 }]);
+  });
+
+  it("keeps a zh desktop group that only opened two documents", () => {
+    // Arrange — eight visitors, four countries, but a shared pair of URLs.
+    const countries = ["CN", "SG", "HK", "US", "MX", "FR", "DK", "GB"];
+    const start = Date.parse("2026-11-21T06:00:00.000Z");
+    const rows = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-two-paths-${index}`,
+      path: index % 2 === 0 ? "/ko" : "/blog/2026-11-07-a",
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+  });
+
+  it("keeps a zh group when one country is more than seventy percent", () => {
+    // Arrange — 9 of 12 are CN, with three other countries. Four countries is not enough when one place dominates.
+    const countries = [
+      ...Array.from({ length: 9 }, () => "CN"),
+      "SG",
+      "HK",
+      "US",
+    ];
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
+    const start = Date.parse("2026-11-21T07:00:00.000Z");
+    const rows = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-mostly-cn-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 12);
+    assert.equal(summary.totals.pageViews, 12);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.countries.find((entry) => entry.country === "CN")?.uniqueVisitors, 9);
+  });
+
+  it("drops diary bounces that share a day with the same quiet-page fleet", () => {
+    // Arrange — six deep-page landings are already suspected. Four home and diary hits join them.
+    const quiet = [
+      ["/jisa/tokyo-london", "CN"],
+      ["/jisa/tokyo-auckland", "SG"],
+      ["/jisa/keisan", "HK"],
+      ["/tsukaikata/bonenkai", "US"],
+      ["/en/time-difference/tokyo-new-york", "MX"],
+      ["/hikaku", "FR"],
+    ] as const;
+    const loose = [
+      ["/ko", "CN"],
+      ["/blog/2026-11-07-a", "SG"],
+      ["/blog/2026-11-17-a", "DK"],
+      ["/ko/", "US"],
+    ] as const;
+    const start = Date.parse("2026-11-21T08:00:00.000Z");
+    const rows = [...quiet, ...loose].map(([path, country], index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-mixed-fleet-${index}`,
+      path,
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — /ko/ is the same document as /ko, and the diary hits are still out.
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.suspectedCrawler, 10);
+    assert.deepEqual(summary.paths, []);
+    assert.deepEqual(summary.languages, []);
+    assert.deepEqual(summary.countries, []);
+  });
+
+  it("keeps one-page zh bounces when a referred visit leaves the group under eight", () => {
+    // Arrange — seven direct, one from Google. The referred visit is a person and not a fleet member.
+    const countries = ["CN", "SG", "HK", "US", "MX", "DK", "FR", "GB"];
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
+    const start = Date.parse("2026-11-21T09:00:00.000Z");
+    const rows = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-with-google-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: index === 7 ? "google.com" : null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 8);
+    assert.equal(summary.totals.pageViews, 8);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.deepEqual(summary.referrers.find((entry) => entry.host === "google.com"), {
+      host: "google.com",
+      pageViews: 1,
+      uniqueVisitors: 1,
+    });
+  });
+
+  it("keeps a zh visitor who opened a second page on the fleet day", () => {
+    // Arrange
+    const start = Date.parse("2026-11-21T10:00:00.000Z");
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
+    const countries = ["CN", "CN", "SG", "HK", "US", "MX", "DK", "FR"];
+    const fleet = countries.map((country, index) => ({
+      type: "page_view",
+      createdAt: new Date(start + index * 60_000).toISOString(),
+      visitorId: `zh-fleet-browse-${index}`,
+      path: paths[index % paths.length],
+      referrerHost: null,
+      uaClass: "desktop",
+      language: "zh",
+      country,
+      internal: 0,
+    }));
+    const rows = [
+      ...fleet,
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T10:30:00.000Z",
+        visitorId: "zh-browsed-two",
+        path: "/ko",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T10:31:00.000Z",
+        visitorId: "zh-browsed-two",
+        path: "/blog/2026-11-17-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.pageViews, 2);
+    assert.equal(summary.totals.suspectedCrawler, 8);
+    assert.deepEqual(summary.paths.map((entry) => entry.path).sort(), [
+      "/blog/2026-11-17-a",
+      "/ko",
+    ]);
+  });
+
+  it("puts the dispersed fleet back into unique visitors when includeSuspected is set", () => {
+    // Arrange
+    const start = Date.parse("2026-11-21T11:00:00.000Z");
+    const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
+    const countries = ["CN", "SG", "HK", "US", "MX", "DK", "FR", "GB"];
+    const rows = [
+      ...countries.map((country, index) => ({
+        type: "page_view",
+        createdAt: new Date(start + index * 60_000).toISOString(),
+        visitorId: `zh-fleet-include-${index}`,
+        path: paths[index % paths.length],
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country,
+        internal: 0,
+      })),
+      {
+        type: "page_view",
+        createdAt: "2026-11-21T11:30:00.000Z",
+        visitorId: "ja-home-include",
+        path: "/",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "ja",
+        country: "JP",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const filtered = aggregateAnalytics(rows, "Asia/Tokyo");
+    const unfiltered = aggregateAnalytics(rows, "Asia/Tokyo", { includeSuspected: true });
+
+    // Assert
+    assert.equal(filtered.totals.uniqueVisitors, 1);
+    assert.equal(filtered.totals.suspectedCrawler, 8);
+    assert.equal(unfiltered.totals.uniqueVisitors, 9);
+    assert.equal(unfiltered.totals.pageViews, 9);
+    assert.equal(unfiltered.totals.suspectedCrawler, 8);
+    assert.equal(unfiltered.daily[0]?.uniqueVisitors, 9);
+    assert.equal(unfiltered.daily[0]?.suspectedCrawler, 8);
+    assert.equal(unfiltered.languages.find((entry) => entry.language === "zh")?.uniqueVisitors, 8);
   });
 });
 

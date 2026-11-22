@@ -26,7 +26,11 @@ import {
  * rows are excluded from the human totals. A suspected crawler is a direct
  * visit, with no referrer, UTM, or `ref`, whose only events are `page_view`
  * and `page_engage` on one deep SEO page or create URL and which finishes
- * within 15 seconds. Home and `/e/...` stay in the human totals.
+ * within 15 seconds. The same bucket also includes a dispersed fleet: on one
+ * day, at least 8 visitors share a language and device, each with one direct
+ * page view and no engage, click, input, answer, or create, across at least
+ * 3 paths and 4 countries, and no country is more than 70% of the group.
+ * A smaller group stays. Home and `/e/...` stay unless that fleet check hits.
  * `includeSuspected=1` puts the two suspected groups back into those totals
  * and still reports the counts. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).

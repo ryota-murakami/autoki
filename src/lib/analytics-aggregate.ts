@@ -132,6 +132,42 @@ export const SUSPECTED_BURST_MIN_VISITORS = 8;
  */
 export const SUSPECTED_CRAWLER_MAX_SPAN_MS = 15_000;
 
+/**
+ * Same-day visitors who share a language and a device before a dispersed
+ * one-page fleet is treated as {@link suspectedCrawler}.
+ *
+ * Eight matches {@link SUSPECTED_BURST_MIN_VISITORS}: above a handful of real
+ * visitors (the zh days before this fleet were 0–2) and below the 2026-11-21
+ * leak (26 zh desktop bounces on home and diary). {@link findSuspectedCrawlerByDay}
+ * counts only single direct page views with no engage and no other event.
+ */
+export const DISTRIBUTED_CRAWLER_MIN_VISITORS = 8;
+
+/**
+ * Distinct documents that fleet must touch.
+ *
+ * One or two URLs can be a shared link whose referrer was stripped. The
+ * 2026-11-21 visitors were spread across `/ko` and many diary posts.
+ * {@link findSuspectedCrawlerByDay} compares {@link normalizeLandingPath}.
+ */
+export const DISTRIBUTED_CRAWLER_MIN_PATHS = 3;
+
+/**
+ * Distinct countries in the fleet.
+ *
+ * The leak rotated through CN, SG, HK, MX, US, DK, and FR. A single-country
+ * audience, including a day of Japanese diary readers, stays human.
+ */
+export const DISTRIBUTED_CRAWLER_MIN_COUNTRIES = 4;
+
+/**
+ * Largest country's share of the fleet. Above this the group is one place.
+ *
+ * 70% keeps the 2026-11-21 mix (CN was about half) and rejects a group that
+ * is almost all one country. Compared as tenths so 7/10 stays under the cap.
+ */
+export const DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE = 0.7;
+
 export type PathBreakdown = {
   path: string;
   pageViews: number;
@@ -538,9 +574,19 @@ function toBreakdown(
  * {@link isQuietCrawlerLandingPath}), all inside
  * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, is `suspectedCrawler` for that day.
  * Repeated hits on that same path still count as one landing. Language and
- * country are not read. A referrer, UTM, `ref`, a second path, a later
+ * country are not read for that check. A referrer, UTM, `ref`, a second path, a later
  * return, or any other event type keeps the day. Home and `/e/...` are not
- * quiet documents. Burst visitors stay in `suspectedAutomated` only.
+ * quiet documents.
+ * The same day can also be `suspectedCrawler` when the visitor is part of a
+ * dispersed fleet: at least {@link DISTRIBUTED_CRAWLER_MIN_VISITORS} visitors
+ * share a language and `desktop` or `mobile`, each with one direct `page_view`
+ * and no `page_engage`, click, input, answer, or create, on at least
+ * {@link DISTRIBUTED_CRAWLER_MIN_PATHS} documents and
+ * {@link DISTRIBUTED_CRAWLER_MIN_COUNTRIES} countries, and no country is more
+ * than {@link DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE} of the group. That
+ * catches home and diary hits the quiet-page rule leaves in. A smaller group
+ * stays, so a few real visitors of that language stay. Anyone who engaged
+ * stays. Burst visitors stay in `suspectedAutomated` only.
  * `totals.suspectedCrawler` counts distinct visitors; each day counts that
  * day. `options.includeSuspected` (the summary route's `includeSuspected=1`)
  * puts both groups back into the human counters and still reports the counts.
@@ -1066,6 +1112,12 @@ type VisitorDayActivity = {
   engageAt: number[];
   meaningful: number;
   acquired: boolean;
+  /** Primary language subtag from the first page view, if it was usable. */
+  language: string | null;
+  /** `desktop` or `mobile` from the first page view. Bots never reach this bucket. */
+  uaClass: "desktop" | "mobile" | null;
+  /** Country from the first page view. `XX` and blanks stay null. */
+  country: string | null;
 };
 
 /**
@@ -1076,8 +1128,13 @@ type VisitorDayActivity = {
  * {@link normalizeLandingPath} collapses them onto one
  * {@link isQuietCrawlerLandingPath} document, and the first and last event
  * are within {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Language and country are
- * ignored. Burst visitors are skipped so a fleet is not counted twice.
- * The result is keyed by the day in `tz`.
+ * ignored for that landing. Burst visitors are skipped so a fleet is not
+ * counted twice.
+ * A second pass, {@link markDistributedCrawlerVisitors}, adds visitors whose
+ * only event is one direct page view when many of them share a language and
+ * device, the paths and countries are spread out, and nobody in that group
+ * engaged. Home and diary are included there. The result is keyed by the day
+ * in `tz`.
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone from {@link resolveTimeZone}.
@@ -1113,10 +1170,21 @@ function findSuspectedCrawlerByDay(
       engageAt: [],
       meaningful: 0,
       acquired: false,
+      language: null,
+      uaClass: null,
+      country: null,
     };
     if (rowHasAcquisitionSignal(row)) bucket.acquired = true;
-    if (row.type === "page_view") bucket.pageViews.push(row);
-    else if (row.type === "page_engage") {
+    if (row.type === "page_view") {
+      bucket.pageViews.push(row);
+      // The fleet signature is taken from the landing, not a later beacon.
+      if (bucket.pageViews.length === 1) {
+        bucket.language = primaryLanguageSubtag(row.language);
+        bucket.uaClass =
+          row.uaClass === "desktop" || row.uaClass === "mobile" ? row.uaClass : null;
+        bucket.country = countryFromVercelHeader(row.country);
+      }
+    } else if (row.type === "page_engage") {
       bucket.engagePaths.push(pathFromRow(row));
       bucket.engageAt.push(at);
     }
@@ -1155,7 +1223,111 @@ function findSuspectedCrawlerByDay(
     visitors.add(bucket.visitorId);
     byDay.set(bucket.date, visitors);
   }
+
+  markDistributedCrawlerVisitors(activity, byDay);
   return byDay;
+}
+
+type DistributedCandidate = {
+  date: string;
+  visitorId: string;
+  country: string;
+  path: string;
+};
+
+/**
+ * One direct page view and nothing else.
+ *
+ * {@link markDistributedCrawlerVisitors} calls this. A `page_engage`
+ * beacon, a second page, a referrer, or any click, input, answer, or create
+ * means the visitor is not part of the fleet. Quiet-page landings that match
+ * this shape are included so a few home and diary hits join the same group.
+ *
+ * @param bucket - One visitor's events on one calendar day.
+ * @returns Whether the day is a single unengaged direct view.
+ */
+function isSingleUnengagedDirectView(bucket: VisitorDayActivity): boolean {
+  if (bucket.meaningful > 0 || bucket.acquired) return false;
+  // Staying long enough for the beacon, or interacting, is a person.
+  if (bucket.engagePaths.length > 0) return false;
+  return bucket.pageViews.length === 1;
+}
+
+/**
+ * True when the biggest country is more than {@link DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE}.
+ *
+ * {@link markDistributedCrawlerVisitors} calls this. Tenths avoid a binary
+ * float landing on the wrong side of 70%.
+ *
+ * @param top - Visitors from the most common country.
+ * @param size - Visitors in the language and device group.
+ * @returns Whether the group is concentrated in one country.
+ */
+function topCountryExceedsShare(top: number, size: number): boolean {
+  const capTimes10 = Math.round(DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE * 10);
+  return top * 10 > size * capTimes10;
+}
+
+/**
+ * Add a same-day language and device fleet to the suspected set.
+ *
+ * {@link findSuspectedCrawlerByDay} calls this after quiet landings are
+ * marked. Visitors already in `byDay` stay there; home and diary visitors in
+ * the same group are added. An engaged visitor is not a member, so they do
+ * not count toward the size and they are not removed.
+ *
+ * @param activity - Per visitor-day buckets for the summary range.
+ * @param byDay - Suspected visitor ids keyed by `YYYY-MM-DD`. Updated in place.
+ * @returns Nothing. Matching visitor ids are added to `byDay`.
+ */
+function markDistributedCrawlerVisitors(
+  activity: Map<string, VisitorDayActivity>,
+  byDay: Map<string, Set<string>>,
+): void {
+  const groups = new Map<string, DistributedCandidate[]>();
+
+  for (const bucket of activity.values()) {
+    if (!isSingleUnengagedDirectView(bucket)) continue;
+    const language = bucket.language;
+    const uaClass = bucket.uaClass;
+    const country = bucket.country;
+    const landing = bucket.pageViews[0];
+    // Missing language, device, or country cannot prove a rotating fleet.
+    if (!language || !uaClass || !country || !landing) continue;
+    const key = `${bucket.date}\u0000${language}\u0000${uaClass}`;
+    const list = groups.get(key) ?? [];
+    list.push({
+      date: bucket.date,
+      visitorId: bucket.visitorId,
+      country,
+      path: normalizeLandingPath(pathFromRow(landing)),
+    });
+    groups.set(key, list);
+  }
+
+  for (const list of groups.values()) {
+    if (list.length < DISTRIBUTED_CRAWLER_MIN_VISITORS) continue;
+    const countryCounts = new Map<string, number>();
+    const paths = new Set<string>();
+    for (const candidate of list) {
+      countryCounts.set(candidate.country, (countryCounts.get(candidate.country) ?? 0) + 1);
+      paths.add(candidate.path);
+    }
+    if (countryCounts.size < DISTRIBUTED_CRAWLER_MIN_COUNTRIES) continue;
+    if (paths.size < DISTRIBUTED_CRAWLER_MIN_PATHS) continue;
+    let top = 0;
+    for (const count of countryCounts.values()) {
+      if (count > top) top = count;
+    }
+    // One country with most of the group is an audience, not a proxy rotation.
+    if (topCountryExceedsShare(top, list.length)) continue;
+
+    for (const candidate of list) {
+      const visitors = byDay.get(candidate.date) ?? new Set<string>();
+      visitors.add(candidate.visitorId);
+      byDay.set(candidate.date, visitors);
+    }
+  }
 }
 
 const UTM_NONE = "(none)";
