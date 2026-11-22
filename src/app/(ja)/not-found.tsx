@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 
 /** Japanese 404 inside the `lang="ja"` document. */
 export default function JapaneseNotFound() {

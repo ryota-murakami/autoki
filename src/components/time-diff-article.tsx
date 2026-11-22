@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { TimeDiffClocks } from "@/components/time-diff-clocks";
 import { Button } from "@/components/ui/button";
 import { homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
 

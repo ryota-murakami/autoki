@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { useRouter } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 import { trackClientEvent } from "@/lib/analytics-client";

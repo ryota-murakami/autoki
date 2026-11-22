@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { browserPrefersKorean, browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
 import {

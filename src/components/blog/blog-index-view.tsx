@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { SiteFooter } from "@/components/site-footer";
 import { blogCopy, formatBlogDate } from "@/lib/blog/copy";
 import { blogIndexJsonLd } from "@/lib/blog/metadata";

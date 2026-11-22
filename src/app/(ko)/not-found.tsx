@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 
 /** Korean 404 inside the `lang="ko"` document. */
 export default function KoreanNotFound() {

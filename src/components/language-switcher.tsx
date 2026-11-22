@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Globe2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";

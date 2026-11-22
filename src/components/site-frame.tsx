@@ -7,6 +7,7 @@ import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
 import { listPosts } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
 import type { BlogSwitchPost } from "@/lib/i18n/paths";
+import { InternalQueryProvider } from "@/components/internal-link";
 import { I18nProvider } from "@/lib/i18n/provider";
 
 /**
@@ -48,14 +49,16 @@ export function SiteFrame({
     >
       <body className="font-sans antialiased">
         <I18nProvider locale={locale}>
-          <PageViewTracker />
-          <SiteHeader blogPosts={blogPosts} />
-          {/* Search params suspend; the banner is optional and must not block the page. */}
-          <Suspense fallback={null}>
-            <ProductHuntWelcome />
-            <LocaleSuggestion englishBlogSlugs={englishBlogSlugs} />
-          </Suspense>
-          <main>{children}</main>
+          <InternalQueryProvider>
+            <PageViewTracker />
+            <SiteHeader blogPosts={blogPosts} />
+            {/* Search params suspend; the banner is optional and must not block the page. */}
+            <Suspense fallback={null}>
+              <ProductHuntWelcome />
+              <LocaleSuggestion englishBlogSlugs={englishBlogSlugs} />
+            </Suspense>
+            <main>{children}</main>
+          </InternalQueryProvider>
         </I18nProvider>
       </body>
     </html>

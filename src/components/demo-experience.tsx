@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { ArrowRight } from "lucide-react";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { ResultsOverview } from "@/components/results-overview";

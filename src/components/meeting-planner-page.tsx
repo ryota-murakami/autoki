@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { MeetingPlannerTool } from "@/components/meeting-planner-tool";
 import type { Locale } from "@/lib/i18n/messages";
 import { absoluteUrl, homePath, meetingPlannerPath, timeDiffIndexPath } from "@/lib/i18n/paths";

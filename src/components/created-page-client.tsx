@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { createPath, eventPath } from "@/lib/i18n/paths";

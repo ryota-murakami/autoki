@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { notFound } from "next/navigation";
 import { BlogProse } from "@/components/blog/blog-prose";
 import { BlogShare } from "@/components/blog/blog-share";

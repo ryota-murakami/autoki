@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import type { ReactNode } from "react";
 import { trackClientEvent } from "@/lib/analytics-client";
 

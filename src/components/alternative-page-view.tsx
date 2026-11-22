@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InternalLink as Link } from "@/components/internal-link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { alternativeCopy } from "@/lib/alternatives/copy";
