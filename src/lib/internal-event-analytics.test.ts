@@ -31,6 +31,25 @@ function schedule(title: string) {
   };
 }
 
+/**
+ * Summary GET that stays authorized when the build has a key.
+ *
+ * The review-fixture tests call this. Vercel runs `pnpm test` with
+ * `NODE_ENV=production` and `ANALYTICS_API_KEY` set, so
+ * {@link analyticsSummaryAllowed} rejects a request with no bearer token.
+ * When the key is unset, the header is omitted and a local `pnpm test` stays open.
+ *
+ * @param url - Absolute `/api/analytics/summary` URL, including the query.
+ * @returns The request passed to the summary route.
+ */
+function summaryRequest(url: string): NextRequest {
+  const headers = new Headers();
+  const key = process.env.ANALYTICS_API_KEY?.trim();
+  // Production builds set the key. Local `pnpm test` leaves it empty.
+  if (key) headers.set("authorization", `Bearer ${key}`);
+  return new NextRequest(url, { headers });
+}
+
 function createRequest(
   body: unknown,
   ip: string,
@@ -187,7 +206,7 @@ describe("server events and the summary", () => {
     const plainConfirm = await confirm(plain.id, plain.organizerKey, "203.0.113.68");
     const reviewConfirm = await confirm(review.id, review.organizerKey, "203.0.113.69");
     const summaryResponse = await getSummary(
-      new NextRequest(`${origin}/api/analytics/summary?tz=Asia/Tokyo`),
+      summaryRequest(`${origin}/api/analytics/summary?tz=Asia/Tokyo`),
     );
     const summary = (await summaryResponse.json()) as {
       totals: {
@@ -314,7 +333,7 @@ describe("server events and the summary", () => {
 
     // Act
     const response = await getSummary(
-      new NextRequest(
+      summaryRequest(
         `${getSiteUrl()}/api/analytics/summary?from=2026-11-22&to=2026-11-22&tz=Asia/Tokyo`,
       ),
     );
