@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
-import { trackAnswerStepOnce, trackClientEvent } from "@/lib/analytics-client";
+import { analyticsRequestHeaders, trackAnswerStepOnce, trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
 import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
@@ -250,7 +250,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
       );
       const response = await fetch(`/api/events/${eventId}/availability`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: analyticsRequestHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           id: answerId ?? undefined,
           displayName,

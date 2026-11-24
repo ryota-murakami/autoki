@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { guardWrite } from "@/lib/api-guard";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import {
   answersIncludeMaybe,
   eventAllowsMaybe,
@@ -122,9 +118,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         .update(events)
         .set(allowMaybe === undefined ? { title } : { title, allowMaybe: allowMaybe ? 1 : 0 })
         .where(eq(events.id, id));
-      await trackEdit(request, id, false, answerCount);
+      await trackEdit(request, id, false, answerCount, title);
       if (allowMaybe !== undefined) {
-        await trackMaybeToggle(request, id, event.allowMaybe, allowMaybe, event.dateMode, hadExistingMaybe);
+        await trackMaybeToggle(
+          request,
+          id,
+          event.allowMaybe,
+          allowMaybe,
+          event.dateMode,
+          hadExistingMaybe,
+          title,
+        );
       }
       await revalidateEventShare(id);
       return NextResponse.json({
@@ -175,7 +179,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         .where(eq(events.id, id));
     }
 
-    await trackEdit(request, id, plan.structural, answerCount);
+    await trackEdit(request, id, plan.structural, answerCount, plan.title);
     await trackMaybeToggle(
       request,
       id,
@@ -183,6 +187,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       allowMaybe,
       event.dateMode,
       hadExistingMaybe,
+      plan.title,
     );
     await revalidateEventShare(id);
 
@@ -206,14 +211,16 @@ function trackEdit(
   eventId: string,
   structural: boolean,
   answerCount: number,
+  title: string,
 ): Promise<void> {
-  return trackAnalyticsSafe({
-    type: "event_edit",
-    visitorId: readVisitorIdFromRequest(request),
-    path: `/e/${eventId}/edit`,
-    metadata: { eventId, structural, answerCount },
-    ...analyticsContextFromRequest(request),
-  });
+  return trackAnalyticsSafe(
+    serverAnalyticsFromRequest(request, {
+      type: "event_edit",
+      path: `/e/${eventId}/edit`,
+      title,
+      metadata: { eventId, structural, answerCount },
+    }),
+  );
 }
 
 /**
@@ -233,17 +240,19 @@ function trackMaybeToggle(
   next: boolean,
   dateMode: string,
   hadExistingMaybe: boolean,
+  title: string,
 ): Promise<void> {
   const previous = eventAllowsMaybe(stored, dateMode);
   // Same position, or an attendance poll, is not a toggle.
   if (dateMode === "fixed" || previous === next) return Promise.resolve();
-  return trackAnalyticsSafe({
-    type: "settings_maybe_toggled",
-    visitorId: readVisitorIdFromRequest(request),
-    path: `/e/${eventId}/edit`,
-    metadata: { eventId, from: previous, to: next, had_existing_maybe: hadExistingMaybe },
-    ...analyticsContextFromRequest(request),
-  });
+  return trackAnalyticsSafe(
+    serverAnalyticsFromRequest(request, {
+      type: "settings_maybe_toggled",
+      path: `/e/${eventId}/edit`,
+      title,
+      metadata: { eventId, from: previous, to: next, had_existing_maybe: hadExistingMaybe },
+    }),
+  );
 }
 
 /**

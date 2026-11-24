@@ -6,6 +6,7 @@ import {
   aggregateAnalytics,
   analyticsRangeBounds,
   analyticsSummaryAllowed,
+  listTestEventIds,
   resolveTimeZone,
 } from "@/lib/analytics";
 
@@ -23,7 +24,9 @@ import {
  * existing fields. `createsByTemplate` groups human `create_event` rows by
  * `metadata.template`. A create with no template is `(none)`.
  * Bot, internal, suspected-automated, and suspected-crawler
- * rows are excluded from the human totals. A suspected crawler is a direct
+ * rows are excluded from the human totals. Rows tied to an event whose
+ * title starts with `[test]` (case and surrounding space ignored) are
+ * internal too, including ones stored earlier with `internal = 0`. A suspected crawler is a direct
  * visit, with no referrer, UTM, or `ref`, whose only events are `page_view`
  * and `page_engage` on one deep SEO page or create URL and which finishes
  * within 15 seconds. The same bucket also includes a dispersed fleet: on one
@@ -89,6 +92,7 @@ export async function GET(request: NextRequest) {
       .from(analyticsEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
+    const testEventIds = await listTestEventIds();
     const {
       daily,
       totals,
@@ -100,7 +104,7 @@ export async function GET(request: NextRequest) {
       languages,
       countries,
       createsByTemplate,
-    } = aggregateAnalytics(rows, tz, { includeSuspected });
+    } = aggregateAnalytics(rows, tz, { includeSuspected, testEventIds });
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),

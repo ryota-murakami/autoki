@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import {
@@ -77,13 +73,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const locale = request.nextUrl.searchParams.get("locale") === "en" ? "en" : "ja";
     const eventUrl = `${getSiteUrl()}${eventPath(id, locale)}`;
     // The file response can replace the page. Record here so the click still counts.
-    await trackAnalyticsSafe({
-      type: "calendar_add",
-      visitorId: readVisitorIdFromRequest(request),
-      path: eventPath(id, locale),
-      metadata: calendarAddMetadata({ kind: "ics", eventId: id, slotKey: startKey }),
-      ...analyticsContextFromRequest(request),
-    });
+    await trackAnalyticsSafe(
+      serverAnalyticsFromRequest(request, {
+        type: "calendar_add",
+        path: eventPath(id, locale),
+        title: event.title,
+        metadata: calendarAddMetadata({ kind: "ics", eventId: id, slotKey: startKey }),
+      }),
+    );
     const body = buildIcsEvent({
       uid: `${id}-${startKey}@autoki.app`,
       title: event.title,

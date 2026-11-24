@@ -1,5 +1,6 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
+import { isPublicId } from "./public-id";
 import {
   countryFromVercelHeader,
   primaryLanguageSubtag,
@@ -562,7 +563,10 @@ function toBreakdown(
  * Bot rows are omitted from pageViews, uniqueVisitors, engagedVisitors, paths,
  * referrers, and the human `total`. Internal rows (`internal = 1`, or a
  * `localhost` / `127.0.0.1` / `::1` referrer) are omitted from every human
- * counter. Both are returned as separate totals.
+ * counter. A row whose `metadata.eventId` is in `options.testEventIds` is
+ * internal too, including rows saved with `internal = 0` before that flag
+ * was stored. Both are returned as separate totals. Test-event rows stay
+ * visible to the crawler checks so a real visit next to one is not reclassified.
  * Visitors whose only human events in the range are direct `page_view`s
  * (no referrer, UTM, or `ref`) and who land in a burst of
  * {@link SUSPECTED_BURST_MIN_VISITORS} such visitors on the same path within
@@ -622,9 +626,10 @@ function toBreakdown(
 export function aggregateAnalytics(
   rows: AnalyticsRow[],
   tz: string,
-  options?: { includeSuspected?: boolean },
+  options?: { includeSuspected?: boolean; testEventIds?: ReadonlySet<string> },
 ): AnalyticsAggregate {
   const includeSuspected = options?.includeSuspected === true;
+  const testEventIds = options?.testEventIds;
   const byDate = new Map<string, DayAccumulator>();
   const rangeVisitors = new Set<string>();
   const rangeEngaged = new Set<string>();
@@ -647,7 +652,7 @@ export function aggregateAnalytics(
 
   for (const row of rows) {
     // Our own browsers and known-bot user agents stay out of the human totals.
-    if (rowIsInternal(row)) {
+    if (rowIsInternal(row, testEventIds)) {
       internal += 1;
       continue;
     }
@@ -870,10 +875,28 @@ function addRefBucket(buckets: Map<string, CountBucket>, row: AnalyticsRow): voi
   buckets.set(ref, bucket);
 }
 
-function rowIsInternal(row: AnalyticsRow): boolean {
+function rowIsInternal(row: AnalyticsRow, testEventIds?: ReadonlySet<string>): boolean {
   if (row.internal === 1 || row.internal === true || row.internal === "1") return true;
   // Checks from dev or preview stored the loopback host with internal = 0.
-  return isLoopbackReferrerHost(referrerFromRow(row));
+  if (isLoopbackReferrerHost(referrerFromRow(row))) return true;
+  // A [test] event saved before the flag existed still has internal = 0.
+  const eventId = eventIdFromRow(row);
+  return eventId !== null && testEventIds?.has(eventId) === true;
+}
+
+/**
+ * Public event id stored on a row, when the metadata has one.
+ *
+ * {@link rowIsInternal} uses this to drop review fixtures. Page views do
+ * not carry an event id, so a normal visit is unchanged.
+ *
+ * @param row - One analytics event.
+ * @returns The id, or null when the row is not tied to an event.
+ */
+function eventIdFromRow(row: AnalyticsRow): string | null {
+  const raw = parseMetadata(row.metadata)?.eventId;
+  if (typeof raw !== "string" || !isPublicId(raw)) return null;
+  return raw;
 }
 
 function rowIsBot(row: AnalyticsRow): boolean {

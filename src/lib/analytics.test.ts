@@ -30,6 +30,8 @@ import {
   shouldScheduleEngagement,
   isInternalTraffic,
   isLoopbackReferrerHost,
+  isTestEventTitle,
+  resolveStoredInternalFlag,
   isProductHuntRef,
   refFromReferrerHost,
   refFromSearchParams,
@@ -3581,5 +3583,140 @@ describe("creates by template", () => {
       { template: CREATE_TEMPLATE_NONE, eventsCreated: 2 },
       { template: "meeting", eventsCreated: 1 },
     ]);
+  });
+});
+
+describe("review fixtures", () => {
+  it("treats a trimmed [test] title as internal and leaves an ordinary title alone", () => {
+    // Arrange / Act / Assert
+    assert.equal(isTestEventTitle("  [TEST] 週次レビュー 11/22 "), true);
+    assert.equal(isTestEventTitle("[test] 出欠 週次レビュー 11/22"), true);
+    assert.equal(isTestEventTitle("週次レビュー確認"), false);
+    assert.equal(isTestEventTitle("定例 [test] メモ"), false);
+    assert.equal(isTestEventTitle(""), false);
+    assert.equal(resolveStoredInternalFlag(null, "1"), "1");
+    assert.equal(resolveStoredInternalFlag("1", null), "1");
+    assert.equal(resolveStoredInternalFlag("1", "0"), null);
+    assert.equal(resolveStoredInternalFlag(null, null), null);
+  });
+
+  it("marks a production request internal from the page header when the cookie is missing", () => {
+    // Arrange — the API request itself is not loopback and has no ?internal=1
+    const flagged = new NextRequest("https://autoki.app/api/events", {
+      headers: {
+        referer: "https://autoki.app/create",
+        "x-autoki-internal": "1",
+      },
+    });
+    const plain = new NextRequest("https://autoki.app/api/events", {
+      headers: { referer: "https://autoki.app/create" },
+    });
+
+    // Act
+    const flaggedContext = analyticsContextFromRequest(flagged);
+    const plainContext = analyticsContextFromRequest(plain);
+
+    // Assert
+    assert.equal(flaggedContext.internal, 1);
+    assert.equal(plainContext.internal, 0);
+  });
+
+  it("leaves a [test] create, answer, and confirm out of the human totals and keeps the ordinary event", () => {
+    // Arrange — stored the way the 11/22 review rows were: internal 0, no visitor
+    const when = "2026-11-22T03:00:00.000Z";
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: when,
+        visitorId: "visitor-real-0001",
+        path: "/",
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_event",
+        createdAt: when,
+        visitorId: null,
+        path: "/create",
+        metadata: '{"eventId":"realEvt22","maybe_enabled":false,"template":"meeting"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "availability_submit",
+        createdAt: when,
+        visitorId: "visitor-real-0001",
+        path: "/e/realEvt22",
+        metadata: '{"eventId":"realEvt22","slotCount":1}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "slot_confirm",
+        createdAt: when,
+        visitorId: null,
+        path: "/e/realEvt22/results",
+        metadata: '{"eventId":"realEvt22","slotKey":"2026-11-22T18:00"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "create_event",
+        createdAt: when,
+        visitorId: null,
+        path: "/create",
+        metadata: '{"eventId":"testEvt22","maybe_enabled":true,"template":"bonenkai"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "availability_submit",
+        createdAt: when,
+        visitorId: null,
+        path: "/e/testEvt22",
+        metadata: '{"eventId":"testEvt22","slotCount":1}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "slot_confirm",
+        createdAt: when,
+        visitorId: null,
+        path: "/e/testEvt22/results",
+        metadata: '{"eventId":"testEvt22","slotKey":"2026-11-22T19:00"}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+      {
+        type: "event_edit",
+        createdAt: when,
+        visitorId: null,
+        path: "/e/testEvt22/edit",
+        metadata: '{"eventId":"testEvt22","structural":false,"answerCount":1}',
+        internal: 0,
+        uaClass: "desktop",
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo", {
+      testEventIds: new Set(["testEvt22"]),
+    });
+
+    // Assert — the review fixtures move to internal; the ordinary event stays
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.slotConfirms, 1);
+    assert.equal(summary.totals.eventEdits, 0);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.internal, 4);
+    assert.equal(summary.totals.maybeEnabled, 0);
+    assert.equal(summary.totals.maybeDisabled, 1);
+    assert.deepEqual(summary.createsByTemplate, [{ template: "meeting", eventsCreated: 1 }]);
+    assert.equal(summary.daily[0]?.date, "2026-11-22");
+    assert.equal(summary.daily[0]?.eventsCreated, 1);
+    assert.equal(summary.daily[0]?.availabilitySubmissions, 1);
+    assert.equal(summary.daily[0]?.slotConfirms, 1);
   });
 });

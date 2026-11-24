@@ -9,11 +9,7 @@ import {
 } from "@/lib/create-idempotency";
 import { ensureDb } from "@/lib/db";
 import { events, type Event } from "@/lib/db/schema";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { readCreateTemplate } from "@/lib/create-prefill";
 import { readEventDraft, type EventDraft, type EventDraftInput } from "@/lib/event-draft";
 import { RATE_WINDOW_MS, takeRateLimit } from "@/lib/rate-limit";
@@ -182,19 +178,20 @@ export async function POST(request: NextRequest) {
     }
 
     const template = readCreateTemplate(body.template);
-    await trackAnalyticsSafe({
-      type: "create_event",
-      visitorId: readVisitorIdFromRequest(request),
-      path: "/create",
-      metadata: {
-        eventId: outcome.id,
-        slotCount: outcome.slotCount,
-        maybe_enabled: draft.allowMaybe,
-        // A blank form has no template. Omit the key instead of storing an empty string.
-        ...(template ? { template } : {}),
-      },
-      ...analyticsContextFromRequest(request),
-    });
+    await trackAnalyticsSafe(
+      serverAnalyticsFromRequest(request, {
+        type: "create_event",
+        path: "/create",
+        title: draft.title,
+        metadata: {
+          eventId: outcome.id,
+          slotCount: outcome.slotCount,
+          maybe_enabled: draft.allowMaybe,
+          // A blank form has no template. Omit the key instead of storing an empty string.
+          ...(template ? { template } : {}),
+        },
+      }),
+    );
 
     return createEventResponse(outcome.id, outcome.organizerKey, outcome.slotCount);
   } catch (error) {

@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { eventAllowsMaybe } from "@/lib/availability";
 import { loadEventResult } from "@/lib/event-results";
 import { isPublicId } from "@/lib/public-id";
@@ -42,13 +38,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const result = await loadEventResult(event);
 
-    trackAnalyticsSafe({
-      type: "best_slot_view",
-      visitorId: readVisitorIdFromRequest(request),
-      path: `/e/${id}/results`,
-      metadata: { eventId: id, responseCount: result.responses.length },
-      ...analyticsContextFromRequest(request),
-    });
+    trackAnalyticsSafe(
+      serverAnalyticsFromRequest(request, {
+        type: "best_slot_view",
+        path: `/e/${id}/results`,
+        title: event.title,
+        metadata: { eventId: id, responseCount: result.responses.length },
+      }),
+    );
 
     const window =
       event.dateMode === "datetimes" || event.dateMode === "fixed"

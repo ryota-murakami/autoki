@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { guardWrite } from "@/lib/api-guard";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import { isPublicId } from "@/lib/public-id";
@@ -64,13 +60,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // Clearing is a different request (`slotKey: null`) and is not a confirm.
     // Repeating the same slot must not add another row.
     if (changed) {
-      await trackAnalyticsSafe({
-        type: "slot_confirm",
-        visitorId: readVisitorIdFromRequest(request),
-        path: `/e/${id}/results`,
-        metadata: { eventId: id, slotKey: body.slotKey },
-        ...analyticsContextFromRequest(request),
-      });
+      await trackAnalyticsSafe(
+        serverAnalyticsFromRequest(request, {
+          type: "slot_confirm",
+          path: `/e/${id}/results`,
+          title: event.title,
+          metadata: { eventId: id, slotKey: body.slotKey },
+        }),
+      );
     }
 
     return NextResponse.json({ confirmedSlot: body.slotKey });

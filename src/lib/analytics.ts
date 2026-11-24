@@ -1,12 +1,14 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import type { NextRequest } from "next/server";
-import type { AnalyticsPayload } from "@/lib/analytics-types";
+import type { AnalyticsPayload, AnalyticsType } from "@/lib/analytics-types";
 import {
   classifyUserAgent,
   countryFromVercelHeader,
+  INTERNAL_CLIENT_HEADER,
   INTERNAL_COOKIE_NAME,
   isInternalTraffic,
+  isTestEventTitle,
   primaryLanguageSubtag,
   REF_COOKIE_NAME,
   referrerHost,
@@ -16,6 +18,7 @@ import {
   sanitizeUtm,
   sanitizeVisitorId,
   utmFromSearchParams,
+  VISITOR_CLIENT_HEADER,
   VISITOR_COOKIE_NAME,
   type UaClass,
   type UtmFields,
@@ -23,7 +26,7 @@ import {
 import { ensureDb } from "@/lib/db";
 import { secretsEqual } from "@/lib/secrets";
 import { getSiteUrl } from "@/lib/site";
-import { analyticsEvents } from "@/lib/db/schema";
+import { analyticsEvents, events } from "@/lib/db/schema";
 
 export { ANALYTICS_TYPES, isAnalyticsType } from "@/lib/analytics-types";
 export type { AnalyticsPayload, AnalyticsType } from "@/lib/analytics-types";
@@ -63,7 +66,11 @@ export const PAGE_VIEW_SERVER_DEDUP_MS = 3_000;
  * ```
  */
 export function readVisitorIdFromRequest(request: NextRequest): string | null {
-  return sanitizeVisitorId(request.cookies.get(VISITOR_COOKIE_NAME)?.value);
+  return (
+    sanitizeVisitorId(request.cookies.get(VISITOR_COOKIE_NAME)?.value) ??
+    // The create/answer/confirm fetches send the id when the cookie is absent.
+    sanitizeVisitorId(request.headers.get(VISITOR_CLIENT_HEADER))
+  );
 }
 
 /**
@@ -116,6 +123,8 @@ export function analyticsContextFromRequest(request: NextRequest): {
       cookie: request.cookies.get(INTERNAL_COOKIE_NAME)?.value,
       referrerHostName: storedReferrerHost,
       pageUrl: referer,
+      requestUrl: request.url,
+      header: request.headers.get(INTERNAL_CLIENT_HEADER),
     })
       ? 1
       : 0,
@@ -248,6 +257,74 @@ export function trackAnalyticsSafe(payload: AnalyticsPayload): Promise<void> {
       console.error("analytics track failed", error);
     },
   );
+}
+
+/**
+ * One server-recorded analytics row, marked internal when this visit is ours.
+ *
+ * Create, answer, confirm, edit, results, and calendar routes call this.
+ * The cookie, the page `?internal=1`, and {@link INTERNAL_CLIENT_HEADER}
+ * all count. A title starting with `[test]` counts even when none of those
+ * arrived, which is how review fixtures were stored as real creates.
+ *
+ * @param request - The API request that performed the action.
+ * @param input.title - Event title when this row belongs to one event.
+ * @returns The payload for {@link trackAnalyticsSafe}.
+ * @example
+ * ```ts
+ * trackAnalyticsSafe(serverAnalyticsFromRequest(request, {
+ *   type: "create_event",
+ *   path: "/create",
+ *   title: "定例",
+ * }));
+ * ```
+ */
+export function serverAnalyticsFromRequest(
+  request: NextRequest,
+  input: {
+    type: AnalyticsType;
+    path?: string | null;
+    metadata?: Record<string, unknown>;
+    title?: string | null;
+  },
+): AnalyticsPayload {
+  const context = analyticsContextFromRequest(request);
+  // A review title stays internal after the cookie or the header was dropped.
+  const internal = context.internal === 1 || isTestEventTitle(input.title) ? 1 : 0;
+  return {
+    type: input.type,
+    visitorId: readVisitorIdFromRequest(request),
+    path: input.path,
+    metadata: input.metadata,
+    ...context,
+    internal,
+  };
+}
+
+/**
+ * Event ids whose current title is a review fixture.
+ *
+ * The summary route calls this so older `internal = 0` rows for those
+ * events leave the human counters. Matching is {@link isTestEventTitle}.
+ *
+ * @returns Ids to pass as `testEventIds` to the aggregator.
+ * @example
+ * ```ts
+ * const testEventIds = await listTestEventIds();
+ * ```
+ */
+export async function listTestEventIds(): Promise<Set<string>> {
+  const db = await ensureDb();
+  // `[` would be a LIKE class. `instr` matches the literal marker.
+  const rows = await db
+    .select({ id: events.id, title: events.title })
+    .from(events)
+    .where(sql`instr(lower(${events.title}), '[test]') > 0`);
+  const ids = new Set<string>();
+  for (const row of rows) {
+    if (isTestEventTitle(row.title)) ids.add(row.id);
+  }
+  return ids;
 }
 
 /**

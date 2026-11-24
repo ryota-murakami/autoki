@@ -29,7 +29,7 @@ export type SubmitCreateResult =
  * @param flight - Form-lifetime guard. Not React state.
  * @param body - Create payload. The idempotency key is added here.
  * @param idempotencyKey - UUID generated once when the form is mounted.
- * @param options - `fetchImpl` replaces `fetch` in tests. `onStart` runs synchronously when this call wins the guard, before the request.
+ * @param options - `fetchImpl` replaces `fetch` in tests. `onStart` runs synchronously when this call wins the guard, before the request. `headers` carries the visitor id and the internal flag.
  * @returns `ignored` when a create is already running or already succeeded.
  * @throws When `fetch` rejects. The guard is cleared first.
  *
@@ -46,6 +46,7 @@ export async function submitCreateEvent(
   options?: {
     fetchImpl?: typeof fetch;
     onStart?: () => void;
+    headers?: Record<string, string>;
   },
 ): Promise<SubmitCreateResult> {
   // The second click lands here before React paints the button disabled.
@@ -57,7 +58,7 @@ export async function submitCreateEvent(
   try {
     const response = await fetchImpl("/api/events", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: options?.headers ?? { "Content-Type": "application/json" },
       body: JSON.stringify({ ...body, idempotencyKey }),
     });
     let data: {

@@ -8,6 +8,7 @@ import {
 } from "@/lib/analytics";
 import { isAnalyticsType } from "@/lib/analytics-types";
 import {
+  INTERNAL_CLIENT_HEADER,
   INTERNAL_COOKIE_NAME,
   isInternalTraffic,
   referrerHost,
@@ -89,6 +90,8 @@ export async function POST(request: NextRequest) {
         referrerHostName: host,
         // The fetch Referer is the page the visitor is on, including `?internal=1`.
         pageUrl: request.headers.get("referer"),
+        requestUrl: request.url,
+        header: request.headers.get(INTERNAL_CLIENT_HEADER),
       })
         ? 1
         : 0,

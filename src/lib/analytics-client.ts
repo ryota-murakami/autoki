@@ -9,9 +9,12 @@ import {
   createEngagementScheduler,
   createPageViewDeduper,
   pageViewDeduper,
+  INTERNAL_CLIENT_HEADER,
+  INTERNAL_STORAGE_KEY,
   REF_COOKIE_NAME,
   REF_STORAGE_KEY,
   referrerHost,
+  resolveStoredInternalFlag,
   resolveVisitRef,
   isUntrackedDocumentPath,
   sanitizePath,
@@ -20,6 +23,7 @@ import {
   shouldScheduleEngagement,
   UTM_STORAGE_KEY,
   utmFromSearchParams,
+  VISITOR_CLIENT_HEADER,
   VISITOR_COOKIE_NAME,
   VISITOR_STORAGE_KEY,
   type UtmFields,
@@ -34,6 +38,61 @@ export type CreateFunnelType =
   | "create_date_pick"
   | "create_time_change"
   | "create_submit_invalid";
+
+/**
+ * Keep the `?internal=1` visit after the query is gone.
+ *
+ * {@link trackClientEvent} calls this on every beacon. Create, answer, and
+ * confirm fetches call it again via {@link analyticsRequestHeaders} so a
+ * server event sees the same flag as the page view. `?internal=0` clears it.
+ *
+ * @returns Whether this browser should be stored as internal traffic.
+ * @example
+ * ```ts
+ * rememberInternalVisit();
+ * ```
+ */
+export function rememberInternalVisit(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const flag = new URLSearchParams(window.location.search).get("internal");
+    const next = resolveStoredInternalFlag(
+      window.localStorage.getItem(INTERNAL_STORAGE_KEY),
+      flag,
+    );
+    // `0` must remove a flag left by an earlier page in this browser.
+    if (flag === "0") window.localStorage.removeItem(INTERNAL_STORAGE_KEY);
+    else if (next === "1") window.localStorage.setItem(INTERNAL_STORAGE_KEY, "1");
+    return next === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Headers that carry the anonymous id and the internal flag onto an API call.
+ *
+ * The create form, the answer form, and the confirm button call this.
+ * Server routes read them when the HttpOnly cookie was not on the request.
+ * A normal visit sends only `Content-Type` plus the visitor id.
+ *
+ * @param base - Headers the request already needs, such as `Content-Type`.
+ * @returns Headers safe to pass to `fetch`.
+ * @example
+ * ```ts
+ * fetch("/api/events", { headers: analyticsRequestHeaders({ "Content-Type": "application/json" }) });
+ * ```
+ */
+export function analyticsRequestHeaders(
+  base?: Record<string, string>,
+): Record<string, string> {
+  const headers: Record<string, string> = { ...base };
+  const visitorId = getOrCreateVisitorId();
+  if (visitorId) headers[VISITOR_CLIENT_HEADER] = visitorId;
+  // Absent means a normal visit. Do not send `0`, which the server ignores.
+  if (rememberInternalVisit()) headers[INTERNAL_CLIENT_HEADER] = "1";
+  return headers;
+}
 
 /**
  * Read or mint an anonymous first-party visitor id (localStorage + cookie).
@@ -133,6 +192,8 @@ export function trackClientEvent(
   metadata?: Record<string, unknown>,
 ): void {
   if (typeof window === "undefined") return;
+  // Store `?internal=1` before dedupe, so a dropped remount still keeps the flag.
+  rememberInternalVisit();
 
   const path =
     sanitizePath(metadata?.path) ?? sanitizePath(window.location.pathname);
@@ -172,7 +233,7 @@ export function trackClientEvent(
 
   fetch("/api/analytics", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: analyticsRequestHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
     keepalive: true,
   }).catch(() => undefined);

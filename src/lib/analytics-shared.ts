@@ -7,6 +7,18 @@ export const PAGE_VIEW_DEDUP_MS = 2_500;
 export const VISITOR_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
 export const INTERNAL_COOKIE_NAME = "autoki_internal";
+/**
+ * Same flag as {@link INTERNAL_COOKIE_NAME}, readable by the page.
+ *
+ * The cookie is HttpOnly, so a later API call cannot ask the document whether
+ * the browser is internal. {@link rememberInternalVisit} writes this when the
+ * URL has `?internal=1`, and the create/answer/confirm fetches send it back.
+ */
+export const INTERNAL_STORAGE_KEY = "autoki_internal";
+/** Request header the browser adds when this visit is internal. */
+export const INTERNAL_CLIENT_HEADER = "x-autoki-internal";
+/** Anonymous visitor id, sent when the `autoki_vid` cookie is not on the request. */
+export const VISITOR_CLIENT_HEADER = "x-autoki-visitor";
 /** Chrome caps persistent cookies at 400 days. */
 export const INTERNAL_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 400;
 export const UTM_STORAGE_KEY = "autoki_utm";
@@ -424,6 +436,52 @@ export function internalCookieAction(params: URLSearchParams): "set" | "clear" |
 }
 
 /**
+ * Remember or clear the internal flag for this browser.
+ *
+ * {@link rememberInternalVisit} calls this from the page URL and from
+ * localStorage. `?internal=1` sticks until `?internal=0`. A page with no
+ * query keeps a stored `1`.
+ *
+ * @param stored - Previous {@link INTERNAL_STORAGE_KEY} value.
+ * @param queryFlag - The current URL's `internal` param, or null.
+ * @returns `1` when later server events should be internal, otherwise null.
+ * @example
+ * ```ts
+ * resolveStoredInternalFlag(null, "1");
+ * ```
+ */
+export function resolveStoredInternalFlag(
+  stored: string | null,
+  queryFlag: string | null,
+): "1" | null {
+  // The URL is the explicit switch. Storage only covers the pages after it.
+  if (queryFlag === "1") return "1";
+  if (queryFlag === "0") return null;
+  return stored === "1" ? "1" : null;
+}
+
+/**
+ * Whether an event title is one of our own review fixtures.
+ *
+ * Create, answer, confirm, and edit routes call this before insert.
+ * The summary calls it for titles already stored, so a `[test]` event
+ * recorded with `internal = 0` still drops out of the human counters.
+ * Comparison ignores case and surrounding whitespace. A title that only
+ * contains the marker later, such as `定例 [test]`, stays a real event.
+ *
+ * @param value - Event title from the form or the `events` row.
+ * @returns True when the trimmed title starts with `[test]`.
+ * @example
+ * ```ts
+ * isTestEventTitle("  [TEST] 週次レビュー ");
+ * ```
+ */
+export function isTestEventTitle(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  return value.trim().toLowerCase().startsWith("[test]");
+}
+
+/**
  * Store only the referrer hostname; treat same-origin and invalid URLs as direct.
  *
  * @param referrer - `document.referrer` or the `Referer` header.
@@ -484,9 +542,9 @@ export function isLoopbackReferrerHost(host: string | null | undefined): boolean
  * Whether this hit is our own traffic and must stay out of visitor totals.
  *
  * Ingest and {@link analyticsContextFromRequest} call this before insert.
- * A `?internal=1` cookie, `?internal=1` on the page URL, and a loopback
- * referrer all count. The summary applies the same referrer rule to rows
- * saved before the flag existed.
+ * A `?internal=1` cookie, {@link INTERNAL_CLIENT_HEADER}, `?internal=1` on
+ * the page or request URL, and a loopback referrer all count. The summary
+ * applies the same referrer rule to rows saved before the flag existed.
  *
  * @param cookie - Value of the internal-traffic cookie, if the browser sent one.
  * @param referrerHostName - Hostname already passed through {@link referrerHost}.
@@ -501,11 +559,18 @@ export function isInternalTraffic(input: {
   referrerHostName: string | null | undefined;
   /** Page URL, usually the request `Referer`. `?internal=1` counts even without the cookie. */
   pageUrl?: string | null;
+  /** This request's own URL. An API call can carry `?internal=1` too. */
+  requestUrl?: string | null;
+  /** {@link INTERNAL_CLIENT_HEADER}. The page sets it when the visit is internal. */
+  header?: string | null;
 }): boolean {
   if (input.cookie === "1") return true;
+  // Fetches send this when the cookie was not attached to the API request.
+  if (input.header === "1") return true;
   // The created-page redirect keeps this query so the page view is excluded
   // even when the cookie has not been stored yet.
   if (pageUrlMarksInternal(input.pageUrl)) return true;
+  if (pageUrlMarksInternal(input.requestUrl)) return true;
   return isLoopbackReferrerHost(input.referrerHostName);
 }
 

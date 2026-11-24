@@ -21,7 +21,7 @@ import type { FixedBlock } from "@/lib/fixed-attendance";
 import { absoluteEventUrl, formatSlotRange } from "@/lib/calendar";
 import { confirmNext } from "@/lib/confirm-next";
 import { eventPath } from "@/lib/i18n/paths";
-import { trackShareClick } from "@/lib/analytics-client";
+import { analyticsRequestHeaders, trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
@@ -101,6 +101,7 @@ export function ResultsPageClient({
       try {
         const response = await fetch(
           `/api/events/${eventId}/results?key=${encodeURIComponent(key)}`,
+          { headers: analyticsRequestHeaders() },
         );
 
         if (cancelled) return;
@@ -221,7 +222,7 @@ export function ResultsPageClient({
     try {
       const response = await fetch(`/api/events/${eventId}/confirm`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: analyticsRequestHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ key: organizerKey, slotKey }),
       });
       if (!response.ok) {

@@ -4,11 +4,7 @@ import { nanoid } from "nanoid";
 import { guardWrite } from "@/lib/api-guard";
 import { ensureDb } from "@/lib/db";
 import { availabilities, events } from "@/lib/db/schema";
-import {
-  analyticsContextFromRequest,
-  readVisitorIdFromRequest,
-  trackAnalyticsSafe,
-} from "@/lib/analytics";
+import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { isPublicId } from "@/lib/public-id";
 import {
   answersForStorage,
@@ -139,13 +135,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
       });
     }
 
-    await trackAnalyticsSafe({
-      type: "availability_submit",
-      visitorId: readVisitorIdFromRequest(request),
-      path: `/e/${id}`,
-      metadata: { eventId: id, slotCount: countAnsweredSlots(answers) },
-      ...analyticsContextFromRequest(request),
-    });
+    await trackAnalyticsSafe(
+      serverAnalyticsFromRequest(request, {
+        type: "availability_submit",
+        path: `/e/${id}`,
+        title: event.title,
+        metadata: { eventId: id, slotCount: countAnsweredSlots(answers) },
+      }),
+    );
 
     return NextResponse.json({ ok: true, id: answerId });
   } catch (error) {

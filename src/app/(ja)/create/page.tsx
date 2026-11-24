@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
 import { TemplateQuickStart } from "@/components/template-quick-start";
-import { trackCreateStepOnce } from "@/lib/analytics-client";
+import { analyticsRequestHeaders, trackCreateStepOnce } from "@/lib/analytics-client";
 import { isCreateValidationReason } from "@/lib/analytics-shared";
 import { SettingSwitch } from "@/components/setting-switch";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -561,6 +561,8 @@ function CreateEventFormBody({
         ensureIdempotencyKey(),
         {
           onStart: () => setLoading(true),
+          // The API records the create. The cookie alone was missing on that request.
+          headers: analyticsRequestHeaders({ "Content-Type": "application/json" }),
         },
       );
       // A second submit while the first is open must not re-enable the button.
@@ -580,7 +582,7 @@ function CreateEventFormBody({
     try {
       const response = await fetch(`/api/events/${edit.eventId}/edit`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: analyticsRequestHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ key: edit.organizerKey, ...body }),
       });
       const data = (await response.json()) as {
