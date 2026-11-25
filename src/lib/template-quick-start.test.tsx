@@ -139,6 +139,7 @@ describe("create form use-case chips", () => {
     assert.equal(html.includes("用途から始める"), false);
     assert.match(html, /value="忘年会"/);
     assert.match(html, /使い方ページの候補日と時間を入れています/);
+    assert.match(html, /data-create-dates=""/);
   });
 
   it("shows Holiday party on a blank English form and hides it once a template is set", () => {

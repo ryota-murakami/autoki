@@ -1,3 +1,4 @@
+import { normalizeCreateRange } from "@/lib/create-dates";
 import { readFixedBlocks, serializeFixedBlocks } from "@/lib/fixed-attendance";
 import {
   createSlotFailure,
@@ -198,11 +199,12 @@ export function readEventDraft(
   }
 
   let rangeDays = 0;
+  // A start with no end is one day. A missing start stays dates_required.
+  const normalizedRange =
+    dateMode === "range" ? normalizeCreateRange(body.rangeStart, body.rangeEnd) : null;
   if (dateMode === "range") {
-    if (!body.rangeStart || !body.rangeEnd) {
-      return { ok: false, error: "dates_required" };
-    }
-    const span = inclusiveDaySpan(body.rangeStart, body.rangeEnd);
+    if (!normalizedRange) return { ok: false, error: "dates_required" };
+    const span = inclusiveDaySpan(normalizedRange.start, normalizedRange.end);
     if (span == null) return { ok: false, error: "dates_required" };
     if (span > MAX_RANGE_DAYS) return { ok: false, error: "too_many" };
     rangeDays = span;
@@ -271,8 +273,8 @@ export function readEventDraft(
     title,
     organizerTimezone,
     dateMode,
-    rangeStart: dateMode === "range" ? body.rangeStart ?? null : null,
-    rangeEnd: dateMode === "range" ? body.rangeEnd ?? null : null,
+    rangeStart: normalizedRange?.start ?? null,
+    rangeEnd: normalizedRange?.end ?? null,
     specificDays: dateMode === "specific" ? JSON.stringify(body.specificDays) : null,
     specificDatetimes:
       dateMode === "datetimes"

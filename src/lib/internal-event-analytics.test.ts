@@ -31,6 +31,9 @@ function schedule(title: string) {
   };
 }
 
+/** Throwaway bearer used only when production has no `ANALYTICS_API_KEY`. */
+const SUMMARY_TEST_KEY = "test-summary-key";
+
 /**
  * Summary GET that stays authorized when the build has a key.
  *
@@ -48,6 +51,32 @@ function summaryRequest(url: string): NextRequest {
   // Production builds set the key. Local `pnpm test` leaves it empty.
   if (key) headers.set("authorization", `Bearer ${key}`);
   return new NextRequest(url, { headers });
+}
+
+/**
+ * Read the summary during a test, including `NODE_ENV=production` with no key.
+ *
+ * {@link analyticsSummaryAllowed} locks the route in production when
+ * `ANALYTICS_API_KEY` is empty. These fixtures still need the aggregate, so
+ * a throwaway key is installed for the call and then removed. A key that
+ * was already set is left alone and sent as the bearer.
+ *
+ * @param url - Absolute summary URL.
+ * @returns The route response.
+ */
+async function getAuthorizedSummary(url: string): Promise<Response> {
+  const previous = process.env.ANALYTICS_API_KEY;
+  const installFallback = process.env.NODE_ENV === "production" && !previous?.trim();
+  if (installFallback) process.env.ANALYTICS_API_KEY = SUMMARY_TEST_KEY;
+  try {
+    return await getSummary(summaryRequest(url));
+  } finally {
+    // A return here would replace the summary response.
+    if (installFallback) {
+      if (previous === undefined) delete process.env.ANALYTICS_API_KEY;
+      else process.env.ANALYTICS_API_KEY = previous;
+    }
+  }
 }
 
 function createRequest(
@@ -205,8 +234,8 @@ describe("server events and the summary", () => {
     const reviewAnswer = await answer(review.id, "203.0.113.67");
     const plainConfirm = await confirm(plain.id, plain.organizerKey, "203.0.113.68");
     const reviewConfirm = await confirm(review.id, review.organizerKey, "203.0.113.69");
-    const summaryResponse = await getSummary(
-      summaryRequest(`${origin}/api/analytics/summary?tz=Asia/Tokyo`),
+    const summaryResponse = await getAuthorizedSummary(
+      `${origin}/api/analytics/summary?tz=Asia/Tokyo`,
     );
     const summary = (await summaryResponse.json()) as {
       totals: {
@@ -332,10 +361,8 @@ describe("server events and the summary", () => {
     ]);
 
     // Act
-    const response = await getSummary(
-      summaryRequest(
-        `${getSiteUrl()}/api/analytics/summary?from=2026-11-22&to=2026-11-22&tz=Asia/Tokyo`,
-      ),
+    const response = await getAuthorizedSummary(
+      `${getSiteUrl()}/api/analytics/summary?from=2026-11-22&to=2026-11-22&tz=Asia/Tokyo`,
     );
     const summary = (await response.json()) as {
       totals: {

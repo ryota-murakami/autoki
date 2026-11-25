@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
@@ -15,6 +15,11 @@ import { DateField, DateRangeField } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildCandidatePreview } from "@/lib/candidate-preview";
+import {
+  datesCoveredByStickyBar,
+  datetimesForSubmit,
+  normalizeCreateRange,
+} from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
 import {
   createSeedFromPublicEvent,
@@ -308,8 +313,13 @@ function CreateEventFormBody({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const didFocusTitle = useRef(false);
   const submitAnchorRef = useRef<HTMLDivElement>(null);
+  const datesSectionRef = useRef<HTMLDivElement>(null);
   // False until the in-flow button leaves the viewport. The bar then keeps Create on screen.
   const [submitOffscreen, setSubmitOffscreen] = useState(false);
+  // True while the day chips or calendar sit in the bar's strip, so the bar does not cover them.
+  const [datesUnderBar, setDatesUnderBar] = useState(false);
+  // Bumped on every dates_required reject so a second submit scrolls again.
+  const [datesErrorNonce, setDatesErrorNonce] = useState(0);
 
   useEffect(() => {
     if (!participantWelcome || didFocusTitle.current) return;
@@ -515,6 +525,43 @@ function CreateEventFormBody({
     titleInputRef.current?.focus();
   }, [error, t.create.errors.titleRequired]);
 
+  useLayoutEffect(() => {
+    const node = datesSectionRef.current;
+    if (!node) return;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      setDatesUnderBar(datesCoveredByStickyBar(rect, window.innerHeight));
+    };
+    measure();
+    window.addEventListener("scroll", measure, true);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure, true);
+      window.removeEventListener("resize", measure);
+    };
+  }, [dateMode, error, fixedBlocks, intent, specificDatetimes, specificDays]);
+
+  useEffect(() => {
+    if (datesErrorNonce === 0) return;
+    const section = datesSectionRef.current;
+    // Center the calendar so the fixed bar, when it is showing, does not cover the alert.
+    section?.scrollIntoView({ block: "center" });
+    const target =
+      intent === "fixed"
+        ? document.getElementById("fixed-date-0")
+        : dateMode === "datetimes"
+          ? document.getElementById("newDate")
+          : dateMode === "range"
+            ? document.getElementById("rangeStart")
+            : section?.querySelector("button");
+    if (target instanceof HTMLElement) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    section?.setAttribute("tabindex", "-1");
+    section?.focus({ preventScroll: true });
+  }, [dateMode, datesErrorNonce, intent]);
+
   const requestAllowMaybe = (next: boolean) => {
     // Turning たぶん back on does not need a warning.
     if (next || !edit?.hasMaybeAnswer) {
@@ -547,6 +594,8 @@ function CreateEventFormBody({
     setError(createErrorText(code, t.create.errors));
     // Rate limits and unknown codes still show text. They are not a form step.
     if (isCreateValidationReason(code)) trackCreate("create_submit_invalid", { reason: code });
+    // The alert mounts on the next paint. The nonce effect scrolls to it.
+    if (code === "dates_required") setDatesErrorNonce((nonce) => nonce + 1);
   };
 
   const saveEvent = async (body: Record<string, unknown>): Promise<boolean> => {
@@ -684,7 +733,16 @@ function CreateEventFormBody({
       return;
     }
 
-    if (dateMode === "datetimes" && specificDatetimes.length === 0) {
+    // The date field counts even when 追加 was not pressed. An empty field does not.
+    const submittedDatetimes = datetimesForSubmit(specificDatetimes, newDate, newTimeMinutes);
+    if (dateMode === "datetimes" && submittedDatetimes.length === 0) {
+      rejectCreate("dates_required");
+      return;
+    }
+
+    // A start with no end is that one day. No start at all is still dates_required.
+    const submittedRange = dateMode === "range" ? normalizeCreateRange(rangeStart, rangeEnd) : null;
+    if (dateMode === "range" && !submittedRange) {
       rejectCreate("dates_required");
       return;
     }
@@ -692,11 +750,11 @@ function CreateEventFormBody({
     const draft: EventSlotConfig = {
       organizerTimezone: timezone,
       dateMode,
-      rangeStart: dateMode === "range" ? rangeStart : null,
-      rangeEnd: dateMode === "range" ? rangeEnd : null,
+      rangeStart: submittedRange?.start ?? null,
+      rangeEnd: submittedRange?.end ?? null,
       specificDays: dateMode === "specific" ? JSON.stringify(specificDays) : null,
       specificDatetimes:
-        dateMode === "datetimes" ? JSON.stringify(specificDatetimes) : null,
+        dateMode === "datetimes" ? JSON.stringify(submittedDatetimes) : null,
       timeStart: 0,
       timeEnd: 24,
       timeStartMinutes: dateMode === "datetimes" ? null : timeStartMinutes,
@@ -714,10 +772,10 @@ function CreateEventFormBody({
       title,
       organizerTimezone: timezone,
       dateMode,
-      rangeStart: dateMode === "range" ? rangeStart : undefined,
-      rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+      rangeStart: submittedRange?.start,
+      rangeEnd: submittedRange?.end,
       specificDays: dateMode === "specific" ? specificDays : undefined,
-      specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+      specificDatetimes: dateMode === "datetimes" ? submittedDatetimes : undefined,
       timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
       timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
       slotDurationMinutes: slotDuration,
@@ -742,10 +800,15 @@ function CreateEventFormBody({
             title: title.trim() || "preview",
             organizerTimezone: timezone,
             dateMode,
-            rangeStart: dateMode === "range" ? rangeStart : undefined,
-            rangeEnd: dateMode === "range" ? rangeEnd : undefined,
+            rangeStart:
+              dateMode === "range" ? normalizeCreateRange(rangeStart, rangeEnd)?.start : undefined,
+            rangeEnd:
+              dateMode === "range" ? normalizeCreateRange(rangeStart, rangeEnd)?.end : undefined,
             specificDays: dateMode === "specific" ? specificDays : undefined,
-            specificDatetimes: dateMode === "datetimes" ? specificDatetimes : undefined,
+            specificDatetimes:
+              dateMode === "datetimes"
+                ? datetimesForSubmit(specificDatetimes, newDate, newTimeMinutes)
+                : undefined,
             timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
             timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
             slotDurationMinutes: slotDuration,
@@ -774,6 +837,8 @@ function CreateEventFormBody({
     intent,
     rangeEnd,
     rangeStart,
+    newDate,
+    newTimeMinutes,
     slotDuration,
     specificDatetimes,
     specificDays,
@@ -791,6 +856,17 @@ function CreateEventFormBody({
 
   const createGuide = intent === "fixed" ? t.guide.createFixed : t.guide.create;
   const titleMissing = error === t.create.errors.titleRequired;
+  const datesMissing = error === t.create.errors.datesRequired;
+  const datesDescribedBy = datesMissing ? "create-dates-error" : undefined;
+  const datesError = datesMissing ? (
+    <p
+      id="create-dates-error"
+      role="alert"
+      className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+    >
+      {t.create.errors.datesRequired}
+    </p>
+  ) : null;
   const submitLabel = loading
     ? edit
       ? t.create.edit.saving
@@ -820,7 +896,7 @@ function CreateEventFormBody({
           id="create-event-form"
           noValidate
           onSubmit={handleSubmit}
-          className={`flex flex-col gap-6 ${submitOffscreen ? "pb-28" : ""}`}
+          className={`flex flex-col gap-6 ${submitOffscreen && !datesUnderBar ? "pb-28" : ""}`}
         >
           {!edit && !seed && !prefill.template ? (
             <TemplateQuickStart
@@ -1009,6 +1085,11 @@ function CreateEventFormBody({
             </p>
           </div>
 
+          <div
+            ref={datesSectionRef}
+            data-create-dates=""
+            className="scroll-mt-24 scroll-mb-40 space-y-3"
+          >
           {dateMode === "range" ? (
             <DateRangeField
               startId="rangeStart"
@@ -1018,6 +1099,8 @@ function CreateEventFormBody({
               start={rangeStart}
               end={rangeEnd}
               today={suggestedRange.start}
+              invalid={datesMissing}
+              describedBy={datesDescribedBy}
               onChange={(nextStart, nextEnd) => {
                 setRangeStartOverride(nextStart);
                 setRangeEndOverride(nextEnd);
@@ -1029,7 +1112,14 @@ function CreateEventFormBody({
           {dateMode === "specific" ? (
             <div className="space-y-2">
               <Label>{t.create.form.specificDays}</Label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div
+                role="group"
+                aria-label={t.create.form.specificDays}
+                aria-describedby={datesDescribedBy}
+                className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${
+                  datesMissing ? "rounded-xl ring-2 ring-red-200" : ""
+                }`}
+              >
                 {candidateDays.map((value) => {
                   const selected = specificDays.includes(value);
                   return (
@@ -1089,6 +1179,8 @@ function CreateEventFormBody({
                     id="newDate"
                     value={newDate}
                     today={suggestedRange.start}
+                    invalid={datesMissing}
+                    describedBy={datesDescribedBy}
                     onChange={(iso) => {
                       setNewDateOverride(iso);
                       trackCreate("create_date_pick");
@@ -1147,6 +1239,8 @@ function CreateEventFormBody({
               )}
             </div>
           ) : null}
+          {datesError}
+          </div>
 
           {dateMode !== "datetimes" ? (
             <>
@@ -1242,7 +1336,11 @@ function CreateEventFormBody({
           ) : null}
           </>
           ) : (
-            <div className="space-y-4">
+            <div
+              ref={datesSectionRef}
+              data-create-dates=""
+              className="scroll-mt-24 scroll-mb-40 space-y-4"
+            >
               {fixedBlocks.map((block, index) => {
                 const endChoices = listHalfHourMinutes(true).filter(
                   (minutes) => minutes > block.startMinutes,
@@ -1258,6 +1356,8 @@ function CreateEventFormBody({
                         id={`fixed-date-${index}`}
                         value={block.date}
                         today={suggestedRange.start}
+                        invalid={datesMissing && index === 0}
+                        describedBy={index === 0 ? datesDescribedBy : undefined}
                         onChange={(date) => {
                           trackCreate("create_date_pick");
                           setFixedOverride(
@@ -1353,6 +1453,7 @@ function CreateEventFormBody({
                   {t.create.form.addFixed}
                 </Button>
               ) : null}
+              {datesError}
             </div>
           )}
           </fieldset>
@@ -1460,7 +1561,7 @@ function CreateEventFormBody({
         </form>
       </CardContent>
     </Card>
-    {submitOffscreen ? (
+    {submitOffscreen && !datesUnderBar ? (
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (

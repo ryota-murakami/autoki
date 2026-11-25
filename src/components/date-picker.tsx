@@ -377,6 +377,10 @@ type DateFieldProps = {
   today: string;
   minDate?: string;
   className?: string;
+  /** True when submit failed because this day is not a candidate yet. */
+  invalid?: boolean;
+  /** Id of the error next to the calendar. */
+  describedBy?: string;
 };
 
 /**
@@ -391,7 +395,16 @@ type DateFieldProps = {
  * <DateField id="newDate" value={day} today={today} onChange={setDay} />
  * ```
  */
-export function DateField({ id, value, onChange, today, minDate, className }: DateFieldProps) {
+export function DateField({
+  id,
+  value,
+  onChange,
+  today,
+  minDate,
+  className,
+  invalid = false,
+  describedBy,
+}: DateFieldProps) {
   const { t, locale } = useI18n();
   const minimum = minDate ?? today;
   const dialogId = useId();
@@ -415,10 +428,11 @@ export function DateField({ id, value, onChange, today, minDate, className }: Da
         ref={buttonRef}
         id={id}
         type="button"
-        className={triggerClass}
+        className={cn(triggerClass, invalid && "border-red-400 ring-2 ring-red-200")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
+        aria-describedby={describedBy}
         onClick={openFrom}
       >
         <span className="truncate">
@@ -466,6 +480,10 @@ type DateRangeFieldProps = {
   /** Organizer-zone today, `yyyy-MM-dd`. */
   today: string;
   minDate?: string;
+  /** True when submit failed because no day in this range can be saved. */
+  invalid?: boolean;
+  /** Id of the error next to the calendar. */
+  describedBy?: string;
 };
 
 /**
@@ -500,6 +518,8 @@ export function DateRangeField({
   onChange,
   today,
   minDate,
+  invalid = false,
+  describedBy,
 }: DateRangeFieldProps) {
   const { t, locale } = useI18n();
   const minimum = minDate ?? today;
@@ -514,6 +534,7 @@ export function DateRangeField({
   const startRef = useRef<HTMLButtonElement>(null);
   const endRef = useRef<HTMLButtonElement>(null);
 
+  const described = [hintId, describedBy].filter(Boolean).join(" ") || undefined;
   const shown: RangePick = draft ?? { start, end, pending: false };
   const preview =
     shown.pending && hoverIso && hoverIso >= minimum ? orderedRange(shown.start, hoverIso) : null;
@@ -564,11 +585,11 @@ export function DateRangeField({
             ref={startRef}
             id={startId}
             type="button"
-            className={triggerClass}
+            className={cn(triggerClass, invalid && "border-red-400 ring-2 ring-red-200")}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={open ? dialogId : undefined}
-            aria-describedby={hintId}
+            aria-describedby={described}
             onClick={() => {
               if (startRef.current) openFrom(startRef.current);
             }}
@@ -583,11 +604,11 @@ export function DateRangeField({
             ref={endRef}
             id={endId}
             type="button"
-            className={triggerClass}
+            className={cn(triggerClass, invalid && "border-red-400 ring-2 ring-red-200")}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-controls={open ? dialogId : undefined}
-            aria-describedby={hintId}
+            aria-describedby={described}
             onClick={() => {
               if (endRef.current) openFrom(endRef.current);
             }}
