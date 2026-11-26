@@ -221,6 +221,10 @@ describe("utm query values", () => {
     );
     assert.equal(sanitizeUtm("has space"), null);
     assert.equal(sanitizeUtm("ok_tag"), "ok_tag");
+    assert.deepEqual(
+      utmFromSearchParams(new URLSearchParams("utm_source=event&utm_medium=organizer_copy")),
+      { source: "event", medium: "organizer_copy", campaign: null },
+    );
   });
 });
 
@@ -632,6 +636,55 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[0]?.ctaClicks, 1);
     assert.equal(summary.utm[0]?.source, "line");
     assert.equal(summary.utm[0]?.medium, "share");
+  });
+
+  it("lists organizer_copy in the utm table when create is opened from that link", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "cta_click",
+        createdAt: "2026-11-26T00:59:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/e/abc/created",
+        metadata: '{"placement":"organizer_copy","path":"/e/abc"}',
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-26T01:00:00.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/create",
+        internal: 0,
+        utmSource: "event",
+        utmMedium: "organizer_copy",
+        utmCampaign: null,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-11-26T01:01:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/e/abc/created",
+        metadata: '{"placement":"organizer_copy"}',
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.ctaClicks, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.deepEqual(summary.utm, [
+      {
+        source: "event",
+        medium: "organizer_copy",
+        campaign: "(none)",
+        pageViews: 1,
+        uniqueVisitors: 1,
+      },
+    ]);
   });
 
   it("counts Google Calendar and .ics clicks and leaves internal ones out of the total", () => {

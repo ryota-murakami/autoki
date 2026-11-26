@@ -48,6 +48,14 @@ function render(node: ReactNode): string {
   return renderToStaticMarkup(<I18nProvider locale="ja">{node}</I18nProvider>);
 }
 
+function anchorContaining(html: string, text: string): string {
+  const at = html.indexOf(text);
+  assert.ok(at >= 0, text);
+  const start = html.lastIndexOf("<a ", at);
+  const end = html.indexOf("</a>", at);
+  return html.slice(start, end);
+}
+
 describe("confirm next step", () => {
   it("shows a confirm button for the best time and hides the scroll bar until that card leaves the screen", () => {
     // Arrange / Act — the first paint is the hero, not a second bar over it
@@ -534,8 +542,17 @@ describe("created page actions", () => {
       assert.match(edit[0], /border-slate-200/);
       assert.equal(edit[0].includes("bg-emerald-600"), false);
       assert.match(html, /s=copy/);
-      assert.equal(html.includes("utm_source"), false);
-      assert.equal(html.includes("utm_medium"), false);
+      const copyFromThis = anchorContaining(html, "この予定をもとに新しく作る");
+      assert.match(copyFromThis, /utm_source=event/);
+      assert.match(copyFromThis, /utm_medium=organizer_copy/);
+      assert.match(copyFromThis, /from=abc/);
+      assert.equal(copyFromThis.includes("secret"), false);
+      assert.equal(copyFromThis.includes("key="), false);
+      assert.equal(copyFromThis.includes("bg-emerald-600"), false);
+      assert.match(copyFromThis, /min-h-12/);
+      const shareValue = html.match(/value="([^"]*s=copy[^"]*)"/);
+      assert.ok(shareValue);
+      assert.equal(shareValue[1].includes("utm_"), false);
       const copyButtons = [...html.matchAll(/<button[^>]*>[\s\S]*?コピー<\/button>/g)];
       assert.ok(copyButtons[0]);
       assert.match(copyButtons[0][0], /bg-emerald-600/);

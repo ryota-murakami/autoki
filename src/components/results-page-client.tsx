@@ -10,6 +10,7 @@ import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { ResultsOverview } from "@/components/results-overview";
+import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -68,18 +69,24 @@ type ResultsData = {
  * Timezone, heatmap, and the per-person table stay on the page. A missing
  * secret key never reaches this view, so participants do not see confirm.
  *
+ * Pass `initialData` to paint loaded results without waiting for the fetch.
+ * Tests use that. The page omits it.
+ *
  * @example <ResultsPageClient eventId="abc" organizerKey="..." />
  */
 export function ResultsPageClient({
   eventId,
   organizerKey,
+  initialData = null,
 }: {
   eventId: string;
   organizerKey: string | null;
+  /** Loaded results. Omitted on the page, which fetches them. */
+  initialData?: ResultsData | null;
 }) {
   const { t, locale, format: fmt } = useI18n();
-  const [data, setData] = useState<ResultsData | null>(null);
-  const [loading, setLoading] = useState(() => Boolean(organizerKey));
+  const [data, setData] = useState<ResultsData | null>(initialData);
+  const [loading, setLoading] = useState(() => !initialData && Boolean(organizerKey));
   const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(
     () => (organizerKey ? null : "unauthorized"),
   );
@@ -468,6 +475,9 @@ export function ResultsPageClient({
           allowMaybe={data.event.allowMaybe !== false}
         />
       )}
+
+      {/* Below the answers. Share and edit stay the actions above. */}
+      <OrganizerCopyLink eventId={eventId} className="mt-8 sm:w-auto sm:min-w-72" />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import { EventShareActions } from "@/components/event-share-actions";
+import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { PageGuide } from "@/components/page-guide";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -206,6 +207,9 @@ export function CreatedPageClient({
               </Link>
             ) : null}
           </div>
+
+          {/* Share stays the green action. This copies settings into a new event. */}
+          <OrganizerCopyLink eventId={eventId} />
 
           <Link
             href={createPath(locale)}

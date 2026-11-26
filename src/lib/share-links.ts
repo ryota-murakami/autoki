@@ -244,6 +244,14 @@ export function participantCtaHref(locale: Locale, eventId?: string | null): str
 export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as const;
 
 /**
+ * Analytics `placement` for {@link OrganizerCopyLink}.
+ *
+ * The create link uses the same string as `utm_medium`, so a later page view
+ * shows up in the summary utm table. It is not a participant prompt.
+ */
+export const ORGANIZER_COPY_PLACEMENT = "organizer_copy" as const;
+
+/**
  * Create-form link for the card shown the moment an answer is saved.
  *
  * {@link ParticipantAfterSubmitCard} renders this. Medium matches
@@ -264,12 +272,34 @@ export function participantAfterSubmitHref(locale: Locale, eventId?: string | nu
 }
 
 /**
+ * Create-form link for an organizer starting the next gathering from this one.
+ *
+ * {@link OrganizerCopyLink} renders this on the created, results, and edit
+ * screens. `from` is the public event id, so {@link parseCreatePrefill} can
+ * copy its settings. The organizer secret is never accepted here: only a
+ * public id is written, and `key` is not a parameter.
+ *
+ * @param locale - UI language. Korean stays under `/ko`.
+ * @param eventId - Public event id. Omitted when missing or not a public id.
+ * @returns `/create`, `/en/create`, or `/ko/create` plus `utm_source=event&utm_medium=organizer_copy`.
+ * @example
+ * ```ts
+ * organizerCopyHref("ja", "abc");
+ * ```
+ */
+export function organizerCopyHref(locale: Locale, eventId?: string | null): string {
+  return trackedCreateHref(locale, ORGANIZER_COPY_PLACEMENT, eventId);
+}
+
+/**
  * Whether `/create` should greet someone who just left an invitee page.
  *
  * {@link CreateEventForm} reads this from the query on mount. Only the
- * post-answer card and the older participant pill qualify. Footer and other
- * campaigns stay a normal form. `title` and `template` still fill the fields
- * when those params are present. `from` is a separate copy of the public event.
+ * post-answer card and the older participant pill qualify. Footer,
+ * {@link organizerCopyHref}, and other campaigns stay a normal form so an
+ * organizer is not greeted as someone who just answered. `title` and
+ * `template` still fill the fields when those params are present. `from` is
+ * a separate copy of the public event.
  *
  * @param search - Query string with or without a leading `?`.
  * @returns True when `utm_source` is `event` and the medium is a participant create link.
@@ -282,7 +312,7 @@ export function isParticipantCreateWelcome(search: string): boolean {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (params.get("utm_source") !== "event") return false;
   const medium = params.get("utm_medium");
-  // The two invitee prompts. A footer click is a different visit.
+  // The two invitee prompts. Organizer copy and the footer are different visits.
   return medium === "participant_cta" || medium === PARTICIPANT_AFTER_SUBMIT_PLACEMENT;
 }
 
@@ -305,7 +335,7 @@ export function footerHref(locale: Locale): string {
 
 function trackedCreateHref(
   locale: Locale,
-  medium: "participant_cta" | "participant_after_submit" | "footer",
+  medium: "participant_cta" | "participant_after_submit" | "footer" | "organizer_copy",
   eventId?: string | null,
 ): string {
   const params = new URLSearchParams({

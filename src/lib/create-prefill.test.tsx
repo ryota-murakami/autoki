@@ -8,6 +8,7 @@ import {
   createSeedFromPublicEvent,
   followUpTitle,
   parseCreatePrefill,
+  seedKeepingUpcomingDays,
 } from "@/lib/create-prefill";
 import { ja } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -129,6 +130,7 @@ describe("source event prefill", () => {
       <CreateEventForm
         search="utm_source=event&utm_medium=participant_after_submit&from=HiKaAFLmbW"
         seed={seed}
+        now={new Date("2026-11-26T00:00:00.000Z")}
       />,
     );
 
@@ -185,5 +187,117 @@ describe("source event prefill", () => {
     assert.equal(html.includes("12月8日"), false);
     assert.equal(selectValue(html, "timeStart"), "540");
     assert.equal(selectValue(html, "timeEnd"), "600");
+  });
+
+  it("drops days that already ended and does not greet an organizer copy", () => {
+    // Arrange — 2026-11-26 in Tokyo. The range started earlier and still has a later end.
+    const clock = new Date("2026-11-26T00:00:00.000Z");
+    const seed = createSeedFromPublicEvent(
+      {
+        title: "漫才Lovers#3",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        rangeStart: "2026-11-01",
+        rangeEnd: "2026-12-10",
+        timeStartMinutes: 18 * 60,
+        timeEndMinutes: 21 * 60,
+        slotDurationMinutes: 60,
+        organizerKey: "organizer-secret-key",
+      },
+      "ja",
+    );
+    assert.ok(seed);
+    const finished = seedKeepingUpcomingDays(
+      {
+        ...seed,
+        rangeStart: "2026-11-01",
+        rangeEnd: "2026-11-03",
+      },
+      "2026-11-26",
+    );
+    const specific = seedKeepingUpcomingDays(
+      {
+        ...seed,
+        dateMode: "specific",
+        rangeStart: null,
+        rangeEnd: null,
+        specificDays: ["2026-11-01", "2026-12-24"],
+      },
+      "2026-11-26",
+    );
+
+    // Act
+    const html = renderForm(
+      <CreateEventForm
+        search="utm_source=event&utm_medium=organizer_copy&from=HiKaAFLmbW"
+        seed={seed}
+        now={clock}
+      />,
+    );
+    const specificHtml = renderForm(
+      <CreateEventForm
+        search="utm_source=event&utm_medium=organizer_copy&from=HiKaAFLmbW"
+        seed={{
+          ...seed,
+          dateMode: "specific",
+          rangeStart: null,
+          rangeEnd: null,
+          specificDays: ["2026-11-01", "2026-12-24"],
+        }}
+        now={clock}
+      />,
+    );
+
+    // Assert — the host is not greeted as a participant, and 11月1日 is gone
+    assert.equal(finished.rangeStart, null);
+    assert.equal(finished.rangeEnd, null);
+    assert.equal(finished.timeStartMinutes, 18 * 60);
+    assert.deepEqual(specific.specificDays, ["2026-12-24"]);
+    assert.deepEqual(
+      seedKeepingUpcomingDays(
+        {
+          ...seed,
+          dateMode: "datetimes",
+          specificDatetimes: ["2026-11-01T18:00", "2026-12-24T19:00"],
+        },
+        "2026-11-26",
+      ).specificDatetimes,
+      ["2026-12-24T19:00"],
+    );
+    assert.deepEqual(
+      seedKeepingUpcomingDays(
+        {
+          ...seed,
+          dateMode: "fixed",
+          fixedBlocks: [
+            { date: "2026-11-01", startMinutes: 18 * 60, endMinutes: 21 * 60 },
+            { date: "2026-12-24", startMinutes: 18 * 60, endMinutes: 21 * 60 },
+          ],
+        },
+        "2026-11-26",
+      ).fixedBlocks,
+      [{ date: "2026-12-24", startMinutes: 18 * 60, endMinutes: 21 * 60 }],
+    );
+    assert.equal(
+      seedKeepingUpcomingDays(
+        { ...seed, rangeStart: "2026-12-01", rangeEnd: "2026-12-10" },
+        "2026-11-26",
+      ).rangeStart,
+      "2026-12-01",
+    );
+    assert.equal(seedKeepingUpcomingDays(seed, "not-a-day"), seed);
+    assert.equal(html.includes("data-participant-create-welcome"), false);
+    assert.equal(html.includes("回答おつかれさま"), false);
+    assert.equal(html.includes("回答した集まりの設定をコピーしました"), false);
+    assert.match(html, /value="漫才Lovers#3の続き"/);
+    assert.match(html, /data-create-range-start="2026-11-26"/);
+    assert.match(html, /data-create-range-end="2026-12-10"/);
+    assert.equal(html.includes("2026-11-01"), false);
+    assert.equal(html.includes("organizer-secret-key"), false);
+    assert.equal(selectValue(html, "timeStart"), "1080");
+    assert.equal(selectValue(html, "timeEnd"), "1260");
+    assert.match(specificHtml, /data-day="2026-12-24"/);
+    assert.equal(specificHtml.includes('data-day="2026-11-01"'), false);
+    assert.equal(specificHtml.includes("data-participant-create-welcome"), false);
   });
 });

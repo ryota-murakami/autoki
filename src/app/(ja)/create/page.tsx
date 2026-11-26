@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
+import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { PageGuide } from "@/components/page-guide";
 import { TemplateQuickStart } from "@/components/template-quick-start";
 import { analyticsRequestHeaders, trackCreateStepOnce } from "@/lib/analytics-client";
@@ -24,6 +25,7 @@ import { submitCreateEvent } from "@/lib/create-flight";
 import {
   createSeedFromPublicEvent,
   parseCreatePrefill,
+  seedKeepingUpcomingDays,
   type CreateFormSeed,
 } from "@/lib/create-prefill";
 import { isParticipantCreateWelcome } from "@/lib/share-links";
@@ -45,6 +47,7 @@ import {
 import { labelForZone } from "@/lib/time-diff/cities";
 import {
   addCalendarDays,
+  calendarDateInTimeZone,
   createSlotFailure,
   defaultCreateDate,
   defaultTimeEndMinutes,
@@ -197,7 +200,8 @@ function serverTimezoneSnapshot() {
  *
  * Pass `search` to skip the URL read. Tests and the `from` fetch use that.
  * `seed` is the public event copied from `?from=`. Null keeps a blank form.
- * A blank visit shows use-case chips. `now` fixes their season in tests.
+ * Days before today in that event's zone are dropped. A blank visit shows
+ * use-case chips. `now` fixes their season, and that same clock, in tests.
  * `?template=` fills the form and hides the chips.
  *
  * @example <CreateEventForm />
@@ -308,8 +312,16 @@ function CreateEventFormBody({
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
   const prefill = useMemo(() => parseCreatePrefill(search), [search]);
-  // Participant utm only. Edit and a normal /create visit stay a blank form.
+  // Participant utm only. organizer_copy is the host, so that visit stays quiet.
   const participantWelcome = !edit && isParticipantCreateWelcome(search);
+  // Days before today are not part of the next round. Title and hours stay.
+  const copiedSeed = useMemo(() => {
+    if (!seed) return null;
+    return seedKeepingUpcomingDays(
+      seed,
+      calendarDateInTimeZone(seed.organizerTimezone, now ?? new Date()),
+    );
+  }, [now, seed]);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const didFocusTitle = useRef(false);
   const submitAnchorRef = useRef<HTMLDivElement>(null);
@@ -356,7 +368,7 @@ function CreateEventFormBody({
   });
 
   const [timezoneOverride, setTimezoneOverride] = useState<string | null>(
-    edit?.organizerTimezone ?? seed?.organizerTimezone ?? null,
+    edit?.organizerTimezone ?? copiedSeed?.organizerTimezone ?? null,
   );
   const timezone = timezoneOverride ?? suggestedZone;
   // `?template=` fills title, days, and hours. A normal /create visit leaves this null.
@@ -368,7 +380,7 @@ function CreateEventFormBody({
     [prefill.template, locale, timezone],
   );
   const [titleOverride, setTitleOverride] = useState<string | null>(
-    edit ? edit.title : (seed?.title ?? null),
+    edit ? edit.title : (copiedSeed?.title ?? null),
   );
   // An explicit `?title=` from a time-difference link wins over the template.
   // A copied event sets the override, so that suggestion wins over both.
@@ -384,11 +396,11 @@ function CreateEventFormBody({
   const [timezoneForcedOpen, setTimezoneForcedOpen] = useState(false);
   const timezoneOpen = revealFromLink || timezoneForcedOpen;
   const [intent, setIntent] = useState<"schedule" | "fixed">(
-    (edit?.dateMode ?? seed?.dateMode) === "fixed" ? "fixed" : "schedule",
+    (edit?.dateMode ?? copiedSeed?.dateMode) === "fixed" ? "fixed" : "schedule",
   );
   // Default on, including events saved before the switch existed.
   const [allowMaybe, setAllowMaybe] = useState(
-    () => (edit ? edit.allowMaybe : seed?.allowMaybe !== false),
+    () => (edit ? edit.allowMaybe : copiedSeed?.allowMaybe !== false),
   );
   const [maybeConfirmOpen, setMaybeConfirmOpen] = useState(false);
   const maybeTurnOffRef = useRef<HTMLButtonElement>(null);
@@ -401,8 +413,9 @@ function CreateEventFormBody({
   >(
     edit?.dateMode === "fixed"
       ? edit.fixedBlocks
-      : seed?.dateMode === "fixed"
-        ? seed.fixedBlocks
+      // A copy whose attendance days already ended uses the form's own block.
+      : copiedSeed?.dateMode === "fixed" && copiedSeed.fixedBlocks.length > 0
+        ? copiedSeed.fixedBlocks
         : null,
   );
   const defaultFixedBlocks = useMemo(
@@ -413,41 +426,41 @@ function CreateEventFormBody({
   const [dateModeOverride, setDateModeOverride] = useState<DateMode | null>(
     edit && edit.dateMode !== "fixed"
       ? edit.dateMode
-      : seed && seed.dateMode !== "fixed"
-        ? seed.dateMode
+      : copiedSeed && copiedSeed.dateMode !== "fixed"
+        ? copiedSeed.dateMode
         : null,
   );
   const dateMode = dateModeOverride ?? template?.dateMode ?? "range";
   const [rangeStartOverride, setRangeStartOverride] = useState<string | null>(
-    edit?.rangeStart ?? seed?.rangeStart ?? null,
+    edit?.rangeStart ?? copiedSeed?.rangeStart ?? null,
   );
   const [rangeEndOverride, setRangeEndOverride] = useState<string | null>(
-    edit?.rangeEnd ?? seed?.rangeEnd ?? null,
+    edit?.rangeEnd ?? copiedSeed?.rangeEnd ?? null,
   );
   const rangeStart = rangeStartOverride ?? rangeAnchor;
   const rangeEnd = rangeEndOverride ?? addCalendarDays(rangeAnchor, 6);
   const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(
-    edit ? edit.specificDays : seed ? seed.specificDays : null,
+    edit ? edit.specificDays : copiedSeed ? copiedSeed.specificDays : null,
   );
   const specificDays = useMemo(
     () => specificDaysOverride ?? template?.specificDays ?? [],
     [specificDaysOverride, template],
   );
   const [specificDatetimes, setSpecificDatetimes] = useState<string[]>(
-    edit?.specificDatetimes ?? seed?.specificDatetimes ?? [],
+    edit?.specificDatetimes ?? copiedSeed?.specificDatetimes ?? [],
   );
   const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
   const newDate = newDateOverride ?? rangeAnchor;
   const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
   const [slotDurationOverride, setSlotDurationOverride] = useState<number | null>(
-    edit?.slotDurationMinutes ?? seed?.slotDurationMinutes ?? null,
+    edit?.slotDurationMinutes ?? copiedSeed?.slotDurationMinutes ?? null,
   );
   const slotDuration = slotDurationOverride ?? template?.slotDurationMinutes ?? 60;
   const [timeStartOverride, setTimeStartOverride] = useState<number | null>(
-    edit?.timeStartMinutes ?? seed?.timeStartMinutes ?? null,
+    edit?.timeStartMinutes ?? copiedSeed?.timeStartMinutes ?? null,
   );
   const [timeEndOverride, setTimeEndOverride] = useState<number | null>(
-    edit?.timeEndMinutes ?? seed?.timeEndMinutes ?? null,
+    edit?.timeEndMinutes ?? copiedSeed?.timeEndMinutes ?? null,
   );
   const timeStartMinutes = timeStartOverride ?? template?.timeStartMinutes ?? 9 * 60;
   // An untouched end is one slot after the start. Templates keep their own end.
@@ -463,8 +476,8 @@ function CreateEventFormBody({
     const today = getDefaultDateRange(timezone).start;
     const windowDays = specificDayChoices(timezone, rangeStart, 14);
     // Template days, a saved edit, and a copied event can sit outside the usual 14-day window.
-    const pinned = seed?.specificDays.length
-      ? seed.specificDays
+    const pinned = copiedSeed?.specificDays.length
+      ? copiedSeed.specificDays
       : (template?.specificDays ?? edit?.specificDays ?? []);
     // Edit must keep offering the upcoming window. A pinned-only list cannot add a day.
     if (edit) return editSpecificDayChoices(windowDays, pinned, specificDays, today);
@@ -474,18 +487,18 @@ function CreateEventFormBody({
       if (upcoming.length > 0 || extra.length > 0) return [...new Set([...upcoming, ...extra])].sort();
     }
     return windowDays;
-  }, [dateMode, edit, rangeStart, seed, specificDays, template, timezone]);
+  }, [copiedSeed, dateMode, edit, rangeStart, specificDays, template, timezone]);
 
   const startOptions = listHalfHourMinutes(false);
   const endOptions = listHalfHourMinutes(true).filter((minutes) => minutes > 0);
 
   const specificDayBase = () =>
-    specificDaysOverride ?? template?.specificDays ?? edit?.specificDays ?? seed?.specificDays ?? [];
+    specificDaysOverride ?? template?.specificDays ?? edit?.specificDays ?? copiedSeed?.specificDays ?? [];
 
   const toggleSpecificDay = (day: string) => {
     trackCreate("create_date_pick");
     setSpecificDaysOverride((prev) => {
-      const base = prev ?? template?.specificDays ?? edit?.specificDays ?? seed?.specificDays ?? [];
+      const base = prev ?? template?.specificDays ?? edit?.specificDays ?? copiedSeed?.specificDays ?? [];
       return base.includes(day) ? base.filter((item) => item !== day) : [...base, day].sort();
     });
   };
@@ -898,7 +911,7 @@ function CreateEventFormBody({
           onSubmit={handleSubmit}
           className={`flex flex-col gap-6 ${submitOffscreen && !datesUnderBar ? "pb-28" : ""}`}
         >
-          {!edit && !seed && !prefill.template ? (
+          {!edit && !copiedSeed && !prefill.template ? (
             <TemplateQuickStart
               chips={templateQuickStart(locale, now ?? new Date())}
               placement="template_chip_create"
@@ -915,7 +928,7 @@ function CreateEventFormBody({
               className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm font-medium leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50"
             >
               {/* A failed or missing from= keeps the original greeting. */}
-              {seed ? t.growth.participantWelcomeCopied : t.growth.participantWelcome}
+              {copiedSeed ? t.growth.participantWelcomeCopied : t.growth.participantWelcome}
             </p>
           ) : null}
           {edit ? (
@@ -1088,6 +1101,8 @@ function CreateEventFormBody({
           <div
             ref={datesSectionRef}
             data-create-dates=""
+            data-create-range-start={dateMode === "range" ? rangeStart : undefined}
+            data-create-range-end={dateMode === "range" ? rangeEnd : undefined}
             className="scroll-mt-24 scroll-mb-40 space-y-3"
           >
           {dateMode === "range" ? (
@@ -1126,6 +1141,7 @@ function CreateEventFormBody({
                     <button
                       key={value}
                       type="button"
+                      data-day={value}
                       onClick={() => toggleSpecificDay(value)}
                       className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
                         selected
@@ -1348,6 +1364,7 @@ function CreateEventFormBody({
                 return (
                   <div
                     key={`${block.date}-${index}`}
+                    data-fixed-date={block.date}
                     className="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700"
                   >
                     <div className="space-y-2">
@@ -1577,6 +1594,11 @@ function CreateEventFormBody({
             {submitLabel}
           </Button>
         </div>
+      </div>
+    ) : null}
+    {edit ? (
+      <div className="mt-4">
+        <OrganizerCopyLink eventId={edit.eventId} />
       </div>
     ) : null}
     </>

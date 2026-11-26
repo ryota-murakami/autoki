@@ -345,6 +345,8 @@ export type Messages = {
     participantWelcome: string;
     /** Same banner after the answered event's settings are copied onto the form. */
     participantWelcomeCopied: string;
+    /** Secondary action on the organizer screens. Copies this event into `/create`. */
+    organizerCopy: string;
     afterSubmit: {
       title: string;
       body: string;
@@ -713,6 +715,7 @@ export const ja: Messages = {
       "回答おつかれさま。登録なし・約30秒で、次の集まりを作れます。",
     participantWelcomeCopied:
       "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
+    organizerCopy: "この予定をもとに新しく作る",
     afterSubmit: {
       title: "次は、あなたの集まりを作る",
       body: "回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。",
@@ -1167,6 +1170,7 @@ export const en = {
       "Nice work answering. No sign-up — about 30 seconds to create the next gathering.",
     participantWelcomeCopied:
       "Settings were copied from the event you answered. Change anything you like.",
+    organizerCopy: "Create a new one from this",
     afterSubmit: {
       title: "Your turn to host",
       body: "Your answer is saved. If you have a gathering to plan, you can make the link the same way.",

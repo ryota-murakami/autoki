@@ -4,6 +4,7 @@ import { parseCreatePrefill } from "@/lib/create-prefill";
 import { en, formatMessage, getMessages, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
+  ORGANIZER_COPY_PLACEMENT,
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
   SHARE_CHANNELS,
   SHARE_UTM_MEDIUM,
@@ -15,6 +16,7 @@ import {
   footerHref,
   isParticipantCreateWelcome,
   lineShareHref,
+  organizerCopyHref,
   participantAfterSubmitHref,
   participantCtaHref,
   xShareHref,
@@ -260,6 +262,10 @@ describe("participant create links", () => {
     assert.equal(isParticipantCreateWelcome(withPrefill), true);
     assert.equal(isParticipantCreateWelcome("utm_source=event&utm_medium=footer"), false);
     assert.equal(
+      isParticipantCreateWelcome("utm_source=event&utm_medium=organizer_copy&from=abc"),
+      false,
+    );
+    assert.equal(
       isParticipantCreateWelcome("utm_source=newsletter&utm_medium=participant_after_submit"),
       false,
     );
@@ -270,5 +276,39 @@ describe("participant create links", () => {
     assert.equal(prefill.from, null);
     assert.equal(parseCreatePrefill("?from=not an id").from, null);
     assert.equal(parseCreatePrefill("?from=").from, null);
+  });
+
+  it("sends the organizer to create with the public id and never a secret", () => {
+    // Arrange
+    const secret = "organizer-secret-key";
+    const jaHref = organizerCopyHref("ja", "abc");
+    const enHref = organizerCopyHref("en", "HiKaAFLmbW");
+    const koHref = organizerCopyHref("ko", "abc");
+
+    // Act
+    const prefill = parseCreatePrefill(jaHref.split("?")[1] ?? "");
+
+    // Assert
+    assert.equal(jaHref, "/create?utm_source=event&utm_medium=organizer_copy&from=abc");
+    assert.equal(
+      enHref,
+      "/en/create?utm_source=event&utm_medium=organizer_copy&from=HiKaAFLmbW",
+    );
+    assert.equal(koHref, "/ko/create?utm_source=event&utm_medium=organizer_copy&from=abc");
+    assert.equal(ORGANIZER_COPY_PLACEMENT, "organizer_copy");
+    assert.equal(jaHref.includes(ORGANIZER_COPY_PLACEMENT), true);
+    assert.equal(prefill.from, "abc");
+    assert.equal(prefill.template, null);
+    assert.equal(isParticipantCreateWelcome(jaHref.split("?")[1] ?? ""), false);
+    assert.equal(jaHref.includes(secret), false);
+    assert.equal(jaHref.includes("key="), false);
+    assert.equal(jaHref.includes("organizer_key"), false);
+    // A query or a path is not a public id, so the link still opens create.
+    assert.equal(
+      organizerCopyHref("ja", "key=secret"),
+      "/create?utm_source=event&utm_medium=organizer_copy",
+    );
+    assert.equal(organizerCopyHref("ja", "../secret"), organizerCopyHref("ja"));
+    assert.equal(organizerCopyHref("en"), "/en/create?utm_source=event&utm_medium=organizer_copy");
   });
 });

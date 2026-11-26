@@ -291,3 +291,61 @@ export function createSeedFromPublicEvent(body: unknown, locale: Locale): Create
     allowMaybe: dateMode === "fixed" ? true : body.allowMaybe !== false,
   };
 }
+
+/**
+ * Copy of a public event with calendar days before `today` removed.
+ *
+ * {@link CreateEventForm} calls this when `?from=` fills the form, including
+ * an organizer opening the next round. A finished gathering must not reopen
+ * on days that already ended. The title, time zone, daily window, slot
+ * length, and maybe switch stay. A range that ended before `today` is
+ * cleared so the form's own upcoming week is used. A range that still has
+ * a later end starts on `today`. Specific days, datetimes, and attendance
+ * blocks keep only days on or after `today`.
+ *
+ * @param seed - Fields from {@link createSeedFromPublicEvent}.
+ * @param today - `yyyy-MM-dd` in the event's time zone.
+ * @returns The same settings, without days before `today`.
+ * @example
+ * ```ts
+ * seedKeepingUpcomingDays(seed, "2026-11-26");
+ * ```
+ */
+export function seedKeepingUpcomingDays(seed: CreateFormSeed, today: string): CreateFormSeed {
+  // A bad clock must not wipe a copy. The form still has the original days.
+  if (!isCalendarDay(today)) return seed;
+
+  if (seed.dateMode === "range") {
+    const end = seed.rangeEnd;
+    const start = seed.rangeStart;
+    // Nothing left to answer. The form's default week replaces the old range.
+    if (!end || !isCalendarDay(end) || end < today) {
+      return { ...seed, rangeStart: null, rangeEnd: null };
+    }
+    // The start already passed, and the end has not. Begin today.
+    const nextStart = start && isCalendarDay(start) && start >= today ? start : today;
+    return { ...seed, rangeStart: nextStart, rangeEnd: end };
+  }
+
+  if (seed.dateMode === "specific") {
+    return {
+      ...seed,
+      specificDays: seed.specificDays.filter((day) => isCalendarDay(day) && day >= today),
+    };
+  }
+
+  if (seed.dateMode === "datetimes") {
+    return {
+      ...seed,
+      specificDatetimes: seed.specificDatetimes.filter((key) => {
+        const day = key.slice(0, 10);
+        return isCalendarDay(day) && day >= today;
+      }),
+    };
+  }
+
+  return {
+    ...seed,
+    fixedBlocks: seed.fixedBlocks.filter((block) => isCalendarDay(block.date) && block.date >= today),
+  };
+}
