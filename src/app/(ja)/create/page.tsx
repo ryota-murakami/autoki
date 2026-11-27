@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
+import { CreateRecentCopy } from "@/components/create-recent-copy";
 import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { PageGuide } from "@/components/page-guide";
 import { TemplateQuickStart } from "@/components/template-quick-start";
@@ -22,6 +23,7 @@ import {
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
+import { rememberCreatedEvent, type CreatedEventRecord } from "@/lib/created-events";
 import {
   createSeedFromPublicEvent,
   parseCreatePrefill,
@@ -203,6 +205,9 @@ function serverTimezoneSnapshot() {
  * Days before today in that event's zone are dropped. A blank visit shows
  * use-case chips. `now` fixes their season, and that same clock, in tests.
  * `?template=` fills the form and hides the chips.
+ * `recentEvents` is the on-device history for tests. The page omits it and
+ * {@link CreateRecentCopy} reads this browser. `recentTimeZone` fixes the
+ * created-day label in tests.
  *
  * @example <CreateEventForm />
  */
@@ -211,19 +216,44 @@ export function CreateEventForm({
   search,
   seed = null,
   now,
+  recentEvents,
+  recentTimeZone,
 }: {
   edit?: EventEditForm;
   search?: string;
   seed?: CreateFormSeed | null;
   /** Clock for the use-case chips. The page omits it. Tests pass a fixed instant. */
   now?: Date;
+  /** Saved events for tests. Omit to read this device. */
+  recentEvents?: readonly CreatedEventRecord[];
+  /** Zone for the recent-event day label. Omit to use the device zone. */
+  recentTimeZone?: string;
 } = {}) {
   // The edit form is already seeded. Search params would suspend the page.
-  if (edit) return <CreateEventFormBody edit={edit} search="" now={now} />;
+  if (edit) {
+    return (
+      <CreateEventFormBody
+        edit={edit}
+        search=""
+        now={now}
+        recentEvents={recentEvents}
+        recentTimeZone={recentTimeZone}
+      />
+    );
+  }
   if (search !== undefined) {
     // A chip sets `template`. Remount so the blank range does not stick over the prefill.
     const templateKey = parseCreatePrefill(search).template ?? "";
-    return <CreateEventFormBody key={templateKey} search={search} seed={seed} now={now} />;
+    return (
+      <CreateEventFormBody
+        key={templateKey}
+        search={search}
+        seed={seed}
+        now={now}
+        recentEvents={recentEvents}
+        recentTimeZone={recentTimeZone}
+      />
+    );
   }
   return (
     <Suspense
@@ -303,11 +333,15 @@ function CreateEventFormBody({
   search,
   seed = null,
   now,
+  recentEvents,
+  recentTimeZone,
 }: {
   edit?: EventEditForm;
   search: string;
   seed?: CreateFormSeed | null;
   now?: Date;
+  recentEvents?: readonly CreatedEventRecord[];
+  recentTimeZone?: string;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
@@ -633,6 +667,11 @@ function CreateEventFormBody({
         rejectCreate(result.error);
         return false;
       }
+      // This device only. The organizer key stays on the created URL and is not stored.
+      rememberCreatedEvent({
+        id: result.id,
+        title: typeof body.title === "string" ? body.title : "",
+      });
       // The API returns the Japanese path. English UI shares `/en/e/...`.
       router.replace(createdRedirectPath(result.createdPath, locale, currentSearch));
       return true;
@@ -892,6 +931,9 @@ function CreateEventFormBody({
 
   return (
     <>
+    {edit ? null : (
+      <CreateRecentCopy search={search} events={recentEvents} timeZone={recentTimeZone} />
+    )}
     {edit ? null : <PageGuide title={createGuide.title} steps={createGuide.steps} />}
     <Card>
       <CardHeader>

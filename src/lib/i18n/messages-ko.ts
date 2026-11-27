@@ -338,6 +338,7 @@ export const ko = {
     participantWelcome: "답을 보냈습니다. 가입 없이, 약 30초면 다음 모임을 만들 수 있습니다.",
     participantWelcomeCopied: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
     organizerCopy: "이 일정을 바탕으로 새로 만들기",
+    recentCopy: "전에 만든 일정으로 만들기",
     afterSubmit: {
       title: "이번에는 내가 주최",
       body: "답은 저장되었습니다. 정할 모임이 있으면 같은 방법으로 링크를 만들 수 있습니다.",

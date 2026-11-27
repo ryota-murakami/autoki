@@ -347,6 +347,8 @@ export type Messages = {
     participantWelcomeCopied: string;
     /** Secondary action on the organizer screens. Copies this event into `/create`. */
     organizerCopy: string;
+    /** Heading above `/create` for events this device already made. Hidden when there are none. */
+    recentCopy: string;
     afterSubmit: {
       title: string;
       body: string;
@@ -716,6 +718,7 @@ export const ja: Messages = {
     participantWelcomeCopied:
       "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
     organizerCopy: "この予定をもとに新しく作る",
+    recentCopy: "前に作った予定から作る",
     afterSubmit: {
       title: "次は、あなたの集まりを作る",
       body: "回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。",
@@ -1171,6 +1174,7 @@ export const en = {
     participantWelcomeCopied:
       "Settings were copied from the event you answered. Change anything you like.",
     organizerCopy: "Create a new one from this",
+    recentCopy: "Create from a previous event",
     afterSubmit: {
       title: "Your turn to host",
       body: "Your answer is saved. If you have a gathering to plan, you can make the link the same way.",
