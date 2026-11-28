@@ -1,23 +1,28 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { createClient } from "@libsql/client";
 
-const DATABASE_FILES = ["e2e.db", "e2e.db-journal", "e2e.db-wal", "e2e.db-shm"];
+const port = process.env.E2E_PORT ?? "43123";
 
 /**
  * Refuse to boot when this process could reach production Turso.
  *
- * Playwright sets `TURSO_DATABASE_URL` and clears `TURSO_AUTH_TOKEN` before
- * starting this file. {@link ensureDb} reads those variables, so a remote
- * URL here would write `[test]` events into the live database.
+ * {@link globalSetup} sets `TURSO_DATABASE_URL` to the E2E file and clears
+ * `TURSO_AUTH_TOKEN` before starting this file. {@link ensureDb} reads those
+ * variables on the first request.
  *
  * @throws Never. Exits the process instead of returning on a bad env.
  */
 function assertLocalDatabase() {
   const url = process.env.TURSO_DATABASE_URL ?? "";
-  // `file:` is the local libsql file. `libsql://` and `:memory:` are not this server.
-  if (!url.startsWith("file:")) {
+  const localFile =
+    url.startsWith("file:") &&
+    url.endsWith("/data/e2e.db") &&
+    !url.includes("turso") &&
+    !url.includes("memory");
+  // `libsql://` and `:memory:` are not this server.
+  if (!localFile) {
     console.error(
-      `E2E refused: TURSO_DATABASE_URL must start with file:, got ${url || "(unset)"}`,
+      `E2E refused: TURSO_DATABASE_URL must be the local e2e file, got ${url || "(unset)"}`,
     );
     process.exit(1);
   }
@@ -29,22 +34,33 @@ function assertLocalDatabase() {
 }
 
 /**
- * Delete the E2E sqlite file so the run starts from {@link initializeSchema}.
+ * Require the Drizzle migration table before serving traffic.
  *
- * Called before `next build` and again before `next start`. The first request
- * in the browser then goes through {@link ensureDb}.
+ * {@link resetE2eDatabase} creates it. Starting without that table would let
+ * {@link initializeSchema} invent a different database than the migration.
+ *
+ * @throws Never. Exits the process when the table is missing.
  */
-function removeDatabaseFiles() {
-  mkdirSync("data", { recursive: true });
-  for (const name of DATABASE_FILES) {
-    rmSync(`data/${name}`, { force: true });
+async function assertMigrated() {
+  const client = createClient({ url: process.env.TURSO_DATABASE_URL });
+  try {
+    const found = await client.execute(
+      "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'",
+    );
+    // A missing journal means the file was not produced by the E2E reset.
+    if (found.rows.length === 0) {
+      console.error("E2E refused: drizzle migrations are not applied. Run pnpm e2e:db:reset.");
+      process.exit(1);
+    }
+  } finally {
+    client.close();
   }
 }
 
 /**
  * Run one local binary and resolve when it exits 0.
  *
- * `next start` stays open for the whole Playwright run. The test runner
+ * `next start` stays open for the whole Playwright run. {@link globalSetup}
  * kills this process group when the suite finishes.
  *
  * @param command - Path to an executable, not a shell string.
@@ -71,14 +87,12 @@ function run(command, args) {
 
 assertLocalDatabase();
 console.log(`E2E database: ${process.env.TURSO_DATABASE_URL}`);
-removeDatabaseFiles();
+await assertMigrated();
 await run("node_modules/.bin/next", ["build"]);
-// Drop anything a build-time render may have written, then serve a clean file.
-removeDatabaseFiles();
 await run("node_modules/.bin/next", [
   "start",
   "--hostname",
   "127.0.0.1",
   "--port",
-  "43123",
+  port,
 ]);
