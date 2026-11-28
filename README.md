@@ -31,6 +31,8 @@ Open [http://localhost:43123](http://localhost:43123).
 
 The app uses a local SQLite file at `./data/autoki.db` when `TURSO_DATABASE_URL` is not set. Tables are created automatically on first request.
 
+End-to-end tests are `npm run test:e2e` (Playwright, Chromium only). They build and start the app on port 43123 with `file:./data/e2e.db`, not Turso. They are not part of `npm run build`. Bug fixes need a regression test in `e2e/` or the unit suite. Feature changes add an E2E test for the most important action first. See `AGENTS.md`.
+
 ## Environment variables
 
 Copy `.env.example` to `.env.local`:
@@ -217,7 +219,8 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 | `npm run start` | Start production server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test` | Unit tests |
+| `npm run test` | Unit tests (`node:test`) |
+| `npm run test:e2e` | Playwright in Chromium. Not part of `npm run build` |
 | `npm run indexnow` | Submit the production sitemap to IndexNow |
 | `npm run indexnow -- <url> …` | Submit those public URLs after a post is live |
 | `npm run db:push` | Push Drizzle schema (optional; app auto-inits) |

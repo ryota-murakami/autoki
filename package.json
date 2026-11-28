@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/lib/analytics.test.ts src/lib/internal-event-analytics.test.ts src/lib/calendar-analytics.test.ts src/lib/db/init.test.ts src/lib/www-redirect.test.ts src/lib/glued-path.test.ts src/lib/dates.test.ts src/lib/date-picker.test.ts src/lib/fixed-attendance.test.ts src/lib/availability.test.ts src/lib/maybe-setting.test.ts src/lib/slots.test.ts src/lib/slot-edits.test.ts src/lib/event-edit.test.ts src/lib/time-diff/compute.test.ts src/lib/meeting-planner/grid.test.ts src/lib/i18n/paths.test.ts src/lib/i18n/provider.test.tsx src/lib/create-timezone.test.ts src/lib/create-prefill.test.tsx src/lib/created-events.test.tsx src/lib/create-dates.test.ts src/lib/create-flight.test.ts src/lib/create-idempotency.test.ts src/lib/occasions/dates.test.ts src/lib/demo-event.test.ts src/lib/share-links.test.ts src/lib/event-metadata.test.ts src/lib/event-og.test.ts src/lib/blog/blog.test.ts src/lib/blog/share.test.ts src/lib/calendar.test.ts src/lib/confirm-next.test.ts src/lib/confirm-route.test.ts src/lib/confirm-ui.test.tsx src/lib/organizer-copy.test.tsx src/lib/participant-prompts.test.tsx src/lib/home-season.test.ts src/lib/home-seasonal.test.tsx src/lib/template-chips.test.ts src/lib/template-quick-start.test.tsx src/lib/template-create-analytics.test.ts src/lib/alternatives/alternatives.test.ts src/lib/secrets.test.ts src/lib/rate-limit.test.ts src/lib/api-abuse.test.ts src/lib/llms-txt.test.ts src/lib/indexnow.test.ts",
+    "test:e2e": "playwright test",
     "indexnow": "tsx scripts/indexnow.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -29,6 +30,7 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

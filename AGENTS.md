@@ -17,3 +17,11 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 ```
 
 `200` or `202` means IndexNow accepted the list. The whole sitemap is `npm run indexnow` with no arguments.
+
+## Tests
+
+`pnpm test` is the node:test unit suite. `pnpm test:e2e` runs Playwright in Chromium. It is not part of `pnpm build`, because a Vercel build cannot launch a browser.
+
+The E2E web server runs `next build` and `next start` on port 43123. It sets `TURSO_DATABASE_URL=file:./data/e2e.db` and an empty `TURSO_AUTH_TOKEN`, and the server script exits if that is not true. Specs open pages with `?internal=1`. Event titles start with `[test]`.
+
+When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage.
