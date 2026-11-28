@@ -236,4 +236,43 @@ describe("proxy glued paths", () => {
     assert.equal(apiResponse.status, 200);
     assert.equal(apiResponse.headers.get("location"), null);
   });
+
+  it("does not redirect / or /create when Accept-Language is Korean and NEXT_LOCALE is ko", () => {
+    // Arrange — a Japanese visitor who opened /ko once may still have a locale cookie
+    const headers = {
+      host: "autoki.app",
+      "accept-language": "ko-KR,ko;q=0.9,en;q=0.8",
+      cookie: "NEXT_LOCALE=ko; autoki-locale=ko",
+    };
+    const home = new NextRequest("https://autoki.app/", { headers });
+    const create = new NextRequest("https://autoki.app/create", { headers });
+
+    // Act
+    const homeResponse = proxy(home);
+    const createResponse = proxy(create);
+
+    // Assert — the unprefixed URL stays Japanese. The cookie is not a redirect.
+    assert.equal(homeResponse.status, 200);
+    assert.equal(homeResponse.headers.get("location"), null);
+    assert.equal(createResponse.status, 200);
+    assert.equal(createResponse.headers.get("location"), null);
+  });
+
+  it("does not redirect /ko when Accept-Language is Japanese", () => {
+    // Arrange — an explicit Korean URL stays Korean for crawlers and for readers
+    const ko = new NextRequest("https://autoki.app/ko/create", {
+      headers: {
+        host: "autoki.app",
+        "accept-language": "ja-JP,ja;q=0.9",
+        cookie: "NEXT_LOCALE=ja",
+      },
+    });
+
+    // Act
+    const response = proxy(ko);
+
+    // Assert
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("location"), null);
+  });
 });

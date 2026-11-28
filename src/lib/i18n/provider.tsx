@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import {
   type Locale,
   type Messages,
   getMessages,
   formatMessage,
 } from "@/lib/i18n/messages";
+import { localeFromPathname } from "@/lib/i18n/paths";
 
 type I18nContextValue = {
   locale: Locale;
@@ -19,11 +21,13 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 /**
  * Provide the locale that the URL already selected.
  *
- * The root layout passes `ja` or `en`. Client state must not override it,
- * or a shared `/en` link could render Japanese after hydration and crawlers
- * would disagree with readers. The language switcher navigates instead.
+ * The root layout passes the locale for the path it rendered. When the
+ * client path and that prop disagree, the path wins, so a visit to `/ko`
+ * cannot keep `/` or `/create` in Korean. The language switcher navigates.
+ * It does not write a locale cookie, and this provider does not read one.
+ * Crawlers see the server HTML for the URL they fetched.
  *
- * @param locale - Locale for this request's path.
+ * @param locale - Locale from the root layout. Used when the router has no pathname yet.
  * @param children - Page tree.
  * @example
  * ```tsx
@@ -37,14 +41,23 @@ export function I18nProvider({
   locale: Locale;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
+  // A client navigation can update the address bar before the layout prop.
+  // Tests render this without a pathname and keep the locale they passed.
+  const active: Locale = pathname ? localeFromPathname(pathname) : locale;
   const value = useMemo(
     () => ({
-      locale,
-      t: getMessages(locale),
+      locale: active,
+      t: getMessages(active),
       format: formatMessage,
     }),
-    [locale],
+    [active],
   );
+
+  useEffect(() => {
+    if (document.documentElement.lang === active) return;
+    document.documentElement.lang = active;
+  }, [active]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

@@ -39,7 +39,7 @@ import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
 } from "@/lib/create-timezone";
-import { createdRedirectPath, eventPath } from "@/lib/i18n/paths";
+import { createdRedirectFromPage, eventPath } from "@/lib/i18n/paths";
 import { formatLocalizedDate } from "@/lib/dates";
 import {
   MAX_FIXED_BLOCKS,
@@ -647,7 +647,9 @@ function CreateEventFormBody({
 
   const saveEvent = async (body: Record<string, unknown>): Promise<boolean> => {
     // The edit form ignores the URL, so read the live query. `?internal=1` has to
-    // survive this replace or the created page view is counted.
+    // survive this replace or the created page view is counted. The path prefix
+    // is the locale of this submit, including when the layout prop is stale.
+    const pagePath = typeof window === "undefined" ? "/" : window.location.pathname;
     const currentSearch = typeof window === "undefined" ? "" : window.location.search;
 
     if (!edit) {
@@ -672,8 +674,8 @@ function CreateEventFormBody({
         id: result.id,
         title: typeof body.title === "string" ? body.title : "",
       });
-      // The API returns the Japanese path. English UI shares `/en/e/...`.
-      router.replace(createdRedirectPath(result.createdPath, locale, currentSearch));
+      // The API returns an unprefixed path. `/create` stays on `/e/.../created`.
+      router.replace(createdRedirectFromPage(result.createdPath, pagePath, currentSearch));
       return true;
     }
 
@@ -698,9 +700,9 @@ function CreateEventFormBody({
       // confirmed-cleared still counts as a save. The created page shows both lines.
       const notice = data.confirmedCleared ? "confirmed-cleared" : "saved";
       router.replace(
-        createdRedirectPath(
+        createdRedirectFromPage(
           `/e/${edit.eventId}/created?key=${encodeURIComponent(edit.organizerKey)}&notice=${notice}`,
-          locale,
+          pagePath,
           currentSearch,
         ),
       );

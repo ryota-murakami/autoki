@@ -15,6 +15,7 @@ import {
   indexableRoutes,
   localeFromPathname,
   createdRedirectPath,
+  createdRedirectFromPage,
   isInviteeAnswerPath,
   withEnglishMark,
   localizeReturnedPath,
@@ -111,6 +112,39 @@ describe("locale routing", () => {
       createdRedirectPath("/e/abc/created?key=secret", "ko", "internal=1"),
       "/ko/e/abc/created?key=secret&internal=1",
     );
+  });
+
+  it("opens /e after a create submitted on /create", () => {
+    // Arrange — the API path is unprefixed, the same shape POST /api/events returns
+    const apiPath = "/e/tvCffFvhaj/created?key=secret";
+
+    // Act
+    const href = createdRedirectFromPage(apiPath, "/create", "");
+
+    // Assert — a stored Korean visit must not prefix this URL
+    assert.equal(href, "/e/tvCffFvhaj/created?key=secret");
+  });
+
+  it("opens /ko/e after a create submitted on /ko/create", () => {
+    // Arrange
+    const apiPath = "/e/tvCffFvhaj/created?key=secret";
+
+    // Act
+    const href = createdRedirectFromPage(apiPath, "/ko/create", "internal=1");
+
+    // Assert
+    assert.equal(href, "/ko/e/tvCffFvhaj/created?key=secret&internal=1");
+  });
+
+  it("opens /en/e after an edit submitted on the English edit page", () => {
+    // Arrange
+    const apiPath = "/e/abc/created?key=secret&notice=saved";
+
+    // Act
+    const href = createdRedirectFromPage(apiPath, "/en/e/abc/edit", "?internal=1");
+
+    // Assert
+    assert.equal(href, "/en/e/abc/created?key=secret&notice=saved&internal=1");
   });
 
   it("opens the scheduler in Korean and sends untranslated pages back to /ko", () => {

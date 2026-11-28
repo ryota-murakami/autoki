@@ -17,7 +17,8 @@ import { canonicalRedirectUrl } from "@/lib/www-redirect";
  * cut off (`/create)`, `/)も比較する価値があります。`). Both fixes collapse
  * into one redirect when a preview host and a glued path arrive together.
  * `?internal=1` sets a long-lived cookie; `?internal=0` clears it. Locale
- * is chosen by the path (`/` vs `/en` vs `/ko`), never by Accept-Language.
+ * is chosen by the path (`/` vs `/en` vs `/ko`). `Accept-Language` and a
+ * `NEXT_LOCALE` cookie do not redirect.
  *
  * @param request - Incoming request (Host + nextUrl path/query).
  * @returns 308 to the canonical URL, or the next response with the cookie applied.

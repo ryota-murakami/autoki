@@ -284,10 +284,10 @@ export function carryInternalFlag(path: string, current: URLSearchParams): strin
 /**
  * Locale-correct created-page path that still excludes an internal visit.
  *
- * {@link CreateEventForm} calls this for both create and edit saves.
+ * {@link createdRedirectFromPage} calls this after the URL has picked the locale.
  *
  * @param path - API path such as `/e/:id/created?key=`.
- * @param locale - UI locale. English is prefixed with `/en`.
+ * @param locale - Locale of the page that submitted. English is prefixed with `/en`.
  * @param currentSearch - Current page query, with or without `?`.
  * @returns The path passed to `router.replace`.
  * @example
@@ -302,6 +302,31 @@ export function createdRedirectPath(
 ): string {
   const current = new URLSearchParams(currentSearch.replace(/^\?/, ""));
   return carryInternalFlag(localizeReturnedPath(path, locale), current);
+}
+
+/**
+ * Created-page path for the URL that just submitted.
+ *
+ * {@link CreateEventForm} calls this for both create and edit saves.
+ * The create API returns an unprefixed path. A stored locale is not an
+ * argument: a previous `/ko` visit must not send `/create` to `/ko/e/.../created`.
+ *
+ * @param path - API path such as `/e/:id/created?key=`.
+ * @param pagePathname - `window.location.pathname` of the form that submitted.
+ * @param currentSearch - Current page query, with or without `?`.
+ * @returns The path passed to `router.replace`.
+ * @example
+ * ```ts
+ * createdRedirectFromPage("/e/abc/created?key=k", "/create", "");
+ * ```
+ */
+export function createdRedirectFromPage(
+  path: string,
+  pagePathname: string,
+  currentSearch: string,
+): string {
+  // The address bar is the locale. A cookie or the layout prop is not consulted.
+  return createdRedirectPath(path, localeFromPathname(pagePathname), currentSearch);
 }
 
 /** Home URL for a locale. @example homePath("en") */
