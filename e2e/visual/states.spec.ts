@@ -4,13 +4,17 @@ import {
   BASELINE_ORGANIZER_KEY,
   CONFIRMED_EVENT_ID,
   CONFIRMED_ORGANIZER_KEY,
+  EDIT_EVENT_ID,
   EMPTY_EVENT_ID,
   EMPTY_ORGANIZER_KEY,
+  FIXED_EVENT_ID,
+  FIXED_ORGANIZER_KEY,
   MAYBE_EVENT_ID,
   MAYBE_ORGANIZER_KEY,
   SLOT_EVENT_ID,
   SLOT_ORGANIZER_KEY,
 } from "../fixtures/baseline";
+import { submitCreateForm } from "../schedule-flow";
 import { FIXED_ISO } from "./clock";
 import { expect, shoot, test } from "./shot";
 
@@ -379,6 +383,52 @@ test("missing page shows not found", async ({ page }) => {
   // Assert
   expect(response?.status()).toBe(404);
   await shoot(page, "not-found-ja");
+
+  // Act / Assert — English and Korean keep their own 404
+  const english = await page.goto(internal("/en/this-page-is-missing"));
+  expect(english?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible();
+  await shoot(page, "not-found-en");
+
+  const korean = await page.goto(internal("/ko/this-page-is-missing"));
+  expect(korean?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없습니다", exact: true })).toBeVisible();
+  await shoot(page, "not-found-ko");
+});
+
+test("create offers the event this browser just made", async ({ page }) => {
+  // Arrange — the frozen clock keeps the created-day label stable
+  const title = "[test] 前回の予定";
+  await page.goto(internal("/create"));
+  await page.locator("#title").fill(title);
+  await submitCreateForm(page, "イベントを作成");
+  await expect(page).toHaveURL((url) => /^\/e\/[^/]+\/created$/.test(url.pathname));
+
+  // Act
+  await page.goto(internal("/create"));
+
+  // Assert
+  await expect(page.getByRole("heading", { name: "前に作った予定から作る", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await shoot(page, "create-recent-ja");
+});
+
+test("results name who is coming to a decided time", async ({ page }) => {
+  // Arrange / Act
+  await page.goto(internal(`/e/${FIXED_EVENT_ID}/results?key=${FIXED_ORGANIZER_KEY}`));
+
+  // Assert
+  await expect(page.getByText("出欠の佐藤", { exact: true })).toBeVisible();
+  await shoot(page, "results-fixed-ja");
+});
+
+test("settings screen refuses a missing key", async ({ page }) => {
+  // Arrange / Act
+  await page.goto(internal(`/e/${EDIT_EVENT_ID}/edit`));
+
+  // Assert
+  await expect(page.getByText("結果を表示する権限がありません", { exact: true })).toBeVisible();
+  await shoot(page, "edit-unauthorized-ja");
 });
 
 test("English browser sees the language banner", async ({ browser }, testInfo) => {

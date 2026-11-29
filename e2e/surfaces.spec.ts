@@ -110,11 +110,21 @@ test("copies a diary link and opens the English sample post", async ({ page, con
   await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
 });
 
-test("shows the not-found page", async ({ page }) => {
-  // Act
+test("shows the not-found page in the language of the URL", async ({ page }) => {
+  // Act / Assert — an unknown Japanese path stays on the Japanese 404
   const response = await page.goto("/this-page-is-missing?internal=1");
-
-  // Assert
   expect(response?.status()).toBe(404);
-  await expect(page.locator("body")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ページが見つかりません", exact: true })).toBeVisible();
+
+  // Act / Assert — `/en` does not fall through to the Japanese root 404
+  const english = await page.goto("/en/this-page-is-missing?internal=1");
+  expect(english?.status()).toBe(404);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible();
+
+  // Act / Assert — `/ko` stays on the Korean 404
+  const korean = await page.goto("/ko/this-page-is-missing?internal=1");
+  expect(korean?.status()).toBe(404);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없습니다", exact: true })).toBeVisible();
 });

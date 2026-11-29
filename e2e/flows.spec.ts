@@ -12,6 +12,7 @@ import {
   EMPTY_EVENT_ID,
   EMPTY_ORGANIZER_KEY,
   FIXED_EVENT_ID,
+  FIXED_ORGANIZER_KEY,
   MAYBE_EVENT_ID,
   MAYBE_ORGANIZER_KEY,
   NO_MAYBE_EVENT_ID,
@@ -151,10 +152,20 @@ test("sends attendance for a decided time", async ({ page }) => {
   await expect(page.getByRole("link", { name: "無料で作る（登録不要・約1分）", exact: true })).toBeVisible();
 });
 
-test("shows an empty grid, a confirmed time, and the results error states", async ({ page }) => {
+test("shows an empty grid, a confirmed time, and the results error states", async ({
+  page,
+  context,
+}) => {
+  // Arrange — the green card copies the answer link while nobody has replied
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
   // Act / Assert — nobody has answered
   await page.goto(internal(`/e/${EMPTY_EVENT_ID}/results?key=${EMPTY_ORGANIZER_KEY}`));
   await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。")).toBeVisible();
+  const nudge = page.locator("[data-zero-answer-nudge]");
+  await expect(nudge).toBeVisible();
+  await nudge.getByRole("button", { name: "コピー", exact: true }).click();
+  await expect(nudge.getByRole("button", { name: "コピーしました", exact: true })).toBeVisible();
 
   // Act / Assert — the seeded confirmation stays
   await page.goto(internal(`/e/${CONFIRMED_EVENT_ID}/results?key=${CONFIRMED_ORGANIZER_KEY}`));
@@ -232,6 +243,28 @@ test("removes one candidate after confirming the dialog", async ({ page }) => {
 
   // Assert
   await expect(slots).toHaveCount(1);
+});
+
+test("shows who is coming to a decided time", async ({ page }) => {
+  // Arrange / Act — the fixture already has one attendance
+  await page.goto(internal(`/e/${FIXED_EVENT_ID}/results?key=${FIXED_ORGANIZER_KEY}`));
+
+  // Assert — attendance results, not the slot heatmap
+  await expect(page.getByRole("heading", { name: "集計結果", exact: true })).toBeVisible();
+  await expect(page.getByText("出欠の佐藤", { exact: true })).toBeVisible();
+  await expect(page.getByText("まだいません", { exact: true }).first()).toBeVisible();
+});
+
+test("settings screen refuses a missing key and a wrong key", async ({ page }) => {
+  // Act / Assert — the edit URL without the secret never opens the form
+  await page.goto(internal(`/e/${EDIT_EVENT_ID}/edit`));
+  await expect(page.getByText("結果を表示する権限がありません", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("イベント名")).toHaveCount(0);
+
+  // Act / Assert — a guessed key is the same refusal
+  await page.goto(internal(`/e/${EDIT_EVENT_ID}/edit?key=not-the-key`));
+  await expect(page.getByText("結果を表示する権限がありません", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("イベント名")).toHaveCount(0);
 });
 
 test("copies the share link from the results page", async ({ page, context }) => {
