@@ -104,12 +104,12 @@ await assertMigrated();
 if (process.env.E2E_SKIP_BUILD === "1") {
   console.log("E2E skip build (reusing .next)");
 } else {
-  const buildEnv = {
+  // The build script owns NODE_V8_COVERAGE for the prerender. This process
+  // collects the running server afterwards, in a different directory.
+  await run(process.execPath, ["scripts/e2e-next-build.mjs"], {
     ...process.env,
-    // Source maps for this build only. Unset on Vercel.
     E2E_COVERAGE: coverageOn ? "1" : "0",
-  };
-  await run("node_modules/.bin/next", ["build"], buildEnv);
+  });
 }
 
 const startEnv = { ...process.env };

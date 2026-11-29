@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import istanbulLibCoverage from "istanbul-lib-coverage";
@@ -46,7 +47,9 @@ const rawDir = path.join(root, "coverage-raw");
  * @returns Whether the file belongs in the E2E coverage total.
  */
 function keepSource(sourcePath) {
-  return isAppCoverageFile(sourcePath);
+  if (!isAppCoverageFile(sourcePath)) return false;
+  // A source map can name `src/lib/...` inside Next. Only files in this repo count.
+  return existsSync(path.join(root, sourcePath));
 }
 
 /**
@@ -62,9 +65,12 @@ function normalizeSource(filePath) {
   const value = filePath.replaceAll("\\", "/");
   // Article markdown is content, even when a source map names the file.
   if (isDiaryContentPath(value)) return value;
+  // `node_modules/next/src/lib` is Next itself. Leave the path unchanged so
+  // {@link keepSource} drops it instead of treating it as this app.
+  if (value.includes("/node_modules/")) return value;
   // Source maps sometimes append a trailing token. Keep the repo path only.
-  const match = value.match(/src\/(?:app|components|lib)\/[^"'?\s}]+?\.(?:tsx?|jsx?|mjs|cjs)/);
-  if (match) return match[0];
+  const match = value.match(/(?:^|\/)(src\/(?:app|components|lib)\/[^"'?\s}]+?\.(?:tsx?|jsx?|mjs|cjs))/);
+  if (match) return match[1];
   let stripped = value.replace(/^webpack:\/\/(?:_N_E|autoki)\//, "");
   stripped = stripped.replace(/^turbopack:\/\/\/\[project\]\//, "");
   stripped = stripped.replace(/^file:\/\//, "");
@@ -209,8 +215,22 @@ function mergeBrowserAndServer(serverIstanbul, browserIstanbul) {
     const server = serverIstanbul[file];
     if (!server) continue;
     const browserHit = Object.values(coverage.s ?? {}).some((count) => count > 0);
-    const branchCounts = Object.values(server.b ?? {}).flat();
-    if (browserHit && branchCounts.length > 0 && branchCounts.every((count) => count === 0)) {
+    const taken = (fileCoverage) =>
+      Object.values(fileCoverage?.b ?? {})
+        .flat()
+        .filter((count) => count > 0).length;
+    const browserBranches = Object.keys(coverage.b ?? {}).length > 0;
+    // Monocart's branch rows for a Turbopack client module stay near zero
+    // even after the browser ran the file. The AST rows record the arms
+    // Chromium took. Use them when they saw more arms than the server map.
+    if (browserHit && browserBranches && taken(coverage) > taken(server)) {
+      server.branchMap = coverage.branchMap;
+      server.b = coverage.b;
+      continue;
+    }
+    const serverArms = Object.values(server.b ?? {}).flat();
+    const serverUnused = serverArms.length === 0 || serverArms.every((count) => count === 0);
+    if (browserHit && serverUnused) {
       server.branchMap = {};
       server.b = {};
     }
@@ -301,8 +321,8 @@ const lines = [
   `Lines ${total.lines?.pct ?? "n/a"}% · branches ${total.branches?.pct ?? "n/a"}% · functions ${total.functions?.pct ?? "n/a"}%.`,
   "Files the server never loaded are listed as never loaded. They are not v8-ignored.",
   "Diary files under `content/blog` are out of scope (`e2e/coverage.config.mjs`). The index and one Japanese post and one English post are the cases.",
-  "Static pages and `llms.txt` run during `next build`, not during `next start`, so a request does not execute them again.",
-  "Turbopack's one-line client bundles do not yield branch maps. A client file whose server branches are all zero drops that branch map; the line and function rows still come from the bytes the browser ran.",
+  "Static pages run during `next build`. That process writes `coverage-raw/v8-server/build`, and this report merges it with the servers.",
+  "E2E builds turn minify off so client branches map back onto `src/`. Production builds do not.",
   "",
   "## Never loaded",
   "",

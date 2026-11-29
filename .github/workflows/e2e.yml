@@ -34,7 +34,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build with E2E source maps
-        run: npx next build
+        run: node scripts/e2e-next-build.mjs
         env:
           E2E_COVERAGE: "1"
 
@@ -113,6 +113,12 @@ jobs:
             mkdir -p "coverage-raw/v8-server/${parent}-${name}"
             cp -a "$dir"/. "coverage-raw/v8-server/${parent}-${name}/"
           done
+          # Every shard builds the same commit. One prerender directory is enough.
+          build_dir="$(find coverage-e2e-shards -type d -path '*/v8-server/build' -print -quit || true)"
+          if [[ -n "$build_dir" ]]; then
+            mkdir -p coverage-raw/v8-server/build
+            cp -a "$build_dir"/. coverage-raw/v8-server/build/
+          fi
           node scripts/e2e-coverage-report.mjs
 
       - name: Upload HTML reports

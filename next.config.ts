@@ -9,11 +9,12 @@ const CANONICAL_ORIGIN = "https://autoki.app";
 const CANONICAL_REDIRECT_HOSTS = ["www.autoki.app", "autoki-alpha.vercel.app"];
 
 /**
- * Source maps for the E2E server only.
+ * Source maps for the E2E build only.
  *
- * `scripts/e2e-server.mjs` sets `E2E_COVERAGE=1` before `next build`.
- * Vercel does not, so production bundles stay as they are. The maps let
- * the Playwright coverage report point at `src/` instead of minified chunks.
+ * `scripts/e2e-next-build.mjs` sets `E2E_COVERAGE=1` before `next build`.
+ * Vercel does not, so production bundles stay minified and without these
+ * maps. Minify, scope hoisting, and export mangling are off so a branch in
+ * `src/` still lines up with the bytes Chromium and the prerender ran.
  */
 const e2eCoverage = process.env.E2E_COVERAGE === "1";
 
@@ -21,7 +22,13 @@ const nextConfig: NextConfig = {
   ...(e2eCoverage
     ? {
         productionBrowserSourceMaps: true,
-        experimental: { serverSourceMaps: true },
+        experimental: {
+          serverSourceMaps: true,
+          turbopackSourceMaps: true,
+          turbopackMinify: false,
+          turbopackScopeHoisting: false,
+          turbopackMangleExportNames: false,
+        },
       }
     : {}),
   allowedDevOrigins: ["127.0.0.1", "localhost"],

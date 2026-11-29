@@ -90,7 +90,7 @@ done
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
   echo "Building once for ${SHARDS} shards × ${WORKERS} workers ($((SHARDS * WORKERS)) databases)"
-  E2E_COVERAGE="${E2E_COVERAGE:-1}" npx next build
+  E2E_COVERAGE="${E2E_COVERAGE:-1}" node scripts/e2e-next-build.mjs
 fi
 
 mkdir -p "$ROOT/blob-report" "$ROOT/coverage-raw/browser" "$ROOT/coverage-raw/v8-server" /tmp/e2e-shards
