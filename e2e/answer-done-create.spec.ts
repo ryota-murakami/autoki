@@ -60,9 +60,9 @@ const korean: AnswerDoneCopy = {
 /**
  * Create an event, answer five times on a phone, and open the create link.
  *
- * The answer page is 390px wide. The create link has to be fully on screen
- * after submit, above the recommended times, and the next URL has to keep
- * this locale.
+ * Regression for the post-answer host prompt: at 390×844 the create link is
+ * fully inside the viewport the moment the answer is saved, above the
+ * recommended times. Scrolling must not be required.
  */
 async function answerAndOpenCreate(
   page: Page,
@@ -162,4 +162,181 @@ test("shows a create link on screen after a Korean answer and opens /ko/create",
 
   // Act / Assert
   await answerAndOpenCreate(page, browser, korean, title);
+});
+
+type AttendanceCopy = {
+  createPath: string;
+  submitLabel: string;
+  lang: "ja" | "en" | "ko";
+  createdPathname: RegExp;
+  intentName: RegExp;
+  answerNameLabel: string;
+  attendLabel: string;
+  answerSubmitLabel: string;
+  answerDoneLabel: string;
+  createLinkLabel: string;
+  copiedWelcome: string;
+  guestLocale: "ja-JP" | "en-US" | "ko-KR";
+};
+
+const japaneseAttendance: AttendanceCopy = {
+  createPath: "/create",
+  submitLabel: "イベントを作成",
+  lang: "ja",
+  createdPathname: /^\/e\/[^/]+\/created$/,
+  intentName: /日時を決めて出欠を聞く/,
+  answerNameLabel: "表示名",
+  attendLabel: "参加",
+  answerSubmitLabel: "出欠を送る",
+  answerDoneLabel: "回答を送信しました",
+  createLinkLabel: "無料で作る（登録不要・約1分）",
+  copiedWelcome: "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
+  guestLocale: "ja-JP",
+};
+
+const englishAttendance: AttendanceCopy = {
+  createPath: "/en/create",
+  submitLabel: "Create event",
+  lang: "en",
+  createdPathname: /^\/en\/e\/[^/]+\/created$/,
+  intentName: /Ask who can attend/,
+  answerNameLabel: "Display name",
+  attendLabel: "Going",
+  answerSubmitLabel: "Send attendance",
+  answerDoneLabel: "Availability submitted",
+  createLinkLabel: "Create one free — no sign-up, ~1 min",
+  copiedWelcome: "Settings were copied from the event you answered. Change anything you like.",
+  guestLocale: "en-US",
+};
+
+const koreanAttendance: AttendanceCopy = {
+  createPath: "/ko/create",
+  submitLabel: "이벤트 만들기",
+  lang: "ko",
+  createdPathname: /^\/ko\/e\/[^/]+\/created$/,
+  intentName: /참석 여부 묻기/,
+  answerNameLabel: "이름",
+  attendLabel: "참석",
+  answerSubmitLabel: "참석 여부 보내기",
+  answerDoneLabel: "답변을 보냈습니다",
+  createLinkLabel: "무료로 만들기 (가입 없음·약 1분)",
+  copiedWelcome: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
+  guestLocale: "ko-KR",
+};
+
+/**
+ * Create an attendance event, answer on a 390×844 phone, and open the create link.
+ *
+ * Regression: right after 出欠 is sent, the free-create link is fully inside
+ * the viewport, under the thank-you and above the person's own result and
+ * the calendar actions.
+ */
+async function answerAttendanceAndOpenCreate(
+  page: Page,
+  browser: Browser,
+  copy: AttendanceCopy,
+  title: string,
+): Promise<void> {
+  await page.goto(`${copy.createPath}?internal=1`);
+  await expect(page.locator("#title").locator("visible=true").first()).toBeVisible();
+  await page.locator("#title").locator("visible=true").first().fill(title);
+  const intent = page.getByRole("button", { name: copy.intentName });
+  await intent.click();
+  await expect(intent).toHaveAttribute("aria-pressed", "true");
+  await submitCreateForm(page, copy.submitLabel);
+  await expect(page).toHaveURL((url) => copy.createdPathname.test(url.pathname));
+
+  const shareUrl = await page.locator("input[readonly]").first().inputValue();
+  const eventId = new URL(shareUrl).pathname.split("/").pop() ?? "";
+  expect(eventId).toMatch(/^[A-Za-z0-9_-]+$/);
+
+  const guest = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    timezoneId: "Asia/Tokyo",
+    locale: copy.guestLocale,
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const guestPage = await guest.newPage();
+    await guestPage.goto(withInternalFlag(shareUrl));
+    await guestPage.getByRole("button", { name: copy.attendLabel, exact: true }).click();
+    await guestPage.getByLabel(copy.answerNameLabel).fill("E2E回答者");
+    await guestPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await guestPage.getByRole("button", { name: copy.answerSubmitLabel, exact: true }).click();
+
+    await expect(
+      guestPage.getByRole("heading", { name: copy.answerDoneLabel, exact: true }),
+    ).toBeVisible();
+    const createLink = guestPage.getByRole("link", { name: copy.createLinkLabel, exact: true });
+    await expect(createLink).toBeVisible();
+    await expect(createLink).toBeInViewport({ ratio: 1 });
+    await expect(guestPage.locator("[data-cta-placement='participant_cta']")).toHaveCount(0);
+    await expect(guestPage.locator("[data-cta-placement='answer_done_create']")).toHaveCount(1);
+
+    const thanks = guestPage.getByRole("heading", { name: copy.answerDoneLabel, exact: true });
+    const own = guestPage.locator("[data-own-attendance]");
+    const calendar = guestPage.locator("[data-calendar='google']");
+    await expect(own).toBeVisible();
+    await expect(calendar).toBeVisible();
+    const createBox = await createLink.boundingBox();
+    const thanksBox = await thanks.boundingBox();
+    const ownBox = await own.boundingBox();
+    const calendarBox = await calendar.boundingBox();
+    if (!createBox || !thanksBox || !ownBox || !calendarBox) {
+      throw new Error("create link, thank-you, attendance, or calendar has no box");
+    }
+    expect(createBox.y).toBeGreaterThan(thanksBox.y);
+    expect(createBox.y + createBox.height).toBeLessThanOrEqual(844);
+    expect(createBox.y).toBeLessThan(ownBox.y);
+    expect(createBox.y).toBeLessThan(calendarBox.y);
+
+    await createLink.click();
+    await expect(guestPage).toHaveURL((url) => {
+      return (
+        url.pathname === copy.createPath &&
+        url.searchParams.get("utm_source") === "event" &&
+        url.searchParams.get("utm_medium") === "answer_done" &&
+        url.searchParams.get("from") === eventId &&
+        url.searchParams.get("internal") === "1"
+      );
+    });
+    await expect(guestPage.locator("html")).toHaveAttribute("lang", copy.lang);
+    await expect(guestPage.getByText(copy.copiedWelcome, { exact: true })).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+}
+
+test("keeps the free-create link on screen at 390x844 right after a Japanese attendance answer", async ({
+  page,
+  browser,
+}) => {
+  // Arrange
+  const title = `[test] 出欠 ${Date.now()}`;
+
+  // Act / Assert
+  await answerAttendanceAndOpenCreate(page, browser, japaneseAttendance, title);
+});
+
+test("keeps the free-create link on screen at 390x844 right after an English attendance answer", async ({
+  page,
+  browser,
+}) => {
+  // Arrange
+  const title = `[test] attendance ${Date.now()}`;
+
+  // Act / Assert
+  await answerAttendanceAndOpenCreate(page, browser, englishAttendance, title);
+});
+
+test("keeps the free-create link on screen at 390x844 right after a Korean attendance answer", async ({
+  page,
+  browser,
+}) => {
+  // Arrange
+  const title = `[test] 참석 ${Date.now()}`;
+
+  // Act / Assert
+  await answerAttendanceAndOpenCreate(page, browser, koreanAttendance, title);
 });

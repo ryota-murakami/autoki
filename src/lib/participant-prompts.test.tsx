@@ -64,14 +64,14 @@ describe("confirmed participant lead", () => {
 });
 
 describe("saved answer confirmation", () => {
-  it("shows a quiet create link under the results", () => {
+  it("shows the create link under the thank-you and above the results", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-answer-done-create");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — confirmation and results first, then one quiet create link
+    // Assert — thank-you, then one outline create link, then the results
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
     assert.match(html, /自分の日程調整も作れます/);
@@ -84,7 +84,39 @@ describe("saved answer confirmation", () => {
     assert.equal(inviteLink.includes("bg-emerald-600"), false);
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
     assert.equal(html.includes("data-participant-after-submit"), false);
-    assert.ok(editAt >= 0 && resultsAt > editAt && inviteAt > resultsAt);
+    assert.ok(editAt >= 0 && inviteAt > editAt && resultsAt > inviteAt);
+  });
+
+  it("puts attendance and the calendar under the create link right after saving", () => {
+    // Arrange / Act
+    const html = render(
+      "ja",
+      <ParticipantSavedScreen
+        justSaved
+        eventTitle="金曜の出欠"
+        displayName="田中"
+        eventPath="/e/abc"
+        onEdit={() => undefined}
+        leading={
+          <ul data-own-attendance="">
+            <a data-calendar="google" href="https://calendar.google.com/calendar/render">
+              Google
+            </a>
+          </ul>
+        }
+      >
+        <p data-results="">results</p>
+      </ParticipantSavedScreen>,
+    );
+    const editAt = html.indexOf("回答済み・変更する");
+    const inviteAt = html.indexOf("data-answer-done-create");
+    const ownAt = html.indexOf("data-own-attendance");
+    const calendarAt = html.indexOf('data-calendar="google"');
+    const resultsAt = html.indexOf("data-results");
+
+    // Assert — thank-you, create link, then own result, calendar, and best times
+    assert.ok(editAt >= 0 && inviteAt > editAt);
+    assert.ok(ownAt > inviteAt && calendarAt > inviteAt && resultsAt > calendarAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {
@@ -139,6 +171,31 @@ describe("saved answer confirmation", () => {
       /href="\/create\?utm_source=event&amp;utm_medium=participant_cta&amp;from=abc"/,
     );
     assert.ok(resultsAt >= 0 && pillAt > resultsAt);
+  });
+
+  it("keeps a reopened attendance choice in the card and the older pill under the results", () => {
+    // Arrange / Act
+    const html = render(
+      "ja",
+      <ParticipantSavedScreen
+        justSaved={false}
+        eventTitle="金曜の出欠"
+        displayName="田中"
+        eventPath="/e/abc"
+        onEdit={() => undefined}
+        leading={<ul data-own-attendance="">参加</ul>}
+      >
+        <p data-results="">results</p>
+      </ParticipantSavedScreen>,
+    );
+    const ownAt = html.indexOf("data-own-attendance");
+    const editAt = html.indexOf("回答済み・変更する");
+    const resultsAt = html.indexOf("data-results");
+    const pillAt = html.indexOf('data-cta-placement="participant_cta"');
+
+    // Assert — reopening is not the success moment, so the choice stays in the card
+    assert.equal(html.includes("data-answer-done-create"), false);
+    assert.ok(ownAt >= 0 && editAt > ownAt && resultsAt > editAt && pillAt > resultsAt);
   });
 
   it("does not invite someone to host before they submit an answer", () => {

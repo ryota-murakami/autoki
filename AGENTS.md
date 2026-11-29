@@ -24,4 +24,4 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 
 E2E uses a real local libsql file, `data/e2e.db`, the Drizzle schema, and the migrations in `drizzle/`. Do not mock the database, do not use an in-memory client, and do not connect E2E to production Turso. `pnpm test:e2e` resets that file, applies the migrations, and loads a fixture set before `next start`. `pnpm e2e:db:reset` does the reset alone. `E2E_FIXTURE=crowd` loads the large set. Specs must create data through the browser. Fixtures are only prerequisite rows. Pages use `?internal=1`. Event titles start with `[test]`.
 
-When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage.
+When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage. 回答直後の作成導線はスクロールなしで見える位置を守る（成長施策・E2E で担保）。
