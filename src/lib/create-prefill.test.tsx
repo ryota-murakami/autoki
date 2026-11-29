@@ -182,7 +182,7 @@ describe("source event prefill", () => {
     assert.equal(createSeedFromPublicEvent({ error: "not_found" }, "ja"), null);
     assert.equal(createSeedFromPublicEvent({ title: "定例", organizerTimezone: "Not/AZone", dateMode: "range" }, "en"), null);
     assert.match(html, /id="title"[^>]*value=""/);
-    assert.match(html, /回答おつかれさま。登録なし・約30秒で、次の集まりを作れます。/);
+    assert.match(html, /回答おつかれさま。登録なし・約1分で、次の集まりを作れます。/);
     assert.equal(html.includes("設定をコピーしました"), false);
     assert.equal(html.includes("12月8日"), false);
     assert.equal(selectValue(html, "timeStart"), "540");

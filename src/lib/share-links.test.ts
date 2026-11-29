@@ -4,6 +4,8 @@ import { parseCreatePrefill } from "@/lib/create-prefill";
 import { en, formatMessage, getMessages, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
+  ANSWER_DONE_CREATE_PLACEMENT,
+  ANSWER_DONE_UTM_MEDIUM,
   ORGANIZER_COPY_PLACEMENT,
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
   SHARE_CHANNELS,
@@ -16,8 +18,8 @@ import {
   footerHref,
   isParticipantCreateWelcome,
   lineShareHref,
+  answerDoneCreateHref,
   organizerCopyHref,
-  participantAfterSubmitHref,
   participantCtaHref,
   xShareHref,
 } from "@/lib/share-links";
@@ -208,39 +210,38 @@ describe("participant create links", () => {
     assert.equal(participantCtaHref("ja", "../secret"), jaHref);
   });
 
-  it("sends the after-submit card to create with its own medium and the source event", () => {
+  it("sends the answer-done link to create with its own medium and the source event", () => {
     // Arrange
-    const jaHref = participantAfterSubmitHref("ja", "abc");
-    const enHref = participantAfterSubmitHref("en", "HiKaAFLmbW");
-    const bare = participantAfterSubmitHref("en");
+    const jaHref = answerDoneCreateHref("ja", "abc");
+    const enHref = answerDoneCreateHref("en", "HiKaAFLmbW");
+    const koHref = answerDoneCreateHref("ko", "abc");
+    const bare = answerDoneCreateHref("en");
 
     // Act
     const prefill = parseCreatePrefill(enHref.split("?")[1] ?? "");
 
     // Assert
-    assert.equal(
-      jaHref,
-      "/create?utm_source=event&utm_medium=participant_after_submit&from=abc",
-    );
+    assert.equal(jaHref, "/create?utm_source=event&utm_medium=answer_done&from=abc");
     assert.equal(
       enHref,
-      "/en/create?utm_source=event&utm_medium=participant_after_submit&from=HiKaAFLmbW",
+      "/en/create?utm_source=event&utm_medium=answer_done&from=HiKaAFLmbW",
     );
-    assert.equal(
-      bare,
-      "/en/create?utm_source=event&utm_medium=participant_after_submit",
-    );
-    assert.equal(participantAfterSubmitHref("ja", "has.dot"), participantAfterSubmitHref("ja"));
-    assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
-    assert.equal(jaHref.includes(PARTICIPANT_AFTER_SUBMIT_PLACEMENT), true);
+    assert.equal(koHref, "/ko/create?utm_source=event&utm_medium=answer_done&from=abc");
+    assert.equal(bare, "/en/create?utm_source=event&utm_medium=answer_done");
+    assert.equal(answerDoneCreateHref("ja", "has.dot"), answerDoneCreateHref("ja"));
+    assert.equal(ANSWER_DONE_CREATE_PLACEMENT, "answer_done_create");
+    assert.equal(ANSWER_DONE_UTM_MEDIUM, "answer_done");
+    assert.equal(jaHref.includes("answer_done_create"), false);
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);
     assert.equal(prefill.from, "HiKaAFLmbW");
     assert.equal(isParticipantCreateWelcome(jaHref.split("?")[1] ?? ""), true);
     assert.equal(isParticipantCreateWelcome(enHref.split("?")[1] ?? ""), true);
+    assert.equal(isParticipantCreateWelcome(koHref.split("?")[1] ?? ""), true);
     assert.equal(eventIdFromEventPath("/e/abc"), "abc");
     assert.equal(eventIdFromEventPath("/en/e/HiKaAFLmbW"), "HiKaAFLmbW");
+    assert.equal(eventIdFromEventPath("/ko/e/abc"), "abc");
     assert.equal(eventIdFromEventPath("/e/abc?key=secret"), "abc");
     assert.equal(eventIdFromEventPath("/en/e/abc/results"), "abc");
     assert.equal(eventIdFromEventPath("/e/has.dot"), null);
@@ -249,15 +250,18 @@ describe("participant create links", () => {
 
   it("greets participant create links and leaves footer, other campaigns, and prefill alone", () => {
     // Arrange
+    const answerDone = "utm_source=event&utm_medium=answer_done";
     const afterSubmit = "utm_source=event&utm_medium=participant_after_submit";
     const pill = "?utm_source=event&utm_medium=participant_cta";
-    const withPrefill = `${afterSubmit}&tz=Asia/Tokyo&title=Tokyo%20sync&template=meeting`;
+    const withPrefill = `${answerDone}&tz=Asia/Tokyo&title=Tokyo%20sync&template=meeting`;
 
     // Act
     const prefill = parseCreatePrefill(withPrefill);
 
-    // Assert — the greeting is only the two participant mediums
+    // Assert — the greeting is the invitee create links, including links already sent
+    assert.equal(isParticipantCreateWelcome(answerDone), true);
     assert.equal(isParticipantCreateWelcome(afterSubmit), true);
+    assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
     assert.equal(isParticipantCreateWelcome(pill), true);
     assert.equal(isParticipantCreateWelcome(withPrefill), true);
     assert.equal(isParticipantCreateWelcome("utm_source=event&utm_medium=footer"), false);

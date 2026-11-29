@@ -148,6 +148,12 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     loadEvent();
   }, [eventId]);
 
+  useEffect(() => {
+    if (!submitted) return;
+    // The grid is often scrolled. The thank-you and the create link are at the top.
+    window.scrollTo(0, 0);
+  }, [submitted]);
+
   const showSaved = (submitted || hasStoredAnswer) && !editing;
 
   useEffect(() => {

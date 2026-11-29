@@ -240,8 +240,25 @@ export function participantCtaHref(locale: Locale, eventId?: string | null): str
   return trackedCreateHref(locale, "participant_cta", eventId);
 }
 
-/** Analytics `placement` for {@link ParticipantAfterSubmitCard}. Same string as its utm medium. */
+/**
+ * Older `utm_medium` for the post-answer card.
+ *
+ * New clicks use {@link ANSWER_DONE_UTM_MEDIUM}. This stays so a link that
+ * was already opened still gets the create-page greeting.
+ */
 export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as const;
+
+/** `cta_click` placement for the link shown the moment an answer is saved. */
+export const ANSWER_DONE_CREATE_PLACEMENT = "answer_done_create" as const;
+
+/**
+ * `utm_medium` on that link.
+ *
+ * Shorter than {@link ANSWER_DONE_CREATE_PLACEMENT}. The click event uses
+ * the placement. The next page view uses this medium, with the same
+ * `utm_source=event` and `from` pattern as {@link participantCtaHref}.
+ */
+export const ANSWER_DONE_UTM_MEDIUM = "answer_done" as const;
 
 /**
  * Analytics `placement` for {@link OrganizerCopyLink}.
@@ -252,23 +269,24 @@ export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as 
 export const ORGANIZER_COPY_PLACEMENT = "organizer_copy" as const;
 
 /**
- * Create-form link for the card shown the moment an answer is saved.
+ * Create-form link shown the moment an answer is saved.
  *
- * {@link ParticipantAfterSubmitCard} renders this. Medium matches
- * {@link PARTICIPANT_AFTER_SUBMIT_PLACEMENT} so the next page view is not
- * mixed with the older {@link participantCtaHref} pill. `from` is the
- * event they answered, so {@link parseCreatePrefill} can copy that event.
+ * {@link ParticipantAfterSubmitCard} renders this. The medium is
+ * {@link ANSWER_DONE_UTM_MEDIUM}, separate from the older
+ * {@link participantCtaHref} pill. `from` is the event they answered, so
+ * {@link parseCreatePrefill} can copy that event. The path keeps the
+ * page locale: Japanese stays `/create`, English `/en/create`, Korean `/ko/create`.
  *
- * @param locale - UI language. English stays under `/en`.
+ * @param locale - UI language taken from the answer page URL.
  * @param eventId - Public event id. Omitted when missing or not a public id.
- * @returns `/create` or `/en/create` plus `utm_source=event&utm_medium=participant_after_submit`.
+ * @returns Locale create path plus `utm_source=event&utm_medium=answer_done`.
  * @example
  * ```ts
- * participantAfterSubmitHref("en", "abc");
+ * answerDoneCreateHref("en", "abc");
  * ```
  */
-export function participantAfterSubmitHref(locale: Locale, eventId?: string | null): string {
-  return trackedCreateHref(locale, PARTICIPANT_AFTER_SUBMIT_PLACEMENT, eventId);
+export function answerDoneCreateHref(locale: Locale, eventId?: string | null): string {
+  return trackedCreateHref(locale, ANSWER_DONE_UTM_MEDIUM, eventId);
 }
 
 /**
@@ -295,25 +313,30 @@ export function organizerCopyHref(locale: Locale, eventId?: string | null): stri
  * Whether `/create` should greet someone who just left an invitee page.
  *
  * {@link CreateEventForm} reads this from the query on mount. Only the
- * post-answer card and the older participant pill qualify. Footer,
+ * post-answer link and the older participant pill qualify. Footer,
  * {@link organizerCopyHref}, and other campaigns stay a normal form so an
  * organizer is not greeted as someone who just answered. `title` and
  * `template` still fill the fields when those params are present. `from` is
- * a separate copy of the public event.
+ * a separate copy of the public event. Links already sent with
+ * `participant_after_submit` still qualify.
  *
  * @param search - Query string with or without a leading `?`.
  * @returns True when `utm_source` is `event` and the medium is a participant create link.
  * @example
  * ```ts
- * isParticipantCreateWelcome("utm_source=event&utm_medium=participant_after_submit");
+ * isParticipantCreateWelcome("utm_source=event&utm_medium=answer_done");
  * ```
  */
 export function isParticipantCreateWelcome(search: string): boolean {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (params.get("utm_source") !== "event") return false;
   const medium = params.get("utm_medium");
-  // The two invitee prompts. Organizer copy and the footer are different visits.
-  return medium === "participant_cta" || medium === PARTICIPANT_AFTER_SUBMIT_PLACEMENT;
+  // Invitee prompts only. Organizer copy and the footer are different visits.
+  return (
+    medium === "participant_cta" ||
+    medium === PARTICIPANT_AFTER_SUBMIT_PLACEMENT ||
+    medium === ANSWER_DONE_UTM_MEDIUM
+  );
 }
 
 /**
@@ -335,7 +358,7 @@ export function footerHref(locale: Locale): string {
 
 function trackedCreateHref(
   locale: Locale,
-  medium: "participant_cta" | "participant_after_submit" | "footer" | "organizer_copy",
+  medium: "participant_cta" | "answer_done" | "footer" | "organizer_copy",
   eventId?: string | null,
 ): string {
   const params = new URLSearchParams({

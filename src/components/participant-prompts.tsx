@@ -8,10 +8,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
-  PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
+  ANSWER_DONE_CREATE_PLACEMENT,
+  answerDoneCreateHref,
   eventIdFromEventPath,
   footerHref,
-  participantAfterSubmitHref,
   participantCtaHref,
 } from "@/lib/share-links";
 
@@ -71,12 +71,14 @@ export function confirmedParticipantLead(input: {
 }
 
 /**
- * Invitation in the confirmation, the moment an answer is saved.
+ * Create link shown the moment an answer is saved.
  *
- * {@link ParticipantSavedScreen} renders this above the edit button and
- * above the results list. It is not a dialog. The click is a `cta_click`
- * with placement {@link PARTICIPANT_AFTER_SUBMIT_PLACEMENT} and the event
- * path, separate from the older `participant_cta` pill.
+ * {@link ParticipantSavedScreen} renders this after the confirmation and
+ * before the results, so a phone sees it without scrolling past the best
+ * times. It is not a dialog and it does not replace the thank-you. The
+ * click is a `cta_click` with placement {@link ANSWER_DONE_CREATE_PLACEMENT}.
+ * The href uses `utm_medium=answer_done` and keeps the page locale. The
+ * older `participant_cta` pill is a different visit and is not rendered here.
  *
  * @param eventPath - Locale event path, such as `/e/abc` or `/en/e/abc`.
  * @example
@@ -86,39 +88,36 @@ export function confirmedParticipantLead(input: {
  */
 export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string }) {
   const { t, locale } = useI18n();
-  const href = participantAfterSubmitHref(locale, eventIdFromEventPath(eventPath));
+  const eventId = eventIdFromEventPath(eventPath);
+  const href = answerDoneCreateHref(locale, eventId);
 
   return (
     <section
-      data-participant-after-submit=""
-      className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900 dark:bg-emerald-950/40"
+      data-answer-done-create=""
+      className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40"
     >
-      <h2 className="text-base font-bold leading-snug text-slate-900 dark:text-slate-50">
+      <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50">
         {t.growth.afterSubmit.title}
-      </h2>
-      <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-        {t.growth.afterSubmit.body}
       </p>
       <Link
         href={href}
-        data-cta-placement={PARTICIPANT_AFTER_SUBMIT_PLACEMENT}
+        data-cta-placement={ANSWER_DONE_CREATE_PLACEMENT}
         data-event-path={eventPath}
         onClick={() => {
           trackClientEvent("cta_click", {
-            placement: PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
+            placement: ANSWER_DONE_CREATE_PLACEMENT,
             path: eventPath,
+            // Lets a [test] event drop out of the human cta total.
+            ...(eventId ? { eventId } : {}),
           });
         }}
         className={cn(
-          buttonVariants({ variant: "outline", size: "lg" }),
-          "mt-3 h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center text-balance leading-snug",
+          buttonVariants({ variant: "default", size: "lg" }),
+          "mt-2 h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center text-balance leading-snug",
         )}
       >
         {t.growth.afterSubmit.cta}
       </Link>
-      <p className="mt-2 text-center text-xs leading-5 text-emerald-800/80 dark:text-emerald-200/80">
-        {t.growth.afterSubmit.checklist}
-      </p>
     </section>
   );
 }
@@ -127,9 +126,10 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * Confirmation after an invitee stores an answer.
  *
  * {@link SharePageClient} renders this instead of the answer form.
- * On a fresh save the person's own result stays first. The host card is one
- * outline action under the results. {@link savedAnswerCreatePrompt} puts that
- * card here, and the older pill under `children` when the page is only reopened.
+ * On a fresh save the thank-you stays first. The create link sits under that
+ * card and above the results, so it is on screen before the best times.
+ * {@link savedAnswerCreatePrompt} puts that link here. A reopened answer
+ * keeps the older pill under the results instead.
  *
  * @param justSaved - True when this session just submitted or updated.
  * @param eventTitle - Name of the gathering they answered.
@@ -138,7 +138,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * @param onEdit - Opens the answer form again.
  * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
  * @param leading - Own attendance, shown inside the confirmation before edit.
- * @param children - Results that stay above the host card.
+ * @param children - Results shown under the create link.
  * @example
  * ```tsx
  * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" onEdit={() => undefined} />
@@ -185,13 +185,13 @@ export function ParticipantSavedScreen({
           </Button>
         </CardContent>
       </Card>
-      {children}
-      {/* Fresh save: one outline create action under the person's own result. */}
+      {/* Fresh save: above the results, so a phone sees it without scrolling. */}
       {prompt === "after_submit" ? (
-        <div className="mt-6">
+        <div className="mt-4">
           <ParticipantAfterSubmitCard eventPath={eventPath} />
         </div>
       ) : null}
+      {children}
       {/* A confirmed reopen already placed this pill under the decided time. */}
       {prompt === "legacy_pill" && !hideReturnCta ? (
         <ParticipantCreateCta eventPath={eventPath} />

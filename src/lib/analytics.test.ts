@@ -638,6 +638,45 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.utm[0]?.medium, "share");
   });
 
+  it("counts an answer-done create click in the same cta total as the older pill", () => {
+    // Arrange
+    const rows = [
+      {
+        type: "cta_click",
+        createdAt: "2026-11-28T01:00:00.000Z",
+        visitorId: "visitor-answerdone0001",
+        path: "/e/abc",
+        metadata: '{"placement":"answer_done_create","eventId":"abc"}',
+        internal: 0,
+      },
+      {
+        type: "cta_click",
+        createdAt: "2026-11-28T01:05:00.000Z",
+        visitorId: "visitor-answerdone0002",
+        path: "/e/def",
+        metadata: '{"placement":"participant_cta"}',
+        internal: 0,
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-11-28T00:59:00.000Z",
+        visitorId: "visitor-answerdone0001",
+        path: "/e/abc",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — a new placement still lands in ctaClicks and leaves the other counters alone
+    assert.equal(summary.totals.ctaClicks, 2);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.eventsCreated, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.daily[0]?.ctaClicks, 2);
+  });
+
   it("lists organizer_copy in the utm table when create is opened from that link", () => {
     // Arrange
     const rows = [

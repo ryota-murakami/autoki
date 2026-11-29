@@ -335,15 +335,13 @@ export const ko = {
   growth: {
     participantCta: "내 일정도 만들기 — 무료, 가입 없음",
     footerBrand: "Autoki로 만들었습니다",
-    participantWelcome: "답을 보냈습니다. 가입 없이, 약 30초면 다음 모임을 만들 수 있습니다.",
+    participantWelcome: "답을 보냈습니다. 가입 없이, 약 1분이면 다음 모임을 만들 수 있습니다.",
     participantWelcomeCopied: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
     organizerCopy: "이 일정을 바탕으로 새로 만들기",
     recentCopy: "전에 만든 일정으로 만들기",
     afterSubmit: {
-      title: "이번에는 내가 주최",
-      body: "답은 저장되었습니다. 정할 모임이 있으면 같은 방법으로 링크를 만들 수 있습니다.",
-      cta: "만들기 — 가입 없음, 약 30초",
-      checklist: "무료 / 가입 없음 / 링크만 보내면 됩니다",
+      title: "내 일정 조정도 만들 수 있어요",
+      cta: "무료로 만들기 (가입 없음·약 1분)",
     },
   },
   results: {

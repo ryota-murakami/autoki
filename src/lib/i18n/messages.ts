@@ -350,11 +350,10 @@ export type Messages = {
     /** Heading above `/create` for events this device already made. Hidden when there are none. */
     recentCopy: string;
     afterSubmit: {
+      /** One line above the button, after the answer is saved. */
       title: string;
-      body: string;
+      /** Button. Free, no account, about a minute. */
       cta: string;
-      /** One short line under the button: free, no account, send a link. */
-      checklist: string;
     };
   };
   datePicker: {
@@ -714,16 +713,14 @@ export const ja: Messages = {
     participantCta: "あなたも日程調整を作る（無料・登録不要）",
     footerBrand: "あうときで作成",
     participantWelcome:
-      "回答おつかれさま。登録なし・約30秒で、次の集まりを作れます。",
+      "回答おつかれさま。登録なし・約1分で、次の集まりを作れます。",
     participantWelcomeCopied:
       "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
     organizerCopy: "この予定をもとに新しく作る",
     recentCopy: "前に作った予定から作る",
     afterSubmit: {
-      title: "次は、あなたの集まりを作る",
-      body: "回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。",
-      cta: "登録なしで作る（約30秒）",
-      checklist: "無料 / 登録不要 / リンクを送るだけ",
+      title: "自分の日程調整も作れます",
+      cta: "無料で作る（登録不要・約1分）",
     },
   },
   results: {
@@ -1170,16 +1167,14 @@ export const en = {
     participantCta: "Create your own poll — free, no sign-up",
     footerBrand: "Made with Autoki",
     participantWelcome:
-      "Nice work answering. No sign-up — about 30 seconds to create the next gathering.",
+      "Nice work answering. No sign-up — about a minute to create the next gathering.",
     participantWelcomeCopied:
       "Settings were copied from the event you answered. Change anything you like.",
     organizerCopy: "Create a new one from this",
     recentCopy: "Create from a previous event",
     afterSubmit: {
-      title: "Your turn to host",
-      body: "Your answer is saved. If you have a gathering to plan, you can make the link the same way.",
-      cta: "Create one — no sign-up, ~30 sec",
-      checklist: "Free / No sign-up / Just send the link",
+      title: "You can make your own poll",
+      cta: "Create one free — no sign-up, ~1 min",
     },
   },
   results: {

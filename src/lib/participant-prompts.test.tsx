@@ -8,13 +8,13 @@ import {
   ParticipantSavedScreen,
 } from "@/components/participant-prompts";
 import { I18nProvider } from "@/lib/i18n/provider";
-import { PARTICIPANT_AFTER_SUBMIT_PLACEMENT } from "@/lib/share-links";
+import { ANSWER_DONE_CREATE_PLACEMENT } from "@/lib/share-links";
 
-function render(locale: "ja" | "en", node: ReactNode): string {
+function render(locale: "ja" | "en" | "ko", node: ReactNode): string {
   return renderToStaticMarkup(<I18nProvider locale={locale}>{node}</I18nProvider>);
 }
 
-function savedScreen(locale: "ja" | "en", justSaved: boolean, eventPath: string): string {
+function savedScreen(locale: "ja" | "en" | "ko", justSaved: boolean, eventPath: string): string {
   return render(
     locale,
     <ParticipantSavedScreen
@@ -64,58 +64,62 @@ describe("confirmed participant lead", () => {
 });
 
 describe("saved answer confirmation", () => {
-  it("shows the saved answer before one outline host invitation under the results", () => {
+  it("shows a create link under the thank-you and above the results", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
-    const inviteAt = html.indexOf("data-participant-after-submit");
+    const inviteAt = html.indexOf("data-answer-done-create");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — success copy and edit, then results, then one quieter create action
+    // Assert — confirmation first, then one create link, then the results
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
-    assert.match(html, /次は、あなたの集まりを作る/);
-    assert.match(
-      html,
-      /回答できました。予定を決めたい集まりがあれば、同じやり方でリンクを作れます。/,
-    );
-    assert.match(html, /登録なしで作る（約30秒）/);
-    assert.match(html, /無料 \/ 登録不要 \/ リンクを送るだけ/);
-    const placementAt = html.indexOf('data-cta-placement="participant_after_submit"');
+    assert.match(html, /自分の日程調整も作れます/);
+    assert.match(html, /無料で作る（登録不要・約1分）/);
+    assert.equal(html.includes("回答できました。予定を決めたい集まりがあれば"), false);
+    const placementAt = html.indexOf('data-cta-placement="answer_done_create"');
     const inviteLink = html.slice(html.lastIndexOf("<a ", placementAt), html.indexOf(">", placementAt) + 1);
     assert.match(inviteLink, /min-h-12/);
     assert.match(inviteLink, /\bw-full\b/);
-    assert.match(inviteLink, /border/);
-    assert.equal(inviteLink.includes("bg-emerald-600"), false);
-    assert.equal(inviteLink.includes("h-9"), false);
+    assert.match(inviteLink, /bg-emerald-600/);
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
-    assert.ok(editAt >= 0 && resultsAt > editAt && inviteAt > resultsAt);
+    assert.equal(html.includes("data-participant-after-submit"), false);
+    assert.ok(editAt >= 0 && inviteAt > editAt && resultsAt > inviteAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {
     // Arrange / Act
     const ja = savedScreen("ja", true, "/e/abc");
     const en = savedScreen("en", true, "/en/e/abc");
+    const ko = savedScreen("ko", true, "/ko/e/abc");
 
     // Assert
     assert.match(
       ja,
-      /href="\/create\?utm_source=event&amp;utm_medium=participant_after_submit&amp;from=abc"/,
+      /href="\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
     );
-    assert.match(ja, /data-cta-placement="participant_after_submit"/);
+    assert.match(ja, /data-cta-placement="answer_done_create"/);
     assert.match(ja, /data-event-path="\/e\/abc"/);
-    assert.equal(PARTICIPANT_AFTER_SUBMIT_PLACEMENT, "participant_after_submit");
-    assert.match(en, /Your turn to host/);
-    assert.match(en, /Your answer is saved/);
-    assert.match(en, /Create one — no sign-up, ~30 sec/);
-    assert.match(en, /Free \/ No sign-up \/ Just send the link/);
+    assert.equal(ANSWER_DONE_CREATE_PLACEMENT, "answer_done_create");
+    assert.match(en, /You can make your own poll/);
+    assert.match(en, /Availability submitted/);
+    assert.match(en, /Create one free — no sign-up, ~1 min/);
     assert.match(
       en,
-      /href="\/en\/create\?utm_source=event&amp;utm_medium=participant_after_submit&amp;from=abc"/,
+      /href="\/en\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
     );
-    assert.match(en, /data-cta-placement="participant_after_submit"/);
+    assert.match(en, /data-cta-placement="answer_done_create"/);
     assert.match(en, /data-event-path="\/en\/e\/abc"/);
     assert.match(en, /Answered · edit/);
+    assert.match(ko, /내 일정 조정도 만들 수 있어요/);
+    assert.match(ko, /무료로 만들기 \(가입 없음·약 1분\)/);
+    assert.match(ko, /답변을 보냈습니다/);
+    assert.match(
+      ko,
+      /href="\/ko\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
+    );
+    assert.match(ko, /data-cta-placement="answer_done_create"/);
+    assert.match(ko, /data-event-path="\/ko\/e\/abc"/);
   });
 
   it("keeps the older create pill under the results when a saved answer is only reopened", () => {
@@ -127,8 +131,8 @@ describe("saved answer confirmation", () => {
     // Assert — no second card, and the pill stays below the results
     assert.match(html, /このブラウザでは回答済みです/);
     assert.match(html, /田中/);
-    assert.equal(html.includes("data-participant-after-submit"), false);
-    assert.equal(html.includes("回答できました"), false);
+    assert.equal(html.includes("data-answer-done-create"), false);
+    assert.equal(html.includes("自分の日程調整も作れます"), false);
     assert.match(html, /あなたも日程調整を作る（無料・登録不要）/);
     assert.match(
       html,
@@ -165,9 +169,9 @@ describe("saved answer confirmation", () => {
     assert.match(html, /マスをタップして、名前を入れて送信/);
     assert.match(html, /noValidate/);
     assert.equal(html.includes("required"), false);
-    assert.equal(html.includes("data-participant-after-submit"), false);
-    assert.equal(html.includes("回答できました"), false);
-    assert.equal(html.includes("participant_after_submit"), false);
+    assert.equal(html.includes("data-answer-done-create"), false);
+    assert.equal(html.includes("自分の日程調整も作れます"), false);
+    assert.equal(html.includes("answer_done"), false);
   });
 
   it("keeps the send button in view and swaps the hint for a tally after a slot is chosen", () => {
