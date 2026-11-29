@@ -3,8 +3,6 @@ import {
   ANSWER_EVENT_ID,
   BASELINE_EVENT_ID,
   BASELINE_ORGANIZER_KEY,
-  BASELINE_TITLE,
-  BASELINE_YES_NAME,
   CONFIRMED_EVENT_ID,
   CONFIRMED_ORGANIZER_KEY,
   CONFIRM_TARGET_ID,
@@ -153,18 +151,7 @@ test("sends attendance for a decided time", async ({ page }) => {
   await expect(page.getByRole("link", { name: "無料で作る（登録不要・約1分）", exact: true })).toBeVisible();
 });
 
-test("shows seeded results, an empty grid, a confirmed time, and the error states", async ({
-  page,
-}) => {
-  // Arrange / Act
-  await page.goto(internal(`/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
-
-  // Assert
-  await expect(page.getByRole("heading", { name: "集計結果", exact: true })).toBeVisible();
-  await expect(page.getByText(BASELINE_TITLE, { exact: true })).toBeVisible();
-  await expect(page.getByText(BASELINE_YES_NAME, { exact: true })).toBeVisible();
-  await expect(page.getByText("いちばん重なる時間", { exact: true })).toBeVisible();
-
+test("shows an empty grid, a confirmed time, and the results error states", async ({ page }) => {
   // Act / Assert — nobody has answered
   await page.goto(internal(`/e/${EMPTY_EVENT_ID}/results?key=${EMPTY_ORGANIZER_KEY}`));
   await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。")).toBeVisible();

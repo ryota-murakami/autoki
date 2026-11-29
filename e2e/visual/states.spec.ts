@@ -11,7 +11,6 @@ import {
   SLOT_EVENT_ID,
   SLOT_ORGANIZER_KEY,
 } from "../fixtures/baseline";
-import { publicPaths } from "../public-paths";
 import { FIXED_ISO } from "./clock";
 import { expect, shoot, test } from "./shot";
 
@@ -403,17 +402,4 @@ test("English browser sees the language banner", async ({ browser }, testInfo) =
   } finally {
     await context.close();
   }
-});
-
-test("one diary post is on screen", async ({ page }) => {
-  // Arrange
-  const post = publicPaths().find((pathname) => pathname.startsWith("/blog/") && pathname !== "/blog");
-  expect(post).toBeTruthy();
-
-  // Act
-  await page.goto(internal(post!));
-
-  // Assert
-  await expect(page.getByRole("button", { name: "リンクをコピー", exact: true })).toBeVisible();
-  await shoot(page, "blog-post-ja");
 });

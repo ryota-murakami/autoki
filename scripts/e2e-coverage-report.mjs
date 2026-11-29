@@ -5,6 +5,7 @@ import istanbulLibReport from "istanbul-lib-report";
 import istanbulReports from "istanbul-reports";
 import { CoverageReport } from "monocart-coverage-reports";
 import { browserCoverageToIstanbul } from "./e2e-browser-coverage.mjs";
+import { isAppCoverageFile, isDiaryContentPath } from "../e2e/coverage.config.mjs";
 
 /**
  * Index `*.map` files under `.next` by filename.
@@ -38,18 +39,14 @@ const outputDir = path.join(root, "coverage-e2e");
 const rawDir = path.join(root, "coverage-raw");
 
 /**
- * Keep app source and drop tests, generated files, and dependencies.
+ * Keep application source. Diary files stay out. The rule lives in
+ * {@link isAppCoverageFile}.
  *
  * @param sourcePath - Path after {@link normalizeSource}.
  * @returns Whether the file belongs in the E2E coverage total.
  */
 function keepSource(sourcePath) {
-  if (!sourcePath.startsWith("src/app/") && !sourcePath.startsWith("src/components/") && !sourcePath.startsWith("src/lib/")) {
-    return false;
-  }
-  if (sourcePath.includes(".test.") || sourcePath.includes(".spec.")) return false;
-  if (sourcePath.endsWith(".d.ts")) return false;
-  return true;
+  return isAppCoverageFile(sourcePath);
 }
 
 /**
@@ -63,6 +60,8 @@ function keepSource(sourcePath) {
  */
 function normalizeSource(filePath) {
   const value = filePath.replaceAll("\\", "/");
+  // Article markdown is content, even when a source map names the file.
+  if (isDiaryContentPath(value)) return value;
   // Source maps sometimes append a trailing token. Keep the repo path only.
   const match = value.match(/src\/(?:app|components|lib)\/[^"'?\s}]+?\.(?:tsx?|jsx?|mjs|cjs)/);
   if (match) return match[0];
@@ -301,6 +300,7 @@ const lines = [
   "",
   `Lines ${total.lines?.pct ?? "n/a"}% · branches ${total.branches?.pct ?? "n/a"}% · functions ${total.functions?.pct ?? "n/a"}%.`,
   "Files the server never loaded are listed as never loaded. They are not v8-ignored.",
+  "Diary files under `content/blog` are out of scope (`e2e/coverage.config.mjs`). The index and one Japanese post and one English post are the cases.",
   "Static pages and `llms.txt` run during `next build`, not during `next start`, so a request does not execute them again.",
   "Turbopack's one-line client bundles do not yield branch maps. A client file whose server branches are all zero drops that branch map; the line and function rows still come from the bytes the browser ran.",
   "",

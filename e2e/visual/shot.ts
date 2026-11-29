@@ -51,13 +51,14 @@ export async function shoot(page: Page, name: string): Promise<void> {
 /**
  * Turn a pathname into a screenshot stem.
  *
- * `/` becomes `home`. Other slashes become `__` so one directory holds
- * every public page.
+ * `/` becomes `home`. Slashes become hyphens, so
+ * `/en/blog/2026-10-22-hello` is `en-blog-2026-10-22-hello`. Hyphens that
+ * are already in a slug stay. The stem matches the committed WebP files.
  *
  * @param pathname - Path with no query.
  * @returns A stem with no slashes.
  */
 export function shotName(pathname: string): string {
   if (pathname === "/") return "home";
-  return pathname.replace(/^\//, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/_+$/, "");
+  return pathname.replace(/^\//, "").replaceAll("/", "-");
 }

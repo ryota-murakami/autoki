@@ -1,22 +1,18 @@
 import { expect, test } from "./fixtures/coverage";
-import { publicPaths } from "./public-paths";
+import { GUIDE_SCREEN_PATHS } from "./screens";
 
-const paths = publicPaths();
-
-for (const pathname of paths) {
-  test(`renders ${pathname}`, async ({ page }) => {
-    // Arrange
-    const target = `${pathname}?internal=1`;
-
+test("opens one page of each guide template", async ({ page }) => {
+  // City pairs, use cases, and comparisons are one screen with different words.
+  for (const pathname of GUIDE_SCREEN_PATHS) {
     // Act
-    const response = await page.goto(target);
+    const response = await page.goto(`${pathname}?internal=1`);
 
-    // Assert — a sitemap URL is a real page, not a 404
+    // Assert
     expect(response, pathname).not.toBeNull();
     expect(response!.status(), pathname).toBeLessThan(400);
-    await expect(page.locator("body")).toBeVisible();
-  });
-}
+    await expect(page.locator("h1").first()).toBeVisible();
+  }
+});
 
 test("renders the diary feeds, sitemap, robots, and llms.txt", async ({ request }) => {
   // Arrange

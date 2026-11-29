@@ -2,6 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import ts from "typescript";
 import { TraceMap, eachMapping } from "@jridgewell/trace-mapping";
+import { isDiaryContentPath } from "../e2e/coverage.config.mjs";
 
 /**
  * Turn Playwright JS coverage into Istanbul data for `src/`.
@@ -125,6 +126,8 @@ async function loadMap(maps, mapName, mapIndex) {
  */
 function normalizeSource(filePath) {
   const value = String(filePath).replaceAll("\\", "/");
+  // A mapping into a diary file is the article, not the renderer.
+  if (isDiaryContentPath(value)) return null;
   const match = value.match(/src\/(?:app|components|lib)\/[^"'?\s}]+?\.(?:tsx?|jsx?|mjs|cjs)/);
   return match ? match[0] : null;
 }

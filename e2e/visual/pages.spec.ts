@@ -1,9 +1,7 @@
-import { publicPaths } from "../public-paths";
+import { VISUAL_PAGE_PATHS } from "../screens";
 import { expect, shoot, shotName, test } from "./shot";
 
-const paths = publicPaths();
-
-for (const pathname of paths) {
+for (const pathname of VISUAL_PAGE_PATHS) {
   test(`shows ${pathname}`, async ({ page }) => {
     // Arrange / Act
     const response = await page.goto(`${pathname}?internal=1`);

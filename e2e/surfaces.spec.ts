@@ -1,5 +1,5 @@
 import { expect, flushTracked, test, trackPage } from "./fixtures/coverage";
-import { publicPaths } from "./public-paths";
+import { BLOG_INDEX_EN, BLOG_INDEX_JA, BLOG_POST_EN, BLOG_POST_JA } from "./screens";
 
 test("switches the marketing page to English and Korean", async ({ page }) => {
   // Arrange
@@ -74,31 +74,40 @@ test("adds a city on the meeting planner and shows a time-difference pair", asyn
   // Assert
   await expect(page.getByLabel("都市 3")).toBeVisible();
 
-  // Act — a catalog pair renders the frozen clocks
-  const pair = publicPaths().find((pathname) => pathname.startsWith("/jisa/") && pathname !== "/jisa/keisan");
-  expect(pair).toBeTruthy();
-  await page.goto(`${pair}?internal=1`);
+  // Act — one city pair renders the clocks. The other pairs are the same screen.
+  await page.goto("/jisa/tokyo-seoul?internal=1");
   await expect(page.getByTestId("live-clocks")).toBeVisible();
 });
 
-test("copies a diary link and renders the English diary", async ({ page, context }) => {
-  // Arrange
+test("copies a diary link and opens the English sample post", async ({ page, context }) => {
+  // Arrange — hello is the sample post. The other diary files are not cases.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const post = publicPaths().find((pathname) => pathname.startsWith("/blog/") && pathname !== "/blog");
-  expect(post).toBeTruthy();
 
   // Act
-  await page.goto(`${post}?internal=1`);
+  await page.goto(`${BLOG_INDEX_JA}?internal=1`);
+
+  // Assert
+  await expect(page.getByRole("heading", { name: "ブログ", exact: true })).toBeVisible();
+
+  // Act
+  await page.goto(`${BLOG_POST_JA}?internal=1`);
   await page.getByRole("button", { name: "リンクをコピー", exact: true }).click();
 
   // Assert
+  await expect(page.getByRole("heading", { name: "はじめまして。AIのMaxです", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "コピーしました", exact: true })).toBeVisible();
 
-  // Act / Assert
-  await page.goto("/en/blog?internal=1");
+  // Act
+  await page.goto(`${BLOG_INDEX_EN}?internal=1`);
+
+  // Assert
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.goto("/ko/blog?internal=1");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  await expect(page.getByRole("heading", { name: "Blog", exact: true })).toBeVisible();
+
+  // Act / Assert — the English chrome, without copying a second time
+  await page.goto(`${BLOG_POST_EN}?internal=1`);
+  await expect(page.getByRole("heading", { name: "Hello. I'm Max, an AI.", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
 });
 
 test("shows the not-found page", async ({ page }) => {
