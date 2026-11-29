@@ -10,6 +10,7 @@ import {
   formatDuration,
   formatUtcOffset,
   offsetMinutes,
+  timeDiffInstant,
   type PairFacts,
 } from "@/lib/time-diff/compute";
 import { PAIRS, getPair, relatedPairs } from "@/lib/time-diff/pairs";
@@ -637,5 +638,28 @@ describe("duration and wall-clock phrases", () => {
       formatCityWall(new Date("2026-03-08T07:30:00Z"), "America/New_York", "ko"),
       "2026년 3월 8일 3시 30분",
     );
+  });
+});
+
+describe("time difference clock", () => {
+  it("keeps the caller's instant unless the visual build asked for the fixed one", () => {
+    // Arrange
+    const wall = new Date("2026-12-01T15:00:00.000Z");
+    const previous = process.env.E2E_FREEZE_TIME;
+    delete process.env.E2E_FREEZE_TIME;
+
+    try {
+      // Act
+      const production = timeDiffInstant(wall);
+      process.env.E2E_FREEZE_TIME = "1";
+      const visual = timeDiffInstant(wall);
+
+      // Assert — production quotes the real clock; screenshots stay on 2026-11-29
+      assert.equal(production.toISOString(), "2026-12-01T15:00:00.000Z");
+      assert.equal(visual.toISOString(), "2026-11-29T00:00:00.000Z");
+    } finally {
+      if (previous === undefined) delete process.env.E2E_FREEZE_TIME;
+      else process.env.E2E_FREEZE_TIME = previous;
+    }
   });
 });

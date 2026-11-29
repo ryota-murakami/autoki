@@ -1,6 +1,6 @@
 # Testing
 
-`pnpm test` is Vitest (`vitest run --coverage`) for server TypeScript. Thresholds are 100% lines, branches, functions, and statements. `pnpm build` runs it before `next build`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser. `pnpm test:visual` is the screenshot suite. It is also outside `pnpm build`.
+`pnpm test` is Vitest (`vitest run --coverage`) for server TypeScript. Thresholds are 100% lines, branches, functions, and statements. `pnpm build` is `next build`. Vercel runs that and does not run Vitest. The suite runs in the CI `unit` job and in `pnpm release:check`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser. `pnpm test:visual` is the screenshot suite. It is also outside `pnpm build`.
 
 When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage.
 
@@ -44,7 +44,7 @@ A Server Component is an async function. Vitest imports the page and calls it wi
 
 ## Visual regression
 
-`pnpm test:visual` uses `playwright.visual.config.ts` and `expect(page).toHaveScreenshot()`. The resting pages are `VISUAL_PAGE_PATHS` in `e2e/screens.ts`: home and demo in each locale, one example of each guide template, the diary indexes, and `2026-10-22-hello` in Japanese and English. It does not mock API responses. It resets `data/e2e-visual.db`, starts `next start` on port 43223, and freezes `Date` at `2026-11-15T00:00:00.000Z` in the server and in the browser. Live clocks (`data-testid="live-clocks"`) and read-only inputs are masked. `e2e/visual/screenshot.css` disables animation and keeps sticky boxes in normal flow so a full-page shot does not paint the header twice. The create form's offscreen submit bar is not observed during a shot, because scrolling the page to stitch it would mount the bar halfway through. Screenshots wait for `document.fonts.ready`. Projects are desktop 1440×900 and mobile 390×844. The default is 4 workers. This VM has 4 CPUs; 4 workers finished a clean compare, and more workers than CPUs were not used.
+`pnpm test:visual` uses `playwright.visual.config.ts` and `expect(page).toHaveScreenshot()`. The resting pages are `VISUAL_PAGE_PATHS` in `e2e/screens.ts`: home and demo in each locale, one example of each guide template, the diary indexes, and `2026-10-22-hello` in Japanese and English. It does not mock API responses. It resets `data/e2e-visual.db`, starts `next start` on port 43223, and freezes `Date` at `2026-11-15T00:00:00.000Z` in the server and in the browser. The same flag, `E2E_FREEZE_TIME=1`, is present while `next build` generates static pages. Time-difference articles call `timeDiffInstant()` and quote `2026-11-29T00:00:00.000Z`, the Japan-time date already in the screenshots (`2026年11月29日`). Every other page still calls `new Date()` during the build, so the English home season stays on the wall clock the baselines were taken with. Production does not set the flag. Live clocks (`data-testid="live-clocks"`) and read-only inputs are masked. `e2e/visual/screenshot.css` disables animation and keeps sticky boxes in normal flow so a full-page shot does not paint the header twice. The create form's offscreen submit bar is not observed during a shot, because scrolling the page to stitch it would mount the bar halfway through. Screenshots wait for `document.fonts.ready`. Projects are desktop 1440×900 and mobile 390×844. The default is 4 workers. This VM has 4 CPUs; 4 workers finished a clean compare, and more workers than CPUs were not used.
 
 Baselines are committed under `e2e/visual/__screenshots__/linux/`. They match this Linux image and Playwright's Chrome for Testing (Playwright 1.65.1, Chromium 159.0.8154.6). `pnpm test:visual` fails on any other OS instead of writing a new tree. `maxDiffPixels` is 0.
 
@@ -54,13 +54,13 @@ Baselines are committed under `e2e/visual/__screenshots__/linux/`. They match th
 | `pnpm test:visual:init` | Write baselines that are missing |
 | `pnpm test:visual:update` | Replace baselines that differ |
 | `pnpm test:visual:report` | Open `playwright-report-visual/index.html` |
-| `pnpm release:check` | The same compare, as the pre-push gate |
+| `pnpm release:check` | Typecheck, lint, Vitest coverage, then the visual compare |
 
 Before pushing `main`, run `pnpm test:visual` on Linux. If the HTML report shows a diff, open `playwright-report-visual/index.html` and look at every image. Update baselines with `pnpm test:visual:update` and commit them only when every diff is an intended change. If any diff is not intended, do not update and do not push.
 
 ## CI
 
-`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. The same workflow's `unit` job runs `npm test`, which is Vitest with the 100% coverage thresholds. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
+`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. The same workflow's `unit` job runs typecheck, lint, and `npm test`, which is Vitest with the 100% coverage thresholds. `pnpm build` and the Vercel build command are `next build` only. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
 
 ## Fixture sets
 

@@ -112,7 +112,9 @@ if (process.env.E2E_SKIP_BUILD === "1") {
 
 const startEnv = { ...process.env };
 delete startEnv.NODE_V8_COVERAGE;
-// Freeze only the running server. The build above keeps the real clock.
+// Freeze `Date` for the running server. The build above already saw
+// `E2E_FREEZE_TIME`, and time-difference pages quoted 2026-11-29.
+// Other static pages kept the real clock.
 if (process.env.E2E_FREEZE_TIME === "1") {
   const freeze = path.resolve("scripts/e2e-freeze-time.mjs");
   startEnv.NODE_OPTIONS = [startEnv.NODE_OPTIONS, `--import ${freeze}`].filter(Boolean).join(" ");

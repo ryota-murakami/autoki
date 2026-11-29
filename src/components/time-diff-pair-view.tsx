@@ -3,7 +3,7 @@ import { TimeDiffArticle } from "@/components/time-diff-article";
 import type { Locale } from "@/lib/i18n/messages";
 import { absoluteUrl, homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
 import { pairCopy } from "@/lib/time-diff/copy";
-import { computePairFacts } from "@/lib/time-diff/compute";
+import { computePairFacts, timeDiffInstant } from "@/lib/time-diff/compute";
 import { getPair, relatedPairs } from "@/lib/time-diff/pairs";
 import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
@@ -24,7 +24,7 @@ export function TimeDiffPairView({ slug, locale }: { slug: string; locale: Local
   const pair = getPair(slug);
   if (!pair) notFound();
 
-  const facts = computePairFacts(pair, new Date());
+  const facts = computePairFacts(pair, timeDiffInstant());
   const copy = pairCopy(facts, locale);
   const related = relatedPairs(pair, 6);
   const site = getSiteUrl();

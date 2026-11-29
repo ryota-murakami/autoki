@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/messages";
 import { timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
 import { pageSocial } from "@/lib/seo";
 import { indexCopy, pairCopy } from "@/lib/time-diff/copy";
-import { computePairFacts } from "@/lib/time-diff/compute";
+import { computePairFacts, timeDiffInstant } from "@/lib/time-diff/compute";
 import { getPair } from "@/lib/time-diff/pairs";
 
 /**
@@ -51,7 +51,7 @@ export function timeDiffPairMetadata(slug: string, locale: Locale): Metadata {
   const pair = getPair(slug);
   if (!pair) return {};
 
-  const facts = computePairFacts(pair, new Date());
+  const facts = computePairFacts(pair, timeDiffInstant());
   const copy = pairCopy(facts, locale);
   const path = timeDiffPairPath(slug, locale);
   return {

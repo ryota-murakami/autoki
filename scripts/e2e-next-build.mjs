@@ -18,6 +18,11 @@ async function build() {
   const env = { ...process.env, E2E_COVERAGE: coverageOn ? "1" : "0" };
   // A parent shell may still have a coverage directory. The build must not write one.
   delete env.NODE_V8_COVERAGE;
+  // Time-difference pages read this while static pages are generated.
+  // Other pages keep the real clock. Production never sets the variable.
+  if (env.E2E_FREEZE_TIME === "1") {
+    console.log("E2E time-difference pages quote 2026-11-29");
+  }
   await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(root, "node_modules/next/dist/bin/next"), "build"], {
       stdio: "inherit",

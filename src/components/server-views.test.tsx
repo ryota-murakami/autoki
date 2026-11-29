@@ -48,6 +48,7 @@ describe("server views that only some locales reach", () => {
 
     // Assert
     assert.match(article, /bg-emerald-50/);
+    assert.match(article, /2026年11月15日/);
     assert.match(index, /東京/);
     assert.match(comparisons, /調整さん/);
     assert.match(doodle, /Doodle/);

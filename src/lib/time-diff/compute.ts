@@ -368,6 +368,38 @@ export function formatClock(minutes: number): string {
 }
 
 /**
+ * Japan-time date already painted in the Linux time-difference screenshots.
+ *
+ * `2026-11-29T00:00:00.000Z` is 09:00 in Tokyo, so {@link formatJaDate} prints
+ * `2026年11月29日`. The visual browser clock stays `2026-11-15` so the English
+ * home season does not move. Production never reads this unless
+ * `E2E_FREEZE_TIME` is set.
+ */
+const VISUAL_ARTICLE_ISO = "2026-11-29T00:00:00.000Z";
+
+/**
+ * Clock a time-difference article may quote.
+ *
+ * `/jisa/[slug]` is generated at `next build`, so a bare `new Date()` is
+ * written into the HTML and the visual suite fails after midnight.
+ * The visual server sets `E2E_FREEZE_TIME=1` for that build only, and this
+ * returns {@link VISUAL_ARTICLE_ISO}. Production, `next dev`, and the
+ * functional E2E server leave the variable unset and keep `now`.
+ *
+ * @param now - Instant to keep when the visual flag is off. Tests pass a fixed date.
+ * @returns The screenshot instant, or `now`.
+ * @example
+ * ```ts
+ * timeDiffInstant(new Date("2026-12-01T15:00:00.000Z"));
+ * ```
+ */
+export function timeDiffInstant(now = new Date()): Date {
+  // Visual builds only. A production build does not set this variable.
+  if (process.env.E2E_FREEZE_TIME === "1") return new Date(VISUAL_ARTICLE_ISO);
+  return now;
+}
+
+/**
  * Local calendar date used in prose, in Japan time so the sentence is stable.
  *
  * @param instant - Fact timestamp.
