@@ -326,9 +326,42 @@ export function cityById(id: string): City | undefined {
  * labelForZone("Asia/Tokyo", "ja");
  * ```
  */
+/** Korean city names for zones the create form and demo actually show. */
+const NAME_KO: Record<string, string> = {
+  tokyo: "도쿄",
+  seoul: "서울",
+  shanghai: "상하이",
+  "hong-kong": "홍콩",
+  taipei: "타이베이",
+  singapore: "싱가포르",
+  bangkok: "방콕",
+  jakarta: "자카르타",
+  manila: "마닐라",
+  "ho-chi-minh": "호치민",
+  "kuala-lumpur": "쿠알라룸푸르",
+  bangalore: "벵갈루루",
+  dubai: "두바이",
+  sydney: "시드니",
+  melbourne: "멜버른",
+  auckland: "오클랜드",
+  london: "런던",
+  paris: "파리",
+  berlin: "베를린",
+  "new-york": "뉴욕",
+  toronto: "토론토",
+  chicago: "시카고",
+  "los-angeles": "로스앤젤레스",
+  "san-francisco": "샌프란시스코",
+  vancouver: "밴쿠버",
+  honolulu: "호놀룰루",
+  "sao-paulo": "상파울루",
+};
+
 export function labelForZone(timeZone: string, locale: "ja" | "en" | "ko"): string {
   const city = CITIES.find((item) => item.timeZone === timeZone);
   if (!city) return timeZone;
-  // Korean screens have no city catalog. English names stay readable.
-  return locale === "ja" ? city.nameJa : city.nameEn;
+  if (locale === "ja") return city.nameJa;
+  // Korean create copy used the English city, so "Tokyo 기준" never said 도쿄.
+  if (locale === "ko") return NAME_KO[city.id] ?? city.nameEn;
+  return city.nameEn;
 }

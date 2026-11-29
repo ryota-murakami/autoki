@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { summarizeAnswerGrid, type SlotAnswers } from "@/lib/availability";
-import type { DisplaySlot } from "@/lib/slots";
+import { timezoneOptionLabel, type DisplaySlot } from "@/lib/slots";
 
 /**
  * The invitee answer form: name, timezone, and the yes / maybe / no grid.
@@ -43,6 +43,7 @@ export function AvailabilityAnswerForm({
   error,
   submitLabel,
   allowMaybe = true,
+  durationMinutes,
   onSubmit,
 }: {
   eventTitle: string;
@@ -59,6 +60,8 @@ export function AvailabilityAnswerForm({
   submitLabel: string;
   /** False hides たぶん from the legend, the counts, and the tap cycle. */
   allowMaybe?: boolean;
+  /** Slot length shown on each cell, such as `10:00–12:00`. */
+  durationMinutes?: number;
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
@@ -90,7 +93,7 @@ export function AvailabilityAnswerForm({
       {/* Native required blocked onSubmit, so a missing name never showed our error. */}
       <form onSubmit={onSubmit} noValidate className="space-y-6 pb-40 sm:pb-32">
         <Card>
-          <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
+          <CardContent className="grid gap-4 p-4 pt-6 sm:grid-cols-2 sm:p-6 sm:pt-6">
             <div className="space-y-2">
               <Label htmlFor="displayName">{t.share.nameLabel}</Label>
               <Input
@@ -130,7 +133,7 @@ export function AvailabilityAnswerForm({
             {t.share.no}
           </span>
           <span className="ml-auto text-slate-500">
-            {t.share.organizerTime}: {organizerTimezone}
+            {t.share.organizerTime}: {timezoneOptionLabel(organizerTimezone, locale)}
           </span>
         </div>
 
@@ -156,6 +159,7 @@ export function AvailabilityAnswerForm({
             }}
             scrollHint={t.results.scrollHint}
             allowMaybe={allowMaybe}
+            durationMinutes={durationMinutes}
             onChange={onAnswersChange}
           />
         </div>
@@ -163,23 +167,30 @@ export function AvailabilityAnswerForm({
         {/* Sticky at every width. Phones used to leave this bar under the grid, so a chosen slot had no send button on screen. */}
         <div className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-center text-sm text-slate-600 sm:text-left dark:text-slate-300">
-              {tally.answered === 0
-                ? t.share.idleHint
-                : `${fmt(t.share.selectedCount, { count: tally.answered })} · ${
-                    allowMaybe
-                      ? fmt(t.share.selectedSummary, {
-                          yes: tally.yes,
-                          maybe: tally.maybe,
-                          no: tally.no,
-                          unanswered: tally.unanswered,
-                        })
-                      : fmt(t.share.selectedSummaryNoMaybe, {
-                          yes: tally.yes,
-                          no: tally.no,
-                          unanswered: tally.unanswered,
-                        })
-                  }`}
+            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-slate-600 sm:justify-start sm:text-left dark:text-slate-300">
+              {tally.answered === 0 ? (
+                t.share.idleHint
+              ) : (
+                <>
+                  <span className="whitespace-nowrap">
+                    {fmt(t.share.selectedCount, { count: tally.answered })}
+                  </span>
+                  <span className="whitespace-nowrap">
+                    {t.share.yes} {tally.yes}
+                  </span>
+                  {allowMaybe ? (
+                    <span className="whitespace-nowrap">
+                      {t.share.maybe} {tally.maybe}
+                    </span>
+                  ) : null}
+                  <span className="whitespace-nowrap">
+                    {t.share.no} {tally.no}
+                  </span>
+                  <span className="whitespace-nowrap">
+                    {t.share.unanswered} {tally.unanswered}
+                  </span>
+                </>
+              )}
             </p>
             <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
               {submitting ? t.share.submitting : submitLabel}

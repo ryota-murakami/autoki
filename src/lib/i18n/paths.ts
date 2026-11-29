@@ -230,6 +230,24 @@ export function isInviteeAnswerPath(pathname: string): boolean {
 }
 
 /**
+ * True on the organizer results screen.
+ *
+ * {@link SiteHeader} uses this so the create button stays an outline while
+ * “confirm this time” is the green action. Answer pages use
+ * {@link isInviteeAnswerPath} for the same reason.
+ *
+ * @param pathname - Current path, without a query.
+ * @returns Whether this is `/e/:id/results` in any locale.
+ * @example
+ * ```ts
+ * isOrganizerResultsPath("/e/abc/results");
+ * ```
+ */
+export function isOrganizerResultsPath(pathname: string): boolean {
+  return /^\/(?:(?:en|ko)\/)?e\/[^/]+\/results\/?$/.test(pathname);
+}
+
+/**
  * Mark a Korean link whose page exists only in English.
  *
  * {@link SiteFooter}, {@link SiteHeader}, and {@link OccasionIndexView} call this. Korean has no

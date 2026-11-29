@@ -8,6 +8,7 @@ import {
   createPath,
   homePath,
   isInviteeAnswerPath,
+  isOrganizerResultsPath,
   timeDiffIndexPath,
   withEnglishMark,
   type BlogSwitchPost,
@@ -32,8 +33,9 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
   const pathname = usePathname() ?? "";
   // The button's only job is to open this page, so it stays off while we are here.
   const onCreatePage = pathname === createPath(locale);
-  // Answering should outrank creating. Organizer pages keep the solid button.
-  const createVariant = isInviteeAnswerPath(pathname) ? "outline" : "default";
+  // Answering and confirming outrank creating. Other pages keep the solid button.
+  const createVariant =
+    isInviteeAnswerPath(pathname) || isOrganizerResultsPath(pathname) ? "outline" : "default";
   const timeDiffHref = locale === "ja" ? timeDiffIndexPath("ja") : timeDiffIndexPath("en");
 
   return (
@@ -41,7 +43,7 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
         <Link
           href={homePath(locale)}
-          className="flex min-w-0 items-center gap-2 no-underline"
+          className="flex shrink-0 items-center gap-2 no-underline"
           aria-label={t.appName}
         >
           <Image
@@ -53,8 +55,8 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
             unoptimized
             priority
           />
-          <span className="flex min-w-0 flex-col justify-center leading-none">
-            <span className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+          <span className="flex flex-col justify-center leading-none">
+            <span className="whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
               {t.appName}
             </span>
             <span className="mt-0.5 hidden text-[11px] font-medium text-emerald-600 sm:block">
@@ -68,7 +70,7 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
             title={withEnglishMark(locale, t.nav.timeDiff)}
             className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300"
           >
-            <span className="sm:hidden">{withEnglishMark(locale, t.nav.timeDiffShort)}</span>
+            <span className="sm:hidden">{t.nav.timeDiffShort}</span>
             <span className="hidden sm:inline">{withEnglishMark(locale, t.nav.timeDiff)}</span>
           </Link>
           <LanguageSwitcher blogPosts={blogPosts} />

@@ -3,6 +3,7 @@ import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import {
   buildViewerSlotGrid,
+  formatClockRange,
   formatScore,
   heatmapFillClass,
   heatmapOutline,
@@ -15,8 +16,8 @@ import { cn } from "@/lib/utils";
 /**
  * Days (columns) × times (rows) overlap heatmap in the viewer timezone.
  *
- * The outline is only on cells where every answer is ○. A full cell that
- * includes たぶん is amber and has no outline. Three day columns fit inside
+ * The border is only on cells where every answer is ○. A full cell that
+ * includes たぶん is amber and has no border. Four day columns fit inside
  * a 390px viewport. Wider grids scroll, with a sticky time column and a
  * hint when the last day would otherwise sit past the edge.
  *
@@ -28,6 +29,7 @@ export function ResultsHeatmap({
   displaySlots,
   overlaps,
   locale,
+  durationMinutes,
   everyoneYesLabel,
   everyoneMaybeLabel,
   scrollHint,
@@ -35,6 +37,7 @@ export function ResultsHeatmap({
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
+  durationMinutes?: number;
   everyoneYesLabel: string;
   everyoneMaybeLabel: string;
   scrollHint: string;
@@ -42,9 +45,9 @@ export function ResultsHeatmap({
   const grid = buildViewerSlotGrid(displaySlots);
   const byKey = new Map(overlaps.map((slot) => [slot.slotKey, slot]));
   const maxScore = Math.max(0, ...overlaps.map((slot) => slot.score));
-  // Three days share the card width at 390px. More days keep a readable
+  // Four days share the card width at 390px. More days keep a readable
   // column and scroll instead of shrinking the score into the gutter.
-  const fitColumns = grid.days.length <= 3;
+  const fitColumns = grid.days.length <= 4;
 
   return (
     <HorizontalScroll
@@ -95,7 +98,7 @@ export function ResultsHeatmap({
                     fitColumns ? "w-12" : "w-11 min-w-11 sm:w-14 sm:min-w-14 sm:px-1",
                   )}
                 >
-                  {time}
+                  <ClockLines start={time} durationMinutes={durationMinutes} />
                 </th>
                 {grid.days.map((day) => {
                   const display = grid.at(day, time);
@@ -138,10 +141,10 @@ export function ResultsHeatmap({
                         }
                         data-heatmap-outline={outlined ? "all-yes" : undefined}
                         className={cn(
-                          "flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-lg px-0.5 py-1 text-center sm:px-1",
+                          "flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-lg border-2 border-transparent px-0.5 py-1 text-center sm:px-1",
                           !fitColumns && "min-w-[4.5rem] sm:min-w-[6rem]",
                           heatmapFillClass(score, maxScore, overlap ?? null),
-                          outlined && "ring-2 ring-inset ring-white dark:ring-emerald-200",
+                          outlined && "border-emerald-950 dark:border-emerald-100",
                         )}
                       >
                         <div className={answered ? "font-bold" : "font-medium text-slate-400"}>
@@ -166,5 +169,24 @@ export function ResultsHeatmap({
           </tbody>
         </table>
     </HorizontalScroll>
+  );
+}
+
+function ClockLines({
+  start,
+  durationMinutes,
+}: {
+  start: string;
+  durationMinutes?: number;
+}) {
+  if (!durationMinutes || durationMinutes <= 0) return start;
+  const range = formatClockRange(start, durationMinutes);
+  const dash = range.indexOf("–");
+  if (dash < 0) return range;
+  return (
+    <span className="block text-[10px] leading-tight">
+      <span className="block">{range.slice(0, dash)}</span>
+      <span className="block">{range.slice(dash)}</span>
+    </span>
   );
 }

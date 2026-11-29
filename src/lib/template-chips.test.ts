@@ -11,6 +11,7 @@ import {
 } from "@/lib/template-chips";
 
 const NOVEMBER = new Date("2026-11-20T03:00:00.000Z");
+const AFTER_THANKSGIVING = new Date("2026-11-29T03:00:00.000Z");
 const DECEMBER = new Date("2026-12-15T03:00:00.000Z");
 const JANUARY = new Date("2026-01-15T03:00:00.000Z");
 const FEBRUARY = new Date("2026-02-10T03:00:00.000Z");
@@ -70,6 +71,15 @@ describe("seasonal use-case chip order", () => {
     );
     assert.equal(december.some((chip) => chip.id === "friendsgiving"), false);
     assert.equal(december.some((chip) => chip.id === "shinnenkai"), false);
+  });
+
+  it("drops Friendsgiving after Thanksgiving", () => {
+    // Arrange / Act
+    const chips = templateQuickStart("en", AFTER_THANKSGIVING);
+
+    // Assert — 2026 Thanksgiving was November 26
+    assert.equal(chips.some((chip) => chip.id === "friendsgiving"), false);
+    assert.equal(chips[0]?.id, "bonenkai");
   });
 
   it("puts 송년회 first in November and does not offer a Japanese-only occasion", () => {

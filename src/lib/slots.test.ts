@@ -6,6 +6,7 @@ import {
   buildViewerSlotGrid,
   computeOverlap,
   formatClockMinutes,
+  formatClockRange,
   formatScore,
   formatSlotInTimezone,
   createSlotFailure,
@@ -27,6 +28,7 @@ import {
   resolveSlotDuration,
   editSpecificDayChoices,
   specificDayChoices,
+  timezoneOptionLabel,
   timezoneSelectOptions,
   parseSlotKey,
   parseSpecificDatetimes,
@@ -560,6 +562,13 @@ describe("timezone select options", () => {
       true,
     );
     assert.equal(options.filter((option) => option.value === "Asia/Tokyo").length, 1);
+    assert.equal(
+      options.find((option) => option.value === "Asia/Tokyo")?.label,
+      "Tokyo (JST)",
+    );
+    assert.equal(timezoneOptionLabel("Asia/Tokyo", "ja"), "東京 (JST)");
+    assert.equal(timezoneOptionLabel("Asia/Tokyo", "ko"), "도쿄 (JST)");
+    assert.equal(formatClockRange("10:00", 120), "10:00–12:00");
   });
 });
 

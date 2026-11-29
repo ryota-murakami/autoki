@@ -76,7 +76,7 @@ describe("organizer copy link", () => {
     assert.equal(getMessages("ko").growth.organizerCopy, "이 일정을 바탕으로 새로 만들기");
   });
 
-  it("offers a new event from the edit screen without the organizer key", () => {
+  it("returns to results from the edit screen and does not offer a new event", () => {
     // Arrange
     const secret = "organizer-secret-key";
     const edit = {
@@ -113,17 +113,12 @@ describe("organizer copy link", () => {
 
     // Act
     const html = render("ja", <CreateEventForm edit={edit} />);
-    const link = anchorContaining(html, "この予定をもとに新しく作る");
 
-    // Assert
-    assert.match(link, /data-cta-placement="organizer_copy"/);
-    assert.match(
-      link,
-      /href="\/create\?utm_source=event&amp;utm_medium=organizer_copy&amp;from=evtPublic1"/,
-    );
-    assert.equal(link.includes("bg-emerald-600"), false);
-    assert.equal(html.includes(secret), false);
-    assert.equal(link.includes("key="), false);
+    // Assert — editing keeps the share link. A new event is not offered here.
+    assert.equal(html.includes("この予定をもとに新しく作る"), false);
+    assert.match(html, /結果ページへ戻る/);
+    assert.match(html, /\/e\/evtPublic1\/results\?key=/);
+    assert.equal(html.includes("data-cta-placement=\"organizer_copy\""), false);
   });
 
   it("offers a new event from the results screen without the organizer key", () => {
@@ -170,5 +165,8 @@ describe("organizer copy link", () => {
     assert.equal(link.includes(secret), false);
     assert.equal(link.includes("key="), false);
     assert.equal(link.includes("bg-emerald-600"), false);
+    assert.match(html, /設定を直す/);
+    assert.equal(html.includes("候補を追加・削除"), false);
+    assert.equal(html.includes("data-confirm-sticky"), false);
   });
 });

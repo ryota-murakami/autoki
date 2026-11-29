@@ -94,7 +94,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
   return (
     <section
       data-answer-done-create=""
-      className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40"
+      className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-950"
     >
       <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50">
         {t.growth.afterSubmit.title}
@@ -112,8 +112,8 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
           });
         }}
         className={cn(
-          buttonVariants({ variant: "default", size: "lg" }),
-          "mt-2 h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center text-balance leading-snug",
+          buttonVariants({ variant: "outline" }),
+          "mt-2 h-auto min-h-11 w-full whitespace-normal border-slate-300 px-4 py-2 text-center text-sm font-medium leading-snug text-slate-700 hover:bg-slate-50 dark:text-slate-200",
         )}
       >
         {t.growth.afterSubmit.cta}
@@ -126,8 +126,8 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * Confirmation after an invitee stores an answer.
  *
  * {@link SharePageClient} renders this instead of the answer form.
- * On a fresh save the thank-you stays first. The create link sits under that
- * card and above the results, so it is on screen before the best times.
+ * On a fresh save the thank-you stays first. The create link sits under
+ * the results, quieter than the times the person just sent.
  * {@link savedAnswerCreatePrompt} puts that link here. A reopened answer
  * keeps the older pill under the results instead.
  *
@@ -138,7 +138,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * @param onEdit - Opens the answer form again.
  * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
  * @param leading - Own attendance, shown inside the confirmation before edit.
- * @param children - Results shown under the create link.
+ * @param children - Results shown above the create link.
  * @example
  * ```tsx
  * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" onEdit={() => undefined} />
@@ -185,13 +185,13 @@ export function ParticipantSavedScreen({
           </Button>
         </CardContent>
       </Card>
-      {/* Fresh save: above the results, so a phone sees it without scrolling. */}
+      {children}
+      {/* Fresh save: under the times they just sent, so the result stays first. */}
       {prompt === "after_submit" ? (
         <div className="mt-4">
           <ParticipantAfterSubmitCard eventPath={eventPath} />
         </div>
       ) : null}
-      {children}
       {/* A confirmed reopen already placed this pill under the decided time. */}
       {prompt === "legacy_pill" && !hideReturnCta ? (
         <ParticipantCreateCta eventPath={eventPath} />

@@ -8,7 +8,7 @@ import { trackClientEvent } from "@/lib/analytics-client";
 import { DateField } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/messages";
-import { meetingPlannerPath } from "@/lib/i18n/paths";
+import { carryInternalFlag, meetingPlannerPath } from "@/lib/i18n/paths";
 import { todayInTimeZone } from "@/lib/meeting-planner/time";
 import { dayOffsetLabel } from "@/lib/time-diff/copy";
 import { formatUtcOffset } from "@/lib/time-diff/compute";
@@ -50,9 +50,12 @@ import {
 export function MeetingPlannerTool({
   locale,
   initial,
+  internal = null,
 }: {
   locale: Locale;
   initial: PlannerState;
+  /** `1` or `0` from the request, so the create link keeps `?internal=`. */
+  internal?: string | null;
 }) {
   const router = useRouter();
   const copy = plannerCopy(locale);
@@ -242,7 +245,10 @@ export function MeetingPlannerTool({
           {copied ? copy.shared : copy.share}
         </Button>
         <Link
-          href={plannerCreateHref(locale, state.timeZones)}
+          href={carryInternalFlag(
+            plannerCreateHref(locale, state.timeZones),
+            new URLSearchParams(internal ? `internal=${internal}` : ""),
+          )}
           className="w-full sm:w-auto"
           onClick={() => {
             trackClientEvent("cta_click", { placement: "planner_cta" });

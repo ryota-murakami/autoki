@@ -70,7 +70,7 @@ export type Messages = {
     ctaHint: string;
   };
   guide: {
-    create: { title: string; steps: [string, string, string] };
+    create: { title: string; steps: [string, string, string]; emptyDays: string };
     createFixed: { title: string; steps: [string, string, string] };
     share: { title: string; steps: [string, string, string] };
     shareFixed: { title: string; steps: [string, string, string] };
@@ -145,6 +145,7 @@ export type Messages = {
       lockedFixed: string;
       resetHint: string;
       openCandidates: string;
+      backToResults: string;
       save: string;
       saveTitle: string;
       saving: string;
@@ -181,6 +182,7 @@ export type Messages = {
       copyInvite: string;
       openShare: string;
       openResults: string;
+      savedTitle: string;
       editCandidates: string;
       editSettings: string;
       createAnother: string;
@@ -470,6 +472,7 @@ export const ja: Messages = {
         "時刻はあなたのタイムゾーンのまま",
         "作成後、結果リンクを必ず保存する",
       ],
+      emptyDays: "イベント名を入れる。出したい日を選ぶと、その日が候補になります",
     },
     createFixed: {
       title: "出欠の作り方",
@@ -483,7 +486,7 @@ export const ja: Messages = {
       title: "リンクの使い方",
       steps: [
         "このURLを参加者に送る",
-        "結果ページのURLは秘密キー付きです。必ず保存してください",
+        "結果ページは、作成した人だけが開けます",
         "回答が集まったら結果を開き、重なる時間を確定する",
       ],
     },
@@ -491,7 +494,7 @@ export const ja: Messages = {
       title: "リンクの使い方",
       steps: [
         "このURLを参加者に送る",
-        "結果ページのURLは秘密キー付きです。必ず保存してください",
+        "結果ページは、作成した人だけが開けます",
         "回答が集まったら結果ページで、誰が参加するか確認する",
       ],
     },
@@ -591,11 +594,12 @@ export const ja: Messages = {
       subtitle: "共有リンクはそのままです。新しいイベントは作りません。",
       unlocked: "まだ回答がないので、作成したときの設定をすべて直せます。",
       locked:
-        "回答が届いているので、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は直せます。時間の追加と削除は、結果ページの「候補日時を追加・削除」からできます。",
+        "回答が届いているので、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は直せます。時間の追加と削除は、このページの下でできます。",
       lockedFixed: "回答が届いているので、タイトル以外は変えられません。",
       resetHint:
-        "日付・時間帯・枠の長さを変えて保存すると、結果ページで足したり外したりした候補はいったん戻ります。",
+        "日付・時間帯・枠の長さを変えて保存すると、このページで足したり外したりした候補はいったん戻ります。",
       openCandidates: "候補日時を追加・削除",
+      backToResults: "結果ページへ戻る",
       save: "この内容で保存",
       saveTitle: "タイトルを保存",
       saving: "保存中…",
@@ -612,7 +616,7 @@ export const ja: Messages = {
     success: {
       title: "イベントを作成しました",
       shareLabel: "共有リンク（参加者用）",
-      resultsLabel: "結果ページ（主催者用・要秘密キー）",
+      resultsLabel: "結果ページ（主催者用）",
       saveResultsWarning:
         "結果ページのURLには秘密キーが含まれます。ブックマークするかコピーして必ず保存してください。このページを閉じると復元できません。",
       copy: "コピー",
@@ -640,6 +644,7 @@ export const ja: Messages = {
       copyInvite: "文面をコピー",
       openShare: "共有ページを開く",
       openResults: "結果を見る",
+      savedTitle: "保存しました",
       editCandidates:
         "日付や時間を間違えたときは、新しいイベントを作らず「設定を直す」を使ってください。リンクはそのままです。",
       editSettings: "設定を直す",
@@ -927,6 +932,7 @@ export const en = {
         "Times stay in your time zone",
         "After creating, save the results link",
       ],
+      emptyDays: "Add a title. Pick the days you want to offer",
     },
     createFixed: {
       title: "How to ask who can attend",
@@ -940,7 +946,7 @@ export const en = {
       title: "Share these links",
       steps: [
         "Send this URL to participants",
-        "The results URL includes a secret key — save it now",
+        "Only the organizer can open the results page",
         "When answers come in, open results and confirm the time",
       ],
     },
@@ -948,7 +954,7 @@ export const en = {
       title: "Share these links",
       steps: [
         "Send this URL to participants",
-        "The results URL includes a secret key — save it now",
+        "Only the organizer can open the results page",
         "When answers come in, open results and see who's attending",
       ],
     },
@@ -1048,11 +1054,12 @@ export const en = {
       subtitle: "The share link stays the same. This does not create a new event.",
       unlocked: "Nobody has answered yet, so every setting from creation can change.",
       locked:
-        "People have already answered, so dates, hours, and slot length stay as they are. You can still change the title and whether Maybe is allowed. Add or remove times from “Add or remove times” on the results page.",
+        "People have already answered, so dates, hours, and slot length stay as they are. You can still change the title and whether Maybe is allowed. Add or remove times below on this page.",
       lockedFixed: "People have already answered, so only the title can change.",
       resetHint:
-        "Saving a new date range, time window, or slot length clears times you added or removed on the results page.",
+        "Saving a new date range, time window, or slot length clears times you added or removed on this page.",
       openCandidates: "Add or remove times",
+      backToResults: "Back to results",
       save: "Save these settings",
       saveTitle: "Save title",
       saving: "Saving…",
@@ -1070,7 +1077,7 @@ export const en = {
     success: {
       title: "Event created",
       shareLabel: "Share link (for invitees)",
-      resultsLabel: "Results page (organizer · secret key required)",
+      resultsLabel: "Results page (organizer)",
       saveResultsWarning:
         "The results URL includes a secret key. Bookmark or copy it now — you cannot recover it if you leave this page.",
       copy: "Copy",
@@ -1094,6 +1101,7 @@ export const en = {
       copyInvite: "Copy message",
       openShare: "Open share page",
       openResults: "View results",
+      savedTitle: "Saved",
       editCandidates:
         "If a date or time is wrong, use Edit settings instead of creating another event. The link stays the same.",
       editSettings: "Edit settings",

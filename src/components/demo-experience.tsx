@@ -204,6 +204,7 @@ export function DemoExperience() {
         submitting={false}
         error={error}
         submitLabel={t.share.submit}
+        durationMinutes={fixture.slotDurationMinutes}
         onSubmit={handleSubmit}
       />
     </div>

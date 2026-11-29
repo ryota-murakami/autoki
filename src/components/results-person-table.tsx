@@ -2,7 +2,7 @@ import { HorizontalScroll, horizontalScrollClass } from "@/components/horizontal
 import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import type { SlotAnswers } from "@/lib/availability";
-import { isUnansweredAddedSlot, type DisplaySlot, type SlotOverlap } from "@/lib/slots";
+import { formatClockRange, isUnansweredAddedSlot, type DisplaySlot, type SlotOverlap } from "@/lib/slots";
 import { cn } from "@/lib/utils";
 
 type PersonRow = {
@@ -33,6 +33,7 @@ export function ResultsPersonTable({
   displaySlots,
   overlaps,
   locale,
+  durationMinutes,
   addedAtBySlot,
   scrollHint,
 }: {
@@ -40,6 +41,7 @@ export function ResultsPersonTable({
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
+  durationMinutes?: number;
   addedAtBySlot?: Record<string, string>;
   scrollHint: string;
 }) {
@@ -52,25 +54,32 @@ export function ResultsPersonTable({
       .map((slot) => slot.slotKey),
   );
 
+  // A short meeting fills the card. A long list keeps a readable column and scrolls.
+  const fitColumns = displaySlots.length > 0 && displaySlots.length <= 6;
+
   return (
-    <HorizontalScroll hint={scrollHint} className={horizontalScrollClass()}>
-      <table className="min-w-max border-collapse text-xs">
+    <HorizontalScroll
+      hint={scrollHint}
+      className={fitColumns ? "overflow-x-hidden overflow-y-hidden" : horizontalScrollClass()}
+    >
+      <table className={cn("border-collapse text-xs", fitColumns ? "w-full table-fixed" : "min-w-max")}>
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 min-w-[4.5rem] bg-white px-2 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
+            <th className="sticky left-0 z-20 w-24 min-w-[4.5rem] bg-white px-2 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
               {"\u00a0"}
             </th>
             {displaySlots.map((slot) => (
               <th
                 key={slot.slotKey}
                 className={cn(
-                  "min-w-[3.5rem] px-1 py-2 text-center text-[10px] font-semibold leading-tight text-slate-700 dark:text-slate-200",
+                  "px-1 py-2 text-center text-[10px] font-semibold leading-tight text-slate-700 dark:text-slate-200",
+                  !fitColumns && "min-w-[3.5rem]",
                   yesKeys.has(slot.slotKey) && "bg-emerald-50 dark:bg-emerald-950/40",
                   maybeKeys.has(slot.slotKey) && "bg-amber-50 dark:bg-amber-950/40",
                 )}
               >
                 <div>{formatLocalizedDateShort(slot.viewerDate, locale)}</div>
-                <div>{slot.viewerTime}</div>
+                <ClockLines start={slot.viewerTime} durationMinutes={durationMinutes} />
               </th>
             ))}
           </tr>
@@ -120,5 +129,24 @@ export function ResultsPersonTable({
         </tbody>
       </table>
     </HorizontalScroll>
+  );
+}
+
+function ClockLines({
+  start,
+  durationMinutes,
+}: {
+  start: string;
+  durationMinutes?: number;
+}) {
+  if (!durationMinutes || durationMinutes <= 0) return start;
+  const range = formatClockRange(start, durationMinutes);
+  const dash = range.indexOf("–");
+  if (dash < 0) return range;
+  return (
+    <span className="block text-[10px] leading-tight">
+      <span className="block">{range.slice(0, dash)}</span>
+      <span className="block">{range.slice(dash)}</span>
+    </span>
   );
 }

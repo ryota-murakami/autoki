@@ -165,7 +165,7 @@ export function ResultsOverview({
                   {confirm ? (
                     isConfirmed ? (
                       <p
-                        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white sm:w-auto"
+                        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white sm:w-auto"
                         data-confirmed-state=""
                       >
                         {t.calendar.confirmedState}
@@ -178,7 +178,7 @@ export function ResultsOverview({
                         className={
                           isPrimaryChoice
                             ? "w-full"
-                            : "h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+                            : "h-auto min-h-11 w-full whitespace-normal border-2 border-emerald-700 bg-white font-semibold text-emerald-800 hover:bg-emerald-50 sm:w-auto dark:border-emerald-300 dark:bg-slate-950 dark:text-emerald-200 dark:hover:bg-emerald-950"
                         }
                         disabled={confirm.pendingSlot !== null}
                         data-confirm-slot={slot.slotKey}
@@ -211,6 +211,7 @@ export function ResultsOverview({
             displaySlots={displaySlots}
             overlaps={overlaps}
             locale={locale}
+            durationMinutes={duration}
             everyoneYesLabel={t.results.everyoneCanAttend}
             everyoneMaybeLabel={t.results.everyoneMaybe}
             scrollHint={t.results.scrollHint}
@@ -231,6 +232,7 @@ export function ResultsOverview({
             displaySlots={displaySlots}
             overlaps={overlaps}
             locale={locale}
+            durationMinutes={duration}
             addedAtBySlot={addedAtBySlot}
             scrollHint={t.results.scrollHint}
           />

@@ -17,6 +17,7 @@ import {
 } from "@/components/participant-prompts";
 import { absoluteEventUrl } from "@/lib/calendar";
 import { formatLocalizedDate } from "@/lib/dates";
+import { CalendarAddActions } from "@/components/calendar-add-actions";
 import { fixedClockLabel } from "@/lib/fixed-attendance";
 import { eventPath, homePath } from "@/lib/i18n/paths";
 import {
@@ -372,6 +373,18 @@ export function SharePageClient({ eventId }: { eventId: string }) {
               </p>
               <p className="font-semibold text-slate-900 dark:text-white">{clocks.organizerRange}</p>
               <p className="text-emerald-700 dark:text-emerald-300">{label}</p>
+              <div className="mt-2">
+                <CalendarAddActions
+                  eventId={event.id}
+                  eventUrl={eventUrl}
+                  title={event.title}
+                  slotKey={block.slotKey}
+                  organizerTimezone={event.organizerTimezone}
+                  viewerTimezone={timezone}
+                  durationMinutes={Math.max(0, block.endMinutes - block.startMinutes)}
+                  prominent
+                />
+              </div>
             </li>
           );
         })}
@@ -456,6 +469,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         error={error}
         submitLabel={answerId ? t.share.updateSubmit : t.share.submit}
         allowMaybe={event.allowMaybe !== false}
+        durationMinutes={event.slotDurationMinutes}
         onSubmit={handleSubmit}
       />
     </ParticipantShell>

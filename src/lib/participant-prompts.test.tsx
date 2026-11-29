@@ -64,14 +64,14 @@ describe("confirmed participant lead", () => {
 });
 
 describe("saved answer confirmation", () => {
-  it("shows a create link under the thank-you and above the results", () => {
+  it("shows a quiet create link under the results", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-answer-done-create");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — confirmation first, then one create link, then the results
+    // Assert — confirmation and results first, then one quiet create link
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
     assert.match(html, /自分の日程調整も作れます/);
@@ -79,12 +79,12 @@ describe("saved answer confirmation", () => {
     assert.equal(html.includes("回答できました。予定を決めたい集まりがあれば"), false);
     const placementAt = html.indexOf('data-cta-placement="answer_done_create"');
     const inviteLink = html.slice(html.lastIndexOf("<a ", placementAt), html.indexOf(">", placementAt) + 1);
-    assert.match(inviteLink, /min-h-12/);
+    assert.match(inviteLink, /min-h-11/);
     assert.match(inviteLink, /\bw-full\b/);
-    assert.match(inviteLink, /bg-emerald-600/);
+    assert.equal(inviteLink.includes("bg-emerald-600"), false);
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
     assert.equal(html.includes("data-participant-after-submit"), false);
-    assert.ok(editAt >= 0 && inviteAt > editAt && resultsAt > inviteAt);
+    assert.ok(editAt >= 0 && resultsAt > editAt && inviteAt > resultsAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {

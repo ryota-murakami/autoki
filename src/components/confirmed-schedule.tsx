@@ -134,9 +134,8 @@ export function ConfirmedSchedule({
         {onClear ? (
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="w-full sm:w-auto"
+            variant="outline"
+            className="w-full border-slate-300 text-slate-700 sm:w-auto dark:text-slate-200"
             disabled={clearDisabled}
             onClick={onClear}
           >

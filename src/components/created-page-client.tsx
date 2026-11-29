@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { InternalLink as Link } from "@/components/internal-link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { createPath, eventPath } from "@/lib/i18n/paths";
+import { eventPath } from "@/lib/i18n/paths";
+import { KeepPhrases } from "@/components/keep-phrases";
 import { trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
@@ -81,6 +82,12 @@ export function CreatedPageClient({
     : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const resultsUrl = resultsPath ? `${origin}${resultsPath}` : null;
+  const savedNotice = notice === "saved" || notice === "confirmed-cleared";
+  const resultsLinkClass = buttonVariants({
+    variant: "outline",
+    className:
+      "w-full flex-1 border-2 border-emerald-600 bg-white font-semibold text-emerald-800 hover:bg-emerald-50 dark:bg-slate-950 dark:text-emerald-200",
+  });
 
   const copyLink = async (value: string, field: "share" | "results") => {
     await navigator.clipboard.writeText(value);
@@ -90,13 +97,15 @@ export function CreatedPageClient({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-      <PageGuide
-        title={intent === "fixed" ? t.guide.shareFixed.title : t.guide.share.title}
-        steps={intent === "fixed" ? t.guide.shareFixed.steps : t.guide.share.steps}
-      />
+      {savedNotice ? null : (
+        <PageGuide
+          title={intent === "fixed" ? t.guide.shareFixed.title : t.guide.share.title}
+          steps={intent === "fixed" ? t.guide.shareFixed.steps : t.guide.share.steps}
+        />
+      )}
       <Card>
         <CardHeader>
-          <CardTitle>{t.create.success.title}</CardTitle>
+          <CardTitle>{savedNotice ? t.create.success.savedTitle : t.create.success.title}</CardTitle>
           <CardDescription>
             {title || (titleStatus === "loading" ? t.share.loading : t.create.success.title)}
           </CardDescription>
@@ -141,7 +150,7 @@ export function CreatedPageClient({
             </div>
           </div>
 
-          {titleStatus === "loading" ? (
+          {savedNotice ? null : titleStatus === "loading" ? (
             <p className="text-sm text-slate-500">{t.share.loading}</p>
           ) : (
             <EventShareActions
@@ -154,9 +163,11 @@ export function CreatedPageClient({
 
           {editPath ? (
             <div className="space-y-2">
-              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {t.create.success.editCandidates}
-              </p>
+              {savedNotice ? null : (
+                <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                  {t.create.success.editCandidates}
+                </p>
+              )}
               <Link
                 href={editPath}
                 className={buttonVariants({ variant: "outline", className: "w-full" })}
@@ -166,11 +177,11 @@ export function CreatedPageClient({
             </div>
           ) : null}
 
-          {resultsPath ? (
+          {resultsPath && !savedNotice ? (
             <div className="space-y-2">
               <Label>{t.create.success.resultsLabel}</Label>
-              <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                {t.create.success.saveResultsWarning}
+              <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 [word-break:auto-phrase] dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                <KeepPhrases text={t.create.success.saveResultsWarning} />
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <Input readOnly value={resultsUrl ?? ""} />
@@ -191,6 +202,11 @@ export function CreatedPageClient({
           ) : null}
 
           <div className="flex flex-col gap-3 sm:flex-row">
+            {resultsPath ? (
+              <Link href={resultsPath} className={resultsLinkClass}>
+                {t.create.success.openResults}
+              </Link>
+            ) : null}
             <Link
               href={sharePath}
               className={buttonVariants({ variant: "outline", className: "w-full flex-1" })}
@@ -198,25 +214,9 @@ export function CreatedPageClient({
               <ExternalLink className="h-4 w-4" />
               {t.create.success.openShare}
             </Link>
-            {resultsPath ? (
-              <Link
-                href={resultsPath}
-                className={buttonVariants({ variant: "outline", className: "w-full flex-1" })}
-              >
-                {t.create.success.openResults}
-              </Link>
-            ) : null}
           </div>
 
-          {/* Share stays the green action. This copies settings into a new event. */}
-          <OrganizerCopyLink eventId={eventId} />
-
-          <Link
-            href={createPath(locale)}
-            className={buttonVariants({ variant: "ghost", className: "w-full" })}
-          >
-            {t.create.success.createAnother}
-          </Link>
+          {savedNotice ? null : <OrganizerCopyLink eventId={eventId} />}
         </CardContent>
       </Card>
     </div>

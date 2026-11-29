@@ -4,7 +4,7 @@ import { blogCopy, formatBlogDate } from "@/lib/blog/copy";
 import { blogIndexJsonLd } from "@/lib/blog/metadata";
 import { listPosts } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
-import { blogPostPath } from "@/lib/i18n/paths";
+import { blogPostPath, carryInternalFlag } from "@/lib/i18n/paths";
 
 /**
  * Newest-first list of diary posts in one language.
@@ -18,9 +18,17 @@ import { blogPostPath } from "@/lib/i18n/paths";
  * <BlogIndexView locale="en" />
  * ```
  */
-export function BlogIndexView({ locale }: { locale: Locale }) {
+export function BlogIndexView({
+  locale,
+  internal = null,
+}: {
+  locale: Locale;
+  /** Request flag, baked into each post href so the HTML already carries it. */
+  internal?: string | null;
+}) {
   const copy = blogCopy(locale);
   const posts = listPosts(locale);
+  const current = new URLSearchParams(internal ? `internal=${internal}` : "");
   const jsonLd = blogIndexJsonLd(locale);
 
   return (
@@ -49,7 +57,7 @@ export function BlogIndexView({ locale }: { locale: Locale }) {
                 </time>
                 <h2 className="mt-2 text-2xl font-semibold leading-snug tracking-tight">
                   <Link
-                    href={blogPostPath(post.slug, locale)}
+                    href={carryInternalFlag(blogPostPath(post.slug, locale), current)}
                     className="text-slate-900 hover:text-emerald-700 dark:text-white"
                   >
                     {post.title}

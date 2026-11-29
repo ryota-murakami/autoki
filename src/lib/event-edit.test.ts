@@ -431,6 +431,14 @@ describe("candidate preview", () => {
     assert.equal(preview.slotCount, 1);
   });
 
+  it("prints a schedule slot as a range when every block has the same length", () => {
+    // Arrange / Act
+    const preview = buildCandidatePreview(["2026-11-02T10:00"], { durationMinutes: 120 });
+
+    // Assert
+    assert.deepEqual(preview.days[0]?.times, ["10:00–12:00"]);
+  });
+
   it("labels a legacy hourly key as a clock with minutes", () => {
     // Arrange / Act
     const preview = buildCandidatePreview(["2026-11-02T10", "2026-11-02T11"]);

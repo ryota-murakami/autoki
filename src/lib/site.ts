@@ -57,7 +57,7 @@ export const KO_SITE_NAME = "Autoki";
 export const KO_SITE_TITLE = "Autoki — 모두의 빈 시간을 모아 바로 날짜를 정하세요";
 
 export const KO_SITE_DESCRIPTION =
-  "날짜를 공유하고 모두가 되는 시간을 모읍니다. 같은 시간대에서도 쓸 수 있고, 시차가 있어도 됩니다. 무료, 계정 없음.";
+  "날짜를 공유하고 모두가 되는 시간을 모읍니다. 시차가 있어도 쓸 수 있습니다. 무료, 계정 없음.";
 
 export const KO_SITE_KEYWORDS = [
   "일정 조율",

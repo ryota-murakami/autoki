@@ -562,9 +562,9 @@ describe("created page actions", () => {
 });
 
 describe("answer grid width", () => {
-  it("stretches three columns across the card and lets four columns scroll", () => {
+  it("stretches four columns across the card and lets five columns scroll", () => {
     // Arrange
-    const days = ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"];
+    const days = ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"];
     const slots = (count: number) =>
       days.slice(0, count).map((day) => ({
         slotKey: `${day}T18:00`,
@@ -596,12 +596,24 @@ describe("answer grid width", () => {
         onChange={() => undefined}
       />,
     );
+    const five = renderToStaticMarkup(
+      <AvailabilityGrid
+        displaySlots={slots(5)}
+        answers={{}}
+        locale="ja"
+        labels={labels}
+        scrollHint="横にスクロール"
+        onChange={() => undefined}
+      />,
+    );
 
     // Assert
     assert.match(three, /table-fixed/);
     assert.equal(three.includes("min-w-max"), false);
-    assert.match(four, /min-w-max/);
-    assert.equal(four.includes("table-fixed"), false);
+    assert.match(four, /table-fixed/);
+    assert.equal(four.includes("min-w-max"), false);
+    assert.match(five, /min-w-max/);
+    assert.equal(five.includes("table-fixed"), false);
   });
 });
 

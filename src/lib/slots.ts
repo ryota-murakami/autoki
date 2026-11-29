@@ -6,6 +6,8 @@ import {
   type SlotAnswers,
 } from "@/lib/availability";
 import { fixedBlockDuration, parseFixedBlocks } from "@/lib/fixed-attendance";
+import type { Locale } from "@/lib/i18n/messages";
+import { labelForZone } from "@/lib/time-diff/cities";
 
 export const SLOT_DURATION_MINUTES = [30, 60, 90, 120] as const;
 export type SlotDurationMinutes = (typeof SLOT_DURATION_MINUTES)[number];
@@ -1064,19 +1066,49 @@ export const TIMEZONE_OPTIONS = [
 ];
 
 /**
+ * City plus a short offset name, such as `東京 (JST)` or `New York (ET)`.
+ *
+ * {@link timezoneSelectOptions} and the answer-grid legend call this so a
+ * demo does not show a raw IANA id. Unknown zones stay as the id.
+ *
+ * @param timeZone - IANA zone.
+ * @param locale - Language for the city name.
+ * @returns A label a person can read.
+ * @example
+ * ```ts
+ * timezoneOptionLabel("Asia/Tokyo", "ja");
+ * ```
+ */
+export function timezoneOptionLabel(timeZone: string, locale: Locale): string {
+  const preset = TIMEZONE_OPTIONS.find((option) => option.value === timeZone);
+  const abbrev = preset ? /\(([^)]+)\)$/.exec(preset.label)?.[1] : undefined;
+  const city = labelForZone(timeZone, locale);
+  if (abbrev && city !== timeZone) return `${city} (${abbrev})`;
+  if (abbrev) return `${city} (${abbrev})`;
+  return city;
+}
+
+/**
  * Dropdown options, inserting the viewer's zone when it is not in the list.
  *
  * @param extra - Browser, organizer, or counterpart zones that must remain selectable.
+ * @param locale - City names. Defaults to English.
  */
-export function timezoneSelectOptions(extra?: string | null | Array<string | null | undefined>) {
-  const options = [...TIMEZONE_OPTIONS];
+export function timezoneSelectOptions(
+  extra?: string | null | Array<string | null | undefined>,
+  locale: Locale = "en",
+) {
+  const options = TIMEZONE_OPTIONS.map((option) => ({
+    value: option.value,
+    label: timezoneOptionLabel(option.value, locale),
+  }));
   const extras = (Array.isArray(extra) ? extra : [extra]).filter(
     (zone): zone is string => Boolean(zone),
   );
   // Pair-page deep links name zones that are not in the short preset list.
   for (const zone of extras) {
     if (!options.some((option) => option.value === zone)) {
-      options.unshift({ value: zone, label: zone });
+      options.unshift({ value: zone, label: timezoneOptionLabel(zone, locale) });
     }
   }
   return options;
@@ -1117,6 +1149,28 @@ export function formatClockMinutes(minutes: number): string {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
   return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+/**
+ * `10:00–12:00` for a slot that starts at `start` and lasts `durationMinutes`.
+ *
+ * Answer grids, the heatmap, and the create preview call this. A start-only
+ * label hid a two-hour block behind `10:00`.
+ *
+ * @param start - `HH:mm` wall clock.
+ * @param durationMinutes - Length of the block. Non-positive values return `start`.
+ * @returns The range, or `start` when the clock cannot be parsed.
+ * @example
+ * ```ts
+ * formatClockRange("10:00", 120);
+ * ```
+ */
+export function formatClockRange(start: string, durationMinutes: number): string {
+  if (!(durationMinutes > 0)) return start;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(start);
+  if (!match) return start;
+  const startMinutes = Number(match[1]) * 60 + Number(match[2]);
+  return `${pad2(Number(match[1]))}:${match[2]}–${formatClockMinutes(startMinutes + durationMinutes)}`;
 }
 
 export type AvailabilityInput = {

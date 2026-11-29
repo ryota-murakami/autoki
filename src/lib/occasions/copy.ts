@@ -316,7 +316,7 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy; ko?:
         "Autoki will not nudge anyone. Ask for answers a couple of weeks out if you need a reservation.",
       sampleHeading: "Message to paste",
       sample:
-        "Trying to get everyone together. Mark when you're free — no account needed.\n(paste the link)\nI'll pick a date from whatever is in by next Sunday.",
+        "Trying to get everyone together. Mark when you're free — no account needed.\n(paste the link)\nI'll pick a date from whatever is in a couple of weeks from now.",
       copyLabel: "Copy message",
       copiedLabel: "Copied",
       faqHeading: "Questions",

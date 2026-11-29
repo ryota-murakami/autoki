@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/provider";
+import { CalendarAddActions } from "@/components/calendar-add-actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatLocalizedDate } from "@/lib/dates";
 import { fixedClockLabel, type FixedBlock } from "@/lib/fixed-attendance";
@@ -21,11 +22,17 @@ export function FixedAttendanceResults({
   overlaps,
   organizerTimezone,
   viewerTimezone,
+  eventId,
+  eventUrl,
+  title,
 }: {
   blocks: FixedBlock[];
   overlaps: SlotOverlap[];
   organizerTimezone: string;
   viewerTimezone: string;
+  eventId?: string | null;
+  eventUrl?: string;
+  title?: string;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.attendance;
@@ -55,6 +62,19 @@ export function FixedAttendanceResults({
                 </p>
               ) : null}
             </CardHeader>
+            {eventUrl && title ? (
+              <div className="px-6 pb-2">
+                <CalendarAddActions
+                  eventId={eventId ?? null}
+                  eventUrl={eventUrl}
+                  title={title}
+                  slotKey={block.slotKey}
+                  organizerTimezone={organizerTimezone}
+                  viewerTimezone={viewerTimezone}
+                  durationMinutes={Math.max(0, block.endMinutes - block.startMinutes)}
+                />
+              </div>
+            ) : null}
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {columns.map((column) => (
                 <div key={column.label} className="rounded-xl bg-slate-50 px-3 py-3 dark:bg-slate-900">

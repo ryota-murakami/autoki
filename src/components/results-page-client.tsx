@@ -5,7 +5,6 @@ import { InternalLink as Link } from "@/components/internal-link";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
-import { CandidateSlotsEditor } from "@/components/candidate-slots-editor";
 import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
@@ -93,7 +92,6 @@ export function ResultsPageClient({
   const [copied, setCopied] = useState(false);
   const [pendingSlot, setPendingSlot] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
   const scrollConfirmedIntoView = useRef(false);
   const origin = useWindowOrigin();
   const [timezone, setTimezone] = useState(() => detectTimezone());
@@ -150,7 +148,7 @@ export function ResultsPageClient({
     return () => {
       cancelled = true;
     };
-  }, [eventId, organizerKey, reloadToken]);
+  }, [eventId, organizerKey]);
 
   useEffect(() => {
     // Loading a page that is already confirmed must not move the scroll.
@@ -295,11 +293,7 @@ export function ResultsPageClient({
 
   return (
     <div
-      className={cn(
-        "mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10",
-        // Room for the confirm bar once the hero scrolls off the screen.
-        next.kind === "confirm" && "pb-44 sm:pb-28",
-      )}
+      className="mx-auto min-w-0 max-w-5xl px-4 py-6 sm:px-6 sm:py-10"
     >
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -361,25 +355,17 @@ export function ResultsPageClient({
           onConfirm={(slotKey) => confirmSlot(slotKey)}
         />
       ) : null}
-      {data.event.dateMode === "fixed" ? null : (
+      {data.event.dateMode === "fixed" || data.event.confirmedSlot ? null : (
         <PageGuide title={t.guide.results.title} steps={t.guide.results.steps} />
       )}
 
       {editPath ? (
-        <div className="mb-6 flex flex-col gap-2 sm:flex-row">
-          <Link href={editPath} className="sm:flex-1">
-            <Button variant="outline" className="w-full">
+        <div className="mb-6">
+          <Link href={editPath} className="sm:inline-block">
+            <Button variant="outline" className="w-full sm:w-auto">
               {t.results.editSettings}
             </Button>
           </Link>
-          {data.event.dateMode !== "fixed" ? (
-            <a
-              href="#candidates"
-              className="inline-flex h-11 min-h-11 w-full items-center justify-center rounded-xl bg-slate-100 px-4 text-sm font-medium text-slate-900 hover:bg-slate-200 sm:flex-1 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              {t.results.jumpToCandidates}
-            </a>
-          ) : null}
         </div>
       ) : null}
 
@@ -416,32 +402,15 @@ export function ResultsPageClient({
         </div>
       </div>
 
-      {organizerKey && data.event.dateMode !== "fixed" ? (
-        <CandidateSlotsEditor
-          eventId={eventId}
-          organizerKey={organizerKey}
-          organizerTimezone={data.event.organizerTimezone}
-          viewerTimezone={timezone}
-          dateMode={data.event.dateMode}
-          legacyHourly={data.event.legacyHourly}
-          windowStart={data.event.windowStart}
-          windowEnd={data.event.windowEnd}
-          slotDurationMinutes={data.event.slotDurationMinutes}
-          confirmedSlot={data.event.confirmedSlot}
-          displaySlots={displaySlots}
-          overlaps={data.overlaps}
-          onChanged={async () => {
-            setReloadToken((token) => token + 1);
-          }}
-        />
-      ) : null}
-
       {data.event.dateMode === "fixed" ? (
         <FixedAttendanceResults
           blocks={data.event.fixedBlocks}
           overlaps={data.overlaps}
           organizerTimezone={data.event.organizerTimezone}
           viewerTimezone={timezone}
+          eventId={eventId}
+          eventUrl={eventUrl}
+          title={data.event.title}
         />
       ) : data.responseCount === 0 ? (
         <Card>

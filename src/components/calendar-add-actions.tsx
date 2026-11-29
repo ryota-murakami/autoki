@@ -16,7 +16,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 const actionClass =
-  "h-auto min-h-11 w-full whitespace-normal px-3 py-2 text-center leading-snug sm:w-auto";
+  "h-auto min-h-11 w-full whitespace-normal px-4 py-2 text-center leading-snug sm:min-w-56 sm:flex-1";
 
 type CalendarAddActionsProps = {
   eventId: string | null;

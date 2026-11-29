@@ -12,6 +12,8 @@ import {
   calendarDateInTimeZone,
   defaultCreateDate,
   formatClockMinutes,
+  formatClockRange,
+  getDisplaySlots,
   listHalfHourMinutes,
   type DisplaySlot,
   type SlotOverlap,
@@ -58,6 +60,7 @@ export function CandidateSlotsEditor({
   displaySlots,
   overlaps,
   onChanged,
+  expanded = false,
 }: {
   eventId: string;
   organizerKey: string;
@@ -72,6 +75,8 @@ export function CandidateSlotsEditor({
   displaySlots: DisplaySlot[];
   overlaps: SlotOverlap[];
   onChanged: () => Promise<void>;
+  /** Edit page keeps the controls open. The results page no longer mounts this. */
+  expanded?: boolean;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.candidates;
@@ -81,7 +86,7 @@ export function CandidateSlotsEditor({
     defaultCreateDate(organizerTimezone, new Date(), 10 * 60),
   );
   const [timeMinutes, setTimeMinutes] = useState(10 * 60);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(expanded);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
@@ -171,18 +176,22 @@ export function CandidateSlotsEditor({
     <Card id="candidates" className="mb-6 scroll-mt-24" data-candidates-open={open ? "" : undefined}>
       <CardHeader>
         <CardTitle>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-3 text-left"
-            aria-expanded={open}
-            aria-controls="candidate-editor-panel"
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span>{copy.title}</span>
-            <span aria-hidden className="text-lg leading-none text-slate-500">
-              {open ? "−" : "+"}
-            </span>
-          </button>
+          {expanded ? (
+            copy.title
+          ) : (
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 text-left"
+              aria-expanded={open}
+              aria-controls="candidate-editor-panel"
+              onClick={() => setOpen((value) => !value)}
+            >
+              <span>{copy.title}</span>
+              <span aria-hidden className="text-lg leading-none text-slate-500">
+                {open ? "−" : "+"}
+              </span>
+            </button>
+          )}
         </CardTitle>
         {open ? <CardDescription>{copy.hint}</CardDescription> : null}
       </CardHeader>
@@ -265,7 +274,8 @@ export function CandidateSlotsEditor({
                 data-candidate-slot={slot.slotKey}
               >
                 <span className="min-w-0 break-words">
-                  {formatLocalizedDate(slot.viewerDate, locale)} {slot.viewerTime}
+                  {formatLocalizedDate(slot.viewerDate, locale)}{" "}
+                  {formatClockRange(slot.viewerTime, slotDurationMinutes)}
                   {viewerTimezone !== organizerTimezone ? (
                     <span className="text-slate-500"> · {slot.organizerLabel}</span>
                   ) : null}
@@ -319,5 +329,89 @@ export function CandidateSlotsEditor({
       </CardContent>
       ) : null}
     </Card>
+  );
+}
+
+type EditResultsPayload = {
+  event: {
+    dateMode?: string;
+    organizerTimezone: string;
+    legacyHourly?: boolean;
+    windowStart?: number | null;
+    windowEnd?: number | null;
+    slotDurationMinutes?: number;
+    confirmedSlot?: string | null;
+    slotKeys?: string[];
+  };
+  overlaps: SlotOverlap[];
+};
+
+/**
+ * Candidate add and remove on the settings page.
+ *
+ * {@link CreateEventForm} renders this under the save button for a schedule
+ * event. It loads the same results payload the old accordion used, so a
+ * locked event can still change times without a second entry on the results page.
+ *
+ * @param eventId - Public event id.
+ * @param organizerKey - Secret from the edit URL.
+ * @example
+ * ```tsx
+ * <EditCandidates eventId="abc" organizerKey="secret" />
+ * ```
+ */
+export function EditCandidates({
+  eventId,
+  organizerKey,
+}: {
+  eventId: string;
+  organizerKey: string;
+}) {
+  const [payload, setPayload] = useState<EditResultsPayload | null>(null);
+  const [token, setToken] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const response = await fetch(
+          `/api/events/${eventId}/results?key=${encodeURIComponent(organizerKey)}`,
+        );
+        if (!response.ok) return;
+        const data = (await response.json()) as EditResultsPayload;
+        if (!cancelled) setPayload(data);
+      } catch {
+        // The settings form still saves. Adding a time can wait for a reload.
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, organizerKey, token]);
+
+  if (!payload || payload.event.dateMode === "fixed") return null;
+  const organizerTimezone = payload.event.organizerTimezone;
+  const slotKeys = payload.event.slotKeys ?? [];
+
+  return (
+    <CandidateSlotsEditor
+      expanded
+      eventId={eventId}
+      organizerKey={organizerKey}
+      organizerTimezone={organizerTimezone}
+      viewerTimezone={organizerTimezone}
+      dateMode={payload.event.dateMode ?? "range"}
+      legacyHourly={payload.event.legacyHourly ?? false}
+      windowStart={payload.event.windowStart ?? null}
+      windowEnd={payload.event.windowEnd ?? null}
+      slotDurationMinutes={payload.event.slotDurationMinutes ?? 60}
+      confirmedSlot={payload.event.confirmedSlot ?? null}
+      displaySlots={getDisplaySlots(slotKeys, organizerTimezone, organizerTimezone)}
+      overlaps={payload.overlaps ?? []}
+      onChanged={async () => {
+        setToken((value) => value + 1);
+      }}
+    />
   );
 }

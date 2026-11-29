@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n/provider";
@@ -18,12 +17,12 @@ type ConfirmNextStepProps = {
 };
 
 /**
- * Primary confirm action for the organizer, plus a bar once it scrolls away.
+ * Primary confirm action for the organizer.
  *
  * {@link ResultsPageClient} renders this above the heatmap when
- * {@link confirmNext} is `confirm`. The bar stays off while this card is
- * on screen, so the first view is not two confirm buttons. Participants
- * never receive this component.
+ * {@link confirmNext} is `confirm`. Other rows keep their own confirm
+ * buttons. A fixed bar repeated this same slot, so it is not rendered.
+ * Participants never receive this component.
  *
  * @param slotKey - Best overlap to confirm.
  * @param label - Localized range for that slot.
@@ -47,29 +46,8 @@ export function ConfirmNextStep({
   onConfirm,
 }: ConfirmNextStepProps) {
   const { t } = useI18n();
-  const [heroVisible, setHeroVisible] = useState(true);
-  const [editorVisible, setEditorVisible] = useState(false);
   const pending = pendingSlot === slotKey;
   const busy = pendingSlot !== null;
-
-  useEffect(() => {
-    const hero = document.getElementById(HERO_ID);
-    const editor = document.getElementById("candidates");
-    // The bar covers the bottom of the screen. Keep it off the hero and off
-    // the candidate editor, whose add button sits in that same spot.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.target === hero) setHeroVisible(entry.isIntersecting);
-          if (entry.target === editor) setEditorVisible(entry.isIntersecting);
-        }
-      },
-      { threshold: 0.35 },
-    );
-    if (hero) observer.observe(hero);
-    if (editor) observer.observe(editor);
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <>
@@ -109,33 +87,6 @@ export function ConfirmNextStep({
           ) : null}
         </CardContent>
       </Card>
-      {heroVisible || editorVisible ? null : (
-        <div
-          data-confirm-sticky
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg dark:border-slate-800 dark:bg-slate-950"
-        >
-          <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                {t.calendar.stickyLabel}
-              </p>
-              <p className="break-words text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                {label}
-              </p>
-            </div>
-            <Button
-              type="button"
-              size="lg"
-              className="w-full sm:w-auto"
-              disabled={busy}
-              data-confirm-slot={slotKey}
-              onClick={() => onConfirm(slotKey)}
-            >
-              {pending ? t.calendar.confirming : t.calendar.confirm}
-            </Button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

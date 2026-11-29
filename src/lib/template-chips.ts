@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/messages";
 import { createPath } from "@/lib/i18n/paths";
+import { englishHomeSeason } from "@/lib/home-season";
 import { zonedCalendarDay } from "@/lib/occasions/dates";
 import { getOccasion, OCCASIONS } from "@/lib/occasions/meta";
 
@@ -99,8 +100,12 @@ export function templateQuickStart(
   const month = templateChipMonth(now, timeZone);
   const lead = MONTH_LEAD[month] ?? [];
   const ids: string[] = [];
+  // October can still offer it. The morning after Thanksgiving, it is over.
+  const friendsgivingOpen =
+    month === 10 || englishHomeSeason(now) === "friendsgiving";
 
   const consider = (id: string) => {
+    if (id === "friendsgiving" && !friendsgivingOpen) return;
     if (ids.length >= TEMPLATE_CHIP_LIMIT) return;
     if (ids.includes(id)) return;
     const side = getOccasion(id)?.[locale];

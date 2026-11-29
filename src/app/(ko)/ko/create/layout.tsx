@@ -3,7 +3,7 @@ import { pageSocial } from "@/lib/seo";
 
 const title = "이벤트 만들기 — 빈 시간 모으기";
 const description =
-  "날짜를 몇 개 넣고 링크를 공유하세요. 각자 되는 시간을 표시합니다. 같은 시간대에서도, 시차가 있어도 됩니다.";
+  "날짜를 몇 개 넣고 링크를 공유하세요. 각자 되는 시간을 표시합니다. 시차가 있어도 쓸 수 있습니다.";
 
 export const metadata: Metadata = {
   title,

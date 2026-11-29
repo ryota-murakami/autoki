@@ -4,6 +4,12 @@ import { blogIndexMetadata } from "@/lib/blog/metadata";
 export const metadata = blogIndexMetadata("ja");
 
 /** Japanese diary index, newest first. @example GET /blog */
-export default function BlogIndexPage() {
-  return <BlogIndexView locale="ja" />;
+export default async function BlogIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const raw = await searchParams;
+  const internal = typeof raw.internal === "string" ? raw.internal : null;
+  return <BlogIndexView locale="ja" internal={internal} />;
 }

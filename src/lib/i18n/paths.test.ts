@@ -17,6 +17,7 @@ import {
   createdRedirectPath,
   createdRedirectFromPage,
   isInviteeAnswerPath,
+  isOrganizerResultsPath,
   withEnglishMark,
   localizeReturnedPath,
   pathForLocale,
@@ -304,6 +305,10 @@ describe("answer-page chrome", () => {
     assert.equal(isInviteeAnswerPath("/demo"), true);
     assert.equal(isInviteeAnswerPath("/ko/demo"), true);
     assert.equal(isInviteeAnswerPath("/e/abc/results"), false);
+    assert.equal(isOrganizerResultsPath("/e/abc/results"), true);
+    assert.equal(isOrganizerResultsPath("/en/e/abc/results"), true);
+    assert.equal(isOrganizerResultsPath("/ko/e/abc/results/"), true);
+    assert.equal(isOrganizerResultsPath("/e/abc"), false);
     assert.equal(isInviteeAnswerPath("/en/e/abc/created"), false);
     assert.equal(isInviteeAnswerPath("/e/abc/edit"), false);
     assert.equal(isInviteeAnswerPath("/create"), false);

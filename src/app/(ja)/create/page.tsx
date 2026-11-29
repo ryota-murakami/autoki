@@ -4,7 +4,8 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyn
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { CreateRecentCopy } from "@/components/create-recent-copy";
-import { OrganizerCopyLink } from "@/components/organizer-copy-link";
+import { EditCandidates } from "@/components/candidate-slots-editor";
+import { InternalLink } from "@/components/internal-link";
 import { PageGuide } from "@/components/page-guide";
 import { TemplateQuickStart } from "@/components/template-quick-start";
 import { analyticsRequestHeaders, trackCreateStepOnce } from "@/lib/analytics-client";
@@ -117,12 +118,15 @@ function CandidateGridPreview({
   error,
   keys,
   durationByKey,
+  durationMinutes,
 }: {
   lead: string;
   error: string | null;
   keys: string[];
   /** Start-only keys, such as a 09:00–11:00 attendance block, need their length here. */
   durationByKey?: Record<string, number>;
+  /** Schedule slots share one length, so `10:00` prints as `10:00–12:00`. */
+  durationMinutes?: number;
 }) {
   const { t, locale, format: fmt } = useI18n();
   if (error) {
@@ -139,7 +143,7 @@ function CandidateGridPreview({
       </p>
     );
   }
-  const preview = buildCandidatePreview(keys, { durationByKey });
+  const preview = buildCandidatePreview(keys, { durationByKey, durationMinutes });
   return (
     <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40">
       <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-50">{lead}</p>
@@ -909,6 +913,11 @@ function CreateEventFormBody({
   ];
 
   const createGuide = intent === "fixed" ? t.guide.createFixed : t.guide.create;
+  // "Dates are already filled in" is wrong when the organizer cleared every day.
+  const guideSteps: [string, string, string] =
+    intent === "schedule" && dateMode === "specific" && specificDays.length === 0
+      ? [t.guide.create.emptyDays, createGuide.steps[1], createGuide.steps[2]]
+      : createGuide.steps;
   const titleMissing = error === t.create.errors.titleRequired;
   const datesMissing = error === t.create.errors.datesRequired;
   const datesDescribedBy = datesMissing ? "create-dates-error" : undefined;
@@ -936,13 +945,19 @@ function CreateEventFormBody({
     {edit ? null : (
       <CreateRecentCopy search={search} events={recentEvents} timeZone={recentTimeZone} />
     )}
-    {edit ? null : <PageGuide title={createGuide.title} steps={createGuide.steps} />}
+    {edit ? null : <PageGuide title={createGuide.title} steps={guideSteps} />}
     <Card>
       <CardHeader>
         <CardTitle>{edit ? t.create.edit.title : t.create.title}</CardTitle>
         <CardDescription>
           {edit
-            ? t.create.edit.subtitle
+            ? `${t.create.edit.subtitle} ${
+                locked
+                  ? edit.dateMode === "fixed"
+                    ? t.create.edit.lockedFixed
+                    : t.create.edit.locked
+                  : t.create.edit.unlocked
+              }`
             : intent === "fixed"
               ? t.create.subtitleFixed
               : t.create.subtitle}
@@ -975,15 +990,6 @@ function CreateEventFormBody({
               {copiedSeed ? t.growth.participantWelcomeCopied : t.growth.participantWelcome}
             </p>
           ) : null}
-          {edit ? (
-            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-50">
-              {locked
-                ? edit.dateMode === "fixed"
-                  ? t.create.edit.lockedFixed
-                  : t.create.edit.locked
-                : t.create.edit.unlocked}
-            </p>
-          ) : null}
           {edit && !locked && previewModel.structural ? (
             <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
               {t.create.edit.resetHint}
@@ -993,7 +999,7 @@ function CreateEventFormBody({
             disabled={locked}
             className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
           >
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2">
             {(
               [
                 ["schedule", t.create.form.intentSchedule, t.create.form.intentScheduleHint],
@@ -1005,7 +1011,7 @@ function CreateEventFormBody({
                 type="button"
                 aria-pressed={intent === id}
                 onClick={() => setIntent(id)}
-                className={`min-h-12 rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`flex h-full min-h-12 flex-col rounded-xl border px-3 py-2 text-left transition-colors ${
                   intent === id
                     ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
                     : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
@@ -1546,16 +1552,8 @@ function CreateEventFormBody({
                   )
                 : undefined
             }
+            durationMinutes={intent === "fixed" ? undefined : slotDuration}
           />
-
-          {edit && locked && edit.dateMode !== "fixed" ? (
-            <a
-              href={`${eventPath(edit.eventId, locale, "/results")}?key=${encodeURIComponent(edit.organizerKey)}#candidates`}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-600 px-4 text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-950"
-            >
-              {t.create.edit.openCandidates}
-            </a>
-          ) : null}
 
           {intent === "schedule" ? (
             <>
@@ -1641,8 +1639,16 @@ function CreateEventFormBody({
       </div>
     ) : null}
     {edit ? (
-      <div className="mt-4">
-        <OrganizerCopyLink eventId={edit.eventId} />
+      <div className="mt-4 flex flex-col gap-6">
+        <InternalLink
+          href={`${eventPath(edit.eventId, locale, "/results")}?key=${encodeURIComponent(edit.organizerKey)}`}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-slate-700 underline-offset-2 hover:underline dark:text-slate-200"
+        >
+          {t.create.edit.backToResults}
+        </InternalLink>
+        {edit.dateMode === "fixed" ? null : (
+          <EditCandidates eventId={edit.eventId} organizerKey={edit.organizerKey} />
+        )}
       </div>
     ) : null}
     </>
