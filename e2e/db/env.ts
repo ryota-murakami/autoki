@@ -30,8 +30,11 @@ export function repoRoot(start = process.cwd()): string {
 /** Port shared with `npm run dev` when a shard does not pick another. */
 export const E2E_DEFAULT_PORT = 43123;
 
-/** `data/e2e.db`, plus the shard and visual copies next to it. */
-const E2E_DB_FILE = /^e2e(?:-shard-\d+|-visual)?\.db$/;
+/**
+ * `data/e2e.db`, the visual copy, one file per shard, or one file per
+ * shard worker. A worker file is `e2e-shard-N-wM.db`.
+ */
+const E2E_DB_FILE = /^e2e(?:-shard-\d+(?:-w\d+)?|-visual)?\.db$/;
 
 /**
  * TCP port for this run.
@@ -56,9 +59,9 @@ export function e2ePort(env: NodeJS.ProcessEnv = process.env): number {
 /**
  * Sqlite filename for this run, still under `data/`.
  *
- * The default file is `e2e.db`. A shard uses `e2e-shard-N.db` and the visual
- * suite uses `e2e-visual.db` so two processes never write one file. The
- * pattern rejects anything that could point outside `data/`.
+ * The default file is `e2e.db`. A shard worker uses `e2e-shard-N-wM.db` and
+ * the visual suite uses `e2e-visual.db` so two processes never write one
+ * file. The pattern rejects anything that could point outside `data/`.
  *
  * @param env - Source of `E2E_DB_FILE`.
  * @returns Filename only, not a path.
@@ -68,7 +71,7 @@ export function e2eDatabaseFileName(env: NodeJS.ProcessEnv = process.env): strin
   const name = env.E2E_DB_FILE?.trim() || "e2e.db";
   if (!E2E_DB_FILE.test(name)) {
     throw new Error(
-      `E2E refused: E2E_DB_FILE must be e2e.db, e2e-visual.db, or e2e-shard-N.db, got ${name}`,
+      `E2E refused: E2E_DB_FILE must be e2e.db, e2e-visual.db, e2e-shard-N.db, or e2e-shard-N-wM.db, got ${name}`,
     );
   }
   return name;
@@ -116,13 +119,13 @@ export function e2eDatabasePath(env: NodeJS.ProcessEnv = process.env): string {
  */
 export function assertE2eDatabaseUrl(url: string): void {
   const localFile =
-    /^file:.*\/data\/e2e(?:-shard-\d+|-visual)?\.db$/.test(url) &&
+    /^file:.*\/data\/e2e(?:-shard-\d+(?:-w\d+)?|-visual)?\.db$/.test(url) &&
     !url.includes("turso") &&
     !url.includes("memory");
   // Anything else would either mock the database or write to production.
   if (!localFile) {
     throw new Error(
-      `E2E refused: database URL must be a local file data/e2e.db (or e2e-shard-N.db / e2e-visual.db), got ${url || "(unset)"}`,
+      `E2E refused: database URL must be a local file data/e2e.db (or e2e-shard-N.db / e2e-shard-N-wM.db / e2e-visual.db), got ${url || "(unset)"}`,
     );
   }
 }

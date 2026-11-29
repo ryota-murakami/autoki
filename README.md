@@ -31,7 +31,7 @@ Open [http://localhost:43123](http://localhost:43123).
 
 The app uses a local SQLite file at `./data/autoki.db` when `TURSO_DATABASE_URL` is not set. Tables are created automatically on first request.
 
-End-to-end tests are `npm run test:e2e` (Playwright, Chromium only). They are not part of `npm run build`. The suite builds once, then runs four shards. Each shard resets its own libsql file `data/e2e-shard-N.db`, applies the Drizzle migrations, loads fixtures, and starts the app on port `43122 + N`. `npm run test:e2e:serial` is the single-server run on `data/e2e.db` and port 43123. `npm run e2e:db:reset` reloads a file without the browser. Stop `npm run dev` first; it uses port 43123. Bug fixes need a regression test in `e2e/` or the unit suite. Feature changes add an E2E test for the most important action first. See `docs/testing.md`.
+End-to-end tests are `npm run test:e2e` (Playwright, Chromium only). They are not part of `npm run build`. The suite builds once, then runs 4 shards × 4 workers. Each worker resets its own libsql file `data/e2e-shard-N-wM.db`, applies the Drizzle migrations, loads fixtures, and starts the app on its own port, beginning at 43123. `npm run test:e2e:serial` is the single-server run on `data/e2e.db` and port 43123. `npm run e2e:db:reset` reloads a file without the browser. Stop `npm run dev` first; it uses port 43123. Bug fixes need a regression test in `e2e/` or the unit suite. Feature changes add an E2E test for the most important action first. See `docs/testing.md`.
 
 Visual tests are `npm run test:visual`. Baselines are Linux + Chromium only (Playwright 1.65.1, Chrome for Testing 159.0.8154.6) under `e2e/visual/__screenshots__/linux/`. Desktop is 1440×900 and mobile is 390×844. The clock is frozen at `2026-11-15T00:00:00.000Z` and the database is the real fixture file `data/e2e-visual.db`. Before pushing `main`, run `npm run test:visual`. If the HTML report at `playwright-report-visual/index.html` shows only intended diffs, run `npm run test:visual:update` and commit the new images. If any diff is not intended, do not update the baselines and do not push.
 
@@ -222,7 +222,7 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Unit tests (`node:test`) |
-| `npm run test:e2e` | Playwright in Chromium, 4 shards. Not part of `npm run build` |
+| `npm run test:e2e` | Playwright in Chromium, 4 shards × 4 libsql files. Not part of `npm run build` |
 | `npm run test:e2e:serial` | The same suite on one server and `data/e2e.db` |
 | `npm run test:visual` | Screenshot compare. Linux Chromium baselines. Does not update them |
 | `npm run test:visual:update` | Replace baselines after every diff is an intended change |

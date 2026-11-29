@@ -10,19 +10,23 @@ Development uses a local libsql file, `file:./data/autoki.db`, when `TURSO_DATAB
 
 Do not point E2E at production Turso. Do not replace the database with an in-memory client, a stub, or a mock. The Playwright process opens the file, and the Next server reads that same file.
 
-`pnpm test:e2e` runs `scripts/e2e-parallel.sh`. The script builds once with `E2E_COVERAGE=1` (source maps for this build only; Vercel does not set that), then for each shard:
+`pnpm test:e2e` runs `scripts/e2e-parallel.sh`. The script builds once with `E2E_COVERAGE=1` (source maps for this build only; Vercel does not set that), then for each shard worker:
 
-1. Delete `data/e2e-shard-N.db` and its journal, WAL, and shared-memory sidecars.
+1. Delete `data/e2e-shard-N-wM.db` and its journal, WAL, and shared-memory sidecars.
 2. Apply `drizzle/` with the Drizzle migrator.
 3. Insert the fixture set selected by `E2E_FIXTURE` (default `baseline`).
-4. Start `next start` on port `43122 + N` with `E2E_SKIP_BUILD=1`.
-5. Run `playwright test --shard=N/total`.
+4. Start `next start` on that worker's port with `E2E_SKIP_BUILD=1`.
+5. Run `playwright test --shard=N/total` with one worker per server.
 
-Shards do not share a database file. The default is 4 shards and 1 worker per shard. One libsql file has one writer, so extra workers on the same shard wait on `busy_timeout` and are not the default. `pnpm test:e2e -- --shards 2` and `--workers 1` change that. `pnpm test:e2e:serial` is one server on port 43123 and `data/e2e.db`, started from `e2e/global-setup.ts`. Playwright's `webServer` hook runs before global setup, so it is not used.
+gitbox starts one Postgres and one PostgREST per shard (the script default is 12) and keeps Playwright at 1 worker, because those workers would share a database. libsql is embedded, so a separate file is that same isolation. A `sqld` process per worker would spend RAM the browsers need, and it would not isolate any better than the file. The default here is 4 shards and 4 workers, 16 files, ports `43123` upward. `pnpm test:e2e -- --shards 2 --workers 2` changes the count. `pnpm test:e2e:serial` is one server on port 43123 and `data/e2e.db`, started from `e2e/global-setup.ts`. Playwright's `webServer` hook runs before global setup, so it is not used.
 
-`pnpm e2e:db:reset` runs the same reset without Playwright. Use it to reproduce a failure by hand. `E2E_FIXTURE=crowd pnpm e2e:db:reset` loads the larger set. `E2E_DB_FILE=e2e-visual.db` or `e2e-shard-1.db` picks another allowed file.
+On this 4-CPU VM, 16 files finished with every test passing. 24 files ran once, then a second 24-file run crashed Chromium pages (`Page crashed`) with about 255MB available. 32 files made the cgroup OOM killer take Chrome and Node while the browsers were starting. That is why the default stops at 16. More files also got slower: 4 files took about 70s, 16 files about 91s, 24 files about 118s, with coverage off and the build skipped.
 
-Port 43123 is also `npm run dev`. Stop the dev server before E2E, or the suite refuses to start. Shard 1 uses that port. Later shards use 43124 and up.
+`pnpm e2e:db:reset` runs the same reset without Playwright. Use it to reproduce a failure by hand. `E2E_FIXTURE=crowd pnpm e2e:db:reset` loads the larger set. `E2E_DB_FILE=e2e-visual.db`, `e2e-shard-1.db`, or `e2e-shard-1-w0.db` picks another allowed file.
+
+The only external call that has a rate limit is IndexNow (`https://api.indexnow.org/indexnow`), and only `npm run indexnow` makes it. The E2E server does not call it, so the suite does not mock it. First-party `/api/*` routes and the database stay real.
+
+Port 43123 is also `npm run dev`. Stop the dev server before E2E, or the suite refuses to start. Worker 0 of shard 1 uses that port. Later workers use 43124 and up. The visual server uses 43223, which these ports do not reach at the default size.
 
 Specs create events by using the pages or `POST /api/events`. They do not insert rows to skip a step. The browser's rate-limit address is shared, and create allows 10 requests a minute, so extra events in `e2e/api.spec.ts` send a distinct `x-forwarded-for`. Fixtures are only the prerequisite data. Open those rows in the browser, as `e2e/fixture-results.spec.ts` does. Titles in fixtures and in specs start with `[test]`, and specs open pages with `?internal=1`, so analytics rows stay internal. The file never leaves the machine.
 
@@ -48,7 +52,7 @@ Before pushing `main`, run `pnpm test:visual` on Linux. If the HTML report shows
 
 ## CI
 
-`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, uploads blob reports and coverage inputs, then merges the HTML report and the coverage report. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase. Each job has its own `data/e2e.db`.
+`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
 
 ## Fixture sets
 

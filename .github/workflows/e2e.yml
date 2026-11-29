@@ -39,12 +39,14 @@ jobs:
           E2E_COVERAGE: "1"
 
       - name: Run E2E tests (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
-        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: bash scripts/e2e-ci-shard.sh
         env:
           E2E_COVERAGE: "1"
           E2E_SKIP_BUILD: "1"
           SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
           E2E_SHARD_INDEX: ${{ matrix.shardIndex }}
+          E2E_WORKERS: "4"
           ANALYTICS_API_KEY: e2e-analytics-key
 
       - name: Upload blob report

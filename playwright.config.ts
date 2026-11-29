@@ -10,7 +10,7 @@ const workers = process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 1;
  * Chromium end-to-end tests against a production Next server.
  *
  * `pnpm test:e2e` starts the parallel orchestrator, which sets
- * `E2E_PARALLEL_MODE` and one port per shard. A serial run uses
+ * `E2E_PARALLEL_MODE` and one port per worker. A serial run uses
  * {@link globalSetup}, which deletes the libsql file, applies the Drizzle
  * migrations, loads a fixture set, then starts the server. Playwright's
  * webServer hook is intentionally unused: it would boot the app before

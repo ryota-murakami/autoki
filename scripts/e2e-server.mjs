@@ -18,7 +18,7 @@ const shardIndex = process.env.E2E_SHARD_INDEX || "0";
 function assertLocalDatabase() {
   const url = process.env.TURSO_DATABASE_URL ?? "";
   const localFile =
-    /^file:.*\/data\/e2e(?:-shard-\d+|-visual)?\.db$/.test(url) &&
+    /^file:.*\/data\/e2e(?:-shard-\d+(?:-w\d+)?|-visual)?\.db$/.test(url) &&
     !url.includes("turso") &&
     !url.includes("memory");
   // `libsql://` and `:memory:` are not this server. Shard copies stay under data/.

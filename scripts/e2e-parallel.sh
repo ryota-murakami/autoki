@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
-# Build once, then one Next server and one libsql file per shard.
-# Playwright --shard splits the specs. Workers stay at 1 unless --workers
-# is passed: one file has one writer.
+# One Next server and one libsql file per Playwright worker.
+# gitbox uses one Postgres per shard (default 12) and keeps workers at 1
+# because those workers would share a database. Here each worker gets its
+# own file, so workers can run side by side. sqld is not used: a libsql file
+# is already a database, and a daemon per slot would spend RAM the browsers need.
+#
+# Usage: bash scripts/e2e-parallel.sh [--shards N] [--workers N] [--skip-build] [playwright args...]
 set -euo pipefail
-cd "$(dirname "$0")/.."
-ROOT="$PWD"
 
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+# shellcheck source=scripts/e2e-slots.sh
+source "$ROOT/scripts/e2e-slots.sh"
+
+# Highest count that stayed green on this 4-CPU VM: 16 files.
+# 24 files started crashing Chromium. 32 files were OOM-killed.
+# 4×4 was faster than 8×2 at the same file count.
 SHARDS=4
-WORKERS=1
+WORKERS=4
 SKIP_BUILD=0
 EXTRA=()
 
@@ -32,109 +42,150 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if ! [[ "$SHARDS" =~ ^[1-9][0-9]*$ ]]; then
-  echo "E2E refused: --shards must be a positive integer, got ${SHARDS}" >&2
+if [[ ! "$SHARDS" =~ ^[0-9]+$ ]] || [[ "$SHARDS" -lt 1 ]]; then
+  echo "shards must be a positive integer" >&2
+  exit 1
+fi
+if [[ ! "$WORKERS" =~ ^[0-9]+$ ]] || [[ "$WORKERS" -lt 1 ]]; then
+  echo "workers must be a positive integer" >&2
   exit 1
 fi
 
-mkdir -p coverage-raw data
-rm -rf blob-report coverage-raw coverage-e2e
-mkdir -p coverage-raw/browser coverage-raw/v8-server
+PIDS=()
+cleanup() {
+  local pid
+  for pid in "${PIDS[@]:-}"; do
+    [[ -n "$pid" ]] || continue
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  done
+  # Reap the leaders so the next run does not see their ports.
+  for pid in "${PIDS[@]:-}"; do
+    [[ -n "$pid" ]] || continue
+    wait "$pid" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
 
-for i in $(seq 1 "$SHARDS"); do
-  port=$((43122 + i))
-  if ! node -e "const n=require('net'); const s=n.createServer(); s.once('error',()=>process.exit(1)); s.listen(${port},'127.0.0.1',()=>s.close(()=>process.exit(0)));"; then
-    echo "E2E refused: port ${port} is already in use. Stop npm run dev and retry." >&2
+# A previous run can still be closing its sockets. Wait, then refuse.
+for ((slot = 0; slot < SHARDS * WORKERS; slot++)); do
+  port=$((E2E_PORT_ORIGIN + slot))
+  free=0
+  for _ in $(seq 1 30); do
+    if node -e "
+      const n = require('net');
+      const s = n.createServer();
+      s.once('error', () => process.exit(1));
+      s.listen(${port}, '127.0.0.1', () => s.close(() => process.exit(0)));
+    "; then
+      free=1
+      break
+    fi
+    sleep 0.5
+  done
+  if [[ "$free" != "1" ]]; then
+    echo "E2E refused: port ${port} is already in use" >&2
     exit 1
   fi
 done
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
-  echo "E2E build with source maps"
-  E2E_COVERAGE=1 pnpm exec next build
+  echo "Building once for ${SHARDS} shards × ${WORKERS} workers ($((SHARDS * WORKERS)) databases)"
+  E2E_COVERAGE="${E2E_COVERAGE:-1}" npx next build
 fi
 
-pids=()
-cleanup() {
-  local pid
-  for pid in "${pids[@]:-}"; do
-    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-      # The group owns next start, which flushes V8 coverage on SIGTERM.
-      kill -TERM "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
-    fi
-  done
-  sleep 2
-}
-trap cleanup EXIT
+mkdir -p "$ROOT/blob-report" "$ROOT/coverage-raw/browser" "$ROOT/coverage-raw/v8-server" /tmp/e2e-shards
+rm -rf "$ROOT/blob-report/shard-"* "$ROOT/coverage-raw/v8-server/shard-"* "$ROOT/coverage-raw/browser/"*.json
 
-for i in $(seq 1 "$SHARDS"); do
-  port=$((43122 + i))
-  echo "E2E reset shard ${i} on port ${port}"
-  E2E_DB_FILE="e2e-shard-${i}.db" pnpm exec tsx scripts/e2e-db-reset.ts
-  setsid env \
-    E2E_SKIP_BUILD=1 \
-    E2E_COVERAGE=1 \
-    E2E_SHARD_INDEX="$i" \
-    E2E_PORT="$port" \
-    E2E_DB_FILE="e2e-shard-${i}.db" \
-    TURSO_DATABASE_URL="file:${ROOT}/data/e2e-shard-${i}.db" \
-    TURSO_AUTH_TOKEN= \
-    ANALYTICS_API_KEY=e2e-analytics-key \
-    node scripts/e2e-server.mjs \
-    >"coverage-raw/server-${i}.log" 2>&1 &
-  pids+=("$!")
+# Each slot is its own file. Resets do not share a writer, so they run together.
+RESET_PIDS=()
+for ((i = 1; i <= SHARDS; i++)); do
+  for ((w = 0; w < WORKERS; w++)); do
+    E2E_DB_FILE="$(e2e_slot_db "$i" "$w")" npx tsx scripts/e2e-db-reset.ts &
+    RESET_PIDS+=("$!")
+  done
+done
+for pid in "${RESET_PIDS[@]}"; do
+  wait "$pid"
 done
 
-echo "E2E waiting for ${SHARDS} servers"
-for i in $(seq 1 "$SHARDS"); do
-  port=$((43122 + i))
-  ready=0
-  for _ in $(seq 1 180); do
-    if curl -sf "http://127.0.0.1:${port}/api/events/e2eFixEvt01" >/dev/null; then
-      ready=1
-      break
-    fi
-    sleep 1
+PIDFILE="$(mktemp)"
+for ((i = 1; i <= SHARDS; i++)); do
+  for ((w = 0; w < WORKERS; w++)); do
+    e2e_start_slot "$i" "$w" "$WORKERS" "/tmp/e2e-shard-${i}-w${w}.log" "$PIDFILE"
   done
-  if [[ "$ready" != "1" ]]; then
-    echo "E2E shard ${i} did not become ready. Log:" >&2
-    tail -n 40 "coverage-raw/server-${i}.log" >&2 || true
-    exit 1
-  fi
+done
+mapfile -t PIDS <"$PIDFILE"
+rm -f "$PIDFILE"
+
+WAIT_PIDS=()
+for ((i = 1; i <= SHARDS; i++)); do
+  for ((w = 0; w < WORKERS; w++)); do
+    (
+      if ! e2e_wait_slot "$i" "$w" "$WORKERS"; then
+        cat "/tmp/e2e-shard-${i}-w${w}.log" >&2 || true
+        exit 1
+      fi
+    ) &
+    WAIT_PIDS+=("$!")
+  done
+done
+for pid in "${WAIT_PIDS[@]}"; do
+  wait "$pid"
 done
 
-fail=0
-run_pids=()
-for i in $(seq 1 "$SHARDS"); do
-  port=$((43122 + i))
+FAIL=0
+PW_PIDS=()
+for ((i = 1; i <= SHARDS; i++)); do
+  port="$(e2e_slot_port "$i" 0 "$WORKERS")"
+  echo "Shard ${i}/${SHARDS} on port ${port} with ${WORKERS} database(s)"
   (
+    cd "$ROOT"
     E2E_PARALLEL_MODE=1 \
       E2E_PORT="$port" \
       E2E_WORKERS="$WORKERS" \
       SHARD_INDEX="$i" \
-      E2E_COVERAGE=1 \
-      E2E_BROWSER_COVERAGE_DIR="${ROOT}/coverage-raw/browser" \
-      pnpm exec playwright test --shard="${i}/${SHARDS}" ${EXTRA[@]+"${EXTRA[@]}"}
-  ) &
-  run_pids+=("$!")
+      E2E_SHARD_INDEX="$i" \
+      npx playwright test --shard="${i}/${SHARDS}" ${EXTRA[@]+"${EXTRA[@]}"}
+  ) >"/tmp/e2e-playwright-${i}.log" 2>&1 &
+  PW_PIDS+=("$!")
 done
 
-for pid in "${run_pids[@]}"; do
+# Wait on Playwright only. The Next servers stay up until the trap.
+for pid in "${PW_PIDS[@]}"; do
   if ! wait "$pid"; then
-    fail=1
+    FAIL=1
   fi
 done
 
-cleanup
-trap - EXIT
-pids=()
+for ((i = 1; i <= SHARDS; i++)); do
+  echo "----- shard ${i} -----"
+  tail -n 20 "/tmp/e2e-playwright-${i}.log" || true
+done
 
-if compgen -G "blob-report/shard-*/*.zip" >/dev/null; then
-  mkdir -p blob-report/merged-input
-  find blob-report/shard-* -name '*.zip' -exec cp {} blob-report/merged-input/ \;
-  # CI stops the HTML reporter from serving the report and holding the script.
-  CI=1 pnpm exec playwright merge-reports --reporter=html blob-report/merged-input || true
+if [[ "$FAIL" != "0" ]]; then
+  exit "$FAIL"
 fi
 
-node scripts/e2e-coverage-report.mjs
-exit "$fail"
+# Node writes V8 coverage on exit. Stop the servers before the report reads it.
+cleanup
+trap - EXIT
+
+mkdir -p "$ROOT/blob-report/merged"
+rm -f "$ROOT/blob-report/merged/"*.zip
+for ((i = 1; i <= SHARDS; i++)); do
+  cp "$ROOT/blob-report/shard-${i}/"*".zip" "$ROOT/blob-report/merged/" 2>/dev/null || true
+done
+if compgen -G "$ROOT/blob-report/merged/*.zip" >/dev/null; then
+  CI=1 npx playwright merge-reports --reporter html "$ROOT/blob-report/merged"
+fi
+
+if [[ "${E2E_COVERAGE:-1}" != "0" ]]; then
+  # The flush lands just after SIGTERM. Give the files a moment to appear.
+  for _ in $(seq 1 20); do
+    if find "$ROOT/coverage-raw/v8-server" -name 'coverage-*.json' -print -quit | grep -q .; then
+      break
+    fi
+    sleep 0.5
+  done
+  node scripts/e2e-coverage-report.mjs
+fi
