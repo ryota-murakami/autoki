@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { buildCandidatePreview } from "./candidate-preview";
 import { slotIntervalUtc } from "./calendar";
 import { isTitleOnlyEdit, readEventDraft } from "./event-draft";
-import { buildEventEditView, planEventEdit } from "./event-edit";
+import { buildEventEditView, eventSettingsSignature, planEventEdit } from "./event-edit";
 import { planAddSlotKeys, slotKeysForDays } from "./slot-edits";
 import { addedAtForSlots, generateSlotKeys, hydrateStoredAnswers, type EventSlotConfig } from "./slots";
 
@@ -581,5 +581,109 @@ describe("answers across a daylight-saving edit", () => {
       beforeInstant: "2026-10-30T13:00:00.000Z",
       afterInstant: "2026-11-02T14:00:00.000Z",
     });
+  });
+});
+
+describe("datetime and fixed edits", () => {
+  it("reopens datetime and fixed events and clears a confirmation that left the grid", () => {
+    // Arrange
+    const unknown = buildEventEditView(
+      {
+        ...rangeEvent(),
+        title: "週次",
+        dateMode: "weekly" as "range",
+        specificDays: "{",
+        timeStartMinutes: null,
+        timeEndMinutes: null,
+        timeStart: 9,
+        timeEnd: 18,
+        slotDurationMinutes: null,
+      },
+      0,
+    );
+    const datetimes = buildEventEditView(
+      {
+        ...rangeEvent(),
+        title: "時刻",
+        dateMode: "datetimes",
+        rangeStart: null,
+        rangeEnd: null,
+        specificDays: null,
+        specificDatetimes: '["2026-11-02T10:00", 3]',
+        timeStartMinutes: 0,
+        timeEndMinutes: 24 * 60,
+      },
+      0,
+    );
+    const objectList = buildEventEditView(
+      {
+        ...rangeEvent(),
+        title: "時刻",
+        dateMode: "datetimes",
+        specificDays: '{"a":1}',
+        specificDatetimes: '{"a":1}',
+      },
+      0,
+    );
+    const fixed = buildEventEditView(
+      {
+        ...rangeEvent(),
+        title: "固定",
+        dateMode: "fixed",
+        specificDatetimes: JSON.stringify(["2026-11-02T09:00/11:00"]),
+      },
+      0,
+    );
+    const current = rangeEvent({
+      dateMode: "datetimes",
+      rangeStart: null,
+      rangeEnd: null,
+      specificDatetimes: null,
+      timeStartMinutes: null,
+      timeEndMinutes: null,
+    });
+    const read = readEventDraft(
+      {
+        title: "固定",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "fixed",
+        fixedBlocks: [{ date: "2026-11-02", startMinutes: 9 * 60, endMinutes: 11 * 60 }],
+      },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 0,
+      confirmedSlot: "2026-11-02T10:00",
+    });
+
+    // Assert
+    assert.equal(unknown.dateMode, "range");
+    assert.deepEqual(unknown.specificDays, []);
+    assert.equal(unknown.timeStartMinutes, 540);
+    assert.equal(unknown.timeEndMinutes, 1080);
+    assert.equal(unknown.slotDurationMinutes, null);
+    assert.match(eventSettingsSignature(current), /"detail":null/);
+    assert.match(
+      eventSettingsSignature({ ...current, specificDatetimes: '["2026-11-02T10:00"]' }),
+      /2026-11-02T10:00/,
+    );
+    assert.equal(datetimes.timeStartMinutes, null);
+    assert.equal(datetimes.timeEndMinutes, null);
+    assert.deepEqual(datetimes.specificDatetimes, ["2026-11-02T10:00"]);
+    assert.deepEqual(datetimes.fixedBlocks, []);
+    assert.deepEqual(objectList.specificDays, []);
+    assert.deepEqual(objectList.specificDatetimes, []);
+    assert.deepEqual(fixed.fixedBlocks, [{ date: "2026-11-02", startMinutes: 540, endMinutes: 660 }]);
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, true);
+    assert.equal(plan.plan.confirmedCleared, true);
+    assert.equal(plan.plan.confirmedSlot, null);
   });
 });

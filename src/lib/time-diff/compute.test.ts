@@ -4,6 +4,9 @@ import { parseCreatePrefill } from "@/lib/create-prefill";
 import { dayOffsetLabel, indexCopy, pairCopy } from "@/lib/time-diff/copy";
 import {
   computePairFacts,
+  upcomingDiffChanges,
+  formatCityWall,
+  formatClock,
   formatDuration,
   formatUtcOffset,
   offsetMinutes,
@@ -553,6 +556,47 @@ function singaporeFacts(overrides: Partial<PairFacts>): PairFacts {
   };
 }
 
+describe("upcoming offset changes", () => {
+  it("follows London when Singapore does not change clocks", () => {
+    // Arrange
+    const pair = getPair("london-singapore");
+    assert.ok(pair);
+
+    // Act
+    const changes = upcomingDiffChanges(
+      pair,
+      new Date("2026-01-15T00:00:00.000Z"),
+      new Date("2026-06-01T00:00:00.000Z"),
+      1,
+    );
+
+    // Assert
+    assert.equal(changes.length, 1);
+    assert.equal(changes[0]?.city, "a");
+    assert.equal(changes[0]?.at.toISOString(), "2026-03-29T01:00:00.000Z");
+    assert.equal(changes[0]?.previousDiffMinutes, 480);
+    assert.equal(changes[0]?.nextDiffMinutes, 420);
+    assert.equal(changes[0]?.previousOffsetMinutes, 0);
+    assert.equal(changes[0]?.nextOffsetMinutes, 60);
+
+    const londonNewYork = getPair("london-new-york");
+    assert.ok(londonNewYork);
+    const from = new Date("2026-01-15T00:00:00.000Z");
+    const until = new Date("2026-04-01T00:00:00.000Z");
+    const newYorkFirst = upcomingDiffChanges(londonNewYork, from, until, 1);
+    const londonSecond = upcomingDiffChanges(
+      { slug: "new-york-london", a: londonNewYork.b, b: londonNewYork.a },
+      from,
+      until,
+      1,
+    );
+    assert.equal(newYorkFirst[0]?.city, "b");
+    assert.equal(newYorkFirst[0]?.at.toISOString(), "2026-03-08T07:00:00.000Z");
+    assert.equal(londonSecond[0]?.city, "a");
+    assert.equal(londonSecond[0]?.at.toISOString(), "2026-03-08T07:00:00.000Z");
+  });
+});
+
 describe("create prefill", () => {
   it("accepts the pair-page query and drops a zone Intl cannot format", () => {
     // Arrange
@@ -567,5 +611,31 @@ describe("create prefill", () => {
     assert.equal(parsed.title, "東京 × ニューヨーク");
     assert.equal(parseCreatePrefill("?tz=Not/AZone").timezone, null);
     assert.equal(parseCreatePrefill("?title=line%0Ainjection").title, "line injection");
+  });
+});
+
+describe("duration and wall-clock phrases", () => {
+  it("says minutes without hours and prints 24:00 and a Korean wall time", () => {
+    // Act / Assert
+    assert.equal(formatDuration(30, "ja"), "30分");
+    assert.equal(formatDuration(1, "en"), "1 minute");
+    assert.equal(formatDuration(5, "en"), "5 minutes");
+    assert.equal(formatDuration(61, "en"), "1 hour 1 minute");
+    assert.equal(formatDuration(90, "en"), "1 hour 30 minutes");
+    assert.equal(formatDuration(0, "ko"), "0분");
+    assert.equal(formatDuration(60, "ko"), "1시간");
+    assert.equal(formatDuration(90, "ko"), "1시간 30분");
+    assert.equal(formatClock(1440), "24:00");
+    assert.equal(formatClock(2880), "24:00");
+    assert.equal(formatClock(0), "00:00");
+    assert.equal(formatClock(570), "09:30");
+    assert.equal(
+      formatCityWall(new Date("2026-03-08T07:00:00Z"), "America/New_York", "ko"),
+      "2026년 3월 8일 3시",
+    );
+    assert.equal(
+      formatCityWall(new Date("2026-03-08T07:30:00Z"), "America/New_York", "ko"),
+      "2026년 3월 8일 3시 30분",
+    );
   });
 });

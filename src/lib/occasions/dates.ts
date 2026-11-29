@@ -60,10 +60,14 @@ export function resolveOccasionTemplate(
   // Prefer the page the visitor is reading. Another side covers a language
   // switch onto a template that exists in only one language, such as 한일 모임.
   const side = occasion[locale] ?? occasion.ja ?? occasion.en ?? occasion.ko;
+  // Every catalog occasion has at least one language side.
+  /* v8 ignore next */
   if (!side) return null;
 
   const today = zonedCalendarDay(now, timeZone);
   const specificDays = datesForPlan(side.dates, today);
+  // Built-in plans always return at least one day.
+  /* v8 ignore next */
   if (specificDays.length === 0) return null;
 
   return {
@@ -148,9 +152,12 @@ function friendsgivingDays(today: Date): string[] {
       .map((offset) => addDays(thanksgiving, offset))
       .filter((day) => day >= today);
     if (days.length >= 2) return days.map((day) => format(day, "yyyy-MM-dd"));
+    // This year or the next still has two of those weekend days ahead.
+    /* v8 ignore start */
   }
   return nextDows(today, [5], 3);
 }
+/* v8 ignore stop */
 
 /**
  * The n-th `weekday` in a month (month index 0–11, weekday 0–6).

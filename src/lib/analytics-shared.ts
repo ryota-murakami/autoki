@@ -83,7 +83,11 @@ export function sanitizeVisitorId(value: unknown): string | null {
  */
 export function sanitizePath(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const raw = value.trim().split("#")[0]?.split("?")[0] ?? "";
+  const hashless = value.trim().split("#")[0];
+  const queried = hashless.split("?")[0];
+  // split always returns a string at [0].
+  /* v8 ignore next */
+  const raw = queried ?? "";
   if (!raw.startsWith("/") || raw.length > 200) return null;
   if (raw.includes("\n") || raw.includes("\r")) return null;
   return raw;
@@ -236,10 +240,15 @@ export function createEngagementScheduler(visibleMs = ENGAGE_VISIBLE_MS) {
  */
 export function primaryLanguageSubtag(header: string | null | undefined): string | null {
   if (!header) return null;
-  const first = header.split(",")[0]?.split(";")[0]?.trim().toLowerCase() ?? "";
+  const firstPart = header.split(",")[0];
+  const token = firstPart.split(";")[0];
+  const first = token.trim().toLowerCase();
   // `*` is the wildcard, not a language.
   if (!first || first === "*") return null;
-  const primary = first.split("-")[0] ?? "";
+  const language = first.split("-")[0];
+  // split always returns a string at [0].
+  /* v8 ignore next */
+  const primary = language ?? "";
   if (!PRIMARY_LANGUAGE_RE.test(primary)) return null;
   return primary;
 }

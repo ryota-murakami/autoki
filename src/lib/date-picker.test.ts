@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import {
   MIN_DAY_TARGET_PX,
   WEEKDAY_LABELS,
@@ -8,11 +8,15 @@ import {
   buildMonthGrid,
   canShowPreviousMonth,
   dayCellWidth,
+  daysInMonth,
+  monthKey,
   monthTitle,
   moveCalendarFocus,
   orderedRange,
   popoverBox,
   shiftMonth,
+  shiftMonthClamped,
+  weekStartSunday,
   weekdayIndex,
 } from "./date-picker";
 
@@ -167,5 +171,73 @@ describe("calendar placement", () => {
       );
     }
     assert.equal(dayCellWidth(320), (320 - 8) / 7);
+  });
+});
+
+describe("invalid dates and Korean labels", () => {
+  it("rejects a value that is not a date and names October in Korean", () => {
+    // Act / Assert
+    assert.equal(weekdayIndex("nope"), -1);
+    assert.equal(monthKey("nope"), "");
+    assert.equal(shiftMonth("nope", 1), "nope");
+    assert.equal(daysInMonth("nope"), 0);
+    assert.equal(monthTitle("nope", "en"), "nope");
+    assert.equal(monthTitle("2026-10", "ko"), "2026년 10월");
+    assert.equal(monthTitle("2026-13", "en"), "13 2026");
+    assert.equal(accessibleDayLabel("nope", "en", "2026-10-28", "today"), "nope");
+    assert.equal(
+      accessibleDayLabel("2026-10-28", "ko", "2026-10-28", "오늘"),
+      "2026년 10월 28일 수요일, 오늘",
+    );
+    assert.equal(
+      accessibleDayLabel("2026-13-01", "en", "2026-10-28", "today"),
+      "Friday, 13 1, 2026",
+    );
+    assert.equal(weekStartSunday("nope"), "nope");
+    assert.equal(canShowPreviousMonth("nope", "2026-10-28"), false);
+    assert.deepEqual(buildMonthGrid("nope", "2026-10-28", "2026-10-28"), []);
+    assert.equal(shiftMonthClamped("nope", 1), "nope");
+    assert.equal(shiftMonthClamped("2026-01-31", 1), "2026-02-28");
+    assert.deepEqual(orderedRange("2026-11-02", "2026-11-10"), {
+      start: "2026-11-02",
+      end: "2026-11-10",
+    });
+    assert.deepEqual(orderedRange("2026-11-02", "2026-11-02"), {
+      start: "2026-11-02",
+      end: "2026-11-02",
+    });
+  });
+
+  it("places the popover below the field, in a tight viewport, and as a zero-height sheet", () => {
+    // Act
+    const below = popoverBox({
+      anchorTop: 40,
+      anchorBottom: 80,
+      anchorLeft: 0,
+      viewportWidth: 1280,
+      viewportHeight: 900,
+      panelHeight: 460,
+    });
+    const tight = popoverBox({
+      anchorTop: 88,
+      anchorBottom: 292,
+      anchorLeft: 0,
+      viewportWidth: 1280,
+      viewportHeight: 400,
+      panelHeight: 100,
+    });
+    const sheet = popoverBox({
+      anchorTop: 0,
+      anchorBottom: 1,
+      anchorLeft: 0,
+      viewportWidth: 320,
+      viewportHeight: 4,
+      panelHeight: 460,
+    });
+
+    // Assert
+    assert.deepEqual(below, { placement: "bottom", left: 8, top: 88, width: 352, maxHeight: 812 });
+    assert.deepEqual(tight, { placement: "bottom", left: 8, top: 300, width: 352, maxHeight: 160 });
+    assert.deepEqual(sheet, { placement: "sheet", left: 0, top: 0, width: 320, maxHeight: 0 });
   });
 });

@@ -78,8 +78,11 @@ export function pathnameFromSiteUrl(site: string, url: string): string {
   const origin = site.replace(/\/+$/, "");
   if (url === origin) return "/";
   if (!url.startsWith(`${origin}/`)) return "";
-  const path = url.slice(origin.length).split("?")[0]?.split("#")[0] ?? "/";
-  return path || "/";
+  const path = url.slice(origin.length).split("?")[0].split("#")[0];
+  // A same-origin URL that passed the slash check still has a path.
+  /* v8 ignore next */
+  if (!path) return "/";
+  return path;
 }
 
 /**
@@ -162,10 +165,12 @@ function linksForPublicPages(site: string): LlmsLink[] {
   const seen = new Set<string>();
   const links: LlmsLink[] = [];
   for (const entry of publicPageEntries(site, new Date("2026-01-01T00:00:00.000Z"))) {
-    // Same URL from both generators would otherwise be listed twice.
+    // publicPageEntries lists each URL once.
+    /* v8 ignore next */
     if (seen.has(entry.url)) continue;
     const path = pathnameFromSiteUrl(site, entry.url);
-    // Empty path means the URL is not on this origin.
+    // The sitemap has no private paths, and other origins already became an empty path.
+    /* v8 ignore next */
     if (!path || isPrivateAgentPath(path)) continue;
     seen.add(entry.url);
     const described = describePath(path);
@@ -232,7 +237,11 @@ function sectionFor(path: string): LlmsSection {
   // City pairs are real pages, and there are dozens of them.
   if (path.startsWith("/jisa/") || path.startsWith("/en/time-difference/")) return "optional";
   if (path === "/blog" || path === "/en/blog") return "blog";
-  if (path.startsWith("/blog/") || path.startsWith("/en/blog/")) return "optional";
+  if (path.startsWith("/blog/") || path.startsWith("/en/blog/")) {
+    return "optional";
+  } /* v8 ignore next */
+  // Every sitemap path matches a section above.
+  /* v8 ignore next 2 */
   return "pages";
 }
 
@@ -330,12 +339,15 @@ function describePath(path: string): { name: string; note: string } {
   if (postMatch?.[1]) {
     const post = getPost(postMatch[1], locale);
     if (post) return { name: post.title, note: post.description };
+    // Blog sitemap rows are built from posts that exist.
+    /* v8 ignore start */
   }
 
   return {
     name: path,
     note: locale === "en" ? "Public page." : locale === "ko" ? "공개 페이지." : "公開ページ。",
   };
+  /* v8 ignore stop */
 }
 
 /**

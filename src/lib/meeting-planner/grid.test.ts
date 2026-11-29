@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
+import { dayLengthNote, dstNoticeText, overlapLine } from "@/lib/meeting-planner/copy";
 import { buildMeetingGrid } from "@/lib/meeting-planner/grid";
 import {
   addZone,
@@ -7,10 +8,20 @@ import {
   parsePlannerSearch,
   plannerCreateHref,
   plannerHref,
+  plannerPairHref,
   plannerShareUrl,
   removeZone,
   replaceZone,
+  searchParamsToString,
+  zoneChoices,
 } from "@/lib/meeting-planner/query";
+import {
+  addCalendarDays,
+  calendarDayDiff,
+  dstChangeWithinLookahead,
+  startOfLocalDay,
+  zonedParts,
+} from "@/lib/meeting-planner/time";
 import { parseCreatePrefill } from "@/lib/create-prefill";
 
 const NOW = new Date("2026-10-22T15:00:00Z");
@@ -282,5 +293,113 @@ describe("planner URL state", () => {
     assert.equal(added[3], "Asia/Seoul");
     assert.deepEqual(removed, ["Asia/Tokyo", "Europe/London"]);
     assert.deepEqual(stuck, ["Asia/Tokyo", "Europe/London"]);
+  });
+});
+
+describe("planner copy and city list", () => {
+  it("names a daylight-saving change, a 25-hour day, and a one-hour overlap", () => {
+    // Arrange
+    const change = dstChangeWithinLookahead("Europe/London", "2026-10-20");
+    const longDay = buildMeetingGrid({ date: "2026-10-25", timeZones: ["Europe/London", "Asia/Tokyo"] });
+    const overlap = buildMeetingGrid({ date: "2026-06-15", timeZones: ["Europe/London", "Asia/Tokyo"] });
+    assert.ok(change);
+    assert.ok(overlap.overlaps[0]);
+
+    // Act / Assert
+    assert.equal(change.at.toISOString(), "2026-10-25T01:00:00.000Z");
+    assert.equal(change.previousOffsetMinutes, 60);
+    assert.equal(change.nextOffsetMinutes, 0);
+    assert.equal(
+      dstNoticeText("Europe/London", change, "ja"),
+      "ロンドンは 2026年10月25日 1時 に標準時が切り替わり、UTC+1 から UTC+0 になります。",
+    );
+    assert.equal(
+      dstNoticeText("Europe/London", change, "en"),
+      "London changes clocks at Oct 25, 2026 01:00, from UTC+1 to UTC+0.",
+    );
+    assert.equal(
+      dayLengthNote(longDay, "ja"),
+      "ロンドンのこの日はサマータイムの切り替えで 25 時間あります。",
+    );
+    assert.equal(dayLengthNote(longDay, "en"), "Daylight saving makes this London date 25 hours long.");
+    assert.equal(dayLengthNote(overlap, "en"), null);
+    assert.equal(overlapLine(overlap.overlaps[0], "ja"), "ロンドン 09:00–10:00、東京 17:00–18:00");
+    assert.equal(overlapLine(overlap.overlaps[0], "en"), "London 09:00–10:00, Tokyo 17:00–18:00");
+  });
+
+  it("keeps local midnight at hour 0 and counts an incomplete calendar date", () => {
+    // Act
+    const midnight = startOfLocalDay("Asia/Tokyo", "2026-10-25");
+    const year = startOfLocalDay("Europe/London", "2026");
+    const month = startOfLocalDay("Europe/London", "2026-10");
+
+    // Assert
+    assert.equal(midnight.toISOString(), "2026-10-24T15:00:00.000Z");
+    assert.equal(zonedParts("Asia/Tokyo", midnight).hour, 0);
+    assert.equal(year.toISOString(), "2026-01-01T00:00:00.000Z");
+    assert.equal(month.toISOString(), "2026-09-30T23:00:00.000Z");
+    assert.equal(calendarDayDiff("2026", "2026-10"), 273);
+    assert.equal(calendarDayDiff("2026-10-05", "2026"), -277);
+    assert.equal(addCalendarDays("2026", 1), "2026-01-02");
+    assert.equal(addCalendarDays("2026-10", 0), "2026-10-01");
+  });
+
+  it("fills today when the date is missing and rejects years outside 1970–2100", () => {
+    // Act / Assert
+    assert.deepEqual(parsePlannerSearch("?date=1969-01-01", "ja", NOW), {
+      date: "2026-10-23",
+      timeZones: ["Asia/Tokyo", "America/New_York", "Europe/London"],
+    });
+    assert.deepEqual(parsePlannerSearch("date=2101-06-01", "en", NOW), {
+      date: "2026-10-22",
+      timeZones: ["America/New_York", "Europe/London", "Asia/Tokyo"],
+    });
+    assert.equal(parsePlannerSearch("?date=nope", "ja", NOW).date, "2026-10-23");
+  });
+
+  it("rejects a bad zone, a repeated zone, a missing row, and a full city list", () => {
+    // Arrange
+    const pair = ["Asia/Tokyo", "Europe/London"];
+    const full = ["Asia/Tokyo", "America/New_York", "Europe/London", "Asia/Seoul", "Australia/Sydney"];
+
+    // Act / Assert
+    assert.deepEqual(replaceZone(pair, 0, "Not/AZone"), pair);
+    assert.equal(replaceZone(pair, 0, "Asia/Tokyo"), pair);
+    assert.equal(replaceZone(pair, 5, "Asia/Tokyo"), pair);
+    assert.deepEqual(replaceZone(pair, 1, "America/New_York"), ["Asia/Tokyo", "America/New_York"]);
+    assert.equal(addZone(full), full);
+  });
+
+  it("labels Los Angeles in English and Tokyo in Japanese", () => {
+    // Act
+    const english = zoneChoices("en").find((choice) => choice.timeZone === "America/Los_Angeles");
+    const japanese = zoneChoices("ja").find((choice) => choice.timeZone === "Asia/Tokyo");
+
+    // Assert
+    assert.equal(english?.label, "Los Angeles / San Francisco");
+    assert.equal(japanese?.label, "東京");
+  });
+
+  it("builds a share URL from an empty origin and a trailing slash", () => {
+    // Act / Assert
+    assert.equal(
+      plannerShareUrl("", "en", { date: "2026-10-27", timeZones: ["America/New_York", "Europe/London"] }),
+      "https://autoki.app/en/meeting-planner?date=2026-10-27&tz=America%2FNew_York%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
+    );
+    assert.equal(
+      plannerShareUrl("https://autoki.app/", "ja", {
+        date: "2026-10-27",
+        timeZones: ["Asia/Tokyo", "Europe/London"],
+      }),
+      "https://autoki.app/jisa/keisan?date=2026-10-27&tz=Asia%2FTokyo%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
+    );
+    assert.equal(
+      plannerPairHref("ko", "Asia/Tokyo", "Europe/London"),
+      "/en/meeting-planner?tz=Asia%2FTokyo%2CEurope%2FLondon",
+    );
+    assert.equal(
+      searchParamsToString({ date: ["2026-10-27", "nope"], tz: "Asia/Tokyo", empty: undefined, blank: [""] }),
+      "date=2026-10-27&tz=Asia%2FTokyo",
+    );
   });
 });

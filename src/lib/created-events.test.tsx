@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, vi } from "vitest";
 import { type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -422,5 +422,235 @@ describe("recent copy on the create form", () => {
     assert.equal(recentCopyHref("en", "evtNew"), "/en/create?from=evtNew");
     assert.equal(recentCopyHref("ko", "evtNew"), "/ko/create?from=evtNew");
     assert.equal(recentCopyHref("ja", "../secret"), null);
+  });
+});
+
+describe("browser history and device zone", () => {
+  it("reads an empty history when there is no window", () => {
+    // Arrange
+    const previous = (globalThis as { window?: unknown }).window;
+    const hadWindow = Object.prototype.hasOwnProperty.call(globalThis, "window");
+    delete (globalThis as { window?: unknown }).window;
+
+    try {
+      // Act / Assert
+      assert.deepEqual(readCreatedEvents(), []);
+    } finally {
+      if (hadWindow) {
+        Object.defineProperty(globalThis, "window", { configurable: true, value: previous });
+      }
+    }
+  });
+
+  it("reads and writes window.localStorage when storage is omitted", () => {
+    // Arrange
+    const store = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    };
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(TOKYO));
+    const previous = (globalThis as { window?: unknown }).window;
+    const hadWindow = Object.prototype.hasOwnProperty.call(globalThis, "window");
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage } });
+
+    try {
+      // Act
+      const written = rememberCreatedEvent({ id: "evtBrowser1", title: "ブラウザ" });
+      const read = readCreatedEvents();
+
+      // Assert
+      assert.deepEqual(written, [
+        { id: "evtBrowser1", title: "ブラウザ", createdAt: "2026-11-26T03:00:00.000Z" },
+      ]);
+      assert.deepEqual(read, written);
+      assert.equal(store.get(CREATED_EVENTS_STORAGE_KEY)?.includes("evtBrowser1"), true);
+    } finally {
+      vi.useRealTimers();
+      if (hadWindow) {
+        Object.defineProperty(globalThis, "window", { configurable: true, value: previous });
+      } else {
+        delete (globalThis as { window?: unknown }).window;
+      }
+    }
+  });
+
+  it("treats a throwing localStorage as empty history", () => {
+    // Arrange
+    const previous = (globalThis as { window?: unknown }).window;
+    const hadWindow = Object.prototype.hasOwnProperty.call(globalThis, "window");
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        get localStorage() {
+          throw new Error("blocked");
+        },
+      },
+    });
+
+    try {
+      // Act / Assert
+      assert.deepEqual(readCreatedEvents(), []);
+      assert.deepEqual(rememberCreatedEvent({ id: "evtBlocked1", title: "止まる" }), []);
+    } finally {
+      if (hadWindow) {
+        Object.defineProperty(globalThis, "window", { configurable: true, value: previous });
+      } else {
+        delete (globalThis as { window?: unknown }).window;
+      }
+    }
+  });
+
+  it("keeps the newer stamp and skips junk rows", () => {
+    // Arrange
+    const raw = JSON.stringify([
+      { id: "evtDup1", title: "新しい", createdAt: "2026-11-26T03:00:00.000Z" },
+      null,
+      { id: "evtDup1", title: "古い", createdAt: "2026-11-24T00:00:00.000Z" },
+      { id: "bad id", title: "だめ", createdAt: "2026-11-26T03:00:00.000Z" },
+      { id: "evtBlank1", title: "   ", createdAt: "2026-11-26T03:00:00.000Z" },
+      { id: "evtNum1", title: 1, createdAt: "2026-11-26T03:00:00.000Z" },
+      { id: "evtBadTime", title: "時刻", createdAt: "not-a-date" },
+      { id: "evtLong1", title: "長い", createdAt: "x".repeat(41) },
+      ["evtArr"],
+    ]);
+
+    // Act
+    const rows = parseCreatedEvents(raw);
+
+    // Assert
+    assert.deepEqual(rows, [
+      { id: "evtDup1", title: "新しい", createdAt: "2026-11-26T03:00:00.000Z" },
+    ]);
+  });
+
+  it("uses a Date, now, and a throwing read", () => {
+    // Arrange
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(TOKYO));
+    const storage = memoryStorage();
+    const throwing = {
+      getItem() {
+        throw new Error("denied");
+      },
+      setItem() {},
+    };
+
+    try {
+      // Act
+      const dated = rememberCreatedEvent(
+        { id: "evtDate1", title: "日付", createdAt: new Date("2026-11-25T00:00:00.000Z") },
+        storage,
+      );
+      const now = rememberCreatedEvent({ id: "evtNow1", title: "今" }, storage);
+      const text = rememberCreatedEvent(
+        { id: "evtStr1", title: "文字", createdAt: "2026-11-24T00:00:00.000Z" },
+        storage,
+      );
+      const recovered = rememberCreatedEvent(
+        { id: "evtThrow1", title: "落ちる", createdAt: "2026-11-26T03:00:00.000Z" },
+        throwing,
+      );
+
+      // Assert
+      assert.equal(dated[0]?.createdAt, "2026-11-25T00:00:00.000Z");
+      assert.equal(now.find((item) => item.id === "evtNow1")?.createdAt, "2026-11-26T03:00:00.000Z");
+      assert.equal(text.find((item) => item.id === "evtStr1")?.createdAt, "2026-11-24T00:00:00.000Z");
+      assert.deepEqual(recovered, [
+        { id: "evtThrow1", title: "落ちる", createdAt: "2026-11-26T03:00:00.000Z" },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("aborts a batch when the default fetch throws AbortError", async () => {
+    // Arrange
+    const previous = globalThis.fetch;
+    globalThis.fetch = async () => {
+      throw Object.assign(new Error("aborted"), { name: "AbortError" });
+    };
+
+    try {
+      // Act
+      const result = await resolveRecentCopyEvents([row("evtAbort1", "中止", TOKYO)], { locale: "ja" });
+
+      // Assert
+      assert.deepEqual(result, []);
+    } finally {
+      globalThis.fetch = previous;
+    }
+  });
+
+  it("skips a non-public id without calling fetch", async () => {
+    // Arrange
+    let called = false;
+    const fetchImpl: typeof fetch = async () => {
+      called = true;
+      return new Response("{}", { status: 200 });
+    };
+
+    // Act
+    const result = await resolveRecentCopyEvents([row("bad id", "だめ", TOKYO)], {
+      locale: "ja",
+      fetchImpl,
+    });
+
+    // Assert
+    assert.equal(called, false);
+    assert.deepEqual(result, []);
+  });
+
+  it("labels the day in the device zone when the timezone is omitted or blank", () => {
+    // Arrange
+    const Original = Intl.DateTimeFormat;
+    assert.equal(formatCreatedEventDate(TOKYO, "ja"), "11月26日 (木)");
+    assert.equal(formatCreatedEventDate(TOKYO, "en", "  "), "Nov 26 (Thu)");
+
+    let thrown = false;
+    function ThrowOnce(
+      this: Intl.DateTimeFormat,
+      locales?: Intl.LocalesArgument,
+      options?: Intl.DateTimeFormatOptions,
+    ) {
+      if (!thrown && options === undefined) {
+        thrown = true;
+        throw new Error("no zone");
+      }
+      return new Original(locales, options);
+    }
+    ThrowOnce.prototype = Original.prototype;
+    ThrowOnce.supportedLocalesOf = Original.supportedLocalesOf.bind(Original);
+
+    function BlankZone(
+      this: Intl.DateTimeFormat,
+      locales?: Intl.LocalesArgument,
+      options?: Intl.DateTimeFormatOptions,
+    ) {
+      const real = new Original(locales, options);
+      if (options?.timeZone) return real;
+      const resolved = real.resolvedOptions.bind(real);
+      real.resolvedOptions = () => ({ ...resolved(), timeZone: "" });
+      return real;
+    }
+    BlankZone.prototype = Original.prototype;
+    BlankZone.supportedLocalesOf = Original.supportedLocalesOf.bind(Original);
+
+    // Act / Assert — a thrown zone and a blank zone both fall back to UTC
+    Intl.DateTimeFormat = ThrowOnce as typeof Intl.DateTimeFormat;
+    try {
+      assert.equal(formatCreatedEventDate(TOKYO, "ja"), "11月26日 (木)");
+    } finally {
+      Intl.DateTimeFormat = Original;
+    }
+    Intl.DateTimeFormat = BlankZone as typeof Intl.DateTimeFormat;
+    try {
+      assert.equal(formatCreatedEventDate(TOKYO, "ja"), "11月26日 (木)");
+    } finally {
+      Intl.DateTimeFormat = Original;
+    }
   });
 });

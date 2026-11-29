@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { parseCreatePrefill } from "@/lib/create-prefill";
 import { occasionCopy } from "@/lib/occasions/copy";
 import { datesForPlan, resolveOccasionTemplate, zonedCalendarDay } from "@/lib/occasions/dates";
@@ -131,6 +131,116 @@ describe("resolveOccasionTemplate", () => {
 
     // Assert
     assert.deepEqual(days, ["2027-03-19", "2027-03-26", "2027-04-02", "2027-04-09"]);
+  });
+
+  it("uses the English copy when that locale has no page", () => {
+    // Act
+    const friendsgiving = resolveOccasionTemplate(
+      "friendsgiving",
+      "ja",
+      new Date("2026-11-26T12:00:00Z"),
+      "America/New_York",
+    );
+    const bookClub = resolveOccasionTemplate(
+      "book-club",
+      "ko",
+      new Date("2026-10-20T12:00:00Z"),
+      "Asia/Seoul",
+    );
+
+    // Assert
+    assert.ok(friendsgiving);
+    const hanil = resolveOccasionTemplate("hanil", "ja", noon, "Asia/Tokyo");
+    assert.ok(hanil);
+    assert.equal(hanil.formTitle, "한일 모임");
+    assert.deepEqual(hanil.specificDays, ["2026-10-23", "2026-10-30", "2026-11-06", "2026-11-13"]);
+    assert.equal(friendsgiving.formTitle, "Friendsgiving");
+    assert.deepEqual(friendsgiving.specificDays, ["2027-11-19", "2027-11-20", "2027-11-21"]);
+    assert.ok(bookClub);
+    assert.equal(bookClub.formTitle, "Book club");
+    assert.equal(bookClub.specificDays[0], "2026-10-20");
+    assert.equal(resolveOccasionTemplate("not-real", "ja", noon, "Asia/Tokyo"), null);
+  });
+
+  it("crosses New Year, stops at the horizon, and falls back when the window is empty", () => {
+    // Act
+    const across = datesForPlan(
+      {
+        kind: "season-dows",
+        startMonth: 12,
+        startDay: 20,
+        endMonth: 1,
+        endDay: 5,
+        dows: [5],
+        limit: 3,
+        horizonDays: 400,
+        fallback: { kind: "next-dows", dows: [1], count: 1 },
+      },
+      new Date(2026, 11, 1),
+    );
+    const inside = datesForPlan(
+      {
+        kind: "season-dows",
+        startMonth: 12,
+        startDay: 1,
+        endMonth: 12,
+        endDay: 31,
+        dows: [5],
+        limit: 2,
+        horizonDays: 40,
+        fallback: { kind: "next-dows", dows: [1], count: 1 },
+      },
+      new Date(2026, 11, 22),
+    );
+    const horizon = datesForPlan(
+      {
+        kind: "season-dows",
+        startMonth: 3,
+        startDay: 1,
+        endMonth: 3,
+        endDay: 31,
+        dows: [5],
+        limit: 2,
+        horizonDays: 1,
+        fallback: { kind: "next-dows", dows: [1], count: 1 },
+      },
+      new Date(2026, 9, 20),
+    );
+    const empty = datesForPlan(
+      {
+        kind: "season-dows",
+        startMonth: 6,
+        startDay: 1,
+        endMonth: 6,
+        endDay: 1,
+        dows: [5],
+        limit: 2,
+        horizonDays: 40,
+        fallback: { kind: "next-dows", dows: [2], count: 1 },
+      },
+      new Date(2026, 5, 1),
+    );
+    const past = datesForPlan(
+      {
+        kind: "season-dows",
+        startMonth: 1,
+        startDay: 1,
+        endMonth: 1,
+        endDay: 10,
+        dows: [5],
+        limit: 4,
+        horizonDays: 400,
+        fallback: { kind: "next-dows", dows: [5], count: 1 },
+      },
+      new Date(2026, 6, 1),
+    );
+
+    // Assert
+    assert.deepEqual(across, ["2026-12-25", "2027-01-01"]);
+    assert.deepEqual(inside, ["2026-12-25"]);
+    assert.deepEqual(horizon, ["2026-10-26"]);
+    assert.deepEqual(empty, ["2026-06-02"]);
+    assert.deepEqual(past, ["2027-01-01", "2027-01-08"]);
   });
 });
 

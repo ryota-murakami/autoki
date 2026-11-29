@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import {
   EN_EVENT_OG_SUFFIX,
   JA_EVENT_OG_SUFFIX,
   KO_EVENT_OG_SUFFIX,
+  eventIdFromSharePath,
+  eventOgAlt,
+  eventOgDates,
   eventOgImagePath,
   eventOgTitleLayout,
   eventOgVersion,
@@ -132,5 +135,63 @@ describe("event og image file", () => {
     const koreanFile = await readFile(join(process.cwd(), "public/autoki-og-ko-1200x630.png"));
     assert.equal(korean.headers.get("content-type"), "image/png");
     assert.equal(koreanBody.equals(koreanFile), true);
+  });
+});
+
+describe("event card edges", () => {
+  it("shrinks a medium title, drops an empty title, and reads a hash on the share path", () => {
+    // Arrange
+    const medium = "あ".repeat(20);
+    const longer = "あ".repeat(40);
+
+    // Act / Assert
+    assert.deepEqual(eventOgTitleLayout(medium, "ja"), { text: medium, fontSize: 52 });
+    assert.deepEqual(eventOgTitleLayout(longer, "ja"), { text: longer, fontSize: 44 });
+    assert.deepEqual(eventOgTitleLayout("", "ja"), { text: "あうとき", fontSize: 68 });
+    assert.deepEqual(eventOgTitleLayout("🎉", "en"), { text: "Autoki", fontSize: 68 });
+    assert.deepEqual(eventOgTitleLayout(null, "ko"), { text: "Autoki", fontSize: 68 });
+    assert.equal(eventOgAlt("  ", null, "ja"), "あうとき — 空いている時間をタップで回答");
+    assert.equal(eventOgAlt("Dinner", null, "en"), "Dinner — Tap the times you're free");
+    assert.equal(
+      eventOgAlt("Dinner", "11/20 (Fri) – 11/27 (Fri)", "en"),
+      "Dinner — 11/20 (Fri) – 11/27 (Fri). Tap the times you're free",
+    );
+    assert.equal(
+      eventOgAlt("저녁", "11/20(금)~11/27(금)", "ko"),
+      "저녁 — 11/20(금)~11/27(금). 되는 시간을 눌러 답해 주세요",
+    );
+    assert.equal(eventOgVersion({ title: null }), "3t0v");
+    assert.equal(eventIdFromSharePath("/e/abc#top"), "abc");
+    assert.equal(eventIdFromSharePath("/en/e/abc?utm=1"), "abc");
+    assert.deepEqual(
+      eventOgDates({ dateMode: "specific", specificDays: "{", organizerTimezone: "" }),
+      [],
+    );
+    assert.deepEqual(
+      eventOgDates({
+        dateMode: "range",
+        rangeStart: "2026-11-02",
+        rangeEnd: "2026-11-02",
+        organizerTimezone: "Asia/Tokyo",
+      }),
+      ["2026-11-02"],
+    );
+    assert.deepEqual(eventPageOgImage(null, "/en/e/abc"), {
+      url: "/autoki-og-en-1200x630.png",
+      width: 1200,
+      height: 630,
+      alt: "Autoki — Collect everyone's free times and pick a date fast",
+    });
+    assert.deepEqual(eventPageOgImage(null, "/ko/e/abc"), {
+      url: "/autoki-og-ko-1200x630.png",
+      width: 1200,
+      height: 630,
+      alt: "Autoki — 모두의 빈 시간을 모아 바로 날짜를 정하세요",
+    });
+    assert.equal(eventPageOgImage(span, "/e/abc/results").url, "/autoki-og-1200x630.png");
+    assert.equal(
+      eventPageOgImage(span, "/e/vwzcZ8LpMw").url,
+      "/e/vwzcZ8LpMw/opengraph-image-1qystc?v=1hokjhh",
+    );
   });
 });

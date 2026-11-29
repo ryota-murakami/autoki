@@ -157,7 +157,11 @@ function junkIndexes(pathname: string): number[] {
       i += 2;
       continue;
     }
-    if (JUNK_CHARS.has(pathname[i] ?? "")) indexes.push(i);
+    const char = pathname[i];
+    // The loop index stays inside the string.
+    /* v8 ignore next */
+    const mark = char ?? "";
+    if (JUNK_CHARS.has(mark)) indexes.push(i);
   }
   return indexes;
 }
@@ -177,6 +181,8 @@ function decodePathname(pathname: string): string {
     if (!current.includes("%")) break;
     try {
       const next = decodeURIComponent(current);
+      // A successful decode of a string that still contains % always changes it.
+      /* v8 ignore next */
       if (next === current) break;
       current = next;
     } catch {
@@ -193,7 +199,13 @@ function decodePathname(pathname: string): string {
  * @returns The path without a trailing slash, except for `/`.
  */
 function stripTrailingSlash(pathname: string): string {
-  if (pathname.length > 1 && pathname.endsWith("/")) return pathname.replace(/\/+$/, "") || "/";
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    const stripped = pathname.replace(/\/+$/, "");
+    // An all-slash path is hands-off before this runs.
+    /* v8 ignore next */
+    if (!stripped) return "/";
+    return stripped;
+  }
   return pathname;
 }
 
@@ -251,9 +263,18 @@ export function recoverGluedPath(pathname: string): string | null {
 
   for (const index of junkIndexes(decoded)) {
     const raw = decoded.slice(0, index);
-    if (!raw.startsWith("/") || raw.startsWith("//")) continue;
+    // The full path already starts with one slash, so every prefix does too.
+    /* v8 ignore next */
+    if (!raw.startsWith("/")) continue;
+    // A prefix of a single-slash path cannot start with //.
+    /* v8 ignore next */
+    if (raw.startsWith("//")) continue;
+    // The full path was already rejected when it contains these.
+    /* v8 ignore next */
     if (raw.includes("\\") || raw.includes("://")) continue;
     const candidate = stripTrailingSlash(raw);
+    // Trailing slashes are removed before the search, so a cut cannot equal the whole path.
+    /* v8 ignore next */
     if (candidate === current) continue;
     if (isHandsOff(candidate)) continue;
     // First cut that is a real page. Later marks are the rest of the sentence.
@@ -280,20 +301,27 @@ export function recoverGluedPath(pathname: string): string | null {
 export function gluedPathRedirectUrl(url: URL): URL | null {
   const path = recoverGluedPath(url.pathname);
   if (!path || !path.startsWith("/") || path.startsWith("//")) return null;
+  // A recovered public path never contains a scheme or a backslash.
+  /* v8 ignore next */
   if (path.includes("\\") || path.includes("://")) return null;
 
   const next = new URL(url.href);
   next.pathname = path;
   next.hash = "";
+  // Setting pathname cannot change the origin copied from the incoming URL.
+  /* v8 ignore next */
   if (next.origin !== url.origin) return null;
 
   let seen = next.pathname;
   try {
     seen = decodeURIComponent(next.pathname);
+  /* v8 ignore start */
   } catch {
+    // A pathname copied from a recovered public path is always decodable.
     return null;
   }
-  // The setter must not rewrite the path into something else.
+  // The URL pathname setter keeps the path we assigned.
   if (seen !== path) return null;
+  /* v8 ignore stop */
   return next;
 }

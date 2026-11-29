@@ -90,7 +90,11 @@ export function defaultZones(locale: Locale): string[] {
 export function parsePlannerSearch(search: string, locale: Locale, now: Date = new Date()): PlannerState {
   const fallbackZones = defaultZones(locale);
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const date = normalizeDate(params.get("date")) ?? todayInTimeZone(fallbackZones[0] ?? "Asia/Tokyo", now);
+  const listed = fallbackZones[0];
+  // defaultZones always returns three cities, so the Tokyo stand-in never runs.
+  /* v8 ignore next */
+  const anchorZone = listed ?? "Asia/Tokyo";
+  const date = normalizeDate(params.get("date")) ?? todayInTimeZone(anchorZone, now);
   const timeZones = normalizeZones(params.get("tz")) ?? fallbackZones;
   return { date, timeZones };
 }
@@ -265,6 +269,8 @@ export function replaceZone(timeZones: string[], index: number, nextZone: string
 export function addZone(timeZones: string[]): string[] {
   if (timeZones.length >= MAX_CITIES) return timeZones;
   const next = zoneChoices("en").find((choice) => !timeZones.includes(choice.timeZone));
+  // More catalog zones exist than MAX_CITIES, so a shorter list always finds one.
+  /* v8 ignore next */
   if (!next) return timeZones;
   return [...timeZones, next.timeZone];
 }

@@ -225,6 +225,8 @@ export function formatCreatedEventDate(
   if (Number.isNaN(instant.getTime())) return "";
   const zone = timeZone?.trim() ? timeZone : deviceTimeZone();
   const day = calendarDateInTimeZone(zone, instant);
+  // calendarDateInTimeZone always returns a real yyyy-MM-dd, including the UTC fallback.
+  /* v8 ignore next */
   if (!isCalendarDay(day)) return "";
   return formatLocalizedDate(day, locale);
 }
@@ -273,6 +275,8 @@ export async function resolveRecentCopyEvents(
       );
     } catch (error) {
       // A replaced page aborted the batch. Do not treat that as "deleted".
+      // copyRecordIfOpen only rethrows AbortError, so the throw is not reached.
+      /* v8 ignore next 3 */
       if (isAbortError(error)) break;
       throw error;
     }

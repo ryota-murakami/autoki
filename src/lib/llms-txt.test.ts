@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import robots from "@/app/robots";
 import { GET } from "@/app/(ja)/llms.txt/route";
 import { autokiFact } from "@/lib/alternatives/copy";
@@ -148,6 +148,13 @@ describe("/llms.txt", () => {
     assert.equal(disallow.includes("/llms.txt"), false);
     assert.equal(canonical, null);
     assert.equal(www?.toString(), "https://autoki.app/llms.txt");
+  });
+
+  it("keeps a same-origin path and drops a different origin", () => {
+    // Act / Assert
+    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://example.com/create"), "");
+    assert.equal(pathnameFromSiteUrl("https://autoki.app/", "https://autoki.app"), "/");
+    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://autoki.app/create?x=1#y"), "/create");
   });
 });
 

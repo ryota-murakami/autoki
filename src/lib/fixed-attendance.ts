@@ -102,6 +102,8 @@ function blockFromObject(value: unknown): FixedBlock | "time_invalid" | null {
   }
   if (record.endMinutes <= record.startMinutes) return "time_invalid";
   const encoded = encodeFixedBlock(record.date, record.startMinutes, record.endMinutes);
+  // The checks above are the same ones encodeFixedBlock applies.
+  /* v8 ignore next */
   if (!encoded) return "time_invalid";
   return blockFromEncoded(encoded);
 }

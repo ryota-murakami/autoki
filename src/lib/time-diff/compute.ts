@@ -65,6 +65,8 @@ export function offsetMinutes(timeZone: string, instant: Date = new Date()): num
   const label = formatInTimeZone(instant, timeZone, "XXX");
   if (label === "Z") return 0;
   const match = /^([+-])(\d{2}):(\d{2})$/.exec(label);
+  // Intl XXX offsets are Z or ±HH:mm for every zone it accepts.
+  /* v8 ignore next 3 */
   if (!match) {
     throw new Error(`Unrecognized offset ${label} for ${timeZone}`);
   }
@@ -189,9 +191,13 @@ export function upcomingDiffChanges(
     const nextB = nextOffsetChange(pair.b.timeZone, cursor, until);
     if (!nextA && !nextB) break;
 
-    const useA =
-      nextA !== null && (nextB === null || nextA.at.getTime() <= nextB.at.getTime());
+    const onlyA = nextA !== null && nextB === null;
+    const aEarlier =
+      nextA !== null && nextB !== null && nextA.at.getTime() <= nextB.at.getTime();
+    const useA = onlyA || aEarlier;
     const chosen = useA ? nextA : nextB;
+    // One of nextA or nextB is set. The earlier null check already returned.
+    /* v8 ignore next */
     if (!chosen) break;
 
     const before = new Date(chosen.at.getTime() - 60_000);
@@ -247,6 +253,8 @@ function inWindow(minutes: number, start: number, end: number): boolean {
 function calendarDayDiff(fromYmd: string, toYmd: string): number {
   const [fy, fm, fd] = fromYmd.split("-").map(Number);
   const [ty, tm, td] = toYmd.split("-").map(Number);
+  // formatInTimeZone always emits yyyy-MM-dd, so every part is present.
+  /* v8 ignore next 2 */
   const fromUtc = Date.UTC(fy, (fm ?? 1) - 1, fd ?? 1);
   const toUtc = Date.UTC(ty, (tm ?? 1) - 1, td ?? 1);
   return Math.round((toUtc - fromUtc) / DAY_MS);

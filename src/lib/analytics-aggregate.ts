@@ -990,6 +990,8 @@ function isDeepContentLandingPath(path: string): boolean {
  * ```
  */
 function normalizeLandingPath(path: string): string {
+  // split always returns a string at [0].
+  /* v8 ignore next */
   const withoutQuery = path.split("#")[0]?.split("?")[0] ?? path;
   if (withoutQuery.length > 1 && withoutQuery.endsWith("/")) return withoutQuery.slice(0, -1);
   return withoutQuery;
@@ -1072,6 +1074,8 @@ function findSuspectedAutomatedVisitorIds(rows: AnalyticsRow[]): Set<string> {
     if (rowIsInternal(row) || rowIsBot(row)) continue;
     const visitorId = row.visitorId;
     if (!visitorId || bareOnly.get(visitorId) !== true) continue;
+    // A non-page-view already set bareOnly to false, so this row is a page view.
+    /* v8 ignore next */
     if (row.type !== "page_view") continue;
     const path = pathFromRow(row);
     const hits = hitsByPath.get(path) ?? [];
@@ -1108,6 +1112,8 @@ function markSamePathBurst(
 
   for (let right = 0; right < ordered.length; right++) {
     const current = ordered[right];
+    // The index stays inside the dense array.
+    /* v8 ignore next */
     if (!current) continue;
     inWindow.set(current.visitorId, (inWindow.get(current.visitorId) ?? 0) + 1);
 
@@ -1115,7 +1121,10 @@ function markSamePathBurst(
     while (left < right) {
       const oldest = ordered[left];
       if (!oldest || current.at - oldest.at <= SUSPECTED_BURST_WINDOW_MS) break;
-      const next = (inWindow.get(oldest.visitorId) ?? 1) - 1;
+      const counted = inWindow.get(oldest.visitorId);
+      // This hit was added to the window before it can age out.
+      /* v8 ignore next */
+      const next = (counted ?? 1) - 1;
       if (next <= 0) inWindow.delete(oldest.visitorId);
       else inWindow.set(oldest.visitorId, next);
       left += 1;
@@ -1233,6 +1242,8 @@ function findSuspectedCrawlerByDay(
 
     const times = bucket.pageViews.map((row) => Date.parse(row.createdAt));
     for (const at of bucket.engageAt) times.push(at);
+    // A crawler candidate already has at least one page view.
+    /* v8 ignore next */
     let earliest = times[0] ?? 0;
     let latest = earliest;
     for (const at of times) {

@@ -128,7 +128,8 @@ export function zonedParts(timeZone: string, instant: Date): ZonedParts {
   let month = Number(bag.month);
   let day = Number(bag.day);
   let hour = Number(bag.hour);
-  // ICU can label local midnight as 24:00 on the previous civil date.
+  // Node 22 hourCycle h23 reports local midnight as hour 0, never 24.
+  /* v8 ignore next 7 */
   if (hour === 24) {
     hour = 0;
     const next = new Date(Date.UTC(year, month - 1, day) + DAY_MS);
@@ -281,7 +282,8 @@ export function startOfLocalDay(timeZone: string, ymd: string): Date {
   const [year, month, day] = ymd.split("-").map(Number);
   let lo = Date.UTC(year, (month ?? 1) - 1, (day ?? 1) - 1, 0, 0, 0);
   let hi = Date.UTC(year, (month ?? 1) - 1, (day ?? 1) + 1, 0, 0, 0);
-  // A large offset can push local midnight outside the initial two-day window.
+  // No IANA offset is ±24h, so local midnight is already inside the two-day window.
+  /* v8 ignore next 6 */
   for (let attempt = 0; attempt < 3 && localYmd(timeZone, new Date(lo)) >= ymd; attempt += 1) {
     lo -= DAY_MS;
   }

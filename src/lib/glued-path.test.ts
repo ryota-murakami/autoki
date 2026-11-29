@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { NextRequest } from "next/server";
 import { proxy } from "@/proxy";
 import { canonicalRedirectUrl } from "./www-redirect";
@@ -274,5 +274,31 @@ describe("proxy glued paths", () => {
     // Assert
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("location"), null);
+  });
+});
+
+describe("glued marks the URL parser would hide", () => {
+  it("recovers /create when a broken percent leaves a literal %20", () => {
+    // Arrange
+    const pathname = "/create%20%";
+
+    // Act
+    const recovered = recoverGluedPath(pathname);
+    const redirect = gluedPathRedirectUrl(new URL("https://autoki.app/create%20%"));
+
+    // Assert
+    assert.equal(recovered, "/create");
+    assert.equal(redirect?.pathname, "/create");
+    assert.equal(redirect?.origin, "https://autoki.app");
+  });
+
+  it("leaves a backslash, a dot segment, and junk glued onto /_next alone", () => {
+    // Act / Assert
+    assert.equal(recoverGluedPath("/create\\more"), null);
+    assert.equal(recoverGluedPath("/http://evil"), null);
+    assert.equal(recoverGluedPath("/foo/..)"), null);
+    assert.equal(recoverGluedPath("/_next)"), null);
+    assert.equal(recoverGluedPath("/create/"), null);
+    assert.equal(recoverGluedPath("/create%ZZ"), null);
   });
 });

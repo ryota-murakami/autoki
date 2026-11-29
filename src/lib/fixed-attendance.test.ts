@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { createSlotFailure, generateSlotKeys, type EventSlotConfig } from "./slots";
 import {
   encodeFixedBlock,
@@ -105,5 +105,59 @@ describe("fixed attendance blocks", () => {
     assert.equal(same.viewerRange, null);
     assert.equal(london.organizerRange, "09:00–11:00");
     assert.equal(london.viewerRange, "00:00–02:00");
+  });
+
+  it("accepts an end at 24:00 and rejects a date, a clock, or a duplicate that is not a block", () => {
+    // Act
+    const overnight = encodeFixedBlock("2026-11-02", 22 * 60, 24 * 60);
+    const read = readFixedBlocks([
+      "2026-11-02T09:00/11:00",
+      { date: "2026-11-03", startMinutes: 13 * 60, endMinutes: 24 * 60 },
+    ]);
+    const duplicate = readFixedBlocks(["2026-11-02T09:00/11:00", "2026-11-02T09:00/12:00"]);
+    const parsed = parseFixedBlocks(
+      JSON.stringify(["2026-11-02T09:00/11:00", 1, "2026-11-02T09:00/12:00", "nope", "2026-11-02T09:15/10:15"]),
+    );
+    const [block] = parseFixedBlocks(JSON.stringify(["2026-11-02T09:00/11:00"]));
+
+    // Assert
+    assert.equal(overnight, "2026-11-02T22:00/24:00");
+    assert.equal(encodeFixedBlock("nope", 0, 60), null);
+    assert.equal(encodeFixedBlock("2026-02-31", 9 * 60, 10 * 60), null);
+    assert.equal(encodeFixedBlock("2026-11-02", 15, 60), null);
+    assert.equal(encodeFixedBlock("2026-11-02", 60, 60), null);
+    assert.equal(read.ok, true);
+    if (read.ok) {
+      assert.equal(read.blocks[1]?.slotKey, "2026-11-03T13:00");
+      assert.equal(
+        serializeFixedBlocks(read.blocks),
+        JSON.stringify(["2026-11-02T09:00/11:00", "2026-11-03T13:00/24:00"]),
+      );
+    }
+    assert.deepEqual(duplicate, { ok: false, error: "dates_required" });
+    assert.equal(parsed.length, 1);
+    assert.deepEqual(parseFixedBlocks('{"a":1}'), []);
+    assert.deepEqual(parseFixedBlocks("{"), []);
+    assert.deepEqual(parseFixedBlocks(null), []);
+    assert.deepEqual(readFixedBlocks([{ date: "2026-02-31", startMinutes: 0, endMinutes: 60 }]), {
+      ok: false,
+      error: "time_invalid",
+    });
+    assert.deepEqual(readFixedBlocks([{ date: "2026-11-02", startMinutes: 60, endMinutes: 60 }]), {
+      ok: false,
+      error: "time_invalid",
+    });
+    assert.deepEqual(readFixedBlocks([null]), { ok: false, error: "dates_required" });
+    assert.deepEqual(readFixedBlocks([{ date: 20261102, startMinutes: 0, endMinutes: 60 }]), {
+      ok: false,
+      error: "dates_required",
+    });
+    assert.deepEqual(
+      readFixedBlocks([{ date: "2026-11-02", startMinutes: "0", endMinutes: 60 }]),
+      { ok: false, error: "dates_required" },
+    );
+    assert.deepEqual(readFixedBlocks(["nope"]), { ok: false, error: "dates_required" });
+    assert.equal(fixedClockLabel(block!, "Asia/Tokyo", "Not/AZone").viewerRange, null);
+    assert.equal(fixedClockLabel(block!, "Asia/Tokyo", "Not/AZone").organizerRange, "09:00–11:00");
   });
 });

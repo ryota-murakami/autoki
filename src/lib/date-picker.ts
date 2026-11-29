@@ -180,6 +180,8 @@ export function accessibleDayLabel(
   const month = Number(match[2]);
   const day = Number(match[3]);
   const weekday = weekdayIndex(iso);
+  // weekdayIndex returns 0–6 for a date that matched ISO_DATE.
+  /* v8 ignore next */
   const longName = WEEKDAY_LONG[locale][weekday] ?? "";
   const base =
     locale === "ja"

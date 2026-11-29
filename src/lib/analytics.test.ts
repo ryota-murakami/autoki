@@ -1,12 +1,27 @@
 import assert from "node:assert/strict";
-import { describe, it, test } from "node:test";
+import { afterEach, describe, it, test } from "vitest";
+import { createClient } from "@libsql/client";
 import { NextRequest } from "next/server";
-import { analyticsContextFromRequest, analyticsSummaryAllowed, isAnalyticsType } from "./analytics";
+import { ensureDb, resetDbForTests, setDbClientForTests } from "./db";
+import { events } from "./db/schema";
+import {
+  analyticsContextFromRequest,
+  analyticsSummaryAllowed,
+  isAnalyticsType,
+  listTestEventIds,
+  mergeUtm,
+  readVisitorIdFromRequest,
+  serverAnalyticsFromRequest,
+  trackAnalytics,
+  trackAnalyticsSafe,
+} from "./analytics";
 import {
   aggregateAnalytics,
   analyticsRangeBounds,
   bucketDate,
   CREATE_TEMPLATE_NONE,
+  pathFromRow,
+  refFromRow,
   resolveTimeZone,
   DISTRIBUTED_CRAWLER_MAX_TOP_COUNTRY_SHARE,
   DISTRIBUTED_CRAWLER_MIN_COUNTRIES,
@@ -28,8 +43,10 @@ import {
   PAGE_VIEW_DEDUP_MS,
   primaryLanguageSubtag,
   shouldScheduleEngagement,
+  internalCookieAction,
   isInternalTraffic,
   isLoopbackReferrerHost,
+  pageUrlMarksInternal,
   isTestEventTitle,
   resolveStoredInternalFlag,
   isProductHuntRef,
@@ -3810,5 +3827,510 @@ describe("review fixtures", () => {
     assert.equal(summary.daily[0]?.eventsCreated, 1);
     assert.equal(summary.daily[0]?.availabilitySubmissions, 1);
     assert.equal(summary.daily[0]?.slotConfirms, 1);
+  });
+});
+
+describe("legacy metadata paths and refs", () => {
+  it("reads a legacy metadata path and ref", () => {
+    // Act / Assert
+    assert.equal(pathFromRow({ type: "page_view", createdAt: "", path: "/create" }), "/create");
+    assert.equal(pathFromRow({ type: "page_view", createdAt: "", metadata: "1" }), "(unknown)");
+    assert.equal(pathFromRow({ type: "page_view", createdAt: "", metadata: "null" }), "(unknown)");
+    assert.equal(pathFromRow({ type: "page_view", createdAt: "", metadata: "{" }), "(unknown)");
+    assert.equal(
+      pathFromRow({ type: "page_view", createdAt: "", metadata: '{"path":"/create"}' }),
+      "/create",
+    );
+    assert.equal(
+      pathFromRow({ type: "page_view", createdAt: "", metadata: '{"path":"https://evil"}' }),
+      "(unknown)",
+    );
+    assert.equal(refFromRow({ type: "page_view", createdAt: "", ref: "newsletter" }), "newsletter");
+    assert.equal(
+      refFromRow({ type: "page_view", createdAt: "", metadata: '{"ref":"newsletter"}' }),
+      "newsletter",
+    );
+    assert.equal(
+      refFromRow({ type: "page_view", createdAt: "", referrerHost: "producthunt.com" }),
+      "producthunt",
+    );
+    assert.equal(refFromRow({ type: "page_view", createdAt: "", referrerHost: "example.com" }), null);
+    assert.equal(refFromRow({ type: "page_view", createdAt: "" }), null);
+  });
+
+  it("falls back to UTC for a blank or unknown time zone", () => {
+    // Act / Assert
+    assert.equal(resolveTimeZone(null), "UTC");
+    assert.equal(resolveTimeZone(""), "UTC");
+    assert.equal(resolveTimeZone("UTC"), "UTC");
+    assert.equal(resolveTimeZone("Not/AZone"), "UTC");
+  });
+});
+
+describe("tied breakdowns", () => {
+  it("ties template counts and utm page views", () => {
+    // Arrange
+    const when = "2026-11-20T01:00:00.000Z";
+    const rows = [
+      {
+        type: "create_event",
+        createdAt: when,
+        visitorId: "template-tie-meeting01",
+        path: "/create",
+        metadata: '{"template":"meeting"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: when,
+        visitorId: "template-tie-bonenkai1",
+        path: "/create",
+        metadata: '{"template":"bonenkai"}',
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: when,
+        visitorId: "template-tie-none00001",
+        path: "/create",
+        metadata: "{}",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: when,
+        visitorId: "utm-tie-source-000001",
+        path: "/",
+        utmSource: "zeta",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: when,
+        visitorId: "utm-tie-medium-00001",
+        path: "/",
+        utmMedium: "email",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.deepEqual(summary.createsByTemplate, [
+      { template: "bonenkai", eventsCreated: 1 },
+      { template: "meeting", eventsCreated: 1 },
+      { template: "(none)", eventsCreated: 1 },
+    ]);
+    assert.deepEqual(summary.utm, [
+      { source: "(none)", medium: "email", campaign: "(none)", pageViews: 1, uniqueVisitors: 1 },
+      { source: "zeta", medium: "(none)", campaign: "(none)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("ranks a busier campaign first and a named template ahead of a blank form", () => {
+    // Arrange
+    const when = "2026-11-20T01:00:00.000Z";
+    const templates = aggregateAnalytics(
+      [
+        {
+          type: "create_event",
+          createdAt: when,
+          visitorId: "template-blank-000001",
+          path: "/create",
+          metadata: "{}",
+          internal: 0,
+        },
+        {
+          type: "create_event",
+          createdAt: when,
+          visitorId: "template-named-000001",
+          path: "/create",
+          metadata: '{"template":"meeting"}',
+          internal: 0,
+        },
+      ],
+      "UTC",
+    );
+    const campaigns = aggregateAnalytics(
+      [
+        {
+          type: "page_view",
+          createdAt: when,
+          visitorId: "utm-zeta-a-00000001",
+          path: "/",
+          utmSource: "zeta",
+          internal: 0,
+        },
+        {
+          type: "page_view",
+          createdAt: when,
+          visitorId: "utm-zeta-b-00000001",
+          path: "/",
+          utmSource: "zeta",
+          internal: 0,
+        },
+        {
+          type: "page_view",
+          createdAt: when,
+          visitorId: "utm-email-000000001",
+          path: "/",
+          utmMedium: "email",
+          internal: 0,
+        },
+      ],
+      "UTC",
+    );
+
+    // Assert
+    assert.deepEqual(templates.createsByTemplate, [
+      { template: "meeting", eventsCreated: 1 },
+      { template: "(none)", eventsCreated: 1 },
+    ]);
+    assert.deepEqual(campaigns.utm, [
+      { source: "zeta", medium: "(none)", campaign: "(none)", pageViews: 2, uniqueVisitors: 2 },
+      { source: "(none)", medium: "email", campaign: "(none)", pageViews: 1, uniqueVisitors: 1 },
+    ]);
+  });
+
+  it("slides a burst window when a later landing is outside 60 seconds", () => {
+    // Arrange
+    const start = Date.parse("2026-11-04T01:00:00.000Z");
+    const hits = [
+      { visitorId: "burst-window-v0-0000", at: 0 },
+      { visitorId: "burst-window-v0-0000", at: 1000 },
+      { visitorId: "burst-window-v1-0000", at: 1500 },
+      { visitorId: "burst-window-v2-0000", at: 2000 },
+      { visitorId: "burst-window-v3-0000", at: 3000 },
+      { visitorId: "burst-window-v4-0000", at: 4000 },
+      { visitorId: "burst-window-v5-0000", at: 5000 },
+      { visitorId: "burst-window-v6-0000", at: 6000 },
+      { visitorId: "burst-window-v7-0000", at: 7000 },
+      { visitorId: "burst-window-late-a00", at: 61000 },
+      { visitorId: "burst-window-late-b00", at: 63000 },
+    ];
+    const rows = hits.map((hit) => ({
+      type: "page_view",
+      createdAt: new Date(start + hit.at).toISOString(),
+      visitorId: hit.visitorId,
+      path: "/en/create",
+      referrerHost: null,
+      uaClass: "desktop",
+      internal: 0,
+    }));
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert — the duplicate landing counts twice; the last arrival is a lone crawler
+    assert.equal(summary.totals.suspectedAutomated, 10);
+    assert.equal(summary.totals.suspectedCrawler, 1);
+  });
+
+  it("treats a query-hash landing with an earlier engage as one crawler", () => {
+    // Arrange
+    const path = "/jisa/tokyo-auckland/?date=1#top";
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "not-a-time",
+        visitorId: "visitor-nan-time-0001",
+        path,
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-11-09T04:00:00.000Z",
+        visitorId: "visitor-crawler-00001",
+        path,
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-11-09T04:00:10.000Z",
+        visitorId: "visitor-crawler-00001",
+        path,
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(summary.totals.suspectedCrawler, 1);
+  });
+});
+
+describe("request context and server dedupe", () => {
+  it("reads utm and the ref cookie from the request", () => {
+    // Arrange
+    const withReferer = new NextRequest("https://autoki.app/create", {
+      headers: {
+        referer:
+          "https://news.example/story?utm_source=newsletter&utm_medium=email&utm_campaign=oct&ref=from-page",
+        cookie: "autoki_ref=from-cookie",
+      },
+    });
+    const cookieOnly = new NextRequest("https://autoki.app/create", {
+      headers: { cookie: "autoki_ref=from-cookie" },
+    });
+    const broken = new NextRequest("https://autoki.app/create", {
+      headers: { referer: "http://[" },
+    });
+
+    // Act
+    const referred = analyticsContextFromRequest(withReferer);
+    const stored = analyticsContextFromRequest(cookieOnly);
+    const invalid = analyticsContextFromRequest(broken);
+
+    // Assert
+    assert.equal(referred.utmSource, "newsletter");
+    assert.equal(referred.utmMedium, "email");
+    assert.equal(referred.utmCampaign, "oct");
+    assert.equal(referred.ref, "from-page");
+    assert.equal(stored.utmSource, null);
+    assert.equal(stored.utmMedium, null);
+    assert.equal(stored.utmCampaign, null);
+    assert.equal(stored.ref, "from-cookie");
+    assert.equal(invalid.utmSource, null);
+    assert.equal(invalid.utmMedium, null);
+    assert.equal(invalid.utmCampaign, null);
+  });
+
+  it("accepts the summary key from the query when the bearer is absent", () => {
+    // Act / Assert
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: "summary-secret",
+        authorization: null,
+        queryKey: "summary-secret",
+        nodeEnv: "production",
+      }),
+      true,
+    );
+    assert.equal(
+      analyticsSummaryAllowed({
+        apiKey: "summary-secret",
+        authorization: "Bearer wrong",
+        queryKey: null,
+        nodeEnv: "production",
+      }),
+      false,
+    );
+  });
+
+  it("drops a non-string path, a blank metadata value, and a loopback host with a port", () => {
+    // Arrange
+    const many: Record<string, string> = {};
+    for (let index = 0; index < 17; index += 1) many[`k${index}`] = "yes";
+
+    // Act
+    const kept = sanitizeAnalyticsMetadata({
+      ...many,
+      "": "drop",
+      ["k".repeat(41)]: "no",
+      note: "   ",
+    });
+
+    // Assert
+    assert.equal(sanitizePath(12), null);
+    assert.equal(sanitizePath("/a\nb"), null);
+    assert.equal(primaryLanguageSubtag("123"), null);
+    assert.equal(isTestEventTitle(42), false);
+    assert.equal(isLoopbackReferrerHost("127.0.0.1:43123"), true);
+    assert.equal(
+      isInternalTraffic({
+        cookie: null,
+        referrerHostName: null,
+        requestUrl: "https://autoki.app/create?internal=1",
+      }),
+      true,
+    );
+    assert.equal(sanitizeAnalyticsMetadata(null), undefined);
+    assert.equal(sanitizeAnalyticsMetadata(["placement"]), undefined);
+    assert.equal(sanitizeAnalyticsMetadata({ note: "   ", extra: { nested: true } }), undefined);
+    assert.equal(kept?.k16, undefined);
+    assert.equal(Object.keys(kept ?? {}).length, 16);
+    assert.equal(kept?.k0, "yes");
+  });
+});
+
+describe("server page-view dedupe", () => {
+  afterEach(() => {
+    resetDbForTests();
+  });
+
+  it("drops a second page view for the same visitor and path", async () => {
+    // Arrange
+    const client = createClient({ url: ":memory:" });
+    setDbClientForTests(client);
+    const db = await ensureDb();
+
+    // Act
+    const first = await trackAnalytics({
+      type: "page_view",
+      path: "/create",
+      visitorId: "visitor-dedupe-0001",
+      internal: 0,
+    });
+    const second = await trackAnalytics({
+      type: "page_view",
+      path: "/create",
+      visitorId: "visitor-dedupe-0001",
+    });
+    const engaged = await trackAnalytics({
+      type: "page_engage",
+      path: "/create",
+      visitorId: "visitor-dedupe-0001",
+    });
+    const created = await trackAnalytics({
+      type: "create_event",
+      path: "/create",
+      visitorId: "visitor-dedupe-0001",
+      metadata: { template: "meeting" },
+      internal: 1,
+      referrerHost: "example.com",
+      uaClass: "desktop",
+      utmSource: "newsletter",
+      utmMedium: "email",
+      utmCampaign: "oct",
+      ref: "from-page",
+      language: "ja",
+      country: "JP",
+    });
+    await db.insert(events).values([
+      {
+        id: "evtTestTitle1",
+        title: "[test] 定例",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        timeStart: 9,
+        timeEnd: 10,
+        organizerKey: "key",
+        createdAt: "2026-11-02T00:00:00.000Z",
+      },
+      {
+        id: "evtMidTitle01",
+        title: "定例 [test]",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        timeStart: 9,
+        timeEnd: 10,
+        organizerKey: "key",
+        createdAt: "2026-11-02T00:00:00.000Z",
+      },
+    ]);
+    const testIds = await listTestEventIds();
+    const safe = await trackAnalyticsSafe({ type: "share_open", path: "/create" });
+    client.close();
+    const errors: unknown[][] = [];
+    const previousError = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args);
+    };
+    let failed: unknown;
+    try {
+      failed = await trackAnalyticsSafe({ type: "share_open", path: "/create" });
+    } finally {
+      console.error = previousError;
+    }
+
+    // Assert
+    assert.deepEqual(first, { recorded: true });
+    assert.deepEqual(second, { recorded: false });
+    assert.deepEqual(engaged, { recorded: true });
+    assert.deepEqual(created, { recorded: true });
+    assert.equal(testIds.has("evtTestTitle1"), true);
+    assert.equal(testIds.has("evtMidTitle01"), false);
+    assert.equal(safe, undefined);
+    assert.equal(failed, undefined);
+    assert.equal(errors.length, 1);
+  });
+});
+
+describe("server analytics helpers", () => {
+  it("reads the visitor cookie, then the header, and merges campaign tags", () => {
+    // Arrange
+    const cookie = new NextRequest("https://autoki.app/create", {
+      headers: {
+        cookie: "autoki_vid=visitor-cookie-00001",
+        "x-autoki-visitor": "visitor-header-00001",
+      },
+    });
+    const header = new NextRequest("https://autoki.app/create", {
+      headers: { "x-autoki-visitor": "visitor-header-00001" },
+    });
+    const neither = new NextRequest("https://autoki.app/create");
+
+    // Act
+    const fromCookie = serverAnalyticsFromRequest(cookie, {
+      type: "create_event",
+      path: "/create",
+      metadata: { template: "meeting" },
+      title: "[test] 定例",
+    });
+    const fromHeader = serverAnalyticsFromRequest(header, { type: "share_open", title: "定例" });
+    const missing = readVisitorIdFromRequest(neither);
+
+    // Assert
+    assert.equal(fromCookie.visitorId, "visitor-cookie-00001");
+    assert.equal(fromCookie.internal, 1);
+    assert.equal(fromCookie.path, "/create");
+    assert.equal(fromHeader.visitorId, "visitor-header-00001");
+    assert.equal(fromHeader.internal, 0);
+    assert.equal(missing, null);
+    assert.deepEqual(mergeUtm({ source: "newsletter" }, { source: "fallback", medium: "email", campaign: "oct" }), {
+      source: "newsletter",
+      medium: "email",
+      campaign: "oct",
+    });
+    assert.deepEqual(mergeUtm(null, null), { source: null, medium: null, campaign: null });
+    assert.deepEqual(mergeUtm({ medium: "email" }, { source: "newsletter", medium: null, campaign: null }), {
+      source: "newsletter",
+      medium: "email",
+      campaign: null,
+    });
+    assert.equal(
+      analyticsContextFromRequest(
+        new NextRequest("https://autoki.app/create", { headers: { cookie: "autoki_internal=1" } }),
+      ).internal,
+      1,
+    );
+    assert.equal(internalCookieAction(new URLSearchParams("internal=1")), "set");
+    assert.equal(internalCookieAction(new URLSearchParams("internal=0")), "clear");
+    assert.equal(internalCookieAction(new URLSearchParams("")), null);
+    assert.equal(pageUrlMarksInternal("/create?internal=1"), true);
+    assert.equal(referrerHost("file:///tmp/note", "https://autoki.app"), null);
+    assert.equal(sanitizeAnalyticsMetadata({ "": "drop", ["k".repeat(41)]: "no" }), undefined);
+  });
+
+  it("bounds a Tokyo day and names the remaining summary counters", () => {
+    // Act / Assert
+    assert.deepEqual(analyticsRangeBounds("2026-09-10", "2026-09-10", "Asia/Tokyo"), {
+      start: "2026-09-09T15:00:00.000Z",
+      end: "2026-09-10T14:59:59.999Z",
+    });
+    assert.deepEqual(analyticsRangeBounds("nope", null, "UTC"), { start: undefined, end: undefined });
+    assert.equal(typeToSummaryKey("share_open"), "shareOpens");
+    assert.equal(typeToSummaryKey("best_slot_view"), "bestSlotViews");
+  });
+
+  it("reports how long the engagement beacon still has to wait and clears the page-view window", () => {
+    // Arrange
+    const gate = createEngagementScheduler(1000);
+    const deduper = createPageViewDeduper(1000);
+
+    // Act / Assert
+    assert.equal(gate.msUntilVisibleSend(0), null);
+    assert.equal(gate.onVisibility(true, 100), "wait");
+    assert.equal(gate.msUntilVisibleSend(100), 1000);
+    assert.equal(gate.msUntilVisibleSend(1200), 0);
+    gate.onInteraction();
+    assert.equal(gate.msUntilVisibleSend(1200), null);
+    assert.equal(deduper.shouldRecord("/create", 0), true);
+    deduper.reset();
+    assert.equal(deduper.shouldRecord("/create", 0), true);
   });
 });

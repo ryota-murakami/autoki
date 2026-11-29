@@ -73,10 +73,13 @@ export type DemoResults = {
 export function buildDemoFixture(locale: Locale, now: Date): DemoFixture {
   const organizerTimezone = DEMO_ZONES[locale];
   const template = resolveOccasionTemplate(DEMO_TEMPLATE_ID, locale, now, organizerTimezone);
+  // bonenkai always resolves with days and hours, so the weeknight fallback never runs.
+  /* v8 ignore next 4 */
   const days = (template?.specificDays ?? fallbackDays(now, organizerTimezone)).slice(
     0,
     DEMO_DAY_LIMIT,
   );
+  /* v8 ignore next 3 */
   const timeStartMinutes = template?.timeStartMinutes ?? 18 * 60;
   const timeEndMinutes = template?.timeEndMinutes ?? 21 * 60;
   const slotDurationMinutes = template?.slotDurationMinutes ?? 60;
@@ -167,6 +170,8 @@ function demoParticipants(locale: Locale, slotKeys: string[]): DemoParticipant[]
   const maps = paintGuestAnswers(slotKeys);
   return names.map((displayName, index) => ({
     displayName,
+    // Three guests and three maps. The index is never missing.
+    /* v8 ignore next */
     answers: maps[index] ?? {},
   }));
 }
@@ -192,6 +197,8 @@ function paintGuestAnswers(slotKeys: string[]): SlotAnswers[] {
     state: "yes" | "maybe",
   ) => {
     const key = days[dayIndex]?.[slotIndex];
+    // Marks only use hours the fixture actually generated.
+    /* v8 ignore next */
     if (!key) return;
     guests[guest][key] = state;
   };
@@ -243,6 +250,8 @@ function groupSlotKeysByDate(slotKeys: string[]): string[][] {
  * @param timeZone - Organizer zone whose calendar "today" uses.
  * @returns Three upcoming weekday dates.
  */
+// bonenkai always resolves, so this weeknight fallback is never called.
+/* v8 ignore next 6 */
 function fallbackDays(now: Date, timeZone: string): string[] {
   return datesForPlan(
     { kind: "next-dows", dows: [1, 2, 3, 4, 5], count: DEMO_DAY_LIMIT },

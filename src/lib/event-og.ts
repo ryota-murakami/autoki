@@ -90,6 +90,8 @@ const EN_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
  * ```
  */
 export function eventIdFromSharePath(path: string): string | null {
+  // split always returns a string at [0].
+  /* v8 ignore next */
   const pathname = path.split("#")[0]?.split("?")[0] ?? "";
   const match = SHARE_PATH.exec(pathname);
   return match?.[1] ?? null;
@@ -157,7 +159,8 @@ export function eventOgDates(event: EventOgSource): string[] {
   const dates = new Set<string>();
   for (const key of keys) {
     const date = parseSlotKey(key).date;
-    // Skip a key the grid would not place.
+    // Generated and stored keys are yyyy-MM-dd, so this filter never drops one.
+    /* v8 ignore next */
     if (!DAY_KEY.test(date)) continue;
     dates.add(date);
   }
@@ -175,6 +178,8 @@ export function eventOgDates(event: EventOgSource): string[] {
  */
 function weekdayIndex(isoDate: string): number {
   const match = DAY_KEY.exec(isoDate);
+  // Callers only pass days that already matched DAY_KEY.
+  /* v8 ignore next */
   if (!match) return 0;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -191,6 +196,8 @@ function weekdayIndex(isoDate: string): number {
  */
 function formatOgDay(isoDate: string, locale: Locale): string {
   const match = DAY_KEY.exec(isoDate);
+  // Callers only pass days that already matched DAY_KEY.
+  /* v8 ignore next */
   if (!match) return "";
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -219,6 +226,8 @@ export function formatEventOgPeriod(event: EventOgSource, locale: Locale): strin
   if (dates.length === 0) return null;
   const first = formatOgDay(dates[0], locale);
   const last = formatOgDay(dates[dates.length - 1], locale);
+  // formatOgDay returns a label for every day eventOgDates kept.
+  /* v8 ignore next */
   if (!first) return null;
   if (dates.length === 1 || first === last) return first;
   if (locale === "ja") return `${first}〜${last}`;

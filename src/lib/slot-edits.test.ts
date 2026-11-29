@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "vitest";
 import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -392,5 +392,43 @@ describe("POST /api/events/[id]/slots", () => {
     });
     assert.equal(generateSlotKeys(event!).includes("2026-10-28T18:00"), false);
     assert.equal(generateSlotKeys(event!).includes("2026-10-28T19:00"), true);
+  });
+});
+
+describe("slot key checks", () => {
+  it("rejects a key that is not a half-hour on a real day and expands nothing without a window", () => {
+    // Arrange
+    const now = "2026-10-26T01:00:00.000Z";
+    const datetimes: EventSlotConfig = { ...modern, dateMode: "datetimes" };
+    const fixed: EventSlotConfig = { ...modern, dateMode: "fixed" };
+    const closed: EventSlotConfig = {
+      ...modern,
+      timeStart: 18,
+      timeEnd: 18,
+      timeStartMinutes: 18 * 60,
+      timeEndMinutes: 18 * 60,
+    };
+
+    // Act
+    const minute = planAddSlotKeys(modern, ["2026-11-02T19"], now);
+
+    // Assert
+    assert.equal(minute.ok, true);
+    if (minute.ok) assert.deepEqual(minute.plan.inserted, ["2026-11-02T19:00"]);
+    assert.deepEqual(planAddSlotKeys(modern, [], now), { ok: false, error: "dates_required" });
+    assert.deepEqual(planAddSlotKeys(modern, ["nope"], now), { ok: false, error: "invalid_slot" });
+    assert.deepEqual(planAddSlotKeys(modern, ["2026-02-31T19:00"], now), { ok: false, error: "invalid_slot" });
+    assert.deepEqual(planAddSlotKeys(modern, ["2026-11-02T24:00"], now), { ok: false, error: "invalid_slot" });
+    assert.deepEqual(planAddSlotKeys(modern, ["2026-11-02T19:15"], now), { ok: false, error: "invalid_slot" });
+    assert.equal(slotKeysForDays(datetimes, ["2026-11-02"]), null);
+    assert.equal(slotKeysForDays(fixed, ["2026-11-02"]), null);
+    assert.equal(slotKeysForDays(modern, []), null);
+    assert.equal(slotKeysForDays(modern, ["2026-02-31"]), null);
+    assert.equal(slotKeysForDays(closed, ["2026-11-02"]), null);
+    const tooMany = Array.from({ length: 501 }, (_, index) => {
+      const day = new Date(Date.UTC(2027, 0, 1 + index)).toISOString().slice(0, 10);
+      return `${day}T19:00`;
+    });
+    assert.deepEqual(planAddSlotKeys(modern, tooMany, now), { ok: false, error: "too_many" });
   });
 });
