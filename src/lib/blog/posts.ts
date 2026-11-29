@@ -68,7 +68,10 @@ export function loadPostSource(filename: string, locale: Locale, source: string)
   if (!named) {
     throw new Error(`${where}: filename must look like YYYY-MM-DD-slug.md`);
   }
-  const fileDate = named[1] ?? "";
+  const fileDateRaw = named[1];
+  // The filename regex's first group is the date when the name matches.
+  /* v8 ignore next */
+  const fileDate = fileDateRaw ?? "";
   const slug = filename.replace(/\.(md|mdx)$/, "");
   const split = splitFrontmatter(source);
   if (!split) throw new Error(`${where}: missing frontmatter`);
@@ -320,7 +323,11 @@ function absoluteLanguages(
 function splitFrontmatter(source: string): { raw: string; body: string } | null {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source);
   if (!match) return null;
-  return { raw: match[1] ?? "", body: source.slice(match[0].length) };
+  const raw = match[1];
+  // The frontmatter group is present whenever the opening fence matches.
+  /* v8 ignore next */
+  const frontmatter = raw ?? "";
+  return { raw: frontmatter, body: source.slice(match[0].length) };
 }
 
 function parseFrontmatter(raw: string, where: string): Record<string, string | string[]> {
@@ -328,20 +335,33 @@ function parseFrontmatter(raw: string, where: string): Record<string, string | s
   const data: Record<string, string | string[]> = {};
   let index = 0;
   while (index < lines.length) {
-    const line = lines[index] ?? "";
+    const rawLine = lines[index];
+    // The loop index stays inside the split lines.
+    /* v8 ignore next */
+    const line = rawLine ?? "";
     if (!line.trim()) {
       index += 1;
       continue;
     }
     const field = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/.exec(line);
     if (!field) throw new Error(`${where}: bad frontmatter line: ${line}`);
-    const key = field[1] ?? "";
-    const rest = field[2] ?? "";
+    const keyRaw = field[1];
+    const restRaw = field[2];
+    // Both groups exist when the field regex matches.
+    /* v8 ignore next */
+    const key = keyRaw ?? "";
+    /* v8 ignore next */
+    const rest = restRaw ?? "";
     if (rest === "") {
       const items: string[] = [];
       index += 1;
-      while (index < lines.length && /^\s+-\s+/.test(lines[index] ?? "")) {
-        items.push(unquote((lines[index] ?? "").replace(/^\s+-\s+/, "")));
+      while (index < lines.length) {
+        const rawItem = lines[index];
+        // The loop index stays inside the split lines.
+        /* v8 ignore next */
+        const itemLine = rawItem ?? "";
+        if (!/^\s+-\s+/.test(itemLine)) break;
+        items.push(unquote(itemLine.replace(/^\s+-\s+/, "")));
         index += 1;
       }
       data[key] = items;

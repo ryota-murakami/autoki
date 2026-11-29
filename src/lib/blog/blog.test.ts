@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, it } from "vitest";
 import { JA_SIGNATURE, blogCtaHref, formatBlogDate } from "@/lib/blog/copy";
 import { renderBlogFeed } from "@/lib/blog/feed";
 import { blocksToHtml, escapeXml, parseInlines, parseMarkdown } from "@/lib/blog/markdown";
@@ -13,6 +16,7 @@ import {
   listPosts,
   loadPostSource,
   postBodyHtml,
+  sortPostsNewestFirst,
 } from "@/lib/blog/posts";
 
 const jaHello = `---
@@ -1957,7 +1961,232 @@ describe("diary posts", () => {
       /duplicate slug/,
     );
   });
+
+  it("rejects a filename, a missing block, or a field that cannot publish", () => {
+    // Arrange
+    const where = "content/blog/ja/2026-10-22-bad.md";
+    const base = [
+      "title: 題",
+      "date: 2026-10-22",
+      "description: 説明",
+      "lang: ja",
+      "tags:",
+      "  - 運営",
+    ].join("\n");
+
+    // Act / Assert
+    assert.throws(
+      () => loadPostSource("notes.md", "ja", `---\ntitle: x\n---\n`),
+      { message: "content/blog/ja/notes.md: filename must look like YYYY-MM-DD-slug.md" },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", "本文だけ"),
+      { message: `${where}: missing frontmatter` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("title: 題\n", "oops\n"))),
+      { message: `${where}: bad frontmatter line: oops` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("lang: ja", "lang: fr"))),
+      { message: `${where}: lang must be ja or en` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("title: 題", "title:"))),
+      { message: `${where}: title is empty` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("title: 題", 'title: ""'))),
+      { message: `${where}: title is empty` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("title: 題", 'title: "   "'))),
+      { message: `${where}: title is empty` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("tags:\n  - 運営", "tags: 運営"))),
+      { message: `${where}: tags is missing` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("\ntags:\n  - 運営", ""))),
+      { message: `${where}: tags is missing` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("  - 運営", '  - ""'))),
+      { message: `${where}: tags has an empty item` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("date: 2026-10-22", "date: yesterday"))),
+      { message: `${where}: date must be a real YYYY-MM-DD` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("date: 2026-10-22", "date: 2026-02-31"))),
+      { message: `${where}: date must be a real YYYY-MM-DD` },
+    );
+    assert.throws(
+      () => loadPostSource("2026-10-22-bad.md", "ja", frontmatter(base.replace("date: 2026-10-22", "date: 2026-13-01"))),
+      { message: `${where}: date must be a real YYYY-MM-DD` },
+    );
+  });
+
+  it("reads quotes, blank lines, inline tags, and Windows line endings", () => {
+    // Arrange
+    const quoted = [
+      "---",
+      'title: "say \\"hi\\""',
+      "date: 2026-10-22",
+      "description: 'it\\'s fine'",
+      'tags: ["運営", "", \'日記\']',
+      "lang: ja",
+      "---",
+      "本文",
+      "",
+    ].join("\n");
+    const listed = [
+      "---",
+      'title: "',
+      "",
+      "date: 2026-10-22",
+      "description: \"abc",
+      "tags:",
+      '  - "運営"',
+      "  - '日記'",
+      "lang: ja",
+      "---",
+      "本文",
+      "",
+    ].join("\n");
+    const crlf = quoted.replaceAll("\n", "\r\n");
+
+    // Act
+    const fromQuotes = loadPostSource("2026-10-22-quoted.md", "ja", quoted);
+    const fromList = loadPostSource("2026-10-22-list.md", "ja", listed);
+    const fromCrlf = loadPostSource("2026-10-22-crlf.md", "ja", crlf);
+
+    // Assert
+    assert.equal(fromQuotes.title, 'say "hi"');
+    assert.equal(fromQuotes.description, "it's fine");
+    assert.deepEqual(fromQuotes.tags, ["運営", "日記"]);
+    assert.equal(fromList.title, '"');
+    assert.equal(fromList.description, '"abc');
+    assert.deepEqual(fromList.tags, ["運営", "日記"]);
+    assert.equal(fromCrlf.title, 'say "hi"');
+    assert.equal(fromCrlf.publishedAt, "2026-10-22T00:00:00+09:00");
+  });
+
+  it("keeps two posts with the same slug in input order", () => {
+    // Arrange
+    const first = loadPostSource("2026-10-22-a.md", "ja", jaHello);
+    const second = { ...first, title: "乙" };
+
+    // Act
+    const sorted = sortPostsNewestFirst([second, first]);
+
+    // Assert
+    assert.deepEqual(
+      sorted.map((post) => post.title),
+      ["乙", "題"],
+    );
+  });
+
+  it("reads markdown and mdx from the content directory and skips other entries", () => {
+    // Arrange
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "autoki-blog-"));
+    const ja = path.join(root, "content", "blog", "ja");
+    const previous = process.cwd();
+    fs.mkdirSync(ja, { recursive: true });
+    fs.mkdirSync(path.join(ja, "2026-10-22-folder.md"));
+    fs.writeFileSync(path.join(ja, "notes.txt"), "skip");
+    fs.writeFileSync(path.join(ja, "2026-10-22-hello.md"), jaHello);
+    fs.writeFileSync(
+      path.join(ja, "2026-10-22-also.mdx"),
+      jaHello.replace("title: 題", "title: 別").replace("本文\n", "<div>そのまま</div>\n"),
+    );
+
+    try {
+      process.chdir(root);
+
+      // Act
+      const posts = listPosts("ja");
+      const english = listPosts("en");
+      const entries = blogSitemapEntries("https://autoki.app");
+
+      // Assert
+      assert.deepEqual(
+        posts.map((post) => `${post.slug}:${post.title}`),
+        ["2026-10-22-also:別", "2026-10-22-hello:題"],
+      );
+      const mdx = posts[0];
+      assert.ok(mdx);
+      assert.equal(postBodyHtml(mdx), "<p>&lt;div&gt;そのまま&lt;/div&gt;</p>");
+      assert.deepEqual(english, []);
+      assert.equal(
+        entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-also"),
+        true,
+      );
+      assert.equal(
+        entries.some((entry) => entry.url === "https://autoki.app/en/blog/2026-10-22-also"),
+        false,
+      );
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("dates an empty diary index from the fixed Japan calendar day", () => {
+    // Arrange
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "autoki-blog-"));
+    const previous = process.cwd();
+
+    try {
+      process.chdir(root);
+
+      // Act
+      const entries = blogSitemapEntries("https://autoki.app");
+
+      // Assert
+      assert.deepEqual(
+        entries.map((entry) => entry.url),
+        ["https://autoki.app/blog", "https://autoki.app/en/blog"],
+      );
+      assert.equal(entries[0]?.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
+      assert.equal(entries[1]?.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
+      assert.equal(entries[0]?.alternates.languages.ja, "https://autoki.app/blog");
+      assert.equal(entries[0]?.alternates.languages.en, "https://autoki.app/en/blog");
+      assert.equal(getPost("2026-10-22-hello", "ja"), null);
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("returns the same post list from the production cache", () => {
+    // Arrange
+    const env = process.env as Record<string, string | undefined>;
+    const previous = env.NODE_ENV;
+    env.NODE_ENV = "production";
+
+    try {
+      // Act
+      const first = listPosts("ja");
+      const second = listPosts("ja");
+
+      // Assert
+      assert.equal(first, second);
+      assert.equal(
+        first.some((post) => post.slug === "2026-10-22-hello"),
+        true,
+      );
+    } finally {
+      env.NODE_ENV = previous;
+    }
+  });
 });
+
+function frontmatter(body: string): string {
+  return `---\n${body}\n---\n本文\n`;
+}
 
 describe("blog links, feed, and structured data", () => {
   it("puts utm_source=blog on the article CTA", () => {
