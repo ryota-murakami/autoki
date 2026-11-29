@@ -2,8 +2,10 @@ import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
+type AppDatabase = LibSQLDatabase<typeof schema> & { $client: Client };
+
 let client: Client | null = null;
-let db: LibSQLDatabase<typeof schema> | null = null;
+let db: AppDatabase | null = null;
 
 /** Resolve libsql URL for local file or Turso remote. @example getDatabaseUrl() */
 function getDatabaseUrl(): string {
@@ -11,7 +13,7 @@ function getDatabaseUrl(): string {
 }
 
 /** Singleton drizzle client; lazy-inits schema on first use. @example getDb() */
-export function getDb(): LibSQLDatabase<typeof schema> {
+export function getDb(): AppDatabase {
   if (!db) {
     client = createClient({
       url: getDatabaseUrl(),
@@ -146,6 +148,9 @@ async function listColumnNames(
   return new Set(
     info.rows.map((row) => {
       const named = row as unknown as { name?: unknown };
+      // libsql table_info rows always include `.name`. The index fallbacks
+      // exist for a driver that returns a positional array instead.
+      /* v8 ignore next */
       return String(named.name ?? row[1] ?? "");
     }),
   );
@@ -267,7 +272,7 @@ let initPromise: Promise<void> | null = null;
  * const db = await ensureDb();
  * ```
  */
-export async function ensureDb(): Promise<LibSQLDatabase<typeof schema>> {
+export async function ensureDb(): Promise<AppDatabase> {
   const database = getDb();
   if (!initPromise) {
     initPromise = (async () => {

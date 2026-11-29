@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import {
+  addCalendarDays,
+  addedAtForSlots,
   bestTimeLabel,
   buildSlotKey,
   buildViewerSlotGrid,
+  calendarDateInTimeZone,
+  compareSlotKeys,
   computeOverlap,
+  detectTimezone,
   formatClockMinutes,
   formatClockRange,
   formatScore,
@@ -18,12 +23,21 @@ import {
   getBestSlots,
   confirmedWindowSpan,
   mergeConsecutiveBestSlots,
+  groupSlotsByViewerDate,
+  heatmapClass,
   heatmapFillClass,
+  heatmapOutline,
+  hoursFromMinuteWindow,
   getDefaultDateRange,
   getDisplaySlots,
   hydrateStoredAnswers,
+  isCalendarDay,
   isLegacyHourlyEvent,
+  listCalendarDays,
+  listHalfHourMinutes,
   overlapAttendanceLabel,
+  parseAddedSlots,
+  parseRemovedSlots,
   recommendationSurface,
   resolveSlotDuration,
   editSpecificDayChoices,
@@ -778,5 +792,619 @@ describe("formatClockMinutes", () => {
     // Arrange / Act / Assert
     assert.equal(formatClockMinutes(9 * 60 + 30), "09:30");
     assert.equal(formatClockMinutes(1440), "24:00");
+  });
+});
+
+describe("slot length edges", () => {
+  it("keeps the chosen length for individual clocks and for a pre-migration hourly event", () => {
+    // Arrange
+    const clocks: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "datetimes",
+      timeStart: 0,
+      timeEnd: 24,
+      slotDurationMinutes: 30,
+    };
+
+    // Act / Assert — a short window must not clip these modes
+    assert.equal(resolveSlotDuration(clocks), 30);
+    assert.equal(resolveSlotDuration(hourlyLegacy), 60);
+  });
+
+  it("uses 60 minutes when the stored length is missing, zero, or not a number", () => {
+    // Arrange
+    const window: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-19",
+      rangeEnd: "2026-10-19",
+      timeStart: 9,
+      timeEnd: 12,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 12 * 60,
+    };
+
+    // Act / Assert
+    assert.equal(resolveSlotDuration({ ...window, slotDurationMinutes: null }), 60);
+    assert.equal(resolveSlotDuration({ ...window, slotDurationMinutes: 0 }), 60);
+    assert.equal(resolveSlotDuration({ ...window, slotDurationMinutes: Number.NaN }), 60);
+  });
+
+  it("returns the chosen length unchanged when the window or the length is not positive", () => {
+    // Arrange / Act / Assert
+    assert.equal(durationThatFitsWindow(12 * 60, 12 * 60, 60), 60);
+    assert.equal(durationThatFitsWindow(9 * 60, 18 * 60, 0), 0);
+  });
+
+  it("falls back to 09:00 and 60 minutes when the start or the length is not a preset", () => {
+    // Arrange / Act / Assert
+    assert.equal(defaultTimeEndMinutes(Number.NaN, 30), 9 * 60 + 30);
+    assert.equal(defaultTimeEndMinutes(9 * 60, 45), 10 * 60);
+    assert.equal(defaultTimeEndMinutes(0, 90), 90);
+    assert.equal(defaultTimeEndMinutes(0, 120), 120);
+  });
+
+  it("reads a missing minute window from the legacy hour columns", () => {
+    // Arrange
+    const config: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-19",
+      rangeEnd: "2026-10-19",
+      timeStart: 9,
+      timeEnd: 12,
+      slotDurationMinutes: 60,
+    };
+
+    // Act
+    const keys = generateSlotKeys(config);
+
+    // Assert — 9 and 12 are hours, not minutes
+    assert.deepEqual(keys, ["2026-10-19T09:00", "2026-10-19T10:00", "2026-10-19T11:00"]);
+  });
+});
+
+describe("parseSpecificDatetimes", () => {
+  it("drops junk, non-strings, and hours past 23, and ignores a JSON value that is not a list", () => {
+    // Arrange / Act
+    const fromList = parseSpecificDatetimes([
+      "2026-10-19T14:00",
+      "2026-10-19T24:00",
+      "nope",
+      12,
+      "2026-10-19T14:00",
+      // A stored list can contain a number. The parser skips anything that is not text.
+    ] as string[]);
+    const brokenJson = parseSpecificDatetimes("{");
+    const notAList = parseSpecificDatetimes("null");
+
+    // Assert
+    assert.deepEqual(fromList, ["2026-10-19T14:00"]);
+    assert.deepEqual(brokenJson, []);
+    assert.deepEqual(notAList, []);
+  });
+});
+
+describe("added and removed slots", () => {
+  it("hides a removed hour, keeps a later addition, and skips keys that are already on the grid", () => {
+    // Arrange — legacy T09–T11, with T10 removed and T12 added twice
+    const config: EventSlotConfig = {
+      ...hourlyLegacy,
+      removedSlots: JSON.stringify(["2026-10-19T10", "nope", 4]),
+      addedSlots: JSON.stringify([
+        { slotKey: "2026-10-19T09", addedAt: "2026-10-01T00:00:00.000Z" },
+        { slotKey: "2026-10-19T10", addedAt: "2026-10-02T00:00:00.000Z" },
+        { slotKey: "2026-10-19T12", addedAt: "2026-10-03T00:00:00.000Z" },
+        { slotKey: "2026-10-19T12", addedAt: "2026-10-04T00:00:00.000Z" },
+        { slotKey: "bad", addedAt: "2026-10-03T00:00:00.000Z" },
+        { slotKey: "2026-10-19T13", addedAt: "not-a-date" },
+        null,
+        { slotKey: 1, addedAt: "2026-10-03T00:00:00.000Z" },
+        { addedAt: "2026-10-03T00:00:00.000Z" },
+      ]),
+    };
+
+    // Act
+    const keys = generateSlotKeys(config);
+    const addedAt = addedAtForSlots(config, ["2026-10-19T12"]);
+
+    // Assert — T10 stays hidden, T09 is not reported once it is off the asked list, and the later T12 wins
+    assert.deepEqual(keys, ["2026-10-19T09", "2026-10-19T11", "2026-10-19T12"]);
+    assert.deepEqual(addedAt, { "2026-10-19T12": "2026-10-04T00:00:00.000Z" });
+    assert.deepEqual(parseAddedSlots("{"), []);
+    assert.deepEqual(parseAddedSlots({} as never), []);
+    assert.deepEqual(parseRemovedSlots("["), []);
+    assert.deepEqual(
+      parseRemovedSlots(["2026-10-19T09", "2026-10-19T09", "nope"]),
+      ["2026-10-19T09"],
+    );
+  });
+
+  it("orders an earlier calendar day before a later one", () => {
+    // Arrange / Act / Assert
+    assert.equal(compareSlotKeys("2026-10-18T23:30", "2026-10-19T00:00"), -1);
+    assert.equal(compareSlotKeys("2026-10-19T00:00", "2026-10-18T23:30"), 1);
+    assert.equal(compareSlotKeys("2026-10-19T09:00", "2026-10-19T10:30"), -1);
+    assert.equal(compareSlotKeys("2026-10-19T10:00", "2026-10-19T10:30"), -30);
+  });
+});
+
+describe("create slot failure edges", () => {
+  const oneHour: EventSlotConfig = {
+    organizerTimezone: "Asia/Tokyo",
+    dateMode: "range",
+    rangeStart: "2026-10-19",
+    rangeEnd: "2026-10-19",
+    timeStart: 9,
+    timeEnd: 10,
+    slotDurationMinutes: 60,
+    timeStartMinutes: 9 * 60,
+    timeEndMinutes: 10 * 60,
+  };
+  const farFuture = new Date("2099-01-01T00:00:00.000Z");
+
+  it("says dates are required when the grid is empty or the day list cannot be read", () => {
+    // Arrange
+    const noClocks: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "datetimes",
+      specificDatetimes: "[]",
+      timeStart: 0,
+      timeEnd: 24,
+    };
+    const brokenDays: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "specific",
+      specificDays: "{",
+      timeStart: 9,
+      timeEnd: 12,
+      slotDurationMinutes: 60,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 12 * 60,
+    };
+
+    // Act / Assert
+    assert.equal(createSlotFailure(noClocks, farFuture), "dates_required");
+    assert.equal(emptyCandidateReason({ ...noClocks, dateMode: "fixed", specificDatetimes: "[]" }), "dates_required");
+    assert.equal(createSlotFailure(brokenDays, farFuture), "dates_required");
+    assert.equal(emptyCandidateReason(brokenDays), "dates_required");
+  });
+
+  it("says dates are required when the chosen days can still hold the slot", () => {
+    // Arrange — 45 is not a preset, so the reason uses the stored positive length
+    const openDay: EventSlotConfig = {
+      ...oneHour,
+      timeEnd: 12,
+      timeEndMinutes: 12 * 60,
+      slotDurationMinutes: 45,
+    };
+    const backwards: EventSlotConfig = {
+      ...oneHour,
+      timeStartMinutes: 18 * 60,
+      timeEndMinutes: 9 * 60,
+    };
+
+    // Act / Assert
+    assert.equal(emptyCandidateReason(openDay), "dates_required");
+    assert.equal(emptyCandidateReason(backwards), "dates_required");
+    assert.equal(createSlotFailure(backwards, farFuture), "dates_required");
+  });
+
+  it("treats a clock the zone cannot place as still open, so a past day is not times_passed", () => {
+    // Arrange
+    const impossibleDay: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "datetimes",
+      specificDatetimes: JSON.stringify(["2026-02-31T10:00"]),
+      timeStart: 0,
+      timeEnd: 24,
+    };
+    const hourPast23: EventSlotConfig = {
+      ...oneHour,
+      addedSlots: [{ slotKey: "2026-10-19T24:00", addedAt: "2026-10-01T00:00:00.000Z" }],
+    };
+    const minutePast59: EventSlotConfig = {
+      ...oneHour,
+      addedSlots: [{ slotKey: "2026-10-19T10:99", addedAt: "2026-10-01T00:00:00.000Z" }],
+    };
+
+    // Act / Assert — Tokyo in 2099 has ended; a bad zone or a bad key has not
+    assert.equal(createSlotFailure(oneHour, farFuture), "times_passed");
+    assert.equal(createSlotFailure(impossibleDay, farFuture), null);
+    assert.equal(createSlotFailure(hourPast23, farFuture), null);
+    assert.equal(createSlotFailure(minutePast59, farFuture), null);
+    assert.equal(createSlotFailure({ ...oneHour, organizerTimezone: "Not/AZone" }, farFuture), null);
+    assert.equal(createSlotFailure({ ...oneHour, organizerTimezone: "Foo/Bar" }, farFuture), null);
+  });
+
+  it("counts a negative start as open because that key is not a real clock", () => {
+    // Arrange
+    const config: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "range",
+      rangeStart: "2026-10-19",
+      rangeEnd: "2026-10-19",
+      timeStart: 0,
+      timeEnd: 1,
+      slotDurationMinutes: 30,
+      timeStartMinutes: -30,
+      timeEndMinutes: 60,
+    };
+
+    // Act
+    const keys = generateSlotKeys(config);
+
+    // Assert
+    assert.equal(keys[0], "2026-10-19T-1:-30");
+    assert.equal(createSlotFailure(config, farFuture), null);
+  });
+
+  it("uses the event length for an added key that is not one of the decided blocks", () => {
+    // Arrange — 09:00–11:00 JST has ended by 21:00; 22:00–24:00 has not
+    const now = new Date("2026-10-28T12:00:00.000Z");
+    const ended: EventSlotConfig = {
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "fixed",
+      specificDatetimes: JSON.stringify(["2026-10-28T09:00/11:00"]),
+      timeStart: 9,
+      timeEnd: 11,
+      timeStartMinutes: 9 * 60,
+      timeEndMinutes: 11 * 60,
+      slotDurationMinutes: 120,
+    };
+    const withLater: EventSlotConfig = {
+      ...ended,
+      addedSlots: [{ slotKey: "2026-10-28T22:00", addedAt: "2026-10-01T00:00:00.000Z" }],
+    };
+
+    // Act / Assert
+    assert.equal(createSlotFailure(ended, now), "times_passed");
+    assert.equal(createSlotFailure(withLater, now), null);
+    assert.equal(generateSlotKeys(withLater).includes("2026-10-28T22:00"), true);
+  });
+});
+
+describe("calendar helpers", () => {
+  it("returns a non-date unchanged and an empty list when the count is not positive", () => {
+    // Arrange / Act / Assert
+    assert.equal(addCalendarDays("not-a-date", 3), "not-a-date");
+    assert.deepEqual(listCalendarDays("2026-10-25", 0), []);
+    assert.equal(isCalendarDay("2026-10-19"), true);
+    assert.equal(isCalendarDay("nope"), false);
+  });
+
+  it("keeps a range start that is still today or later", () => {
+    // Arrange — noon in Indianapolis on 2026-10-25
+    const noon = new Date("2026-10-25T16:00:00.000Z");
+
+    // Act
+    const days = specificDayChoices("America/Indianapolis", "2026-10-26", 2, noon);
+
+    // Assert
+    assert.deepEqual(days, ["2026-10-26", "2026-10-27"]);
+  });
+
+  it("drops a saved day before today unless it is still checked", () => {
+    // Arrange / Act
+    const days = editSpecificDayChoices(
+      ["2026-11-02"],
+      ["2026-10-01", "2026-10-02"],
+      ["2026-10-02"],
+      "2026-11-01",
+    );
+
+    // Assert
+    assert.deepEqual(days, ["2026-10-02", "2026-11-02"]);
+  });
+
+  it("uses the UTC day when the zone name cannot be resolved", () => {
+    // Arrange / Act
+    const day = calendarDateInTimeZone("Foo/Bar", new Date("2026-10-28T00:00:00.000Z"));
+
+    // Assert
+    assert.equal(day, "2026-10-28");
+  });
+
+  it("moves to tomorrow when the start clock cannot be placed in the zone", () => {
+    // Arrange
+    const midnight = new Date("2026-11-15T00:00:00.000Z");
+
+    // Act / Assert — both an invalid date and a throwing zone have no start instant
+    assert.equal(defaultCreateDate("Not/AZone", midnight, 9 * 60), "2026-11-16");
+    assert.equal(defaultCreateDate("Foo/Bar", midnight, 9 * 60), "2026-11-16");
+  });
+
+  it("treats a non-finite start as 09:00", () => {
+    // Arrange — 08:30 in Tokyo, before the fallback 09:00
+    const early = new Date("2026-11-14T23:30:00.000Z");
+
+    // Act / Assert
+    assert.equal(defaultCreateDate("Asia/Tokyo", early, Number.NaN), "2026-11-15");
+  });
+});
+
+describe("timezone labels", () => {
+  it("inserts one extra zone and drops blank extras", () => {
+    // Arrange / Act
+    const single = timezoneSelectOptions("Pacific/Honolulu");
+    const blanks = timezoneSelectOptions([null, undefined, ""]);
+
+    // Assert
+    assert.equal(single[0]?.value, "Pacific/Honolulu");
+    assert.equal(single[0]?.label, "Honolulu");
+    assert.equal(blanks[0]?.value, "Asia/Tokyo");
+    assert.equal(blanks.some((option) => option.value === ""), false);
+  });
+
+  it("uses the runtime zone, and Tokyo when that lookup fails or is blank", () => {
+    // Arrange
+    const Original = Intl.DateTimeFormat;
+
+    // Act / Assert
+    assert.equal(detectTimezone(), "UTC");
+
+    Intl.DateTimeFormat = function DateTimeFormat() {
+      return { resolvedOptions: () => ({ timeZone: "" }) };
+    } as unknown as typeof Intl.DateTimeFormat;
+    try {
+      assert.equal(detectTimezone(), "Asia/Tokyo");
+    } finally {
+      Intl.DateTimeFormat = Original;
+    }
+
+    Intl.DateTimeFormat = function DateTimeFormat() {
+      throw new Error("no intl");
+    } as unknown as typeof Intl.DateTimeFormat;
+    try {
+      assert.equal(detectTimezone(), "Asia/Tokyo");
+    } finally {
+      Intl.DateTimeFormat = Original;
+    }
+  });
+});
+
+describe("half-hour clocks", () => {
+  it("lists every half hour and appends 24:00 when the window end needs it", () => {
+    // Arrange / Act
+    const clocks = listHalfHourMinutes();
+    const withEnd = listHalfHourMinutes(true);
+
+    // Assert
+    assert.deepEqual(clocks.slice(0, 3), [0, 30, 60]);
+    assert.equal(clocks.at(-1), 1410);
+    assert.equal(clocks.length, 48);
+    assert.equal(withEnd.at(-1), 1440);
+    assert.equal(withEnd.length, 49);
+  });
+
+  it("returns the start when the length is not positive or the clock cannot be read", () => {
+    // Arrange / Act / Assert
+    assert.equal(formatClockRange("10:00", 0), "10:00");
+    assert.equal(formatClockRange("noon", 60), "noon");
+  });
+
+  it("turns a minute window into the hour columns stored on the event", () => {
+    // Arrange / Act
+    const hours = hoursFromMinuteWindow(10 * 60 + 30, 12 * 60);
+
+    // Assert
+    assert.deepEqual(hours, { timeStart: 10, timeEnd: 12 });
+  });
+});
+
+describe("viewer groups", () => {
+  it("groups two slots that fall on the same viewer day", () => {
+    // Arrange
+    const slots = getDisplaySlots(
+      ["2026-10-19T09:00", "2026-10-19T10:00"],
+      "Asia/Tokyo",
+      "Asia/Tokyo",
+    );
+
+    // Act
+    const groups = groupSlotsByViewerDate(slots);
+
+    // Assert
+    assert.equal(groups.size, 1);
+    assert.equal(groups.get("2026-10-19")?.length, 2);
+    assert.equal(groups.get("2026-10-19")?.[1]?.slotKey, "2026-10-19T10:00");
+  });
+
+  it("formats a ranked slot from the zone when the heatmap has no row for it", () => {
+    // Arrange / Act
+    const label = bestTimeLabel([], "2026-10-28T17:00", "America/New_York", "Asia/Tokyo");
+
+    // Assert
+    assert.equal(label, "2026-10-29 06:00 (Asia/Tokyo)");
+  });
+});
+
+describe("overlap edges", () => {
+  it("counts a later addition as unanswered and a response with no marks as no", () => {
+    // Arrange
+    const overlaps = computeOverlap(
+      ["2026-11-02T19:00"],
+      [
+        {
+          displayName: "田中",
+          answers: {},
+          createdAt: "2026-10-01T00:00:00.000Z",
+        },
+        { displayName: "佐藤" },
+      ],
+      "Asia/Tokyo",
+      { "2026-11-02T19:00": "2026-10-26T00:00:00.000Z" },
+    );
+
+    // Act
+    const slot = overlaps[0];
+
+    // Assert
+    assert.equal(slot?.unansweredCount, 1);
+    assert.deepEqual(slot?.unansweredNames, ["田中"]);
+    assert.equal(slot?.noCount, 1);
+    assert.deepEqual(slot?.noNames, ["佐藤"]);
+    assert.equal(slot?.score, 0);
+  });
+
+  it("breaks a score tie by yes count, then by the earlier slot key", () => {
+    // Arrange
+    const overlaps = [
+      overlap("2026-10-19T11:00", 1, 1),
+      overlap("2026-10-19T09:00", 1, 1),
+      overlap("2026-10-19T10:00", 1, 0),
+      overlap("2026-10-19T12:00", 2, 1),
+      overlap("2026-10-19T08:00", 0, 0),
+    ];
+
+    // Act
+    const best = getBestSlots(overlaps, 5).map((slot) => slot.slotKey);
+
+    // Assert — score 0 is dropped; equal scores prefer more yes, then the earlier key
+    assert.deepEqual(best, [
+      "2026-10-19T12:00",
+      "2026-10-19T09:00",
+      "2026-10-19T11:00",
+      "2026-10-19T10:00",
+    ]);
+  });
+});
+
+function overlap(slotKey: string, score: number, yesCount: number): SlotOverlap {
+  return {
+    slotKey,
+    score,
+    count: score,
+    yesCount,
+    maybeCount: 0,
+    noCount: 0,
+    unansweredCount: 0,
+    yesNames: [],
+    maybeNames: [],
+    noNames: [],
+    unansweredNames: [],
+    names: [],
+    everyoneCanAttend: false,
+    everyoneYes: false,
+    organizerLabel: slotKey,
+  };
+}
+
+describe("merged windows", () => {
+  function row(slotKey: string, score: number, names: string[]): SlotOverlap {
+    return {
+      ...overlap(slotKey, score, names.length),
+      yesNames: names,
+      names,
+      everyoneCanAttend: true,
+      everyoneYes: true,
+    };
+  }
+
+  it("uses 60 minutes when the slot length is not positive", () => {
+    // Arrange
+    const slots = [row("2026-11-24T10:00", 2, ["田中"])];
+
+    // Act
+    const windows = mergeConsecutiveBestSlots(slots, 0);
+    const span = confirmedWindowSpan(slots, 0, null);
+
+    // Assert
+    assert.equal(windows[0]?.spanMinutes, 60);
+    assert.equal(span, 60);
+  });
+
+  it("keeps a stored span when it is positive and ignores a negative one", () => {
+    // Arrange
+    const longer = { ...row("2026-11-24T10:00", 2, ["田中"]), spanMinutes: 90 };
+    const negative = { ...row("2026-11-24T11:00", 1, ["佐藤"]), spanMinutes: -15 };
+
+    // Act
+    const kept = mergeConsecutiveBestSlots([longer], 60);
+    const ignored = mergeConsecutiveBestSlots([negative], 60);
+
+    // Assert
+    assert.equal(kept[0]?.spanMinutes, 90);
+    assert.equal(ignored[0]?.spanMinutes, 60);
+  });
+
+  it("does not join keys that share a wall clock or a different number of names", () => {
+    // Arrange
+    const sameClock = [
+      row("2026-11-24T10:00", 1, ["田中"]),
+      row("2026-11-24T10", 1, ["佐藤"]),
+    ];
+    const differentLength = [
+      row("2026-11-24T10:00", 1, ["田中"]),
+      row("2026-11-24T11:00", 1, ["田中", "佐藤"]),
+    ];
+    const unreadable = [
+      row("", 1, ["田中"]),
+      row("not-a-dateT10:00", 1, ["田中"]),
+      row("2026-11-24T10:00", 1, ["田中"]),
+    ];
+
+    // Act
+    const clocks = mergeConsecutiveBestSlots(sameClock, 60).map((slot) => slot.slotKey);
+    const names = mergeConsecutiveBestSlots(differentLength, 60);
+    const invalid = mergeConsecutiveBestSlots(unreadable, 60).map((slot) => slot.slotKey);
+
+    // Assert
+    assert.deepEqual(clocks, ["2026-11-24T10", "2026-11-24T10:00"]);
+    assert.equal(names.length, 2);
+    assert.deepEqual(invalid, ["", "2026-11-24T10:00", "not-a-dateT10:00"]);
+  });
+});
+
+describe("heatmap colors", () => {
+  it("uses the empty slate color when the score or the busiest cell is zero", () => {
+    // Arrange / Act / Assert
+    const empty = "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400";
+    assert.equal(heatmapClass(0, 4), empty);
+    assert.equal(heatmapClass(2, 0), empty);
+  });
+
+  it("steps the green from the busiest cell down to a faint cell", () => {
+    // Arrange / Act / Assert
+    assert.equal(heatmapClass(4, 5), "bg-emerald-600 text-white");
+    assert.equal(heatmapClass(3, 5), "bg-emerald-500 text-white");
+    assert.equal(heatmapClass(1, 5), "bg-emerald-200 text-emerald-900");
+    assert.equal(heatmapClass(1, 10), "bg-emerald-100 text-emerald-800");
+    assert.equal(formatScore(3), "3");
+  });
+
+  it("paints a confirmed row and a maybe-only full row differently from a partial row", () => {
+    // Arrange
+    const partial = { everyoneYes: false, everyoneCanAttend: false };
+    const maybe = { everyoneYes: false, everyoneCanAttend: true };
+
+    // Act / Assert
+    assert.equal(
+      recommendationSurface(partial, true),
+      "border-emerald-500 bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950/50",
+    );
+    assert.equal(
+      recommendationSurface(maybe),
+      "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30",
+    );
+    assert.equal(
+      heatmapFillClass(1, 1, maybe),
+      "bg-amber-100 text-amber-950 dark:bg-amber-950/50 dark:text-amber-50",
+    );
+    assert.equal(
+      heatmapFillClass(1, 1, { everyoneYes: true, everyoneCanAttend: true }),
+      "bg-emerald-600 text-white",
+    );
+    assert.equal(
+      heatmapFillClass(0, 1, null),
+      "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+    );
+  });
+
+  it("outlines a cell only when everyone answered yes", () => {
+    // Arrange / Act / Assert
+    assert.equal(heatmapOutline({ everyoneYes: true }), true);
+    assert.equal(heatmapOutline({ everyoneYes: false }), false);
+    assert.equal(heatmapOutline(null), false);
   });
 });

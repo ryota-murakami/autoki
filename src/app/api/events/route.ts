@@ -149,9 +149,8 @@ export async function POST(request: NextRequest) {
     if (!read.ok) {
       return NextResponse.json({ error: read.error }, { status: 400 });
     }
-    const idempotencyKey = readIdempotencyKey(
-      body && typeof body === "object" ? body.idempotencyKey : undefined,
-    );
+    // readEventDraft already rejected a body that is not an object.
+    const idempotencyKey = readIdempotencyKey(body.idempotencyKey);
     if (idempotencyKey === "invalid") {
       return NextResponse.json({ error: "invalid_idempotency_key" }, { status: 400 });
     }

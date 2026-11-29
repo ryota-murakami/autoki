@@ -362,6 +362,10 @@ export function labelForZone(timeZone: string, locale: "ja" | "en" | "ko"): stri
   if (!city) return timeZone;
   if (locale === "ja") return city.nameJa;
   // Korean create copy used the English city, so "Tokyo 기준" never said 도쿄.
-  if (locale === "ko") return NAME_KO[city.id] ?? city.nameEn;
+  if (locale === "ko") {
+    // Every catalog city has a Korean name. English is only a type fallback.
+    /* v8 ignore next */
+    return NAME_KO[city.id] ?? city.nameEn;
+  }
   return city.nameEn;
 }

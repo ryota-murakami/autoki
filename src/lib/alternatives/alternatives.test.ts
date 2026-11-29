@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { alternativeCopy, alternativeIndexCopy } from "@/lib/alternatives/copy";
 import { ALTERNATIVES, comparisonsForOccasion } from "@/lib/alternatives/meta";
 import type { Locale } from "@/lib/i18n/messages";

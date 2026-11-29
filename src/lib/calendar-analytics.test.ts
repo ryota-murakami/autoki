@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "vitest";
 import { createClient } from "@libsql/client";
 import { NextRequest } from "next/server";
 import { POST as postAnalytics } from "@/app/api/analytics/route";

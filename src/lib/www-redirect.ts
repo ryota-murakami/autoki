@@ -23,6 +23,8 @@ export function hostnameFromHostHeader(hostHeader: string): string {
     const end = trimmed.indexOf("]");
     return end === -1 ? trimmed : trimmed.slice(1, end);
   }
+  // split always yields at least one element, including "".
+  /* v8 ignore next */
   return trimmed.split(":")[0] ?? "";
 }
 

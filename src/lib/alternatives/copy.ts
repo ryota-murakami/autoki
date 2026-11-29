@@ -962,6 +962,8 @@ export function alternativeCopy(id: AlternativeId, locale: Locale): AlternativeP
   const content = locale === "en" ? "en" : "ja";
   const entry = getAlternative(id);
   if (!entry?.[content]) return null;
+  // `entry` is `pages[id]`, so a present side is the copy. The null is a type guard.
+  /* v8 ignore next */
   return pages[id][content] ?? null;
 }
 

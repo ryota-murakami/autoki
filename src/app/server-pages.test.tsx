@@ -1,0 +1,807 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it, vi } from "vitest";
+
+vi.mock("next/navigation", async () => {
+  const actual = await vi.importActual<typeof import("next/navigation")>("next/navigation");
+  return {
+    ...actual,
+    usePathname: () => "/",
+    useSearchParams: () => new URLSearchParams(),
+    useRouter: () => ({
+      replace: () => undefined,
+      push: () => undefined,
+      refresh: () => undefined,
+    }),
+  };
+});
+import { createClient } from "@libsql/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactElement, ReactNode } from "react";
+import { BlogIndexView } from "@/components/blog/blog-index-view";
+import { BlogProse } from "@/components/blog/blog-prose";
+import { SettingSwitch } from "@/components/setting-switch";
+import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
+import { I18nProvider } from "@/lib/i18n/provider";
+import { MeetingPlannerPage } from "@/components/meeting-planner-page";
+import { ensureDb, resetDbForTests, setDbClientForTests } from "@/lib/db";
+import { events } from "@/lib/db/schema";
+import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
+import manifest from "@/app/manifest";
+import sitemap from "@/app/sitemap";
+import JapaneseLayout from "@/app/(ja)/layout";
+import EnglishLayout from "@/app/(en)/layout";
+import KoreanLayout from "@/app/(ko)/layout";
+import JapaneseNotFound from "@/app/(ja)/not-found";
+import EnglishNotFound from "@/app/(en)/not-found";
+import KoreanNotFound from "@/app/(ko)/not-found";
+import RootNotFound from "@/app/not-found";
+import JapaneseHome from "@/app/(ja)/page";
+import EnglishHome from "@/app/(en)/en/page";
+import KoreanHome from "@/app/(ko)/ko/page";
+import JapaneseCreateLayout, { metadata as jaCreateMetadata } from "@/app/(ja)/create/layout";
+import EnglishCreateLayout, { metadata as enCreateMetadata } from "@/app/(en)/en/create/layout";
+import KoreanCreateLayout, { metadata as koCreateMetadata } from "@/app/(ko)/ko/create/layout";
+import JapaneseDemo, { metadata as jaDemoMetadata } from "@/app/(ja)/demo/page";
+import EnglishDemo, { metadata as enDemoMetadata } from "@/app/(en)/en/demo/page";
+import KoreanDemo, { metadata as koDemoMetadata } from "@/app/(ko)/ko/demo/page";
+import JapaneseEventLayout, { metadata as jaEventLayoutMetadata } from "@/app/(ja)/e/layout";
+import EnglishEventLayout, { metadata as enEventLayoutMetadata } from "@/app/(en)/en/e/layout";
+import KoreanEventLayout, { metadata as koEventLayoutMetadata } from "@/app/(ko)/ko/e/layout";
+import JapaneseUnknown from "@/app/(ja)/[...slug]/page";
+import EnglishUnknown from "@/app/(en)/en/[...slug]/page";
+import KoreanUnknown from "@/app/(ko)/ko/[...slug]/page";
+import JaShare, { generateMetadata as jaShareMetadata } from "@/app/(ja)/e/[id]/page";
+import EnShare, { generateMetadata as enShareMetadata } from "@/app/(en)/en/e/[id]/page";
+import KoShare, { generateMetadata as koShareMetadata } from "@/app/(ko)/ko/e/[id]/page";
+import JaCreated, { generateMetadata as jaCreatedMetadata } from "@/app/(ja)/e/[id]/created/page";
+import EnCreated, { generateMetadata as enCreatedMetadata } from "@/app/(en)/en/e/[id]/created/page";
+import KoCreated, { generateMetadata as koCreatedMetadata } from "@/app/(ko)/ko/e/[id]/created/page";
+import JaEdit, { generateMetadata as jaEditMetadata } from "@/app/(ja)/e/[id]/edit/page";
+import EnEdit, { generateMetadata as enEditMetadata } from "@/app/(en)/en/e/[id]/edit/page";
+import KoEdit, { generateMetadata as koEditMetadata } from "@/app/(ko)/ko/e/[id]/edit/page";
+import JaResults, { generateMetadata as jaResultsMetadata } from "@/app/(ja)/e/[id]/results/page";
+import EnResults, { generateMetadata as enResultsMetadata } from "@/app/(en)/en/e/[id]/results/page";
+import KoResults, { generateMetadata as koResultsMetadata } from "@/app/(ko)/ko/e/[id]/results/page";
+import JaOg from "@/app/(ja)/e/[id]/opengraph-image";
+import EnOg from "@/app/(en)/en/e/[id]/opengraph-image";
+import KoOg from "@/app/(ko)/ko/e/[id]/opengraph-image";
+import JaBlogIndex from "@/app/(ja)/blog/page";
+import EnBlogIndex from "@/app/(en)/en/blog/page";
+import JaBlogArticle, {
+  generateMetadata as jaBlogArticleMetadata,
+  generateStaticParams as jaBlogParams,
+} from "@/app/(ja)/blog/[slug]/page";
+import EnBlogArticle, {
+  generateMetadata as enBlogArticleMetadata,
+  generateStaticParams as enBlogParams,
+} from "@/app/(en)/en/blog/[slug]/page";
+import { GET as jaFeed } from "@/app/(ja)/blog/feed.xml/route";
+import { GET as enFeed } from "@/app/(en)/en/blog/feed.xml/route";
+import { GET as llmsGet, HEAD as llmsHead } from "@/app/(ja)/llms.txt/route";
+import JaCompare, {
+  generateMetadata as jaCompareMetadata,
+  generateStaticParams as jaCompareParams,
+} from "@/app/(ja)/hikaku/[slug]/page";
+import EnCompare, {
+  generateMetadata as enCompareMetadata,
+  generateStaticParams as enCompareParams,
+} from "@/app/(en)/en/alternatives/[slug]/page";
+import JaCompareIndex from "@/app/(ja)/hikaku/page";
+import EnCompareIndex from "@/app/(en)/en/alternatives/page";
+import JaUse, {
+  generateMetadata as jaUseMetadata,
+  generateStaticParams as jaUseParams,
+} from "@/app/(ja)/tsukaikata/[slug]/page";
+import EnUse, {
+  generateMetadata as enUseMetadata,
+  generateStaticParams as enUseParams,
+} from "@/app/(en)/en/use-cases/[slug]/page";
+import KoUse, {
+  generateMetadata as koUseMetadata,
+  generateStaticParams as koUseParams,
+} from "@/app/(ko)/ko/use-cases/[slug]/page";
+import JaUseIndex from "@/app/(ja)/tsukaikata/page";
+import EnUseIndex from "@/app/(en)/en/use-cases/page";
+import KoUseIndex from "@/app/(ko)/ko/use-cases/page";
+import JaTimeIndex from "@/app/(ja)/jisa/page";
+import EnTimeIndex from "@/app/(en)/en/time-difference/page";
+import JaTimePair, {
+  generateMetadata as jaTimeMetadata,
+  generateStaticParams as jaTimeParams,
+} from "@/app/(ja)/jisa/[slug]/page";
+import EnTimePair, {
+  generateMetadata as enTimeMetadata,
+  generateStaticParams as enTimeParams,
+} from "@/app/(en)/en/time-difference/[slug]/page";
+import JaPlanner from "@/app/(ja)/jisa/keisan/page";
+import EnPlanner from "@/app/(en)/en/meeting-planner/page";
+import type { Block } from "@/lib/blog/markdown";
+
+const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
+const EVENT_ID = "evtPages01";
+const FIXED_ID = "evtPages02";
+
+function html(node: ReactNode): string {
+  return renderToStaticMarkup(node as ReactElement);
+}
+
+/** Read text the server already put on elements, without rendering a client child. */
+function textOf(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (typeof node === "object" && "props" in node) {
+    return textOf((node as ReactElement<{ children?: ReactNode }>).props.children);
+  }
+  return "";
+}
+
+function isNotFound(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    (error as { digest?: string }).digest === NOT_FOUND
+  );
+}
+
+describe("document shell", () => {
+  it("puts the Japanese, English, and Korean font variables on the document", () => {
+    // Arrange / Act
+    const ja = html(JapaneseLayout({ children: "本文" }));
+    const en = html(EnglishLayout({ children: "Body" }));
+    const ko = html(KoreanLayout({ children: "본문" }));
+
+    // Assert — the shim echoes the variable fonts.ts asked the compiler for
+    assert.equal(notoSansJp.variable, "--font-noto-sans-jp");
+    assert.equal(inter.variable, "--font-inter");
+    assert.equal(notoSansKr.variable, "--font-noto-sans-kr");
+    assert.match(ja, /lang="ja"/);
+    assert.match(ja, /--font-noto-sans-jp/);
+    assert.match(ja, /--font-inter/);
+    assert.doesNotMatch(ja, /--font-noto-sans-kr/);
+    assert.match(ja, /本文/);
+    assert.match(en, /lang="en"/);
+    assert.match(en, /Body/);
+    assert.match(ko, /lang="ko"/);
+    assert.match(ko, /--font-noto-sans-kr/);
+    assert.match(ko, /본문/);
+  });
+
+  it("shows a locale 404 with a link back to that locale's home", () => {
+    // Arrange / Act
+    const ja = html(JapaneseNotFound());
+    const en = html(EnglishNotFound());
+    const ko = html(KoreanNotFound());
+    const root = html(RootNotFound());
+
+    // Assert
+    assert.match(ja, /ページが見つかりません/);
+    assert.match(ja, /href="\/"/);
+    assert.match(en, /Page not found/);
+    assert.match(en, /href="\/en"/);
+    assert.match(ko, /페이지를 찾을 수 없습니다/);
+    assert.match(ko, /href="\/ko"/);
+    assert.match(root, /Page not found/);
+    assert.match(root, /href="\/ko"/);
+  });
+
+  it("sends an unknown path to the locale 404 instead of a 200 shell", () => {
+    // Arrange / Act / Assert
+    assert.throws(() => JapaneseUnknown(), isNotFound);
+    assert.throws(() => EnglishUnknown(), isNotFound);
+    assert.throws(() => KoreanUnknown(), isNotFound);
+  });
+});
+
+describe("landing and static metadata", () => {
+  it("prints yen, dollar, and won prices on the three home pages", () => {
+    // Arrange / Act — the layout provides the locale; the page does not
+    const ja = html(<I18nProvider locale="ja">{JapaneseHome()}</I18nProvider>);
+    const en = html(<I18nProvider locale="en">{EnglishHome()}</I18nProvider>);
+    const ko = html(<I18nProvider locale="ko">{KoreanHome()}</I18nProvider>);
+
+    // Assert
+    assert.match(ja, /JPY/);
+    assert.match(ja, /みんなの空き時間を集める/);
+    assert.match(en, /USD/);
+    assert.match(en, /https:\/\/autoki\.app\/en/);
+    assert.match(ko, /KRW/);
+    assert.match(ko, /https:\/\/autoki\.app\/ko/);
+  });
+
+  it("defaults the structured-data card to Japanese when the page omits a locale", () => {
+    // Arrange / Act
+    const card = html(WebApplicationJsonLd({}));
+
+    // Assert
+    assert.match(card, /JPY/);
+    assert.doesNotMatch(card, /https:\/\/autoki\.app\/en/);
+  });
+
+  it("serves the home-screen manifest and a sitemap that includes the hello post", () => {
+    // Arrange / Act
+    const app = manifest();
+    const entries = sitemap();
+
+    // Assert
+    assert.equal(app.short_name, "あうとき");
+    assert.equal(app.lang, "ja");
+    assert.equal(app.icons?.[0]?.src, "/icon-192.png");
+    assert.ok(entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello"));
+    assert.ok(entries.some((entry) => entry.url === "https://autoki.app/en"));
+  });
+
+  it("names the create and demo screens in each language and passes the form through", () => {
+    // Arrange / Act
+    const jaForm = JapaneseCreateLayout({ children: "フォーム" });
+    const enForm = EnglishCreateLayout({ children: "form" });
+    const koForm = KoreanCreateLayout({ children: "양식" });
+
+    // Assert
+    assert.equal(jaForm, "フォーム");
+    assert.equal(enForm, "form");
+    assert.equal(koForm, "양식");
+    assert.equal(jaCreateMetadata.title, "イベントを作成 — 空き時間を集めて日程を決める");
+    assert.equal(enCreateMetadata.title, "Create an event — collect free times");
+    assert.equal(koCreateMetadata.title, "이벤트 만들기 — 빈 시간 모으기");
+    assert.equal(jaDemoMetadata.title, "回答画面を試す");
+    assert.equal(enDemoMetadata.title, "Try the answer screen");
+    assert.equal(koDemoMetadata.title, "답변 화면 체험");
+    assert.equal(JapaneseDemo().type, EnglishDemo().type);
+    assert.equal(KoreanDemo().type, EnglishDemo().type);
+  });
+
+  it("keeps every event URL out of the index", () => {
+    /**
+     * @param robots - Next metadata. A string form has no `index` flag.
+     * @returns The index flag when the value is an object.
+     */
+    function robotsIndex(robots: { index?: boolean } | string | null | undefined): boolean | undefined {
+      if (!robots || typeof robots === "string") return undefined;
+      return robots.index;
+    }
+
+    // Arrange / Act / Assert
+    assert.equal(JapaneseEventLayout({ children: "share" }), "share");
+    assert.equal(EnglishEventLayout({ children: "share" }), "share");
+    assert.equal(KoreanEventLayout({ children: "share" }), "share");
+    assert.equal(robotsIndex(jaEventLayoutMetadata.robots), false);
+    assert.equal(robotsIndex(enEventLayoutMetadata.robots), false);
+    assert.equal(robotsIndex(koEventLayoutMetadata.robots), false);
+  });
+});
+
+describe("diary pages", () => {
+  it("lists the Japanese diary and keeps internal=1 on the post links", async () => {
+    // Arrange / Act
+    const page = await JaBlogIndex({ searchParams: Promise.resolve({ internal: "1" }) });
+    const markup = html(page);
+
+    // Assert
+    assert.match(markup, /ブログ/);
+    assert.match(markup, /2026-10-22-hello/);
+    assert.match(markup, /internal=1/);
+  });
+
+  it("ignores a repeated internal flag and lists the English diary", async () => {
+    // Arrange / Act
+    const ja = await JaBlogIndex({ searchParams: Promise.resolve({ internal: ["1"] }) });
+    const en = await EnBlogIndex({ searchParams: Promise.resolve({ internal: "1" }) });
+    const enMeta = await enBlogArticleMetadata({
+      params: Promise.resolve({ slug: "2026-10-22-hello" }),
+    });
+
+    // Assert
+    assert.doesNotMatch(html(ja), /internal=1/);
+    assert.match(html(en), /Blog/);
+    assert.match(html(<BlogIndexView locale="ko" />), /まだ記事がありません/);
+    assert.match(html(en), /internal=1/);
+    assert.equal(typeof enMeta.title, "string");
+    assert.match(html(en), /2026-10-22-hello/);
+  });
+
+  it("renders the hello article in Japanese and English and 404s an unknown slug", async () => {
+    // Arrange
+    const jaParams = jaBlogParams();
+    const enParams = enBlogParams();
+
+    // Act
+    const ja = await JaBlogArticle({ params: Promise.resolve({ slug: "2026-10-22-hello" }) });
+    const en = await EnBlogArticle({ params: Promise.resolve({ slug: "2026-10-22-hello" }) });
+    const jaMeta = await jaBlogArticleMetadata({
+      params: Promise.resolve({ slug: "2026-10-22-hello" }),
+    });
+    const missing = await jaBlogArticleMetadata({ params: Promise.resolve({ slug: "missing" }) });
+
+    // Assert — one post is the case; the param list still includes it
+    assert.ok(jaParams.some((item) => item.slug === "2026-10-22-hello"));
+    assert.ok(enParams.some((item) => item.slug === "2026-10-22-hello"));
+    assert.match(html(ja), /2026年10月22日/);
+    assert.match(html(en), /October 22, 2026/);
+    assert.equal(typeof jaMeta.title, "string");
+    assert.equal(Object.keys(missing).length, 0);
+    const missingPage = await JaBlogArticle({ params: Promise.resolve({ slug: "not-a-post" }) });
+    assert.throws(() => html(missingPage), isNotFound);
+  });
+
+  it("renders every prose block the diary parser can emit", () => {
+    // Arrange — a fixture, not a walk of content/blog
+    const blocks: Block[] = [
+      { type: "heading", level: 2, children: [{ type: "text", value: "見出し2" }] },
+      { type: "heading", level: 3, children: [{ type: "text", value: "見出し3" }] },
+      { type: "heading", level: 4, children: [{ type: "text", value: "見出し4" }] },
+      {
+        type: "paragraph",
+        children: [
+          { type: "text", value: "本文 " },
+          { type: "strong", children: [{ type: "text", value: "太字" }] },
+          { type: "em", children: [{ type: "text", value: "斜体" }] },
+          { type: "code", value: "code" },
+          { type: "link", href: "/create", children: [{ type: "text", value: "内部" }] },
+          { type: "link", href: "https://autoki.app", children: [{ type: "text", value: "外部" }] },
+          { type: "image", alt: "図", src: "/icon.svg" },
+        ],
+      },
+      { type: "quote", children: [{ type: "text", value: "引用" }] },
+      { type: "code", value: "const n = 1;" },
+      { type: "rule" },
+      { type: "list", ordered: false, items: [[{ type: "text", value: "項目" }]] },
+      { type: "list", ordered: true, items: [[{ type: "text", value: "一番" }]] },
+    ];
+
+    // Act
+    const markup = html(<BlogProse blocks={blocks} />);
+
+    // Assert
+    assert.match(markup, /<h2[^>]*>見出し2<\/h2>/);
+    assert.match(markup, /<h3[^>]*>見出し3<\/h3>/);
+    assert.match(markup, /<h4[^>]*>見出し4<\/h4>/);
+    assert.match(markup, /<strong[^>]*>太字<\/strong>/);
+    assert.match(markup, /<em>斜体<\/em>/);
+    assert.match(markup, /<blockquote[^>]*>引用<\/blockquote>/);
+    assert.match(markup, /const n = 1;/);
+    assert.match(markup, /<hr/);
+    assert.match(markup, /<ul/);
+    assert.match(markup, /<ol/);
+    assert.match(markup, /href="\/create"/);
+    assert.match(markup, /target="_blank"/);
+    assert.match(markup, /alt="図"/);
+  });
+
+  it("serves the Japanese and English feeds and answers HEAD /llms.txt without a body", async () => {
+    // Arrange / Act
+    const ja = jaFeed();
+    const en = enFeed();
+    const head = llmsHead();
+    const get = llmsGet();
+
+    // Assert
+    assert.equal(ja.headers.get("content-type"), "application/rss+xml; charset=utf-8");
+    assert.match(await ja.text(), /\/blog\/2026-10-22-hello/);
+    assert.match(await en.text(), /\/en\/blog\/2026-10-22-hello/);
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
+    assert.equal(head.headers.get("content-type"), get.headers.get("content-type"));
+  });
+});
+
+describe("guide pages", () => {
+  it("shows the comparison index and one article in each language", async () => {
+    // Arrange
+    const jaParams = jaCompareParams();
+    const enParams = enCompareParams();
+
+    // Act
+    const jaIndex = html(JaCompareIndex());
+    const enIndex = html(EnCompareIndex());
+    const ja = await JaCompare({ params: Promise.resolve({ slug: "chouseisan" }) });
+    const en = await EnCompare({ params: Promise.resolve({ slug: "doodle" }) });
+    const jaMeta = await jaCompareMetadata({ params: Promise.resolve({ slug: "chouseisan" }) });
+    const missing = await enCompareMetadata({ params: Promise.resolve({ slug: "missing" }) });
+
+    // Assert
+    assert.match(jaIndex, /比較/);
+    assert.match(enIndex, /Alternatives for group scheduling/);
+    assert.ok(jaParams.some((item) => item.slug === "chouseisan"));
+    assert.ok(enParams.some((item) => item.slug === "doodle"));
+    assert.match(html(ja), /調整さん/);
+    assert.match(html(en), /Doodle/);
+    assert.equal(typeof jaMeta.title, "object");
+    assert.equal(Object.keys(missing).length, 0);
+    const missingPage = await JaCompare({ params: Promise.resolve({ slug: "missing" }) });
+    assert.throws(() => html(missingPage), isNotFound);
+  });
+
+  it("shows the use-case index and one guide, including the Korean 송년회 page", async () => {
+    // Arrange / Act
+    const ja = await JaUse({ params: Promise.resolve({ slug: "bonenkai" }) });
+    const en = await EnUse({ params: Promise.resolve({ slug: "team-meeting" }) });
+    const ko = await KoUse({ params: Promise.resolve({ slug: "songnyeonhoe" }) });
+    const koMeta = await koUseMetadata({ params: Promise.resolve({ slug: "songnyeonhoe" }) });
+    const jaMeta = await jaUseMetadata({ params: Promise.resolve({ slug: "bonenkai" }) });
+    const enMeta = await enUseMetadata({ params: Promise.resolve({ slug: "team-meeting" }) });
+
+    // Assert
+    assert.match(html(JaUseIndex()), /場面ごとの使い方/);
+    assert.match(html(EnUseIndex()), /Scheduling pages for common plans/);
+    assert.match(html(KoUseIndex()), /모임/);
+    assert.match(html(ja), /忘年会/);
+    assert.match(html(en), /Team meeting|meeting/i);
+    assert.match(html(ko), /송년회/);
+    assert.ok(jaUseParams().some((item) => item.slug === "bonenkai"));
+    assert.ok(enUseParams().some((item) => item.slug === "team-meeting"));
+    assert.ok(koUseParams().some((item) => item.slug === "songnyeonhoe"));
+    assert.equal(typeof koMeta.title, "object");
+    assert.equal(typeof jaMeta.title, "object");
+    assert.equal(typeof enMeta.title, "object");
+    const missingPage = await KoUse({ params: Promise.resolve({ slug: "missing" }) });
+    assert.throws(() => html(missingPage), isNotFound);
+  });
+
+  it("shows the time-difference index, one city pair, and the meeting planner", async () => {
+    // Arrange
+    const query = Promise.resolve({
+      date: "2026-10-27",
+      tz: "Asia/Tokyo,America/New_York",
+      extra: ["ignored"],
+    });
+
+    // Act
+    const jaIndex = html(JaTimeIndex());
+    const enIndex = html(EnTimeIndex());
+    const ja = await JaTimePair({ params: Promise.resolve({ slug: "tokyo-new-york" }) });
+    const en = await EnTimePair({ params: Promise.resolve({ slug: "tokyo-new-york" }) });
+    const jaMeta = await jaTimeMetadata({ params: Promise.resolve({ slug: "tokyo-new-york" }) });
+    const missing = await enTimeMetadata({ params: Promise.resolve({ slug: "no-such-pair" }) });
+    const plannerJa = textOf(await MeetingPlannerPage({ locale: "ja", searchParams: query }));
+    const plannerEn = textOf(await MeetingPlannerPage({ locale: "en", searchParams: query }));
+    assert.equal(JaPlanner({ searchParams: query }).type, MeetingPlannerPage);
+    assert.equal(EnPlanner({ searchParams: query }).type, MeetingPlannerPage);
+
+    // Assert
+    assert.match(jaIndex, /都市別の時差/);
+    assert.match(enIndex, /Time differences between cities/);
+    assert.match(html(ja), /東京/);
+    assert.match(html(en), /Tokyo/);
+    assert.equal(typeof jaMeta.title, "string");
+    assert.equal(Object.keys(missing).length, 0);
+    assert.ok(jaTimeParams().some((item) => item.slug === "tokyo-new-york"));
+    assert.ok(enTimeParams().some((item) => item.slug === "tokyo-new-york"));
+    assert.match(plannerJa, /時差計算/);
+    assert.match(plannerEn, /Time zone meeting planner/);
+    const missingPair = await JaTimePair({ params: Promise.resolve({ slug: "no-such-pair" }) });
+    assert.throws(() => html(missingPair), isNotFound);
+  });
+});
+
+describe("event pages", () => {
+  afterEach(() => {
+    resetDbForTests();
+  });
+
+  async function seed(): Promise<void> {
+    const client = createClient({ url: ":memory:" });
+    setDbClientForTests(client);
+    const db = await ensureDb();
+    await db.insert(events).values([
+      {
+        id: EVENT_ID,
+        title: "定例",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        rangeStart: "2026-10-28",
+        rangeEnd: "2026-10-28",
+        timeStart: 18,
+        timeEnd: 20,
+        slotDurationMinutes: 60,
+        timeStartMinutes: 18 * 60,
+        timeEndMinutes: 20 * 60,
+        organizerKey: "organizer-secret",
+        confirmedSlot: null,
+        createdAt: "2026-10-20T00:00:00.000Z",
+      },
+      {
+        id: FIXED_ID,
+        title: "出席確認",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "fixed",
+        timeStart: 18,
+        timeEnd: 20,
+        organizerKey: "organizer-secret",
+        confirmedSlot: null,
+        createdAt: "2026-10-20T00:00:00.000Z",
+      },
+    ]);
+  }
+
+  it("names the invite, the created link, the editor, and the results in each language", async () => {
+    // Arrange
+    await seed();
+    const params = Promise.resolve({ id: EVENT_ID });
+    const searchParams = Promise.resolve({});
+
+    // Act
+    const share = await Promise.all([
+      jaShareMetadata({ params }),
+      enShareMetadata({ params }),
+      koShareMetadata({ params }),
+    ]);
+    const created = await Promise.all([
+      jaCreatedMetadata({ params, searchParams }),
+      enCreatedMetadata({ params, searchParams }),
+      koCreatedMetadata({ params, searchParams }),
+    ]);
+    const edit = await Promise.all([
+      jaEditMetadata({ params, searchParams }),
+      enEditMetadata({ params, searchParams }),
+      koEditMetadata({ params, searchParams }),
+    ]);
+    const results = await Promise.all([
+      jaResultsMetadata({ params, searchParams }),
+      enResultsMetadata({ params, searchParams }),
+      koResultsMetadata({ params, searchParams }),
+    ]);
+
+    // Assert
+    assert.equal(share[0].description, "定例 — あうとき (Autoki) で空き時間を回答。");
+    assert.equal(share[1].description, "定例 — Mark when you're free on Autoki.");
+    assert.equal(share[2].description, "定例 — Autoki에서 되는 시간을 표시해 주세요.");
+    assert.equal(
+      created[0].description,
+      "定例 — あうとき (Autoki) の共有リンク。結果URLは必ず保存してください。",
+    );
+    assert.equal(
+      created[1].description,
+      "定例 — Your share link is ready. Save the results URL; it contains a secret key.",
+    );
+    assert.equal(
+      created[2].description,
+      "定例 — 공유 링크가 준비되었습니다. 결과 주소에는 비밀 키가 있으니 저장하세요.",
+    );
+    assert.equal(edit[0].description, "定例 — あうとき (Autoki) の設定。共有リンクはそのままです。");
+    assert.equal(
+      edit[1].description,
+      "定例 — Change the event settings. The share link stays the same.",
+    );
+    assert.equal(edit[2].description, "定例 — 이벤트 설정을 바꿉니다. 공유 링크는 그대로입니다.");
+    assert.equal(results[0].description, "定例 — あうとき (Autoki) の集計結果");
+    assert.equal(results[1].description, "定例 — See which hours overlap on Autoki.");
+    assert.equal(results[2].description, "定例 — Autoki에서 겹치는 시간을 봅니다.");
+  });
+
+  it("passes the saved notice and the attendance intent into the created page", async () => {
+    // Arrange
+    await seed();
+
+    // Act
+    const saved = await JaCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ key: "organizer-secret", notice: "saved" }),
+    });
+    const cleared = await EnCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ notice: "confirmed-cleared" }),
+    });
+    const ignored = await KoCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ notice: "nope" }),
+    });
+    const fixed = await JaCreated({
+      params: Promise.resolve({ id: FIXED_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const share = await JaShare({ params: Promise.resolve({ id: EVENT_ID }) });
+    const edit = await EnEdit({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ key: "organizer-secret" }),
+    });
+    const jaEdit = await JaEdit({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const koEdit = await KoEdit({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ key: "organizer-secret" }),
+    });
+    const results = await KoResults({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const jaResults = await JaResults({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ key: "organizer-secret" }),
+    });
+    const enResults = await EnResults({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const enShare = await EnShare({ params: Promise.resolve({ id: EVENT_ID }) });
+    const koShare = await KoShare({ params: Promise.resolve({ id: EVENT_ID }) });
+    const enSaved = await EnCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ notice: "saved" }),
+    });
+    const enIgnored = await EnCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ notice: "nope" }),
+    });
+    const koSaved = await KoCreated({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({ key: "organizer-secret", notice: "saved" }),
+    });
+    const enEditOpen = await EnEdit({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const koEditOpen = await KoEdit({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const jaResultsOpen = await JaResults({
+      params: Promise.resolve({ id: EVENT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+
+    // Assert
+    assert.equal(saved.props.notice, "saved");
+    assert.equal(saved.props.organizerKey, "organizer-secret");
+    assert.equal(saved.props.initialTitle, "定例");
+    assert.equal(saved.props.initialIntent, "schedule");
+    assert.equal(cleared.props.notice, "confirmed-cleared");
+    assert.equal(cleared.props.organizerKey, null);
+    assert.equal(ignored.props.notice, null);
+    assert.equal(fixed.props.initialTitle, "出席確認");
+    assert.equal(fixed.props.initialIntent, "fixed");
+    assert.equal(share.props.eventId, EVENT_ID);
+    assert.equal(edit.props.children.props.organizerKey, "organizer-secret");
+    assert.equal(jaEdit.props.children.props.organizerKey, null);
+    assert.equal(koEdit.props.children.props.organizerKey, "organizer-secret");
+    assert.equal(results.props.organizerKey, null);
+    assert.equal(jaResults.props.organizerKey, "organizer-secret");
+    assert.equal(enResults.props.organizerKey, null);
+    assert.equal(enShare.props.eventId, EVENT_ID);
+    assert.equal(koShare.props.eventId, EVENT_ID);
+    assert.equal(enSaved.props.notice, "saved");
+    assert.equal(enIgnored.props.notice, null);
+    assert.equal(koSaved.props.notice, "saved");
+    assert.equal(koSaved.props.organizerKey, "organizer-secret");
+    assert.equal(enEditOpen.props.children.props.organizerKey, null);
+    assert.equal(koEditOpen.props.children.props.organizerKey, null);
+    assert.equal(jaResultsOpen.props.organizerKey, null);
+  });
+
+  it("404s a missing event and still returns a card when the database read fails", async () => {
+    // Arrange
+    await seed();
+    const missing = Promise.resolve({ id: "missingid" });
+
+    // Act / Assert
+    const fallback = await jaShareMetadata({ params: missing });
+    assert.equal(fallback.title, "あうとき");
+    await assert.rejects(() => JaShare({ params: missing }), isNotFound);
+    await assert.rejects(() => EnShare({ params: missing }), isNotFound);
+    await assert.rejects(() => KoShare({ params: missing }), isNotFound);
+
+    const client = createClient({ url: ":memory:" });
+    setDbClientForTests(client);
+    await ensureDb();
+    client.close();
+    const failedParams = Promise.resolve({ id: EVENT_ID });
+    const failed = await Promise.all([
+      jaShareMetadata({ params: failedParams }),
+      enShareMetadata({ params: failedParams }),
+      koShareMetadata({ params: failedParams }),
+      jaCreatedMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      enCreatedMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      koCreatedMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      jaEditMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      enEditMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      koEditMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      jaResultsMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      enResultsMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+      koResultsMetadata({ params: failedParams, searchParams: Promise.resolve({}) }),
+    ]);
+    assert.equal(failed[1].title, "Autoki");
+    assert.equal(failed[0].title, "あうとき");
+    const jaDown = await JaOg({ params: failedParams });
+    const enDown = await EnOg({ params: failedParams });
+    const koDown = await KoOg({ params: failedParams });
+    assert.equal(jaDown.headers.get("content-type"), "image/png");
+    assert.equal(enDown.headers.get("content-type"), "image/png");
+    assert.equal(koDown.headers.get("content-type"), "image/png");
+  });
+
+  it("returns the common card for a bad id and a generated card for a saved event", async () => {
+    // Arrange
+    await seed();
+
+    // Act
+    const bad = await EnOg({ params: Promise.resolve({ id: "!!!" }) });
+    const enAbsent = await EnOg({ params: Promise.resolve({ id: "missingid" }) });
+    const absent = await KoOg({ params: Promise.resolve({ id: "missingid" }) });
+    const koBad = await KoOg({ params: Promise.resolve({ id: "!!!" }) });
+    const jaBad = await JaOg({ params: Promise.resolve({ id: "!!!" }) });
+    const jaAbsent = await JaOg({ params: Promise.resolve({ id: "missingid" }) });
+    const card = await JaOg({ params: Promise.resolve({ id: EVENT_ID }) });
+    const enCard = await EnOg({ params: Promise.resolve({ id: EVENT_ID }) });
+    const koCard = await KoOg({ params: Promise.resolve({ id: EVENT_ID }) });
+
+    // Assert
+    assert.equal(bad.headers.get("content-type"), "image/png");
+    assert.equal(enAbsent.headers.get("content-type"), "image/png");
+    assert.equal(absent.headers.get("content-type"), "image/png");
+    assert.equal(koBad.headers.get("content-type"), "image/png");
+    assert.equal(jaBad.headers.get("content-type"), "image/png");
+    assert.equal(jaAbsent.headers.get("content-type"), "image/png");
+    assert.equal(card.headers.get("content-type"), "image/png");
+    assert.ok((await card.arrayBuffer()).byteLength > 32);
+    assert.ok((await enCard.arrayBuffer()).byteLength > 32);
+    assert.ok((await koCard.arrayBuffer()).byteLength > 32);
+  });
+
+  it("keeps the internal flag on the English diary index", async () => {
+    // Act
+    const page = await EnBlogIndex({ searchParams: Promise.resolve({ internal: "1" }) });
+    const list = await EnBlogIndex({ searchParams: Promise.resolve({ internal: ["1"] }) });
+
+    // Assert
+    assert.equal(page.props.internal, "1");
+    assert.equal(list.props.internal, null);
+  });
+});
+
+describe("settings switch", () => {
+  it("turns the switch off when the row is clicked", () => {
+    // Arrange
+    const seen: boolean[] = [];
+    const element = SettingSwitch({
+      id: "allow-maybe",
+      label: "たぶん",
+      hint: "迷っている時間",
+      checked: true,
+      onCheckedChange: (next) => {
+        seen.push(next);
+      },
+    });
+
+    // Act
+    const markup = html(element);
+    const button = findSwitch(element);
+    button();
+
+    // Assert
+    assert.match(markup, /たぶん/);
+    assert.match(markup, /data-switch="on"/);
+    assert.deepEqual(seen, [false]);
+    assert.match(
+      html(
+        SettingSwitch({
+          id: "allow-maybe",
+          label: "たぶん",
+          hint: "迷っている時間",
+          checked: false,
+          onCheckedChange: () => undefined,
+        }),
+      ),
+      /data-switch="off"/,
+    );
+  });
+});
+
+function findSwitch(node: ReactNode): () => void {
+  if (!node || typeof node !== "object" || !("props" in node)) {
+    throw new Error("switch not found");
+  }
+  const props = (node as ReactElement<{ onClick?: () => void; role?: string; children?: ReactNode }>).props;
+  if (props.role === "switch" && props.onClick) return props.onClick;
+  const children = Array.isArray(props.children) ? props.children : [props.children];
+  for (const child of children) {
+    try {
+      return findSwitch(child);
+    } catch {
+      // Keep looking through the row.
+    }
+  }
+  throw new Error("switch not found");
+}

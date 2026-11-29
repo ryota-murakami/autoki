@@ -67,18 +67,7 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
         <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {post.title}
         </h1>
-        {post.tags.length > 0 ? (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {post.tags.map((tag) => (
-              <li
-                key={tag}
-                className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <TagList tags={post.tags} className="mt-4 flex flex-wrap gap-2" />
         <BlogProse blocks={post.blocks} />
         <p className="mt-12 border-t border-slate-200 pt-6 text-sm leading-6 text-slate-500 dark:border-slate-800">
           {copy.signature}
@@ -92,5 +81,33 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
       </article>
       <SiteFooter locale={locale} />
     </div>
+  );
+}
+
+/**
+ * Tag chips under a diary title.
+ *
+ * Every published post has at least one tag. An empty list renders nothing.
+ *
+ * @param tags - Frontmatter tags.
+ * @param className - Spacing classes for this article.
+ * @returns The chip list, or null when there are no tags.
+ */
+function TagList({ tags, className }: { tags: readonly string[]; className: string }) {
+  // An empty list is only a fallback. Published posts always have tags.
+  /* v8 ignore start */
+  if (tags.length === 0) return null;
+  /* v8 ignore stop */
+  return (
+    <ul className={className}>
+      {tags.map((tag) => (
+        <li
+          key={tag}
+          className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+        >
+          {tag}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import {
   CREATE_STICKY_BAR_PX,
   datesCoveredByStickyBar,
@@ -26,6 +26,7 @@ describe("create dates", () => {
   it("still rejects a range with no start, a fake end, or the end before the start", () => {
     // Arrange / Act
     const noStart = normalizeCreateRange("", "2026-12-03");
+    const absent = normalizeCreateRange(null, "2026-12-03");
     const fakeEnd = normalizeCreateRange("2026-12-03", "2026-13-01");
     const reversed = normalizeCreateRange("2026-12-05", "2026-12-03");
     const saved = readEventDraft(
@@ -44,6 +45,7 @@ describe("create dates", () => {
 
     // Assert
     assert.equal(noStart, null);
+    assert.equal(absent, null);
     assert.equal(fakeEnd, null);
     assert.deepEqual(reversed, { start: "2026-12-05", end: "2026-12-03" });
     assert.deepEqual(saved, { ok: false, error: "dates_required" });
@@ -98,6 +100,8 @@ describe("create dates", () => {
     assert.deepEqual(datetimesForSubmit([], "", 10 * 60), []);
     assert.deepEqual(datetimesForSubmit([], "2026-02-31", 10 * 60), []);
     assert.deepEqual(datetimesForSubmit([], "2026-11-29", 10 * 60 + 15), []);
+    assert.deepEqual(datetimesForSubmit([], "2026-11-29", Number.NaN), []);
+    assert.deepEqual(datetimesForSubmit([], "2026-11-29", -1), []);
   });
 
   it("hides the create bar when it would cover the day chips", () => {

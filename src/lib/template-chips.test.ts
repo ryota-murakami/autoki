@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { readCreateTemplate } from "@/lib/create-prefill";
 import type { Locale } from "@/lib/i18n/messages";
 import { getOccasion } from "@/lib/occasions/meta";

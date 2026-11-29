@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { isPublicId } from "./public-id";
 import { clientKey, resetRateLimitsForTests, takeRateLimit } from "./rate-limit";
 
@@ -51,7 +51,15 @@ describe("client address key", () => {
     const missing = { headers: { get: () => null } };
 
     // Act / Assert
+    const realIp = {
+      headers: {
+        get(name: string) {
+          return name === "x-real-ip" ? " 2001:db8::1 " : null;
+        },
+      },
+    };
     assert.equal(clientKey(forwarded), "203.0.113.4");
+    assert.equal(clientKey(realIp), "2001:db8::1");
     assert.equal(clientKey(missing), "unknown");
   });
 });

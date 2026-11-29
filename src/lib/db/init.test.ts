@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "vitest";
 import { createClient, type Client } from "@libsql/client";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   ensureDb,
+  getDb,
   initializeSchema,
   resetDbForTests,
   setDbClientForTests,
 } from "./index";
+import { availabilities } from "./schema";
 import { eventAllowsMaybe } from "../availability";
 import { generateSlotKeys } from "../slots";
 
@@ -370,5 +376,195 @@ describe("ensureDb", () => {
       "language",
       "country",
     ]);
+  });
+
+  it("opens the file named by TURSO_DATABASE_URL and waits on an e2e shard file", async () => {
+    // Arrange
+    const dir = mkdtempSync(join(tmpdir(), "autoki-db-"));
+    mkdirSync(join(dir, "data"), { recursive: true });
+    const previous = process.env.TURSO_DATABASE_URL;
+    process.env.TURSO_DATABASE_URL = `file:${join(dir, "data", "e2e-unit.db")}`;
+    resetDbForTests();
+
+    try {
+      // Act
+      const db = getDb();
+      await ensureDb();
+      const timeout = await db.$client.execute("PRAGMA busy_timeout");
+
+      // Assert — shard files share one database, so a writer gets five seconds
+      assert.equal(Number(timeout.rows[0]?.[0] ?? timeout.rows[0]?.busy_timeout), 5000);
+    } finally {
+      resetDbForTests();
+      if (previous === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = previous;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("uses the local file when no Turso URL is set", async () => {
+    // Arrange
+    const previous = process.env.TURSO_DATABASE_URL;
+    delete process.env.TURSO_DATABASE_URL;
+    resetDbForTests();
+
+    try {
+      // Act
+      const db = getDb();
+      await ensureDb();
+      const tables = await db.$client.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'events'",
+      );
+
+      // Assert
+      assert.equal(String(tables.rows[0]?.[0] ?? (tables.rows[0] as { name?: string }).name), "events");
+    } finally {
+      resetDbForTests();
+      if (previous === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = previous;
+      rmSync("data/autoki.db", { force: true });
+    }
+  });
+
+  it("still drops the cached client when close throws", () => {
+    // Arrange
+    const inner = createClient({ url: ":memory:" });
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "close") {
+          return () => {
+            throw new Error("already closed");
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+    setDbClientForTests(client);
+
+    // Act / Assert — the next test can open a different database
+    resetDbForTests();
+    setDbClientForTests(null);
+    const opened: unknown = getDb();
+    assert.equal(opened === client, false);
+    resetDbForTests();
+  });
+});
+
+describe("initializeSchema races", () => {
+  it("treats a duplicate-column ALTER as already migrated", async () => {
+    // Arrange — an old events table still needs the additive columns
+    const inner = createClient({ url: ":memory:" });
+    await inner.execute(OLD_EVENTS_SQL);
+    let raced = false;
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql = typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (!raced && sql.startsWith("ALTER TABLE")) {
+              raced = true;
+              await target.execute(statement);
+              return target.execute(statement);
+            }
+            // A raced CREATE INDEX reports "already exists", sometimes as a string.
+            if (sql.startsWith("CREATE UNIQUE INDEX")) throw "already exists";
+            if (sql.startsWith("CREATE INDEX")) throw new Error("index already exists");
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act / Assert
+    await initializeSchema(client);
+    assert.equal(raced, true);
+    client.close();
+  });
+
+  it("stops boot when a schema change fails for a reason other than a duplicate", async () => {
+    // Arrange — the old table is missing the columns, so ALTER runs
+    const inner = createClient({ url: ":memory:" });
+    await inner.execute(OLD_EVENTS_SQL);
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql = typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (sql.startsWith("ALTER TABLE")) throw new Error("disk I/O error");
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act / Assert
+    await assert.rejects(() => initializeSchema(client), /disk I\/O error/);
+    client.close();
+  });
+
+  it("stops boot when creating an index fails after the columns are in place", async () => {
+    // Arrange
+    const inner = createClient({ url: ":memory:" });
+    await inner.execute(OLD_EVENTS_SQL);
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql = typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (sql.startsWith("CREATE UNIQUE INDEX")) throw new Error("disk I/O error");
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act / Assert — the events index fails before analytics indexes run
+    await assert.rejects(() => initializeSchema(client), /disk I\/O error/);
+    client.close();
+  });
+
+  it("stops boot when an analytics index cannot be created", async () => {
+    // Arrange — event columns and the events index succeed
+    const inner = createClient({ url: ":memory:" });
+    await inner.execute(OLD_EVENTS_SQL);
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql = typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (sql.includes("analytics_events_visitor_id_idx")) {
+              throw new Error("disk I/O error");
+            }
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act / Assert
+    await assert.rejects(() => initializeSchema(client), /disk I\/O error/);
+    client.close();
+  });
+});
+
+describe("schema relations", () => {
+  it("points an availability row at its event", () => {
+    // Arrange / Act
+    const config = getTableConfig(availabilities);
+
+    // Assert
+    assert.equal(config.foreignKeys.length, 1);
+    const reference = config.foreignKeys[0]?.reference();
+    assert.equal(reference?.columns[0]?.name, "event_id");
+    assert.equal(reference?.foreignColumns[0]?.name, "id");
   });
 });

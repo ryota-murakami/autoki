@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { ALTERNATIVES } from "@/lib/alternatives/meta";
 import { OCCASIONS } from "@/lib/occasions/meta";
 import { PAIRS } from "@/lib/time-diff/pairs";
@@ -14,6 +14,7 @@ import {
   hreflangAlternates,
   indexableRoutes,
   localeFromPathname,
+  carryInternalFlag,
   createdRedirectPath,
   createdRedirectFromPage,
   isInviteeAnswerPath,
@@ -600,5 +601,47 @@ describe("hreflang alternates", () => {
         .languages.en,
       undefined,
     );
+  });
+
+  it("sends an unknown page to the locale prefix and drops a trailing slash", () => {
+    // Arrange / Act / Assert
+    assert.equal(pathForLocale("/secret-page/", "en"), "/en/secret-page");
+    assert.equal(pathForLocale("/en/secret-page", "ja"), "/secret-page");
+    assert.equal(pathForLocale("/secret-page", "ko"), "/ko");
+    assert.equal(pathForLocale("secret-page", "ja"), "/secret-page");
+    assert.equal(pathForLocale("/ko/", "en"), "/en");
+  });
+
+  it("fills an empty path, keeps a hash, and leaves an unknown slug on itself", () => {
+    // Arrange / Act / Assert
+    assert.equal(localizeReturnedPath("", "en"), "/en");
+    assert.equal(localizeReturnedPath("?key=1", "ja"), "/?key=1");
+    assert.equal(localizeReturnedPath("/e/abc", "en"), "/en/e/abc");
+    assert.equal(
+      carryInternalFlag("/e/abc#share", new URLSearchParams("internal=1")),
+      "/e/abc?internal=1#share",
+    );
+    assert.equal(
+      carryInternalFlag("/e/abc?x=1", new URLSearchParams("internal=0")),
+      "/e/abc?x=1&internal=0",
+    );
+    const occasion = hreflangAlternates("/tsukaikata/not-a-real-slug");
+    assert.equal(occasion.canonical, "/tsukaikata/not-a-real-slug");
+    assert.equal(occasion.languages["x-default"], "/tsukaikata/not-a-real-slug");
+    assert.equal(
+      hreflangAlternates("/en/use-cases/not-a-real-slug").canonical,
+      "/en/use-cases/not-a-real-slug",
+    );
+    assert.equal(
+      hreflangAlternates("/ko/use-cases/not-a-real-slug").canonical,
+      "/ko/use-cases/not-a-real-slug",
+    );
+    assert.equal(hreflangAlternates("/hikaku/not-a-real-slug").canonical, "/hikaku/not-a-real-slug");
+    assert.equal(
+      hreflangAlternates("/en/alternatives/not-a-real-slug").canonical,
+      "/en/alternatives/not-a-real-slug",
+    );
+    assert.equal(hreflangAlternates("/ko/secret-page").canonical, "/ko/secret-page");
+    assert.equal(pathForLocale("", "ja"), "/");
   });
 });

@@ -213,22 +213,13 @@ export function parseAvailabilitySlots(raw: string): SlotAnswers {
  * ```
  */
 export function stripAnswerKey(raw: string, slotKey: string): string | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-
   const answers = parseAvailabilitySlots(raw);
   if (!answers[slotKey]) return null;
   delete answers[slotKey];
 
-  // Keep a legacy array's other yes keys, but store the v2 map from here on.
-  if (Array.isArray(parsed) || (parsed && typeof parsed === "object")) {
-    return serializeAvailabilitySlots(answers);
-  }
-  return null;
+  // A JSON primitive never contains a slot key, so only an array or object reaches here.
+  // Rewrite it as the v2 map, including the other yes keys from a legacy array.
+  return serializeAvailabilitySlots(answers);
 }
 
 /**

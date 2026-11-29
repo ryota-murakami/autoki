@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "vitest";
 import { createClient, type Client } from "@libsql/client";
 import { NextRequest } from "next/server";
 import { POST as createEvent } from "@/app/api/events/route";
 import { ensureDb, resetDbForTests, setDbClientForTests } from "@/lib/db";
-import { CREATE_IDEMPOTENCY_WINDOW_MS } from "@/lib/create-idempotency";
+import {
+  CREATE_IDEMPOTENCY_WINDOW_MS,
+  isFreshIdempotency,
+  readIdempotencyKey,
+} from "@/lib/create-idempotency";
 import { resetRateLimitsForTests } from "@/lib/rate-limit";
 import { addCalendarDays, calendarDateInTimeZone } from "@/lib/slots";
 
@@ -181,5 +185,14 @@ describe("create idempotency key", () => {
     assert.equal((await response.json()).error, "invalid_idempotency_key");
     assert.equal(await eventCount(client), 0);
     client.close();
+  });
+});
+
+describe("idempotency key checks", () => {
+  it("rejects a key that is not text and a timestamp that is not a date", () => {
+    // Arrange / Act / Assert
+    assert.equal(readIdempotencyKey(12), "invalid");
+    assert.equal(readIdempotencyKey(null), null);
+    assert.equal(isFreshIdempotency("not-a-date", Date.parse("2026-11-29T00:00:00.000Z")), false);
   });
 });

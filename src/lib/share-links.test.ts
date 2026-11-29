@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it, test } from "node:test";
+import { describe, it, test } from "vitest";
 import { parseCreatePrefill } from "@/lib/create-prefill";
 import { en, formatMessage, getMessages, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
@@ -14,6 +14,7 @@ import {
   answerSharePath,
   confirmedEventShareUrl,
   eventIdFromEventPath,
+  fieldsFromShareAlias,
   eventShareUrl,
   footerHref,
   isParticipantCreateWelcome,
@@ -166,6 +167,8 @@ describe("event share urls", () => {
     assert.equal(answerSharePath("/e/abc/results?key=secret"), "/e/abc");
     assert.equal(answerSharePath("/e/results"), "/e/results");
     assert.equal(answerSharePath("/ko/e/abc/results?key=secret"), "/ko/e/abc");
+    assert.equal(answerSharePath(""), "/");
+    assert.equal(eventIdFromEventPath("/e/%E0%A4%A"), null);
     const korean = eventShareUrl("https://autoki.app", `/ko/e/abc/created?key=${secret}`, "copy");
     assert.equal(korean, "https://autoki.app/ko/e/abc?s=copy");
     assert.equal(korean.includes(secret), false);
@@ -314,5 +317,6 @@ describe("participant create links", () => {
     );
     assert.equal(organizerCopyHref("ja", "../secret"), organizerCopyHref("ja"));
     assert.equal(organizerCopyHref("en"), "/en/create?utm_source=event&utm_medium=organizer_copy");
+    assert.equal(fieldsFromShareAlias("confirm-nope"), null);
   });
 });

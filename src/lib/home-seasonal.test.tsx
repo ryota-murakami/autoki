@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomePage } from "@/components/home-page";
 import { OccasionIndexView } from "@/components/occasion-index-view";

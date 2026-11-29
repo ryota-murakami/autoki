@@ -150,9 +150,9 @@ export function ResultsHeatmap({
                         <div className={answered ? "font-bold" : "font-medium text-slate-400"}>
                           {answered ? formatScore(score) : "—"}
                         </div>
-                        {answered ? (
+                        {answered && overlap ? (
                           <div className="text-[10px] opacity-80">
-                            ○{overlap?.yesCount ?? 0} △{overlap?.maybeCount ?? 0}
+                            ○{overlap.yesCount} △{overlap.maybeCount}
                           </div>
                         ) : null}
                         {attendance ? (

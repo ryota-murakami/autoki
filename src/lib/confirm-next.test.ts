@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { confirmedInvite, confirmNext } from "@/lib/confirm-next";
 import { getMessages } from "@/lib/i18n/messages";
 

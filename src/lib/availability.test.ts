@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import {
   answersForStorage,
   readDisplayName,
@@ -23,11 +23,13 @@ describe("display names", () => {
     const stored = readDisplayName("  田中\n ");
     const empty = readDisplayName("   ");
     const long = readDisplayName("あ".repeat(81));
+    const missing = readDisplayName(undefined);
 
     // Assert
     assert.deepEqual(stored, { ok: true, name: "田中" });
     assert.deepEqual(empty, { ok: false, error: "name_required" });
     assert.deepEqual(long, { ok: false, error: "name_too_long" });
+    assert.deepEqual(missing, { ok: false, error: "name_required" });
   });
 });
 

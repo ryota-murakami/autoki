@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import type { Metadata } from "next";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { EN_OG_IMAGE_PATH, KO_OG_IMAGE_PATH, OG_IMAGE_PATH } from "@/lib/site";

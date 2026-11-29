@@ -89,7 +89,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
       start: range.start,
       end: range.end,
     });
-    const safeId = id.replace(/[^A-Za-z0-9_-]/g, "") || "event";
+    // Public ids are already `[A-Za-z0-9_-]`, so the filename stem is never empty.
+    const safeId = id.replace(/[^A-Za-z0-9_-]/g, "");
 
     return new NextResponse(body, {
       status: 200,

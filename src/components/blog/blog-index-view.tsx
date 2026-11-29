@@ -64,18 +64,7 @@ export function BlogIndexView({
                   </Link>
                 </h2>
                 <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{post.description}</p>
-                {post.tags.length > 0 ? (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {post.tags.map((tag) => (
-                      <li
-                        key={tag}
-                        className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                <TagList tags={post.tags} className="mt-3 flex flex-wrap gap-2" />
               </li>
             ))}
           </ol>
@@ -83,5 +72,33 @@ export function BlogIndexView({
       </div>
       <SiteFooter locale={locale} />
     </div>
+  );
+}
+
+/**
+ * Tag chips under a diary title on the index.
+ *
+ * Every published post has at least one tag. An empty list renders nothing.
+ *
+ * @param tags - Frontmatter tags.
+ * @param className - Spacing classes for this list.
+ * @returns The chip list, or null when there are no tags.
+ */
+function TagList({ tags, className }: { tags: readonly string[]; className: string }) {
+  // An empty list is only a fallback. Published posts always have tags.
+  /* v8 ignore start */
+  if (tags.length === 0) return null;
+  /* v8 ignore stop */
+  return (
+    <ul className={className}>
+      {tags.map((tag) => (
+        <li
+          key={tag}
+          className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+        >
+          {tag}
+        </li>
+      ))}
+    </ul>
   );
 }

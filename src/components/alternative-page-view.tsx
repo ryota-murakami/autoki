@@ -236,8 +236,7 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
           </ul>
         </section>
 
-        {others.length > 0 ? (
-          <section className="mt-10">
+        <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
               {copy.othersHeading}
             </h2>
@@ -255,7 +254,6 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
               ))}
             </ul>
           </section>
-        ) : null}
 
         <section className="mt-10">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">

@@ -20,7 +20,7 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 
 ## Tests
 
-`pnpm test` is the node:test unit suite. `pnpm test:e2e` runs Playwright in Chromium. It is not part of `pnpm build`, because a Vercel build cannot launch a browser. Details are in `docs/testing.md`.
+`pnpm test` is Vitest with V8 coverage. Thresholds are 100% lines, branches, functions, and statements, so a miss fails the command. `pnpm build` runs that suite before `next build`. `.github/workflows/e2e.yml` runs the same command in the `unit` job. The former `tsx --test` files now run under Vitest (`src/**/*.test.ts` and `src/**/*.test.tsx`). `pnpm test:e2e` runs Playwright in Chromium. Playwright is not part of `pnpm build`, because a Vercel build cannot launch a browser. Details are in `docs/testing.md`.
 
 E2E uses a real local libsql file, the Drizzle schema, and the migrations in `drizzle/`. Do not mock the database, do not use an in-memory client, and do not connect E2E to production Turso. `pnpm test:e2e` is 4 shards × 4 workers. Each worker resets its own `data/e2e-shard-N-wM.db`, applies the migrations, loads the `E2E_FIXTURE` set (`baseline` or `crowd`), and starts `next start` on its own port. `pnpm test:e2e:serial` uses `data/e2e.db` on port 43123. `pnpm e2e:db:reset` does the reset alone. Specs must create data through the browser or the HTTP API. Fixtures are only prerequisite rows. Pages use `?internal=1`. Event titles start with `[test]`.
 
@@ -40,6 +40,20 @@ Out of the total, in `e2e/coverage.config.mjs` and here:
 - Next's generated route entries (`*.js`, `*.mjs` next to a route), `*.d.ts`, and type-only modules such as `src/lib/alternatives/types.ts`. The browser bundle erases them.
 
 One example of each guide template is the case: the meeting-planner index, one city pair, one use-case, and one comparison. Do not walk every city, use case, or comparison to raise a number. The client tool and the clocks stay in the total because the browser runs them.
+
+Server Components do not appear in that Playwright total even when the page renders. Chromium records V8 coverage for the JavaScript it downloads. A Server Component runs in the Next server, which sends HTML and an RSC payload. The browser never executes the page function, so the file stays at zero if it is left in the denominator. E2E still asserts the HTML, and the visual suite still screenshots it. Vitest is where that function is counted: the test calls the async page (`await Page({ params, searchParams })`) and reads the element and the metadata it returns. There is no `'use server'` directive in this repo. Mutations go through route handlers, and those handlers are in the Vitest total.
+
+Vitest's total is the server TypeScript Playwright cannot see: `src/lib` except `'use client'` modules, route handlers, Server Components, server views, the database, and analytics. The database is a real `@libsql/client`. Unit tests pass `url: ":memory:"` through `setDbClientForTests`. They do not mock libsql or Drizzle. E2E still uses a libsql file, not `:memory:`. The only external call with a rate limit or a bill is IndexNow, and only `npm run indexnow` makes it. The suite does not call it, so it does not mock it.
+
+Out of the Vitest total, with the reason next to the list in `vitest.config.ts`:
+
+- A module whose first statement is `'use client'`. Playwright counts it.
+- `content/blog/**/*.md` and `*.mdx`. One file is one diary post. The loader is covered. The posts are not.
+- `src/lib/alternatives/types.ts` and `src/lib/occasions/types.ts`. They export types only. There is no function to run.
+- `*.d.ts` and the test files themselves.
+- `next/font/google` and `next/font/local`. Next compiles those modules. Vitest aliases them to `src/test/next-font-google.ts` and `src/test/next-font-local.ts`, which echo the CSS variable `fonts.ts` asks for. The shims are not application code. `src/app/fonts.ts` stays in the total.
+
+`/* v8 ignore */` marks a branch the types and the data already make unreachable: a nullish fallback after a regex group the match proved, or a catalog refill every locale already fills. It is not a way to skip a path a request can hit. Do not add one to raise the Playwright number.
 
 These stay in the client total, and a browser run will not finish them:
 

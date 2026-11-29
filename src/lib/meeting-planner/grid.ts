@@ -121,6 +121,8 @@ function groupOverlaps(slots: GridSlot[], anchorDate: string): OverlapSpan[] {
     if (run.length === 0) return;
     const first = run[0];
     const last = run[run.length - 1];
+    // run.length > 0, so both ends exist. The check satisfies the type.
+    /* v8 ignore next */
     if (!first || !last) return;
     const end = new Date(last.instant.getTime() + 60 * 60 * 1000);
     spans.push({

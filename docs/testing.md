@@ -1,6 +1,6 @@
 # Testing
 
-`pnpm test` is the node:test unit suite under `src/lib`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser. `pnpm test:visual` is the screenshot suite. It is also outside `pnpm build`.
+`pnpm test` is Vitest (`vitest run --coverage`) for server TypeScript. Thresholds are 100% lines, branches, functions, and statements. `pnpm build` runs it before `next build`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser. `pnpm test:visual` is the screenshot suite. It is also outside `pnpm build`.
 
 When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage.
 
@@ -32,6 +32,10 @@ Specs create events by using the pages or `POST /api/events`. They do not insert
 
 ## Coverage
 
+`pnpm test` collects V8 coverage for the server code Playwright cannot execute. The include list is built in `vitest.config.ts`: `src/lib`, `src/app`, and `src/components`, plus `src/proxy.ts`, skipping tests, `*.d.ts`, type-only files, and any file whose first statement is `'use client'`. Diary markdown under `content/blog` is not in that list. The two type-only files are `src/lib/alternatives/types.ts` and `src/lib/occasions/types.ts`. `next/font/google` and `next/font/local` are aliased to the shims in `src/test/`, because Next compiles the real modules and Vitest only needs the CSS variable those calls return. A miss under the 100% thresholds fails the process. The database is a real libsql client. A unit test may pass `url: ":memory:"` to `setDbClientForTests`. That is still libsql, not a mock. E2E does not use `:memory:`.
+
+A Server Component is an async function. Vitest imports the page and calls it with `params` and `searchParams`, then asserts the metadata and the props on the element it returns. Playwright does not run that function. Chromium's V8 coverage is the client bundle only. The server has already rendered the component to HTML and an RSC payload before the browser evaluates any script, so a page that looks right can still leave the Server Component at zero in `coverage-e2e/`. The E2E assertion and the visual screenshot are the check for that HTML. There is no `'use server'` file. Writes go through route handlers, which Vitest covers with the same libsql client.
+
 `pnpm test:e2e` collects V8 coverage from Chromium. The report keeps client modules only: `'use client'` files and the modules they import. Server Components, route handlers, static generation, the database, and server analytics are excluded in `e2e/coverage.config.mjs`. `next build` does not record coverage. `scripts/e2e-next-build.mjs` still builds with `E2E_COVERAGE=1` so client source maps exist and minify stays off. After Playwright exits, `scripts/e2e-coverage-report.mjs` writes `coverage-e2e/`. Open `coverage-e2e/istanbul/index.html`. `coverage-e2e/gaps.md` lists the excluded server files and the client files under 100%.
 
 `E2E_COVERAGE=1` is set only for that build. It turns on `productionBrowserSourceMaps` and `experimental.turbopackSourceMaps`, and it turns minify, scope hoisting, and export mangling off. Vercel does not set `E2E_COVERAGE`, so the production build stays minified. A full page load clears Chromium's V8 counters. `e2e/fixtures/coverage.ts` snapshots coverage before each `page.goto` and writes the pieces as one file. A client-side URL change stays in the open collection. Client source maps are sectioned. `scripts/e2e-browser-coverage.mjs` flattens them with `AnyMap` and marks a branch when a mapped column sits in a V8 range. A source path inside `node_modules` is not application code, even when it contains `src/lib`. Nothing is marked `v8 ignore` to hide a miss. Set `E2E_COVERAGE=0` to skip the files. The visual suite does not collect them and does not reuse this unminified build.
@@ -56,7 +60,7 @@ Before pushing `main`, run `pnpm test:visual` on Linux. If the HTML report shows
 
 ## CI
 
-`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
+`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. The same workflow's `unit` job runs `npm test`, which is Vitest with the 100% coverage thresholds. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
 
 ## Fixture sets
 

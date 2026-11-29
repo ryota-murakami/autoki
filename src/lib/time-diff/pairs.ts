@@ -64,6 +64,8 @@ const PAIR_IDS: Array<[string, string]> = [
 function buildPair(aId: string, bId: string): CityPair {
   const a = cityById(aId);
   const b = cityById(bId);
+  // PAIR_IDS only lists cities in the catalog. A bad id would throw at import.
+  /* v8 ignore next 3 */
   if (!a || !b) {
     throw new Error(`Unknown city pair ${aId}-${bId}`);
   }

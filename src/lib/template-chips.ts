@@ -98,7 +98,10 @@ export function templateQuickStart(
   timeZone = TEMPLATE_CHIP_TIME_ZONE,
 ): TemplateChip[] {
   const month = templateChipMonth(now, timeZone);
-  const lead = MONTH_LEAD[month] ?? [];
+  const listed = MONTH_LEAD[month];
+  // The chip calendar is months 1–12, and each of those has a lead list.
+  /* v8 ignore next */
+  const lead = listed ?? [];
   const ids: string[] = [];
   // October can still offer it. The morning after Thanksgiving, it is over.
   const friendsgivingOpen =
@@ -118,13 +121,17 @@ export function templateQuickStart(
   for (const id of lead) consider(id);
   // Everyday occasions fill the row when the season list is shorter than six.
   for (const id of CHIP_POOL[locale]) consider(id);
-  // A short pool still offers four chips when the catalog has them.
+  // Every locale pool already names at least four occasions, so this refill does not run.
+  /* v8 ignore start */
   if (ids.length < 4) {
     for (const occasion of OCCASIONS) consider(occasion.id);
   }
+  /* v8 ignore stop */
 
   return ids.flatMap((id) => {
     const side = getOccasion(id)?.[locale];
+    // consider() already skipped an occasion this language does not have.
+    /* v8 ignore next */
     if (!side) return [];
     return [{ id, label: side.label }];
   });

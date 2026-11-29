@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -299,5 +299,72 @@ describe("source event prefill", () => {
     assert.match(specificHtml, /data-day="2026-12-24"/);
     assert.equal(specificHtml.includes('data-day="2026-11-01"'), false);
     assert.equal(specificHtml.includes("data-participant-create-welcome"), false);
+  });
+
+  it("leaves the form blank when the copied event has no usable days or clock", () => {
+    // Arrange
+    const zone = { title: "定例", organizerTimezone: "Asia/Tokyo" };
+
+    // Act / Assert
+    assert.equal(followUpTitle(" \n\u0000 ", "ja"), "");
+    assert.equal(
+      createSeedFromPublicEvent(
+        { ...zone, dateMode: "range", rangeStart: "2026-12-10", rangeEnd: "2026-12-01" },
+        "ja",
+      ),
+      null,
+    );
+    assert.equal(
+      createSeedFromPublicEvent({ ...zone, dateMode: "datetimes", specificDatetimes: [] }, "ja"),
+      null,
+    );
+    assert.equal(
+      createSeedFromPublicEvent({ ...zone, dateMode: "fixed", fixedBlocks: [] }, "ja"),
+      null,
+    );
+    assert.equal(
+      createSeedFromPublicEvent(
+        {
+          ...zone,
+          dateMode: "range",
+          rangeStart: "2026-12-01",
+          rangeEnd: "2026-12-02",
+          timeStartMinutes: 15,
+          timeEndMinutes: 18 * 60,
+        },
+        "ja",
+      ),
+      null,
+    );
+    assert.equal(
+      createSeedFromPublicEvent(
+        {
+          ...zone,
+          dateMode: "range",
+          rangeStart: "2026-12-01",
+          rangeEnd: "2026-12-02",
+          timeStartMinutes: 10 * 60,
+          timeEndMinutes: 18 * 60,
+          slotDurationMinutes: 30,
+        },
+        "ja",
+      )?.slotDurationMinutes,
+      30,
+    );
+    assert.equal(
+      createSeedFromPublicEvent(
+        {
+          ...zone,
+          dateMode: "range",
+          rangeStart: "2026-12-01",
+          rangeEnd: "2026-12-02",
+          timeStartMinutes: 10 * 60,
+          timeEndMinutes: 18 * 60,
+          slotDurationMinutes: 45,
+        },
+        "ja",
+      )?.slotDurationMinutes,
+      null,
+    );
   });
 });

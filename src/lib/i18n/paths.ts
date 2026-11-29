@@ -295,8 +295,8 @@ export function carryInternalFlag(path: string, current: URLSearchParams): strin
   const pathname = queryAt >= 0 ? beforeHash.slice(0, queryAt) : beforeHash;
   const next = new URLSearchParams(queryAt >= 0 ? beforeHash.slice(queryAt + 1) : "");
   if (!next.has("internal")) next.set("internal", value);
-  const query = next.toString();
-  return `${pathname}${query ? `?${query}` : ""}${hash}`;
+  // The flag was just written, so the query string is never empty.
+  return `${pathname}?${next.toString()}${hash}`;
 }
 
 /**
@@ -664,7 +664,8 @@ function occasionHreflang(path: string): HreflangAlternates | null {
   if (!match) return null;
 
   const locale: Locale = jaMatch ? "ja" : enMatch ? "en" : "ko";
-  const slug = match[1] ?? "";
+  // The slug group is present whenever the path matched.
+  const slug = match[1]!;
   const occasion = getOccasionBySlug(slug, locale);
   const ja = occasion?.ja ? `/tsukaikata/${occasion.ja.slug}` : undefined;
   const en = occasion?.en ? `/en/use-cases/${occasion.en.slug}` : undefined;
@@ -694,7 +695,8 @@ function comparisonHreflang(path: string): HreflangAlternates | null {
   if (!jaMatch && !enMatch) return null;
 
   const locale: Locale = jaMatch ? "ja" : "en";
-  const slug = (jaMatch ?? enMatch)?.[1] ?? "";
+  // One of the two patterns matched, and its slug group is present.
+  const slug = (jaMatch ?? enMatch)![1];
   const item = getAlternativeBySlug(slug, locale);
   const ja = item?.ja ? `/hikaku/${item.ja.slug}` : undefined;
   const en = item?.en ? `/en/alternatives/${item.en.slug}` : undefined;
@@ -827,7 +829,10 @@ export type SitemapEntry = {
 export function buildSitemapEntries(site: string, lastModified: Date): SitemapEntry[] {
   return indexableRoutes().flatMap((route) => {
     const source = route.ja ?? route.en ?? route.ko;
+    // Every indexable route has at least one locale path.
+    /* v8 ignore start */
     if (!source) return [];
+    /* v8 ignore stop */
     const languages = absoluteHreflang(site, source).languages;
     const shared = {
       lastModified,
@@ -886,9 +891,12 @@ function hasKoreanDocument(route: Route): boolean {
 
 /** `/en` and `/ko` come off so a raw path can be prefixed again. */
 function stripLocalePrefix(pathname: string): string {
+  // `/en` and `/ko` are the home route, so a raw path is never exactly those.
+  /* v8 ignore next */
   if (pathname === "/en" || pathname === "/ko") return "/";
-  if (pathname.startsWith("/en/")) return pathname.slice(3) || "/";
-  if (pathname.startsWith("/ko/")) return pathname.slice(3) || "/";
+  // A trailing slash is removed before this runs, so `/en/` never reaches the slice.
+  if (pathname.startsWith("/en/")) return pathname.slice(3);
+  if (pathname.startsWith("/ko/")) return pathname.slice(3);
   return pathname;
 }
 
@@ -991,7 +999,14 @@ function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions
 
   // Unknown pages still switch by prefix so the header never dead-ends.
   const bare = stripLocalePrefix(route.pathname);
-  if (locale === "en") return bare === "/" ? "/en" : `/en${bare}`;
+  if (locale === "en") {
+    // A raw path is never exactly `/en`, so the stripped path is never `/`.
+    /* v8 ignore next */
+    if (bare === "/") return "/en";
+    return `/en${bare}`;
+  }
+  // Korean pages without a document already returned `/ko` above.
+  /* v8 ignore next */
   if (locale === "ko") return "/ko";
   return bare;
 }

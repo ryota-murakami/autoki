@@ -22,6 +22,8 @@ function pad2(value: number): string {
 function clockRange(start: string, duration: number | undefined): string {
   if (duration == null || !Number.isFinite(duration) || duration <= 0) return start;
   const [hour, minute] = start.split(":").map(Number);
+  // Callers pass `HH:mm` built from a finite hour and minute.
+  /* v8 ignore next */
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return start;
   return `${start}–${formatClockMinutes(hour * 60 + minute + duration)}`;
 }
@@ -79,6 +81,8 @@ export function buildCandidatePreview(
     dayCount: dates.length,
     hiddenDays: Math.max(0, dates.length - shown.length),
     days: shown.map((date) => {
+      // `shown` is a prefix of keys this function just inserted.
+      /* v8 ignore next */
       const times = byDay.get(date) ?? [];
       return {
         date,

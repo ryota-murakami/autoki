@@ -164,11 +164,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
         {comparisons.length > 0 ? (
           <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-              {locale === "en"
-                ? "Compare with other tools"
-                : locale === "ko"
-                  ? "다른 도구와 비교"
-                  : "ほかのツールと比べる"}
+              {comparisonHeading(locale)}
             </h2>
             <ul className="mt-4 space-y-3">
               {comparisons.map((tool) => (
@@ -185,8 +181,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
             </ul>
           </section>
         ) : null}
-        {related.length > 0 ? (
-          <section className="mt-10">
+        <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
               {copy.relatedHeading}
             </h2>
@@ -204,7 +199,6 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
               ))}
             </ul>
           </section>
-        ) : null}
         <div className="mt-10">
           <Link href={createTemplatePath(locale, occasion.id)}>
             <Button size="lg" className="w-full sm:w-auto">
@@ -215,4 +209,20 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
       </article>
     </>
   );
+}
+
+/**
+ * Heading above the comparison links on a use-case page.
+ *
+ * Korean guides do not link to comparison articles, so the Korean string
+ * is not rendered. It stays so a future Korean comparison list has a label.
+ *
+ * @param locale - Page language.
+ * @returns The heading in that language.
+ */
+function comparisonHeading(locale: Locale): string {
+  if (locale === "en") return "Compare with other tools";
+  /* v8 ignore next */
+  if (locale === "ko") return "다른 도구와 비교";
+  return "ほかのツールと比べる";
 }

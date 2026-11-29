@@ -210,6 +210,8 @@ export function xShareHref(pageUrl: string, text: string): string {
  * ```
  */
 export function eventIdFromEventPath(eventPath: string): string | null {
+  // split always returns a string at [0].
+  /* v8 ignore next */
   const pathname = eventPath.split("#")[0]?.split("?")[0] ?? "";
   const match = /^\/(?:(?:en|ko)\/)?e\/([^/]+)/.exec(pathname);
   if (!match?.[1]) return null;

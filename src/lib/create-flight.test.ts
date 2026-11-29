@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { submitCreateEvent, type CreateFlight } from "./create-flight";
 
 const KEY = "11111111-1111-4111-8111-111111111111";
@@ -71,5 +71,41 @@ describe("create submit flight", () => {
     assert.equal(flight.current, true);
     assert.equal(created.status, "created");
     assert.equal(requests, 2);
+  });
+
+  it("builds the created path when the response omits the organizer key", async () => {
+    // Arrange
+    const flight: CreateFlight = { current: false };
+    const previous = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      Response.json({ id: "evtOnce01", error: 500, organizerKey: 1 })) as typeof fetch;
+
+    try {
+      // Act
+      const created = await submitCreateEvent(flight, { title: "定例" }, KEY);
+
+      // Assert — the id is enough to leave the form; a missing key still builds a path
+      assert.equal(created.status, "created");
+      if (created.status === "created") {
+        assert.equal(created.organizerKey, "");
+        assert.equal(created.createdPath, "/e/evtOnce01/created?key=");
+      }
+    } finally {
+      globalThis.fetch = previous;
+    }
+  });
+
+  it("reports a generic failure when the error field is not text", async () => {
+    // Arrange
+    const flight: CreateFlight = { current: false };
+
+    // Act
+    const failed = await submitCreateEvent(flight, { title: "定例" }, KEY, {
+      fetchImpl: (async () => Response.json({ error: 500 }, { status: 500 })) as typeof fetch,
+    });
+
+    // Assert
+    assert.deepEqual(failed, { status: "failed", error: "generic" });
+    assert.equal(flight.current, false);
   });
 });

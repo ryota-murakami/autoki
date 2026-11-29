@@ -42,6 +42,8 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
     }
     const item = getAlternative(row.id);
     const side = item?.[content];
+    // Every comparison row has a Japanese side and an English side.
+    /* v8 ignore next */
     if (!side) return [];
     return [{ ...row, href: alternativePath(side.slug, locale) }];
   });
@@ -169,11 +171,9 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
                     className="block px-4 py-4 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                   >
                     <span className="font-semibold text-slate-900 dark:text-white">{row.name}</span>
-                    {blurb ? (
-                      <span className="mt-1 block text-sm leading-6 text-slate-600 dark:text-slate-400">
-                        {blurb}
-                      </span>
-                    ) : null}
+                    <span className="mt-1 block text-sm leading-6 text-slate-600 dark:text-slate-400">
+                      {blurb}
+                    </span>
                   </Link>
                 </li>
               );

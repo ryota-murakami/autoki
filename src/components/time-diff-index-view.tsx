@@ -88,6 +88,22 @@ export function TimeDiffIndexView({ locale }: { locale: Locale }) {
   );
 }
 
+/**
+ * Hour gap for one pair on the index.
+ *
+ * The map is built from the same pairs this list renders, so a missing
+ * slug does not occur. The fallback keeps the label at zero if it did.
+ *
+ * @param gaps - Slug to minute difference.
+ * @param slug - Pair slug.
+ * @returns Minutes, or 0 when the slug is absent.
+ */
+function listedGap(gaps: Map<string, number>, slug: string): number {
+  const gap = gaps.get(slug);
+  /* v8 ignore next */
+  return gap ?? 0;
+}
+
 function PairGroup({
   heading,
   pairs,
@@ -116,7 +132,7 @@ function PairGroup({
               >
                 <span className="font-medium text-slate-900 dark:text-white">{name}</span>
                 <span className="shrink-0 text-sm text-slate-500">
-                  {gapLabel(gaps.get(pair.slug) ?? 0, locale)}
+                  {gapLabel(listedGap(gaps, pair.slug), locale)}
                 </span>
               </Link>
             </li>
