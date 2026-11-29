@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One Next server, one libsql file, then Playwright. Coverage is merged after
-# the server exits so Node can flush NODE_V8_COVERAGE.
+# One Next server, one libsql file, then Playwright. Browser coverage is
+# merged after Playwright exits. The server does not record V8 coverage.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -13,8 +13,9 @@ const CANONICAL_REDIRECT_HOSTS = ["www.autoki.app", "autoki-alpha.vercel.app"];
  *
  * `scripts/e2e-next-build.mjs` sets `E2E_COVERAGE=1` before `next build`.
  * Vercel does not, so production bundles stay minified and without these
- * maps. Minify, scope hoisting, and export mangling are off so a branch in
- * `src/` still lines up with the bytes Chromium and the prerender ran.
+ * maps. Minify, scope hoisting, and export mangling are off so a client
+ * branch still lines up with the bytes Chromium ran. The build does not
+ * record `NODE_V8_COVERAGE`.
  */
 const e2eCoverage = process.env.E2E_COVERAGE === "1";
 
@@ -23,7 +24,6 @@ const nextConfig: NextConfig = {
     ? {
         productionBrowserSourceMaps: true,
         experimental: {
-          serverSourceMaps: true,
           turbopackSourceMaps: true,
           turbopackMinify: false,
           turbopackScopeHoisting: false,

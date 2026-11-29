@@ -4,7 +4,6 @@ import { createClient } from "@libsql/client";
 
 const port = process.env.E2E_PORT ?? "43123";
 const coverageOn = process.env.E2E_COVERAGE !== "0";
-const shardIndex = process.env.E2E_SHARD_INDEX || "0";
 
 /**
  * Refuse to boot when this process could reach production Turso.
@@ -88,10 +87,10 @@ function run(command, args, env = process.env) {
 }
 
 /**
- * Exit on SIGTERM so Node writes `NODE_V8_COVERAGE` before the process group dies.
+ * Exit on SIGTERM so teardown does not leave the server in the process group.
  *
- * Playwright's teardown signals this process. The default signal death skips
- * the coverage flush. {@link globalSetup} sends SIGTERM to the group.
+ * Playwright's teardown and the parallel script signal this process.
+ * Coverage comes from the browser, not from this process.
  */
 process.on("SIGTERM", () => {
   process.exit(0);
@@ -104,8 +103,7 @@ await assertMigrated();
 if (process.env.E2E_SKIP_BUILD === "1") {
   console.log("E2E skip build (reusing .next)");
 } else {
-  // The build script owns NODE_V8_COVERAGE for the prerender. This process
-  // collects the running server afterwards, in a different directory.
+  // Source maps for the client bundle. The build does not record V8 coverage.
   await run(process.execPath, ["scripts/e2e-next-build.mjs"], {
     ...process.env,
     E2E_COVERAGE: coverageOn ? "1" : "0",
@@ -113,17 +111,7 @@ if (process.env.E2E_SKIP_BUILD === "1") {
 }
 
 const startEnv = { ...process.env };
-if (coverageOn) {
-  const coverageDir =
-    process.env.NODE_V8_COVERAGE ||
-    path.join(process.cwd(), "coverage-raw", "v8-server", `shard-${shardIndex}`);
-  startEnv.NODE_V8_COVERAGE = coverageDir;
-  const flush = path.resolve("scripts/e2e-coverage-flush.mjs");
-  startEnv.NODE_OPTIONS = [startEnv.NODE_OPTIONS, "--enable-source-maps", `--import ${flush}`]
-    .filter(Boolean)
-    .join(" ");
-  console.log(`E2E server coverage: ${coverageDir}`);
-}
+delete startEnv.NODE_V8_COVERAGE;
 // Freeze only the running server. The build above keeps the real clock.
 if (process.env.E2E_FREEZE_TIME === "1") {
   const freeze = path.resolve("scripts/e2e-freeze-time.mjs");

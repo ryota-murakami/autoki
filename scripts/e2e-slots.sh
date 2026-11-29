@@ -39,7 +39,6 @@ e2e_start_slot() {
     E2E_WORKER_INDEX="$worker" \
     E2E_SKIP_BUILD=1 \
     E2E_COVERAGE="${E2E_COVERAGE:-1}" \
-    NODE_V8_COVERAGE="${ROOT}/coverage-raw/v8-server/shard-${shard}-w${worker}" \
     ANALYTICS_API_KEY="${ANALYTICS_API_KEY:-e2e-analytics-key}" \
     TURSO_DATABASE_URL="file:${ROOT}/data/${db}" \
     TURSO_AUTH_TOKEN= \

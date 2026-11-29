@@ -24,23 +24,27 @@ npm run indexnow -- https://autoki.app/blog/YYYY-MM-DD-slug https://autoki.app/e
 
 E2E uses a real local libsql file, the Drizzle schema, and the migrations in `drizzle/`. Do not mock the database, do not use an in-memory client, and do not connect E2E to production Turso. `pnpm test:e2e` is 4 shards × 4 workers. Each worker resets its own `data/e2e-shard-N-wM.db`, applies the migrations, loads the `E2E_FIXTURE` set (`baseline` or `crowd`), and starts `next start` on its own port. `pnpm test:e2e:serial` uses `data/e2e.db` on port 43123. `pnpm e2e:db:reset` does the reset alone. Specs must create data through the browser or the HTTP API. Fixtures are only prerequisite rows. Pages use `?internal=1`. Event titles start with `[test]`.
 
-Coverage is on by default. The HTML report is `coverage-e2e/istanbul/index.html`. `coverage-e2e/gaps.md` lists files under 100%. Do not add `v8 ignore` to raise the number. The E2E `next build` runs under `NODE_V8_COVERAGE` and that prerender is merged with the `next start` servers, so a static page counts. `E2E_COVERAGE=1` is the only build that turns minify off and emits browser and server source maps. Vercel does not set it. Client maps are sectioned; `scripts/e2e-browser-coverage.mjs` flattens them and counts a branch when the mapped column ran. Those branch rows replace the server map when they saw more arms.
+Coverage is on by default. The HTML report is `coverage-e2e/istanbul/index.html`. `coverage-e2e/gaps.md` lists client files under 100% and the server files left out. The denominator is a module whose first statement is `'use client'`, plus every module that file imports by value (`import type` does not count). Chromium is the numerator. A client file the browser never loaded stays in the total at zero. Do not add `v8 ignore` to raise the number, and do not collect `NODE_V8_COVERAGE` during `next build` or `next start`. `E2E_COVERAGE=1` is the only build that turns minify off and emits browser source maps. Vercel does not set it. Client maps are sectioned; `scripts/e2e-browser-coverage.mjs` flattens them and counts a branch when the mapped column ran.
 
 Out of the total, in `e2e/coverage.config.mjs` and here:
 
-- `content/blog/**/*.md` and `*.mdx`. One file is one post. The frontmatter and the markdown body are per-article data. The parser, the loader, the feed, the article chrome, and the prose renderer stay in. Tests open `/blog`, `/en/blog`, `/blog/2026-10-22-hello`, and `/en/blog/2026-10-22-hello`. They do not open the other posts, and they do not walk every city pair, use case, or comparison.
-- Next's generated route entries (`*.js`, `*.mjs` next to a route). The `.tsx` files that define icons, the manifest, robots, and the sitemap stay in.
-- Type-only modules: `src/lib/alternatives/types.ts`, `src/lib/occasions/types.ts`, and `*.d.ts`.
+- Server Components (`src/app/**/page.tsx`, `layout.tsx`, `not-found.tsx`, and server views such as `src/components/site-frame.tsx`). They render on the server. A client child is counted on its own file.
+- Route handlers (`src/app/**/route.ts`). A browser visit does not execute the module.
+- Static generation: blog pages and their renderer (`src/lib/blog`, `src/components/blog` except the client share button), `llms.txt`, the sitemap, robots, the manifest, Open Graph images, and guide copy or metadata the browser bundle does not import. That code runs at `next build` or in a server render.
+- `src/lib/db`. The browser never imports libsql.
+- `src/lib/analytics.ts`, `src/lib/analytics-aggregate.ts`, and `src/lib/analytics-types.ts`. Aggregation runs in route handlers. The browser tracker `src/lib/analytics-client.ts` stays in.
 - `src/lib/indexnow.ts` and `scripts/indexnow.ts`. IndexNow is the manual CLI. The E2E server never calls it.
-- `src/app/fonts.ts`. Next inlines the font module at build. It has no request path.
+- `src/app/fonts.ts`. Next inlines the font module at build. It has no browser path.
+- `src/proxy.ts`, `src/lib/www-redirect.ts`, and `src/lib/glued-path.ts`. Host canonicalization runs before the page.
+- `content/blog/**/*.md` and `*.mdx`. One file is one post. Tests open `/blog`, `/en/blog`, `/blog/2026-10-22-hello`, and `/en/blog/2026-10-22-hello`. They do not open the other posts. Korean has no diary, so `/ko/blog` is not a page.
+- Next's generated route entries (`*.js`, `*.mjs` next to a route), `*.d.ts`, and type-only modules such as `src/lib/alternatives/types.ts`. The browser bundle erases them.
 
-These stay in the total, and a browser run will not finish them:
+One example of each guide template is the case: the meeting-planner index, one city pair, one use-case, and one comparison. Do not walk every city, use case, or comparison to raise a number. The client tool and the clocks stay in the total because the browser runs them.
 
-- `src/lib/created-events.ts` branches that need `localStorage` to throw, a stored blob over the size cap, or an aborted fetch. The visit that creates an event and opens it again from `/create` is the case.
-- `src/lib/www-redirect.ts` branches other than the one `www.autoki.app` request. The suite host is `127.0.0.1`. Preview hosts, `/api`, and IPv6 are unit-tested.
-- Extra bot `User-Agent` shapes. One Googlebot request is the E2E case. The classifier table is unit-tested.
-- `src/lib/create-idempotency.ts` replay. The form swallows a second click before a second POST. The key parser is unit-tested.
-- Meeting-planner, comparison, and use-case copy for cities and products the suite does not open. One example of each template is the case.
+These stay in the client total, and a browser run will not finish them:
+
+- `src/lib/created-events.ts` branches that need `localStorage` to throw, a stored blob over the size cap, or an aborted fetch in `src/components/create-recent-copy.tsx`. The visit that creates an event and opens it again from `/create` is the case.
+- Create double-submit is the flight in `src/lib/create-flight.ts`. The server replay helper is not in the client graph.
 - Confirm, edit, and create branches that need the API to throw or the database file to be locked. The screen states are the missing key, the wrong key, the empty grid, the decided-time results, and the confirm/clear buttons.
 
 Visual baselines are Linux + Chromium only: Playwright 1.65.1, Chrome for Testing 159.0.8154.6, snapshots under `e2e/visual/__screenshots__/linux/`. Desktop is 1440×900 and mobile is 390×844. The visual server uses `data/e2e-visual.db`, port 43223, and a frozen clock at `2026-11-15T00:00:00.000Z`. Do not mock API responses for screenshots. `pnpm test:visual` fails when `process.platform` is not `linux`. The visual suite still uses one file, `data/e2e-visual.db`, with 4 workers. The functional suite gives every worker its own libsql file.

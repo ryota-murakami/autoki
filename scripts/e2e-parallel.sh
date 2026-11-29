@@ -93,8 +93,8 @@ if [[ "$SKIP_BUILD" != "1" ]]; then
   E2E_COVERAGE="${E2E_COVERAGE:-1}" node scripts/e2e-next-build.mjs
 fi
 
-mkdir -p "$ROOT/blob-report" "$ROOT/coverage-raw/browser" "$ROOT/coverage-raw/v8-server" /tmp/e2e-shards
-rm -rf "$ROOT/blob-report/shard-"* "$ROOT/coverage-raw/v8-server/shard-"* "$ROOT/coverage-raw/browser/"*.json
+mkdir -p "$ROOT/blob-report" "$ROOT/coverage-raw/browser" /tmp/e2e-shards
+rm -rf "$ROOT/blob-report/shard-"* "$ROOT/coverage-raw/browser/"*.json
 
 # Each slot is its own file. Resets do not share a writer, so they run together.
 RESET_PIDS=()
@@ -180,12 +180,5 @@ if compgen -G "$ROOT/blob-report/merged/*.zip" >/dev/null; then
 fi
 
 if [[ "${E2E_COVERAGE:-1}" != "0" ]]; then
-  # The flush lands just after SIGTERM. Give the files a moment to appear.
-  for _ in $(seq 1 20); do
-    if find "$ROOT/coverage-raw/v8-server" -name 'coverage-*.json' -print -quit | grep -q .; then
-      break
-    fi
-    sleep 0.5
-  done
   node scripts/e2e-coverage-report.mjs
 fi

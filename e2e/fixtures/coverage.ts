@@ -13,6 +13,16 @@ const collect = process.env.E2E_COVERAGE !== "0";
 const tracked = new Set<Page>();
 
 /**
+ * Coverage taken before a later `page.goto`.
+ *
+ * Chromium drops V8 counters when a navigation replaces the document.
+ * Playwright's `resetOnNavigation: false` keeps script ids, and the
+ * counters are still gone. {@link trackPage} snapshots before each
+ * `goto` and {@link flushTracked} writes the pieces as one file.
+ */
+const stashed = new Map<Page, Awaited<ReturnType<Page["coverage"]["stopJSCoverage"]>>[]>();
+
+/**
  * Directory of per-test browser coverage JSON.
  *
  * The auto fixture and {@link flushTracked} write here. The merge script
@@ -36,10 +46,46 @@ export function coverageDir(): string {
  *
  * @param page - Chromium page. Other browsers ignore the V8 API.
  */
+/**
+ * Save the current page's counters and start a fresh collection.
+ *
+ * Called immediately before `page.goto`. A client-side URL change does not
+ * come through `goto`, and that coverage stays in the open collection.
+ *
+ * @param page - Page that is about to load a new document.
+ */
+async function stashCoverage(page: Page): Promise<void> {
+  if (!tracked.has(page)) return;
+  let entries: Awaited<ReturnType<Page["coverage"]["stopJSCoverage"]>> = [];
+  try {
+    entries = await page.coverage.stopJSCoverage();
+  } catch {
+    // The page closed. There is nothing left to restart.
+    return;
+  }
+  if (entries.length > 0) {
+    const previous = stashed.get(page) ?? [];
+    previous.push(entries);
+    stashed.set(page, previous);
+  }
+  // The next document has not started. Coverage has to be on before its scripts run.
+  try {
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+  } catch {
+    // Already started, or the page is gone.
+  }
+}
+
 export async function trackPage(page: Page): Promise<void> {
   if (!collect || tracked.has(page)) return;
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
   tracked.add(page);
+  const original = page.goto.bind(page);
+  // A full navigation clears V8 before Playwright hears the request.
+  (page as { goto: Page["goto"] }).goto = async (url, options) => {
+    await stashCoverage(page);
+    return original(url, options);
+  };
 }
 
 /**
@@ -61,24 +107,27 @@ export async function flushTracked(testInfo: TestInfo, only?: Page): Promise<voi
   if (pages.length === 0) return;
   let index = 0;
   for (const page of pages) {
+    const parts = stashed.get(page) ?? [];
+    stashed.delete(page);
     try {
       const js = await page.coverage.stopJSCoverage();
-      const safe = testInfo.testId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
-      const file = path.join(
-        dir,
-        `${process.env.SHARD_INDEX ?? "0"}-w${testInfo.workerIndex}-${safe}-${index}.json`,
-      );
-      index += 1;
-      // Empty pages still count: the report merge ignores zero-function files.
-      if (js.length > 0) await writeFile(file, JSON.stringify(js));
+      if (js.length > 0) parts.push(js);
     } catch {
-      // The page was closed before the flush. Its bytes are already gone.
+      // The page was closed before the flush. Earlier snapshots are still in `parts`.
     }
+    const safe = testInfo.testId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
+    const file = path.join(
+      dir,
+      `${process.env.SHARD_INDEX ?? "0"}-w${testInfo.workerIndex}-${safe}-${index}.json`,
+    );
+    index += 1;
+    const entries = parts.flat();
+    if (entries.length > 0) await writeFile(file, JSON.stringify(entries));
   }
 }
 
 /**
- * Chromium tests that record browser coverage for the monocart report.
+ * Chromium tests that record browser coverage for the Istanbul report.
  *
  * Specs import `test` from here instead of `@playwright/test`. The fixture
  * starts before the test body, including the first `goto`.

@@ -58,6 +58,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Stage client source maps
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p coverage-raw/source-maps
+          find .next/static -name '*.map' -exec cp -t coverage-raw/source-maps {} +
+
       - name: Upload coverage inputs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -105,20 +111,9 @@ jobs:
 
       - name: Merge coverage
         run: |
-          mkdir -p coverage-raw/browser coverage-raw/v8-server
+          mkdir -p coverage-raw/browser coverage-raw/source-maps
           find coverage-e2e-shards -type f -path '*/browser/*.json' -exec cp {} coverage-raw/browser/ \;
-          find coverage-e2e-shards -type d -path '*/v8-server/shard-*' -print0 | while IFS= read -r -d '' dir; do
-            name="$(basename "$dir")"
-            parent="$(basename "$(dirname "$(dirname "$dir")")")"
-            mkdir -p "coverage-raw/v8-server/${parent}-${name}"
-            cp -a "$dir"/. "coverage-raw/v8-server/${parent}-${name}/"
-          done
-          # Every shard builds the same commit. One prerender directory is enough.
-          build_dir="$(find coverage-e2e-shards -type d -path '*/v8-server/build' -print -quit || true)"
-          if [[ -n "$build_dir" ]]; then
-            mkdir -p coverage-raw/v8-server/build
-            cp -a "$build_dir"/. coverage-raw/v8-server/build/
-          fi
+          find coverage-e2e-shards -type f -name '*.map' -exec cp {} coverage-raw/source-maps/ \;
           node scripts/e2e-coverage-report.mjs
 
       - name: Upload HTML reports
