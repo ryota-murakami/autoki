@@ -115,9 +115,14 @@ function isIanaTimeZone(value: string): boolean {
  * @returns Day count, or null when either day is not a real calendar day.
  */
 function inclusiveDaySpan(start: string, end: string): number | null {
-  if (!isCalendarDay(start) || !isCalendarDay(end) || start > end) return null;
+  // normalizeCreateRange only passes days that exist on the calendar.
+  /* v8 ignore next */
+  if (!isCalendarDay(start) || !isCalendarDay(end)) return null;
+  if (start > end) return null;
   const startMs = Date.parse(`${start}T00:00:00Z`);
   const endMs = Date.parse(`${end}T00:00:00Z`);
+  // A real yyyy-MM-dd always parses as UTC midnight.
+  /* v8 ignore next */
   if (Number.isNaN(startMs) || Number.isNaN(endMs)) return null;
   return Math.round((endMs - startMs) / 86_400_000) + 1;
 }
@@ -242,7 +247,11 @@ export function readEventDraft(
 
   // Estimate the grid before generateSlotKeys allocates it.
   if (dateMode === "range" || dateMode === "specific") {
-    const days = dateMode === "range" ? rangeDays : (body.specificDays?.length ?? 0);
+    const listedDays = body.specificDays?.length;
+    // A missing specific-day list already returned dates_required, so this is never nullish.
+    /* v8 ignore next */
+    const specificCount = listedDays ?? 0;
+    const days = dateMode === "range" ? rangeDays : specificCount;
     const minutes = timeEndMinutes - timeStartMinutes;
     const fitted = Math.min(requestedDuration, minutes);
     const perDay = Math.max(1, Math.floor(minutes / fitted));

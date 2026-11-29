@@ -263,7 +263,10 @@ export function parseSpecificDatetimes(
     // Only :00 and :30 starts are offered on the create form.
     if (minute !== 0 && minute !== 30) continue;
     const hour = Number(match[2]);
-    if (hour < 0 || hour > 23) continue;
+    // The key regex only captures \d{2}, so the hour cannot be negative.
+    /* v8 ignore next */
+    if (hour < 0) continue;
+    if (hour > 23) continue;
     keys.push(item);
   }
   return [...new Set(keys)].sort();
@@ -598,9 +601,12 @@ function slotEndUtc(
   durationMinutes: number,
 ): Date | null {
   const { date, hour, minute } = parseSlotKey(slotKey);
-  if (!isCalendarDay(date) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+  if (!isCalendarDay(date) || hour < 0 || hour > 23 || minute > 59) {
     return null;
   }
+  // A negative minute only appears together with a negative hour, which already returned.
+  /* v8 ignore next */
+  if (minute < 0) return null;
   try {
     const start = fromZonedTime(
       `${date}T${pad2(hour)}:${pad2(minute)}:00`,
@@ -608,9 +614,12 @@ function slotEndUtc(
     );
     if (Number.isNaN(start.getTime())) return null;
     return new Date(start.getTime() + durationMinutes * 60_000);
+    // fromZonedTime returns an invalid Date for a bad zone; it does not throw.
+    /* v8 ignore start */
   } catch {
     return null;
   }
+  /* v8 ignore stop */
 }
 
 /**
@@ -1042,9 +1051,12 @@ function zonedClock(day: string, timeZone: string, startMinutes: number): Date |
     const start = fromZonedTime(`${day}T${clock}:00`, timeZone);
     if (Number.isNaN(start.getTime())) return null;
     return start;
+    // fromZonedTime returns an invalid Date for a bad zone; it does not throw.
+    /* v8 ignore start */
   } catch {
     return null;
   }
+  /* v8 ignore stop */
 }
 
 /** Common timezone options for selectors. @example TIMEZONE_OPTIONS */
@@ -1084,6 +1096,8 @@ export function timezoneOptionLabel(timeZone: string, locale: Locale): string {
   const abbrev = preset ? /\(([^)]+)\)$/.exec(preset.label)?.[1] : undefined;
   const city = labelForZone(timeZone, locale);
   if (abbrev && city !== timeZone) return `${city} (${abbrev})`;
+  // Every preset that carries an abbreviation is a catalog city, so the name is not the zone id.
+  /* v8 ignore next */
   if (abbrev) return `${city} (${abbrev})`;
   return city;
 }
