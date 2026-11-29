@@ -46,7 +46,7 @@ export function TimeDiffClocks({
   const diff = now ? offsetMinutes(cityB.timeZone, now) - offsetMinutes(cityA.timeZone, now) : null;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2" data-testid="live-clocks">
       <ClockCard name={nameA} timeZone={cityA.timeZone} now={now} locale={locale} />
       <ClockCard name={nameB} timeZone={cityB.timeZone} now={now} locale={locale} />
       <p className="sm:col-span-2 text-sm font-medium text-emerald-800 dark:text-emerald-200">

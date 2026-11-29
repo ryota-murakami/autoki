@@ -12,8 +12,11 @@
 
 # testing
 /coverage
+/coverage-e2e/
+/coverage-raw/
 /test-results/
 /playwright-report/
+/playwright-report-visual/
 /blob-report/
 /playwright/.cache/
 

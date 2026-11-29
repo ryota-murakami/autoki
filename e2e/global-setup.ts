@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import net from "node:net";
-import { E2E_PORT, e2eDatabaseUrl, repoRoot } from "./db/env";
+import { e2eDatabaseUrl, e2ePort, repoRoot } from "./db/env";
 import { resetE2eDatabase } from "./db/reset";
 import { BASELINE_EVENT_ID } from "./fixtures/baseline";
 
@@ -17,9 +17,10 @@ import { BASELINE_EVENT_ID } from "./fixtures/baseline";
 export default async function globalSetup(): Promise<() => Promise<void>> {
   await resetE2eDatabase();
   // `npm run dev` binds the same port. Reusing it would test the wrong database.
-  if (!(await portIsFree(E2E_PORT))) {
+  const port = e2ePort();
+  if (!(await portIsFree(port))) {
     throw new Error(
-      `E2E refused: port ${E2E_PORT} is already in use. Stop npm run dev and retry.`,
+      `E2E refused: port ${port} is already in use. Stop npm run dev and retry.`,
     );
   }
 
@@ -29,7 +30,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       ...process.env,
       TURSO_DATABASE_URL: e2eDatabaseUrl(),
       TURSO_AUTH_TOKEN: "",
-      E2E_PORT: String(E2E_PORT),
+      E2E_PORT: String(port),
+      // Maps in the E2E build only. Vercel never sets this.
+      E2E_COVERAGE: process.env.E2E_COVERAGE === "0" ? "0" : "1",
+      ANALYTICS_API_KEY: process.env.ANALYTICS_API_KEY || "e2e-analytics-key",
     },
     detached: true,
     stdio: "inherit",
@@ -75,7 +79,7 @@ function portIsFree(port: number): Promise<boolean> {
  * @param child - Server process. An early exit fails the wait.
  */
 async function waitForFixture(child: ChildProcess): Promise<void> {
-  const url = `http://127.0.0.1:${E2E_PORT}/api/events/${BASELINE_EVENT_ID}`;
+  const url = `http://127.0.0.1:${e2ePort()}/api/events/${BASELINE_EVENT_ID}`;
   const deadline = Date.now() + 600_000;
   let last = "no response";
   while (Date.now() < deadline) {

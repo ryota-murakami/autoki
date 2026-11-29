@@ -1,4 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+import { expect, test } from "./fixtures/coverage";
+import { flushTracked, trackPage } from "./fixtures/coverage";
 import { submitCreateForm, withInternalFlag } from "./schedule-flow";
 
 type AnswerDoneCopy = {
@@ -89,6 +91,7 @@ async function answerAndOpenCreate(
   });
   try {
     const guestPage = await guest.newPage();
+    await trackPage(guestPage);
     await guestPage.goto(withInternalFlag(shareUrl));
     await guestPage.getByLabel(copy.answerNameLabel).fill("E2E回答者");
     // Five yeses make five recommended times, which used to push the link down.
@@ -127,6 +130,7 @@ async function answerAndOpenCreate(
     await expect(guestPage.locator("html")).toHaveAttribute("lang", copy.lang);
     await expect(guestPage.getByText(copy.copiedWelcome, { exact: true })).toBeVisible();
   } finally {
+    await flushTracked(test.info());
     await guest.close();
   }
 }
@@ -259,6 +263,7 @@ async function answerAttendanceAndOpenCreate(
   });
   try {
     const guestPage = await guest.newPage();
+    await trackPage(guestPage);
     await guestPage.goto(withInternalFlag(shareUrl));
     await guestPage.getByRole("button", { name: copy.attendLabel, exact: true }).click();
     await guestPage.getByLabel(copy.answerNameLabel).fill("E2E回答者");
@@ -304,6 +309,7 @@ async function answerAttendanceAndOpenCreate(
     await expect(guestPage.locator("html")).toHaveAttribute("lang", copy.lang);
     await expect(guestPage.getByText(copy.copiedWelcome, { exact: true })).toBeVisible();
   } finally {
+    await flushTracked(test.info());
     await guest.close();
   }
 }

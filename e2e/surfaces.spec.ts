@@ -1,0 +1,111 @@
+import { expect, flushTracked, test, trackPage } from "./fixtures/coverage";
+import { publicPaths } from "./public-paths";
+
+test("switches the marketing page to English and Korean", async ({ page }) => {
+  // Arrange
+  await page.goto("/?internal=1");
+
+  // Act
+  await page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "English" }).click();
+
+  // Assert
+  await expect(page).toHaveURL(/\/en/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  // Act
+  await page.getByRole("navigation", { name: "Language" }).getByRole("link", { name: "한국어" }).click();
+
+  // Assert
+  await expect(page).toHaveURL(/\/ko/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+});
+
+test("offers English to a non-Japanese browser and remembers close", async ({ browser }) => {
+  // Arrange — the default context is ja-JP, which hides the banner
+  const context = await browser.newContext({ locale: "en-US", timezoneId: "Asia/Tokyo" });
+  const page = await context.newPage();
+  await trackPage(page);
+  try {
+    // Act
+    await page.goto("/?internal=1");
+
+    // Assert
+    const banner = page.getByTestId("english-version-banner");
+    await expect(banner).toBeVisible();
+    await expect(banner.getByRole("link", { name: /English version available/ })).toBeVisible();
+    await banner.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(banner).toHaveCount(0);
+  } finally {
+    await flushTracked(test.info(), page);
+    await context.close();
+  }
+});
+
+test("welcomes a Product Hunt visit", async ({ page }) => {
+  // Arrange / Act
+  await page.goto("/?ref=producthunt&internal=1");
+
+  // Assert
+  await expect(page.getByTestId("product-hunt-welcome")).toBeVisible();
+  await expect(page.getByText("Hi Product Hunt", { exact: false })).toBeVisible();
+});
+
+test("answers the sample demo without creating an event", async ({ page }) => {
+  // Arrange
+  await page.goto("/demo?internal=1");
+
+  // Act
+  await page.getByLabel("表示名").fill("E2Eデモ");
+  await page.locator("[data-answer-state='unanswered']").first().click();
+  await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
+
+  // Assert — the demo never leaves the page
+  await expect(page).toHaveURL(/\/demo/);
+  await expect(page.getByText("E2Eデモ", { exact: true })).toBeVisible();
+});
+
+test("adds a city on the meeting planner and shows a time-difference pair", async ({ page }) => {
+  // Arrange
+  await page.goto("/jisa/keisan?date=2026-11-15&tz=Asia/Tokyo,America/New_York&internal=1");
+
+  // Act
+  await page.getByRole("button", { name: "都市を追加", exact: true }).click();
+
+  // Assert
+  await expect(page.getByLabel("都市 3")).toBeVisible();
+
+  // Act — a catalog pair renders the frozen clocks
+  const pair = publicPaths().find((pathname) => pathname.startsWith("/jisa/") && pathname !== "/jisa/keisan");
+  expect(pair).toBeTruthy();
+  await page.goto(`${pair}?internal=1`);
+  await expect(page.getByTestId("live-clocks")).toBeVisible();
+});
+
+test("copies a diary link and renders the English diary", async ({ page, context }) => {
+  // Arrange
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const post = publicPaths().find((pathname) => pathname.startsWith("/blog/") && pathname !== "/blog");
+  expect(post).toBeTruthy();
+
+  // Act
+  await page.goto(`${post}?internal=1`);
+  await page.getByRole("button", { name: "リンクをコピー", exact: true }).click();
+
+  // Assert
+  await expect(page.getByRole("button", { name: "コピーしました", exact: true })).toBeVisible();
+
+  // Act / Assert
+  await page.goto("/en/blog?internal=1");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.goto("/ko/blog?internal=1");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+});
+
+test("shows the not-found page", async ({ page }) => {
+  // Act
+  const response = await page.goto("/this-page-is-missing?internal=1");
+
+  // Assert
+  expect(response?.status()).toBe(404);
+  await expect(page.locator("body")).toBeVisible();
+});

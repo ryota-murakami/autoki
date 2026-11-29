@@ -59,13 +59,13 @@ export function rangeEvent(input: {
  * @returns `availabilities.slots` text.
  * @throws When the event would render an empty grid.
  */
-export function answerSlots(event: NewEvent, state: "yes" | "no"): string {
+export function answerSlots(event: NewEvent, state: "yes" | "no" | "maybe"): string {
   const keys = generateSlotKeys(event);
   // An empty grid would 404 the results table and hide a bad fixture day.
   if (keys.length === 0) {
     throw new Error(`Fixture event ${event.id} has no slots`);
   }
-  const slots: Record<string, "yes" | "no"> = {};
+  const slots: Record<string, "yes" | "no" | "maybe"> = {};
   for (const key of keys) {
     slots[key] = state;
   }
@@ -86,7 +86,7 @@ export function answerRow(input: {
   id: string;
   event: NewEvent;
   displayName: string;
-  state: "yes" | "no";
+  state: "yes" | "no" | "maybe";
   createdAt: string;
 }): NewAvailability {
   return {

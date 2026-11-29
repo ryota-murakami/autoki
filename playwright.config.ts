@@ -1,27 +1,49 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_PORT } from "./e2e/db/env";
+import { e2ePort } from "./e2e/db/env";
 
-const baseURL = `http://127.0.0.1:${E2E_PORT}`;
+const parallel = Boolean(process.env.E2E_PARALLEL_MODE);
+const port = e2ePort();
+const baseURL = `http://127.0.0.1:${port}`;
+const workers = process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 1;
 
 /**
  * Chromium end-to-end tests against a production Next server.
  *
- * `pnpm test:e2e` starts this. The server is not part of `pnpm build`,
- * because Vercel cannot launch a browser. {@link globalSetup} deletes
- * `data/e2e.db`, applies the Drizzle migrations, loads a fixture set, then
- * starts the server. Playwright's webServer hook is intentionally unused:
- * it would boot the app before that reset.
+ * `pnpm test:e2e` starts the parallel orchestrator, which sets
+ * `E2E_PARALLEL_MODE` and one port per shard. A serial run uses
+ * {@link globalSetup}, which deletes the libsql file, applies the Drizzle
+ * migrations, loads a fixture set, then starts the server. Playwright's
+ * webServer hook is intentionally unused: it would boot the app before
+ * that reset.
+ *
+ * Visual specs live under `e2e/visual` and use `playwright.visual.config.ts`.
  */
 export default defineConfig({
   testDir: "./e2e",
-  globalSetup: "./e2e/global-setup.ts",
-  fullyParallel: false,
-  workers: 1,
+  testIgnore: ["**/visual/**"],
+  // Shards share a machine. A shared test-results directory deletes traces
+  // out from under another worker.
+  outputDir: `test-results/shard-${process.env.SHARD_INDEX || "serial"}`,
+  globalSetup: parallel ? undefined : "./e2e/global-setup.ts",
+  fullyParallel: true,
+  workers: Number.isInteger(workers) && workers > 0 ? workers : 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"]],
+  reporter: [
+    ["list"],
+    ["blob", { outputDir: `blob-report/shard-${process.env.SHARD_INDEX || "1"}` }],
+    [
+      "html",
+      {
+        open: "never",
+        outputFolder: parallel
+          ? `playwright-report/shard-${process.env.SHARD_INDEX || "1"}`
+          : "playwright-report",
+      },
+    ],
+  ],
   use: {
     ...devices["Desktop Chrome"],
     baseURL,

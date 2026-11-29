@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures/coverage";
 import {
   BASELINE_EVENT_ID,
   BASELINE_NO_NAME,

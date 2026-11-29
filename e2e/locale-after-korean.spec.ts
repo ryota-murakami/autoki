@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures/coverage";
 import { submitCreateForm } from "./schedule-flow";
 
 test("opens the Japanese created page when /create is submitted after visiting /ko", async ({ page }) => {

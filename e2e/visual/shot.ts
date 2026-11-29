@@ -1,0 +1,63 @@
+import { expect, test as base, type Page } from "@playwright/test";
+import { FIXED_ISO } from "./clock";
+
+/**
+ * Visual tests with the browser clock pinned before the first navigation.
+ *
+ * Specs import `test` from here. The server clock is frozen separately by
+ * `scripts/e2e-freeze-time.mjs`. Functional specs do not use this fixture.
+ */
+export const test = base.extend({
+  page: async ({ page }, run) => {
+    await page.clock.setFixedTime(new Date(FIXED_ISO));
+    // The create form mounts a second submit bar when the real button leaves
+    // the viewport. A full-page shot scrolls, so the bar pops in halfway and
+    // the height changes between runs. No other screen observes intersections.
+    await page.addInitScript(() => {
+      class FrozenIntersectionObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      }
+      window.IntersectionObserver = FrozenIntersectionObserver as unknown as typeof IntersectionObserver;
+    });
+    await run(page);
+  },
+});
+
+export { expect };
+
+/**
+ * Wait for webfonts, then compare a full-page WebP.
+ *
+ * Live clocks and read-only share URLs are masked. The name must be unique
+ * inside the file because the snapshot path does not include the test title.
+ *
+ * @param page - Page already showing the state to keep.
+ * @param name - File stem, no extension. Slashes are not allowed.
+ */
+export async function shoot(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot(`${name}.webp`, {
+    fullPage: true,
+    mask: [page.getByTestId("live-clocks"), page.locator("input[readonly]")],
+    maskColor: "#808080",
+  });
+}
+
+/**
+ * Turn a pathname into a screenshot stem.
+ *
+ * `/` becomes `home`. Other slashes become `__` so one directory holds
+ * every public page.
+ *
+ * @param pathname - Path with no query.
+ * @returns A stem with no slashes.
+ */
+export function shotName(pathname: string): string {
+  if (pathname === "/") return "home";
+  return pathname.replace(/^\//, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/_+$/, "");
+}

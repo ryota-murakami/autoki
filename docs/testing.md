@@ -1,6 +1,6 @@
 # Testing
 
-`pnpm test` is the node:test unit suite under `src/lib`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser.
+`pnpm test` is the node:test unit suite under `src/lib`. `pnpm test:e2e` is Playwright in Chromium. E2E is not part of `pnpm build`, because a Vercel build cannot launch a browser. `pnpm test:visual` is the screenshot suite. It is also outside `pnpm build`.
 
 When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage.
 
@@ -10,20 +10,45 @@ Development uses a local libsql file, `file:./data/autoki.db`, when `TURSO_DATAB
 
 Do not point E2E at production Turso. Do not replace the database with an in-memory client, a stub, or a mock. The Playwright process opens the file, and the Next server reads that same file.
 
-`pnpm test:e2e` resets the file before the server starts:
+`pnpm test:e2e` runs `scripts/e2e-parallel.sh`. The script builds once with `E2E_COVERAGE=1` (source maps for this build only; Vercel does not set that), then for each shard:
 
-1. Delete `data/e2e.db` and its journal, WAL, and shared-memory sidecars.
+1. Delete `data/e2e-shard-N.db` and its journal, WAL, and shared-memory sidecars.
 2. Apply `drizzle/` with the Drizzle migrator.
 3. Insert the fixture set selected by `E2E_FIXTURE` (default `baseline`).
-4. Build and start `next start` on port 43123.
+4. Start `next start` on port `43122 + N` with `E2E_SKIP_BUILD=1`.
+5. Run `playwright test --shard=N/total`.
 
-The server is started from `e2e/global-setup.ts` after that reset. Playwright's `webServer` hook runs before global setup, so it is not used.
+Shards do not share a database file. The default is 4 shards and 1 worker per shard. One libsql file has one writer, so extra workers on the same shard wait on `busy_timeout` and are not the default. `pnpm test:e2e -- --shards 2` and `--workers 1` change that. `pnpm test:e2e:serial` is one server on port 43123 and `data/e2e.db`, started from `e2e/global-setup.ts`. Playwright's `webServer` hook runs before global setup, so it is not used.
 
-`pnpm e2e:db:reset` runs the same reset without Playwright. Use it to reproduce a failure by hand. `E2E_FIXTURE=crowd pnpm e2e:db:reset` loads the larger set.
+`pnpm e2e:db:reset` runs the same reset without Playwright. Use it to reproduce a failure by hand. `E2E_FIXTURE=crowd pnpm e2e:db:reset` loads the larger set. `E2E_DB_FILE=e2e-visual.db` or `e2e-shard-1.db` picks another allowed file.
 
-Port 43123 is also `npm run dev`. Stop the dev server before E2E, or the suite refuses to start.
+Port 43123 is also `npm run dev`. Stop the dev server before E2E, or the suite refuses to start. Shard 1 uses that port. Later shards use 43124 and up.
 
-Specs create events by using the pages. They do not insert rows to skip a step. Fixtures are only the prerequisite data. Open those rows in the browser, as `e2e/fixture-results.spec.ts` does. Titles in fixtures and in specs start with `[test]`, and specs open pages with `?internal=1`, so analytics rows stay internal. The file never leaves the machine.
+Specs create events by using the pages or `POST /api/events`. They do not insert rows to skip a step. The browser's rate-limit address is shared, and create allows 10 requests a minute, so extra events in `e2e/api.spec.ts` send a distinct `x-forwarded-for`. Fixtures are only the prerequisite data. Open those rows in the browser, as `e2e/fixture-results.spec.ts` does. Titles in fixtures and in specs start with `[test]`, and specs open pages with `?internal=1`, so analytics rows stay internal. The file never leaves the machine.
+
+## Coverage
+
+`pnpm test:e2e` collects V8 coverage from Chromium and from the Next server (`NODE_V8_COVERAGE`). After the servers exit, `scripts/e2e-coverage-report.mjs` merges both into `coverage-e2e/`. Open `coverage-e2e/istanbul/index.html`. `coverage-e2e/gaps.md` lists files under `src/app`, `src/components`, and `src/lib` that never loaded, and files under 100% lines, branches, or functions. Chromium's bytes are mapped back onto `src/` by `scripts/e2e-browser-coverage.mjs`, because Turbopack emits one-line bundles whose branch maps do not line up. A client file whose server branch map is entirely uncovered drops that branch map. Static pages and `llms.txt` run during `next build`, so a later request does not execute them again. Nothing is marked `v8 ignore` to hide a miss. Set `E2E_COVERAGE=0` to skip the files. The visual suite does not collect them.
+
+## Visual regression
+
+`pnpm test:visual` uses `playwright.visual.config.ts` and `expect(page).toHaveScreenshot()`. It does not mock API responses. It resets `data/e2e-visual.db`, starts `next start` on port 43223, and freezes `Date` at `2026-11-15T00:00:00.000Z` in the server and in the browser. Live clocks (`data-testid="live-clocks"`) and read-only inputs are masked. `e2e/visual/screenshot.css` disables animation and keeps sticky boxes in normal flow so a full-page shot does not paint the header twice. The create form's offscreen submit bar is not observed during a shot, because scrolling the page to stitch it would mount the bar halfway through. Screenshots wait for `document.fonts.ready`. Projects are desktop 1440×900 and mobile 390×844. The default is 4 workers. This VM has 4 CPUs; 4 workers finished a clean compare, and more workers than CPUs were not used.
+
+Baselines are committed under `e2e/visual/__screenshots__/linux/`. They match this Linux image and Playwright's Chrome for Testing (Playwright 1.65.1, Chromium 159.0.8154.6). `pnpm test:visual` fails on any other OS instead of writing a new tree. `maxDiffPixels` is 0.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm test:visual` | Compare. Does not update baselines |
+| `pnpm test:visual:init` | Write baselines that are missing |
+| `pnpm test:visual:update` | Replace baselines that differ |
+| `pnpm test:visual:report` | Open `playwright-report-visual/index.html` |
+| `pnpm release:check` | The same compare, as the pre-push gate |
+
+Before pushing `main`, run `pnpm test:visual` on Linux. If the HTML report shows a diff, open `playwright-report-visual/index.html` and look at every image. Update baselines with `pnpm test:visual:update` and commit them only when every diff is an intended change. If any diff is not intended, do not update and do not push.
+
+## CI
+
+`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, uploads blob reports and coverage inputs, then merges the HTML report and the coverage report. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase. Each job has its own `data/e2e.db`.
 
 ## Fixture sets
 
@@ -31,7 +56,7 @@ Sets live in `e2e/fixtures/` and are registered in `e2e/fixtures/index.ts`.
 
 | `E2E_FIXTURE` | Rows |
 | --- | --- |
-| `baseline` (default) | One event, `e2eFixEvt01`, with two answers |
-| `crowd` | The baseline event, plus 20 events with 30 answers each |
+| `baseline` (default) | `e2eFixEvt01` with two answers, plus read-only rows for an empty grid, a confirmed time, attendance, maybe on and off, settings, answering, and slot edits |
+| `crowd` | The baseline rows, plus 20 events with 30 answers each |
 
 Add a set by putting a `FixtureSet` in a new file and adding a key to the registry. A reset with the same name inserts the same ids, titles, slot JSON, and timestamps.

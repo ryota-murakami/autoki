@@ -1,4 +1,5 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { flushTracked, trackPage } from "./fixtures/coverage";
 
 export type ScheduleCopy = {
   /** Path of the create form, including the locale prefix. */
@@ -101,8 +102,10 @@ export async function createAnswerAndOpenResults(
     timezoneId: "Asia/Tokyo",
     locale: copy.guestLocale,
   });
+  let guestPage: Page | undefined;
   try {
-    const guestPage = await guest.newPage();
+    guestPage = await guest.newPage();
+    await trackPage(guestPage);
     await guestPage.goto(withInternalFlag(shareUrl));
     await guestPage.getByLabel(copy.answerNameLabel).fill(participantName);
     const cell = guestPage.locator("[data-answer-state='unanswered']").first();
@@ -113,6 +116,8 @@ export async function createAnswerAndOpenResults(
       guestPage.getByRole("heading", { name: copy.answerDoneLabel, exact: true }),
     ).toBeVisible();
   } finally {
+    // The organizer page stays tracked. Only the guest is about to close.
+    if (guestPage) await flushTracked(test.info(), guestPage);
     await guest.close();
   }
 

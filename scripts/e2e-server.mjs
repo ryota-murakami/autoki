@@ -1,7 +1,10 @@
 import { spawn } from "node:child_process";
+import path from "node:path";
 import { createClient } from "@libsql/client";
 
 const port = process.env.E2E_PORT ?? "43123";
+const coverageOn = process.env.E2E_COVERAGE !== "0";
+const shardIndex = process.env.E2E_SHARD_INDEX || "0";
 
 /**
  * Refuse to boot when this process could reach production Turso.
@@ -15,14 +18,13 @@ const port = process.env.E2E_PORT ?? "43123";
 function assertLocalDatabase() {
   const url = process.env.TURSO_DATABASE_URL ?? "";
   const localFile =
-    url.startsWith("file:") &&
-    url.endsWith("/data/e2e.db") &&
+    /^file:.*\/data\/e2e(?:-shard-\d+|-visual)?\.db$/.test(url) &&
     !url.includes("turso") &&
     !url.includes("memory");
-  // `libsql://` and `:memory:` are not this server.
+  // `libsql://` and `:memory:` are not this server. Shard copies stay under data/.
   if (!localFile) {
     console.error(
-      `E2E refused: TURSO_DATABASE_URL must be the local e2e file, got ${url || "(unset)"}`,
+      `E2E refused: TURSO_DATABASE_URL must be a local data/e2e*.db file, got ${url || "(unset)"}`,
     );
     process.exit(1);
   }
@@ -71,9 +73,9 @@ async function assertMigrated() {
  * await run("node_modules/.bin/next", ["build"]);
  * ```
  */
-function run(command, args) {
+function run(command, args, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: "inherit" });
+    const child = spawn(command, args, { stdio: "inherit", env });
     child.on("error", reject);
     child.on("exit", (code, signal) => {
       if (code === 0) {
@@ -85,14 +87,55 @@ function run(command, args) {
   });
 }
 
+/**
+ * Exit on SIGTERM so Node writes `NODE_V8_COVERAGE` before the process group dies.
+ *
+ * Playwright's teardown signals this process. The default signal death skips
+ * the coverage flush. {@link globalSetup} sends SIGTERM to the group.
+ */
+process.on("SIGTERM", () => {
+  process.exit(0);
+});
+
 assertLocalDatabase();
 console.log(`E2E database: ${process.env.TURSO_DATABASE_URL}`);
 await assertMigrated();
-await run("node_modules/.bin/next", ["build"]);
-await run("node_modules/.bin/next", [
-  "start",
-  "--hostname",
-  "127.0.0.1",
-  "--port",
-  port,
-]);
+
+if (process.env.E2E_SKIP_BUILD === "1") {
+  console.log("E2E skip build (reusing .next)");
+} else {
+  const buildEnv = {
+    ...process.env,
+    // Source maps for this build only. Unset on Vercel.
+    E2E_COVERAGE: coverageOn ? "1" : "0",
+  };
+  await run("node_modules/.bin/next", ["build"], buildEnv);
+}
+
+const startEnv = { ...process.env };
+if (coverageOn) {
+  const coverageDir =
+    process.env.NODE_V8_COVERAGE ||
+    path.join(process.cwd(), "coverage-raw", "v8-server", `shard-${shardIndex}`);
+  startEnv.NODE_V8_COVERAGE = coverageDir;
+  const flush = path.resolve("scripts/e2e-coverage-flush.mjs");
+  startEnv.NODE_OPTIONS = [startEnv.NODE_OPTIONS, "--enable-source-maps", `--import ${flush}`]
+    .filter(Boolean)
+    .join(" ");
+  console.log(`E2E server coverage: ${coverageDir}`);
+}
+// Freeze only the running server. The build above keeps the real clock.
+if (process.env.E2E_FREEZE_TIME === "1") {
+  const freeze = path.resolve("scripts/e2e-freeze-time.mjs");
+  startEnv.NODE_OPTIONS = [startEnv.NODE_OPTIONS, `--import ${freeze}`].filter(Boolean).join(" ");
+  console.log(`E2E clock frozen via ${freeze}`);
+}
+if (!startEnv.ANALYTICS_API_KEY) {
+  startEnv.ANALYTICS_API_KEY = "e2e-analytics-key";
+}
+
+await run(
+  "node_modules/.bin/next",
+  ["start", "--hostname", "127.0.0.1", "--port", port],
+  startEnv,
+);

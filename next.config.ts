@@ -8,7 +8,22 @@ const CANONICAL_ORIGIN = "https://autoki.app";
  */
 const CANONICAL_REDIRECT_HOSTS = ["www.autoki.app", "autoki-alpha.vercel.app"];
 
+/**
+ * Source maps for the E2E server only.
+ *
+ * `scripts/e2e-server.mjs` sets `E2E_COVERAGE=1` before `next build`.
+ * Vercel does not, so production bundles stay as they are. The maps let
+ * the Playwright coverage report point at `src/` instead of minified chunks.
+ */
+const e2eCoverage = process.env.E2E_COVERAGE === "1";
+
 const nextConfig: NextConfig = {
+  ...(e2eCoverage
+    ? {
+        productionBrowserSourceMaps: true,
+        experimental: { serverSourceMaps: true },
+      }
+    : {}),
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   // Diary Markdown is read with `fs` at request time if a route is not fully
   // static. Keep `content/blog` in those server traces.

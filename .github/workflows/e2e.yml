@@ -1,0 +1,123 @@
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build with E2E source maps
+        run: npx next build
+        env:
+          E2E_COVERAGE: "1"
+
+      - name: Run E2E tests (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          E2E_COVERAGE: "1"
+          E2E_SKIP_BUILD: "1"
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          E2E_SHARD_INDEX: ${{ matrix.shardIndex }}
+          ANALYTICS_API_KEY: e2e-analytics-key
+
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload coverage inputs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: coverage-e2e-${{ matrix.shardIndex }}
+          path: coverage-raw
+          if-no-files-found: ignore
+          retention-days: 7
+
+  merge-reports:
+    needs: e2e-tests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Download blob reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: blob-report-*
+          path: blob-report
+          merge-multiple: true
+
+      - name: Download coverage inputs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: coverage-e2e-*
+          path: coverage-e2e-shards
+          merge-multiple: false
+
+      - name: Merge Playwright reports
+        run: npx playwright merge-reports --reporter html ./blob-report
+
+      - name: Merge coverage
+        run: |
+          mkdir -p coverage-raw/browser coverage-raw/v8-server
+          find coverage-e2e-shards -type f -path '*/browser/*.json' -exec cp {} coverage-raw/browser/ \;
+          find coverage-e2e-shards -type d -path '*/v8-server/shard-*' -print0 | while IFS= read -r -d '' dir; do
+            name="$(basename "$dir")"
+            parent="$(basename "$(dirname "$(dirname "$dir")")")"
+            mkdir -p "coverage-raw/v8-server/${parent}-${name}"
+            cp -a "$dir"/. "coverage-raw/v8-server/${parent}-${name}/"
+          done
+          node scripts/e2e-coverage-report.mjs
+
+      - name: Upload HTML reports
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: e2e-reports
+          path: |
+            playwright-report
+            coverage-e2e
+          retention-days: 14

@@ -1,0 +1,25 @@
+/* Applied only while Playwright takes a screenshot. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+
+/*
+ * Full-page shots paint `position: sticky` twice. Forcing those boxes
+ * back into the flow keeps the header and the submit bar in one place.
+ */
+.sticky,
+.fixed,
+[class~="sticky"],
+[class~="fixed"] {
+  position: static !important;
+}
+
+nextjs-portal,
+[data-sonner-toaster],
+[data-testid="notification-toast"] {
+  visibility: hidden !important;
+}

@@ -270,7 +270,15 @@ let initPromise: Promise<void> | null = null;
 export async function ensureDb(): Promise<LibSQLDatabase<typeof schema>> {
   const database = getDb();
   if (!initPromise) {
-    initPromise = initializeSchema(client!).catch((error) => {
+    initPromise = (async () => {
+      const url = process.env.TURSO_DATABASE_URL ?? "";
+      // Shard workers share one libsql file. Wait out a writer instead of
+      // failing the request. Remote Turso does not use this file URL.
+      if (url.includes("/data/e2e")) {
+        await client!.execute("PRAGMA busy_timeout = 5000");
+      }
+      await initializeSchema(client!);
+    })().catch((error) => {
       // Drop the rejected promise so the next request can retry init.
       initPromise = null;
       throw error;

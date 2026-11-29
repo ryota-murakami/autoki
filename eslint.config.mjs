@@ -15,7 +15,9 @@ const eslintConfig = defineConfig([
     // Playwright writes these while `pnpm test:e2e` runs. `pnpm build` lints afterwards.
     "test-results/**",
     "playwright-report/**",
+    "playwright-report-visual/**",
     "blob-report/**",
+    "coverage-e2e/**",
   ]),
 ]);
 

@@ -30,8 +30,8 @@ export async function resetE2eDatabase(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<FixtureSet> {
   const set = fixtureSet(fixtureNameFromEnv(env));
-  const filePath = e2eDatabasePath();
-  const url = e2eDatabaseUrl();
+  const filePath = e2eDatabasePath(env);
+  const url = e2eDatabaseUrl(env);
   assertE2eDatabaseUrl(url);
 
   mkdirSync(path.dirname(filePath), { recursive: true });
@@ -46,6 +46,8 @@ export async function resetE2eDatabase(
     await migrate(db, { migrationsFolder: path.join(repoRoot(), "drizzle") });
     // Enforce the foreign key the migration declared, on this connection only.
     await client.execute("PRAGMA foreign_keys = ON");
+    // Readers in other connections can run while one writer commits.
+    await client.execute("PRAGMA journal_mode = WAL");
     await db.insert(events).values(set.events);
     await db.insert(availabilities).values(set.availabilities);
 
