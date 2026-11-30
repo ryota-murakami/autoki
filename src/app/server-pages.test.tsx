@@ -439,6 +439,60 @@ describe("guide pages", () => {
     assert.throws(() => html(missingPage), isNotFound);
   });
 
+  it("shows クリスマス会 and 帰省中の集まり with their own titles and create templates", async () => {
+    // Arrange / Act
+    const index = html(JaUseIndex());
+    const christmas = html(await JaUse({ params: Promise.resolve({ slug: "christmas" }) }));
+    const kisei = html(await JaUse({ params: Promise.resolve({ slug: "kisei" }) }));
+    const bonenkai = html(await JaUse({ params: Promise.resolve({ slug: "bonenkai" }) }));
+    const shinnenkai = html(await JaUse({ params: Promise.resolve({ slug: "shinnenkai" }) }));
+    const dosokai = html(await JaUse({ params: Promise.resolve({ slug: "dosokai" }) }));
+    const christmasMeta = await jaUseMetadata({ params: Promise.resolve({ slug: "christmas" }) });
+    const kiseiMeta = await jaUseMetadata({ params: Promise.resolve({ slug: "kisei" }) });
+
+    // Assert — the index and the neighboring year-end guides link to both new pages
+    assert.match(index, /href="\/tsukaikata\/christmas"/);
+    assert.match(index, /href="\/tsukaikata\/kisei"/);
+    assert.match(christmas, /<h1[^>]*>クリスマス会の日程調整<\/h1>/);
+    assert.match(christmas, /href="\/create\?template=christmas"/);
+    assert.match(christmas, /プレゼント交換の予算もここで決められますか？/);
+    assert.match(christmas, /href="\/tsukaikata\/kisei"/);
+    assert.match(kisei, /<h1[^>]*>帰省中に地元の友達と会う日程調整<\/h1>/);
+    assert.match(kisei, /href="\/create\?template=kisei"/);
+    assert.match(kisei, /href="\/tsukaikata\/dosokai"/);
+    assert.match(kisei, /同窓会や、少人数の飲みとどう違いますか？/);
+    assert.match(bonenkai, /href="\/tsukaikata\/christmas"/);
+    assert.match(bonenkai, /href="\/tsukaikata\/kisei"/);
+    assert.match(shinnenkai, /href="\/tsukaikata\/christmas"/);
+    assert.match(shinnenkai, /href="\/tsukaikata\/kisei"/);
+    assert.match(dosokai, /href="\/tsukaikata\/christmas"/);
+    assert.match(dosokai, /href="\/tsukaikata\/kisei"/);
+    assert.ok(jaUseParams().some((item) => item.slug === "christmas"));
+    assert.ok(jaUseParams().some((item) => item.slug === "kisei"));
+    assert.deepEqual(christmasMeta.title, {
+      absolute: "クリスマス会の日程調整 — 登録不要・無料で空き時間を集める｜あうとき",
+    });
+    assert.equal(
+      christmasMeta.description,
+      "クリスマス会やクリスマスパーティーの候補日を共有して、参加できる午後を集めます。12月前半の土日が入った状態で始められます。登録不要、無料。",
+    );
+    assert.equal(christmasMeta.alternates?.canonical, "/tsukaikata/christmas");
+    assert.equal(christmasMeta.alternates?.languages?.ja, "/tsukaikata/christmas");
+    assert.equal(christmasMeta.alternates?.languages?.en, undefined);
+    assert.equal(christmasMeta.alternates?.languages?.["x-default"], "/tsukaikata/christmas");
+    assert.deepEqual(kiseiMeta.title, {
+      absolute: "帰省中に地元の友達と会う日程調整 — 登録不要・無料｜あうとき",
+    });
+    assert.equal(
+      kiseiMeta.description,
+      "年末年始やお盆の帰省中に、地元の友達と会う候補日を共有します。12月29日〜1月3日が入った状態で始められます。登録不要、無料。",
+    );
+    assert.equal(kiseiMeta.alternates?.canonical, "/tsukaikata/kisei");
+    assert.equal(kiseiMeta.alternates?.languages?.ja, "/tsukaikata/kisei");
+    assert.equal(kiseiMeta.alternates?.languages?.en, undefined);
+    assert.equal(kiseiMeta.alternates?.languages?.["x-default"], "/tsukaikata/kisei");
+  });
+
   it("shows the time-difference index, one city pair, and the meeting planner", async () => {
     // Arrange
     const query = Promise.resolve({

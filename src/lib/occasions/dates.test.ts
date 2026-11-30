@@ -81,6 +81,79 @@ describe("resolveOccasionTemplate", () => {
     }
   });
 
+  it("fills early-December weekends for クリスマス会 and December 29–January 3 for 帰省中の集まり", () => {
+    // Arrange
+    const october = noon;
+    const afterChristmas = new Date("2026-12-21T12:00:00Z");
+    const obon = new Date("2026-08-10T12:00:00Z");
+
+    // Act
+    const christmas = resolveOccasionTemplate("christmas", "ja", october, "Asia/Tokyo");
+    const kisei = resolveOccasionTemplate("kisei", "ja", october, "Asia/Tokyo");
+    const laterChristmas = resolveOccasionTemplate("christmas", "ja", afterChristmas, "Asia/Tokyo");
+    const summerVisit = resolveOccasionTemplate("kisei", "ja", obon, "Asia/Tokyo");
+
+    // Assert — 2026-10-20 is a Tuesday, so the first December weekends are the 5th, 6th, 12th, and 13th.
+    assert.ok(christmas);
+    assert.equal(christmas.formTitle, "クリスマス会");
+    assert.deepEqual(christmas.specificDays, [
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-12",
+      "2026-12-13",
+    ]);
+    assert.equal(christmas.timeStartMinutes, 14 * 60);
+    assert.equal(christmas.timeEndMinutes, 18 * 60);
+    assert.ok(kisei);
+    assert.equal(kisei.formTitle, "帰省中の集まり");
+    assert.deepEqual(kisei.specificDays, [
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ]);
+    assert.equal(kisei.timeStartMinutes, 18 * 60);
+    assert.equal(kisei.timeEndMinutes, 21 * 60);
+    // December 21 is past the party window, so the form offers the next weekends.
+    assert.ok(laterChristmas);
+    assert.deepEqual(laterChristmas.specificDays, [
+      "2026-12-26",
+      "2026-12-27",
+      "2027-01-02",
+      "2027-01-03",
+    ]);
+    // August 10 is outside the year-end horizon. Obon dates are changed on the form.
+    assert.ok(summerVisit);
+    assert.deepEqual(summerVisit.specificDays, [
+      "2026-08-15",
+      "2026-08-16",
+      "2026-08-22",
+      "2026-08-23",
+    ]);
+  });
+
+  it("keeps Japanese and English copy only on the languages that have a page", () => {
+    // Arrange / Act / Assert
+    for (const occasion of OCCASIONS) {
+      const ja = occasionCopy(occasion.id, "ja");
+      const en = occasionCopy(occasion.id, "en");
+      if (occasion.ja) {
+        assert.ok(ja, occasion.id);
+        assert.equal(ja.cta, "この内容で作る");
+      } else {
+        assert.equal(ja, null, occasion.id);
+      }
+      if (occasion.en) {
+        assert.ok(en, occasion.id);
+        assert.equal(en.cta, "Start with this template");
+      } else {
+        assert.equal(en, null, occasion.id);
+      }
+    }
+  });
+
   it("uses the next Friday nights once December has passed, instead of waiting until next winter", () => {
     // Arrange
     const january = new Date("2026-01-10T12:00:00Z");

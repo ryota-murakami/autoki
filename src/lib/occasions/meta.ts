@@ -8,6 +8,8 @@ const MON_THU: Weekday[] = [1, 2, 3, 4];
 const TUE: Weekday[] = [2];
 const FRI_SAT: Weekday[] = [5, 6];
 const WEEKEND: Weekday[] = [6, 0];
+/** Every weekday. A span such as 12/29–1/3 is a date range, not a Friday-only plan. */
+const ALL_DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /**
  * Use-case catalog: slugs, form defaults, and which languages exist.
@@ -20,7 +22,7 @@ const WEEKEND: Weekday[] = [6, 0];
 export const OCCASIONS: OccasionMeta[] = [
   {
     id: "bonenkai",
-    related: ["nomikai", "shinnenkai", "kansogeikai", "hanil"],
+    related: ["christmas", "kisei", "nomikai", "shinnenkai", "kansogeikai", "hanil"],
     ja: {
       slug: "bonenkai",
       label: "忘年会",
@@ -83,8 +85,62 @@ export const OCCASIONS: OccasionMeta[] = [
     },
   },
   {
+    id: "christmas",
+    related: ["bonenkai", "kisei", "family", "club", "nomikai"],
+    ja: {
+      slug: "christmas",
+      label: "クリスマス会",
+      formTitle: "クリスマス会",
+      blurb: "12月前半の土日を候補にして、パーティーに来られる午後を集めます。",
+      timeStartMinutes: 14 * 60,
+      timeEndMinutes: 18 * 60,
+      slotDurationMinutes: 60,
+      dates: {
+        kind: "season-dows",
+        startMonth: 12,
+        startDay: 1,
+        endMonth: 12,
+        endDay: 20,
+        dows: WEEKEND,
+        limit: 4,
+        // Same reach as 忘年会, so an October visit still opens December weekends.
+        horizonDays: 200,
+        fallback: { kind: "next-dows", dows: WEEKEND, count: 4 },
+      },
+    },
+    en: null,
+    ko: null,
+  },
+  {
+    id: "kisei",
+    related: ["reunion", "christmas", "bonenkai", "shinnenkai", "family"],
+    ja: {
+      slug: "kisei",
+      label: "帰省中の集まり",
+      formTitle: "帰省中の集まり",
+      blurb: "年末年始やお盆の帰省で、地元にいる日が重なる時間を集めます。",
+      timeStartMinutes: 18 * 60,
+      timeEndMinutes: 21 * 60,
+      slotDurationMinutes: 60,
+      dates: {
+        kind: "season-dows",
+        startMonth: 12,
+        startDay: 29,
+        endMonth: 1,
+        endDay: 3,
+        dows: ALL_DAYS,
+        limit: 6,
+        // About four months. August Obon stays outside, so that visit uses the weekend fallback.
+        horizonDays: 120,
+        fallback: { kind: "next-dows", dows: WEEKEND, count: 4 },
+      },
+    },
+    en: null,
+    ko: null,
+  },
+  {
     id: "shinnenkai",
-    related: ["bonenkai", "nomikai", "family", "hanil"],
+    related: ["kisei", "christmas", "bonenkai", "nomikai", "family", "hanil"],
     ja: {
       slug: "shinnenkai",
       label: "新年会",
@@ -171,7 +227,7 @@ export const OCCASIONS: OccasionMeta[] = [
   },
   {
     id: "reunion",
-    related: ["family", "trip", "nomikai", "hanil"],
+    related: ["kisei", "christmas", "family", "trip", "nomikai", "hanil"],
     ja: {
       slug: "dosokai",
       label: "同窓会・クラス会",

@@ -548,6 +548,51 @@ describe("hreflang alternates", () => {
     );
   });
 
+  it("lists クリスマス会 and 帰省中の集まり in the sitemap without an English pair", () => {
+    // Arrange
+    const stamped = new Date("2026-11-30T00:00:00.000Z");
+
+    // Act
+    const entries = buildSitemapEntries("https://autoki.app", stamped);
+    const christmas = hreflangAlternates("/tsukaikata/christmas");
+    const kisei = hreflangAlternates("/tsukaikata/kisei");
+
+    // Assert — holiday-party stays paired with 忘年会, not with these guides
+    assert.equal(christmas.canonical, "/tsukaikata/christmas");
+    assert.equal(christmas.languages.ja, "/tsukaikata/christmas");
+    assert.equal(christmas.languages.en, undefined);
+    assert.equal(christmas.languages.ko, undefined);
+    assert.equal(christmas.languages["x-default"], "/tsukaikata/christmas");
+    assert.equal(kisei.canonical, "/tsukaikata/kisei");
+    assert.equal(kisei.languages.en, undefined);
+    assert.equal(kisei.languages["x-default"], "/tsukaikata/kisei");
+    assert.equal(pathForLocale("/tsukaikata/christmas", "en"), "/en/use-cases");
+    assert.equal(pathForLocale("/tsukaikata/kisei", "ko"), "/ko");
+    assert.equal(englishSuggestionHref("/tsukaikata/christmas", ""), "/en");
+    assert.equal(englishSuggestionHref("/tsukaikata/kisei", ""), "/en");
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/christmas"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/kisei"),
+      true,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/christmas"),
+      false,
+    );
+    assert.equal(
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/holiday-party"),
+      true,
+    );
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/christmas")?.alternates
+        .languages.en,
+      undefined,
+    );
+  });
+
   it("pairs Doodle and When2meet and leaves 調整さん and Rallly on one language", () => {
     // Arrange
     const stamped = new Date("2026-10-24T00:00:00.000Z");

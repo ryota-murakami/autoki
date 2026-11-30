@@ -68,6 +68,10 @@ describe("/llms.txt", () => {
     assert.equal(linked.includes(`${SITE}/ko/demo`), true);
     assert.equal(linked.includes(`${SITE}/demo`), true);
     assert.equal(linked.includes(`${SITE}/tsukaikata/bonenkai`), true);
+    assert.equal(linked.includes(`${SITE}/tsukaikata/christmas`), true);
+    assert.equal(linked.includes(`${SITE}/tsukaikata/kisei`), true);
+    assert.equal(body.includes("クリスマス会"), true);
+    assert.equal(body.includes("帰省中の集まり"), true);
     assert.equal(linked.includes(`${SITE}/en/use-cases/holiday-party`), true);
     assert.equal(linked.includes(`${SITE}/ko/use-cases`), true);
     assert.equal(linked.includes(`${SITE}/ko/use-cases/songnyeonhoe`), true);
