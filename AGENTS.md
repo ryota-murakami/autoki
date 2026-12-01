@@ -66,3 +66,5 @@ Visual baselines are Linux + Chromium only: Playwright 1.65.1, Chrome for Testin
 Before pushing `main`, run `pnpm test:visual` (or `pnpm release:check`) on Linux. Open `playwright-report-visual/index.html` when it fails. If every diff is an intended UI change, run `pnpm test:visual:update`, commit the new WebP files, and push. If any diff is not intended, do not update the baselines and do not push.
 
 When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage. 回答直後の作成導線はスクロールなしで見える位置を守る（成長施策・E2E で担保）。
+
+Analytics summary: `utm_source=planner` / `utm_medium=planner_cta` comes from {@link plannerCreateHref}, so that pair alone is not a crawler. One `page_view` with language `zh`, desktop, a country other than JP, and no `page_engage`, answer, or create is `suspectedCrawler` (the 2026-11-30 create fleet and the small `/ko` `/de` probes). ja, JP, mobile, `/e/...`, and anyone who engaged or answered stay.

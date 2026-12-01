@@ -88,7 +88,8 @@ export type DailySummary = {
   /**
    * Visitors whose whole day in the requested time zone was one direct
    * landing on a deep SEO page or the create form, over in
-   * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Left out of this day's human
+   * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, or one `zh` desktop page view
+   * outside Japan with no engage. Left out of this day's human
    * counters. Not included in `total`. On `totals`, this is distinct
    * visitors across the range, the same way `uniqueVisitors` is.
    */
@@ -591,6 +592,12 @@ function toBreakdown(
  * catches home and diary hits the quiet-page rule leaves in. A smaller group
  * stays, so a few real visitors of that language stay. Anyone who engaged
  * stays. Burst visitors stay in `suspectedAutomated` only.
+ * Separately, one visitor is enough when the day is a single `page_view`,
+ * the language is `zh`, the device is `desktop`, and the country is set and
+ * is not `JP`, with no `page_engage` and no click, input, answer, or create.
+ * {@link plannerCreateHref} writes `utm_source=planner`, so that pair is not
+ * the filter. A referrer does not keep this shape either. Japanese, Japan,
+ * mobile, a shared `/e/...` link, and anyone who engaged or answered stay.
  * `totals.suspectedCrawler` counts distinct visitors; each day counts that
  * day. `options.includeSuspected` (the summary route's `includeSuspected=1`)
  * puts both groups back into the human counters and still reports the counts.
@@ -1162,11 +1169,14 @@ type VisitorDayActivity = {
  * are within {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Language and country are
  * ignored for that landing. Burst visitors are skipped so a fleet is not
  * counted twice.
- * A second pass, {@link markDistributedCrawlerVisitors}, adds visitors whose
- * only event is one direct page view when many of them share a language and
- * device, the paths and countries are spread out, and nobody in that group
- * engaged. Home and diary are included there. The result is keyed by the day
- * in `tz`.
+ * A second pass, {@link markForeignZhDesktopBounces}, adds one visitor whose
+ * only event is a single `page_view` when the language is `zh`, the device
+ * is `desktop`, and the country is outside Japan. A referrer or UTM does not
+ * keep that day. A third pass, {@link markDistributedCrawlerVisitors}, adds
+ * visitors whose only event is one direct page view when many of them share
+ * a language and device, the paths and countries are spread out, and nobody
+ * in that group engaged. Home and diary are included there. The result is
+ * keyed by the day in `tz`.
  *
  * @param rows - Events already filtered to the requested range.
  * @param tz - Resolved time zone from {@link resolveTimeZone}.
@@ -1258,8 +1268,92 @@ function findSuspectedCrawlerByDay(
     byDay.set(bucket.date, visitors);
   }
 
+  markForeignZhDesktopBounces(activity, byDay);
   markDistributedCrawlerVisitors(activity, byDay);
   return byDay;
+}
+
+/**
+ * Answer page, in every locale.
+ *
+ * {@link isForeignZhDesktopBounce} calls this. A friend can open
+ * `/e/...` and leave before the engage beacon. Home and `/create`
+ * are not answer links.
+ *
+ * @param path - Path from {@link normalizeLandingPath}.
+ * @returns Whether the path is a shared event.
+ * @example
+ * ```ts
+ * isSharedAnswerPath("/en/e/abc");
+ * ```
+ */
+function isSharedAnswerPath(path: string): boolean {
+  return /^\/(?:(?:en|ko)\/)?e\/[^/]+/.test(path);
+}
+
+/**
+ * One zh desktop page view outside Japan, with no sign of a person.
+ *
+ * {@link markForeignZhDesktopBounces} calls this. The 2026-11-30 fleet
+ * landed on `/create` with the planner CTA, which
+ * {@link rowHasAcquisitionSignal} treats as a campaign, and on `/ko` or
+ * `/de` in groups smaller than {@link DISTRIBUTED_CRAWLER_MIN_VISITORS}.
+ * {@link plannerCreateHref} writes `utm_source=planner`, so the tag alone
+ * is not the filter. Japanese, Japan, mobile, a shared answer link, and
+ * any engage, click, input, answer, or create stay.
+ *
+ * @param bucket - One visitor's events on one calendar day.
+ * @returns Whether that day should be `suspectedCrawler`.
+ * @example
+ * ```ts
+ * isForeignZhDesktopBounce(bucket);
+ * ```
+ */
+function isForeignZhDesktopBounce(bucket: VisitorDayActivity): boolean {
+  // The leak is Chinese desktop. Other languages stay, including ja abroad.
+  if (bucket.language !== "zh") return false;
+  // Phones in the same language are people opening a link.
+  if (bucket.uaClass !== "desktop") return false;
+  // Japan, and a country Vercel could not resolve, stay.
+  if (!bucket.country || bucket.country === "JP") return false;
+  // The beacon, or any click, input, answer, or create, is a person.
+  if (bucket.engagePaths.length > 0 || bucket.meaningful > 0) return false;
+  // Opening a second URL the same day is browsing.
+  if (bucket.pageViews.length !== 1) return false;
+  const landing = bucket.pageViews[0];
+  // A single page view is what made this bucket a candidate.
+  /* v8 ignore next */
+  if (!landing) return false;
+  // Chat apps strip the referrer on `/e/...`. That open stays.
+  if (isSharedAnswerPath(normalizeLandingPath(pathFromRow(landing)))) return false;
+  return true;
+}
+
+/**
+ * Add zh desktop bounces outside Japan to the suspected set.
+ *
+ * {@link findSuspectedCrawlerByDay} calls this after quiet landings.
+ * One visitor is enough. A referrer or UTM, including the planner CTA,
+ * does not keep the day. Visitors already marked stay marked.
+ *
+ * @param activity - Per visitor-day buckets for the summary range.
+ * @param byDay - Suspected visitor ids keyed by `YYYY-MM-DD`. Updated in place.
+ * @returns Nothing. Matching visitor ids are added to `byDay`.
+ * @example
+ * ```ts
+ * markForeignZhDesktopBounces(activity, byDay);
+ * ```
+ */
+function markForeignZhDesktopBounces(
+  activity: Map<string, VisitorDayActivity>,
+  byDay: Map<string, Set<string>>,
+): void {
+  for (const bucket of activity.values()) {
+    if (!isForeignZhDesktopBounce(bucket)) continue;
+    const visitors = byDay.get(bucket.date) ?? new Set<string>();
+    visitors.add(bucket.visitorId);
+    byDay.set(bucket.date, visitors);
+  }
 }
 
 type DistributedCandidate = {

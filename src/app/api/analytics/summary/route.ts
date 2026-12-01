@@ -34,6 +34,10 @@ import {
  * page view and no engage, click, input, answer, or create, across at least
  * 3 paths and 4 countries, and no country is more than 70% of the group.
  * A smaller group stays. Home and `/e/...` stay unless that fleet check hits.
+ * One visitor is also `suspectedCrawler` when the day is a single page view,
+ * language `zh`, desktop, and a country other than JP, with no engage, click,
+ * input, answer, or create. `utm_source=planner` is the planner's own create
+ * link, so the tag alone is not the filter. ja, JP, mobile, and `/e/...` stay.
  * `includeSuspected=1` puts the two suspected groups back into those totals
  * and still reports the counts. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).
