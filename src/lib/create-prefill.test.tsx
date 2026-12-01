@@ -176,7 +176,7 @@ describe("source event prefill", () => {
     // Act
     const html = renderForm(<CreateEventForm search={search} seed={null} />);
 
-    // Assert
+    // Assert — empty title and the 09:00–10:00 window. The blank week can include 12月8日.
     assert.equal(parseCreatePrefill(search).from, null);
     assert.equal(createSeedFromPublicEvent(null, "ja"), null);
     assert.equal(createSeedFromPublicEvent({ error: "not_found" }, "ja"), null);
@@ -184,7 +184,7 @@ describe("source event prefill", () => {
     assert.match(html, /id="title"[^>]*value=""/);
     assert.match(html, /回答おつかれさま。登録なし・約1分で、次の集まりを作れます。/);
     assert.equal(html.includes("設定をコピーしました"), false);
-    assert.equal(html.includes("12月8日"), false);
+    assert.equal(html.includes("１２月８日ウェビナー"), false);
     assert.equal(selectValue(html, "timeStart"), "540");
     assert.equal(selectValue(html, "timeEnd"), "600");
   });
