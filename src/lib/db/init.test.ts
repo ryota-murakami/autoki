@@ -478,6 +478,72 @@ describe("schema version gate", () => {
     client.close();
   });
 
+  it("creates the tables when the schema version cannot be read", async () => {
+    // Arrange — the version pragma is rejected once, then the real client runs
+    const inner = createClient({ url: ":memory:" });
+    let versionReads = 0;
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql =
+              typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (sql === "PRAGMA user_version") {
+              versionReads += 1;
+              // The first read is the gate. Later reads belong to the test.
+              if (versionReads === 1) throw new Error("pragma rejected");
+            }
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act
+    const result = await applySchemaIfNeeded(client);
+    const tables = await inner.execute(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'events'",
+    );
+
+    // Assert — a rejected pragma still leaves a usable events table
+    assert.equal(result, "migrated");
+    assert.equal(tables.rows.length, 1);
+    inner.close();
+  });
+
+  it("leaves the tables in place when the schema version cannot be stamped", async () => {
+    // Arrange — the stamp write is the only statement that fails
+    const inner = createClient({ url: ":memory:" });
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql =
+              typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            if (sql.startsWith("PRAGMA user_version =")) {
+              throw new Error("stamp rejected");
+            }
+            return target.execute(statement);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+
+    // Act
+    await initializeSchema(client);
+    const tables = await inner.execute(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'events'",
+    );
+
+    // Assert
+    assert.equal(tables.rows.length, 1);
+    inner.close();
+  });
+
   it("does not run CREATE TABLE when a cold instance finds the schema version already current", async () => {
     // Arrange — the build migration already stamped this database
     const inner = createClient({ url: ":memory:" });
@@ -537,7 +603,9 @@ describe("schema version gate", () => {
     // Arrange
     const previousVercel = process.env.VERCEL;
     const previousUrl = process.env.TURSO_DATABASE_URL;
+    const previousToken = process.env.TURSO_AUTH_TOKEN;
     process.env.VERCEL = "1";
+    process.env.TURSO_AUTH_TOKEN = "test-token";
     process.env.TURSO_DATABASE_URL = "libsql://autoki-test.turso.io";
 
     try {
@@ -554,6 +622,9 @@ describe("schema version gate", () => {
       delete process.env.VERCEL;
       process.env.TURSO_DATABASE_URL = "libsql://autoki-test.turso.io";
       const localBuild = remoteSchemaTarget();
+      process.env.VERCEL = "1";
+      delete process.env.TURSO_AUTH_TOKEN;
+      const noToken = remoteSchemaTarget();
 
       // Assert
       assert.equal(libsql, "libsql://autoki-test.turso.io");
@@ -562,11 +633,14 @@ describe("schema version gate", () => {
       assert.equal(file, null);
       assert.equal(missing, null);
       assert.equal(localBuild, null);
+      assert.equal(noToken, null);
     } finally {
       if (previousVercel === undefined) delete process.env.VERCEL;
       else process.env.VERCEL = previousVercel;
       if (previousUrl === undefined) delete process.env.TURSO_DATABASE_URL;
       else process.env.TURSO_DATABASE_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.TURSO_AUTH_TOKEN;
+      else process.env.TURSO_AUTH_TOKEN = previousToken;
     }
   });
 });

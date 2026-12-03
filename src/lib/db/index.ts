@@ -319,7 +319,14 @@ export async function initializeSchema(databaseClient: Client): Promise<void> {
   }
 
   // Readers treat this value as "columns and indexes above are in place".
-  await databaseClient.execute(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  // A host that rejects the stamp still has the tables. The next boot runs
+  // this function again; every statement above is idempotent.
+  try {
+    await databaseClient.execute(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  } catch (error) {
+    // Keep the request alive. The next cold start repeats the idempotent init.
+    void error;
+  }
 }
 
 /**
@@ -329,12 +336,17 @@ export async function initializeSchema(databaseClient: Client): Promise<void> {
  * @returns SQLite `user_version`, or `0` when the row is missing.
  */
 async function readSchemaVersion(databaseClient: Client): Promise<number> {
-  const info = await databaseClient.execute("PRAGMA user_version");
-  const row = info.rows[0] as unknown as { user_version?: unknown } | undefined;
-  // libsql names the column. The index fallback is for a positional row.
-  /* v8 ignore next */
-  const raw = row?.user_version ?? (info.rows[0] as unknown as unknown[] | undefined)?.[0] ?? 0;
-  return Number(raw);
+  try {
+    const info = await databaseClient.execute("PRAGMA user_version");
+    const row = info.rows[0] as unknown as { user_version?: unknown } | undefined;
+    // libsql names the column. The index fallback is for a positional row.
+    /* v8 ignore next */
+    const raw = row?.user_version ?? (info.rows[0] as unknown as unknown[] | undefined)?.[0] ?? 0;
+    return Number(raw);
+  } catch {
+    // A host that rejects the pragma is treated as unstamped, then init runs.
+    return 0;
+  }
 }
 
 /**
@@ -368,7 +380,8 @@ export async function applySchemaIfNeeded(
  *
  * The build script calls this. Local `pnpm build` and E2E leave
  * `VERCEL` unset, so they never open the production database. A file URL
- * on Vercel is not Turso and is skipped too.
+ * on Vercel is not Turso and is skipped too. A build that has the URL but
+ * no auth token is skipped as well, so the deploy is not failed by a 401.
  *
  * @returns The remote URL, or null when this process must not migrate.
  * @example
@@ -381,6 +394,9 @@ export function remoteSchemaTarget(): string | null {
   if (process.env.VERCEL !== "1") return null;
   const url = process.env.TURSO_DATABASE_URL ?? "";
   if (!isRemoteDatabaseUrl(url)) return null;
+  // No token means the build cannot authenticate. The first request still
+  // runs the idempotent init.
+  if (!process.env.TURSO_AUTH_TOKEN) return null;
   return url;
 }
 

@@ -4,7 +4,8 @@
  * A cold `/e/[id]` used to spend the first request on CREATE TABLE and
  * column checks. {@link remoteSchemaTarget} is null for local builds and
  * for a file URL, so this does not open production from `pnpm build` or E2E.
- * Failure exits non-zero and Vercel keeps the previous deployment.
+ * `vercel.json` continues the build when this step fails or times out.
+ * The first request still runs the idempotent init and stamps the version.
  */
 
 import { createClient } from "@libsql/client/http";
@@ -21,10 +22,19 @@ async function main(): Promise<void> {
     url,
     authToken: process.env.TURSO_AUTH_TOKEN,
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const result = await applySchemaIfNeeded(client);
+    // A hung Turso call must not hold the Vercel build open.
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error("remote schema timed out after 20s")),
+        20_000,
+      );
+    });
+    const result = await Promise.race([applySchemaIfNeeded(client), timeout]);
     console.log(`remote schema ${result}`);
   } finally {
+    clearTimeout(timer);
     client.close();
   }
 }
