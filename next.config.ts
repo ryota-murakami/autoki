@@ -58,6 +58,29 @@ const nextConfig: NextConfig = {
       "./public/autoki-og-ko-1200x630.png",
     ],
   },
+  // Production talks to Turso over HTTP. The native libsql addon is ~9MB
+  // and was on the cold-start path of every /e request. E2E still uses a
+  // file database, so this exclude is Vercel-only.
+  ...(process.env.VERCEL === "1"
+    ? {
+        outputFileTracingExcludes: {
+          "*": [
+            "node_modules/@libsql/linux-x64-gnu/**",
+            "node_modules/@libsql/linux-x64-musl/**",
+            "node_modules/@libsql/linux-arm64-gnu/**",
+            "node_modules/@libsql/linux-arm64-musl/**",
+            "node_modules/@libsql/linux-arm-gnueabihf/**",
+            "node_modules/@libsql/linux-arm-musleabihf/**",
+            "node_modules/@libsql/darwin-arm64/**",
+            "node_modules/@libsql/darwin-x64/**",
+            "node_modules/@libsql/win32-x64-msvc/**",
+            "node_modules/libsql/**",
+            "node_modules/@neon-rs/load/**",
+            "node_modules/detect-libc/**",
+          ],
+        },
+      }
+    : {}),
   async redirects() {
     return CANONICAL_REDIRECT_HOSTS.flatMap((host) => [
       {

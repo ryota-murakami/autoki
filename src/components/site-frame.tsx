@@ -4,9 +4,8 @@ import { PageViewTracker } from "@/components/page-view-tracker";
 import { ProductHuntWelcome } from "@/components/product-hunt-welcome";
 import { SiteHeader } from "@/components/site-header";
 import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
-import { listPosts } from "@/lib/blog/posts";
+import { listPostRefs } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
-import type { BlogSwitchPost } from "@/lib/i18n/paths";
 import { InternalQueryProvider } from "@/components/internal-link";
 import { I18nProvider } from "@/lib/i18n/provider";
 
@@ -31,16 +30,10 @@ export function SiteFrame({
   locale: Locale;
   children: ReactNode;
 }) {
-  // Passed into the client banner so a Japanese-only diary post links to `/en`.
-  const englishBlogSlugs = listPosts("en").map((post) => post.slug);
+  // Filenames only. Parsing every diary body here delayed the first byte of /e.
+  const englishBlogSlugs = listPostRefs("en").map((post) => post.slug);
   // Slug and date only. The header uses this to avoid a 404 on a different topic.
-  const blogPosts: BlogSwitchPost[] = (["ja", "en"] as const).flatMap((code) =>
-    listPosts(code).map((post) => ({
-      slug: post.slug,
-      date: post.date,
-      locale: post.lang,
-    })),
-  );
+  const blogPosts = (["ja", "en"] as const).flatMap((code) => listPostRefs(code));
 
   return (
     <html

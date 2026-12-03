@@ -6,9 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
+  applySchemaIfNeeded,
   ensureDb,
   getDb,
   initializeSchema,
+  remoteSchemaTarget,
   resetDbForTests,
   setDbClientForTests,
 } from "./index";
@@ -418,6 +420,7 @@ describe("ensureDb", () => {
 
       // Assert
       assert.equal(String(tables.rows[0]?.[0] ?? (tables.rows[0] as { name?: string }).name), "events");
+      assert.equal((db.$client as { protocol?: string }).protocol, "file");
     } finally {
       resetDbForTests();
       if (previous === undefined) delete process.env.TURSO_DATABASE_URL;
@@ -448,6 +451,123 @@ describe("ensureDb", () => {
     const opened: unknown = getDb();
     assert.equal(opened === client, false);
     resetDbForTests();
+  });
+});
+
+describe("schema version gate", () => {
+  afterEach(() => {
+    resetDbForTests();
+  });
+
+  it("records the schema version so the next boot does not create tables again", async () => {
+    // Arrange
+    const client = createClient({ url: ":memory:" });
+
+    // Act
+    const first = await applySchemaIfNeeded(client);
+    const second = await applySchemaIfNeeded(client);
+    const version = await client.execute("PRAGMA user_version");
+
+    // Assert — a current database is one pragma, not another CREATE TABLE
+    assert.equal(first, "migrated");
+    assert.equal(second, "current");
+    assert.equal(
+      Number((version.rows[0] as unknown as { user_version: number }).user_version),
+      1,
+    );
+    client.close();
+  });
+
+  it("does not run CREATE TABLE when a cold instance finds the schema version already current", async () => {
+    // Arrange — the build migration already stamped this database
+    const inner = createClient({ url: ":memory:" });
+    await initializeSchema(inner);
+    const calls: string[] = [];
+    const client = new Proxy(inner, {
+      get(target, prop, receiver) {
+        if (prop === "execute") {
+          return async (statement: Parameters<Client["execute"]>[0]) => {
+            const sql = typeof statement === "string" ? statement : (statement as { sql: string }).sql;
+            calls.push(sql);
+            return target.execute(statement);
+          };
+        }
+        if (prop === "executeMultiple") {
+          return async () => {
+            throw new Error("schema sql should not run");
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Client;
+    setDbClientForTests(client);
+
+    // Act
+    await ensureDb();
+
+    // Assert
+    assert.deepEqual(calls, ["PRAGMA user_version"]);
+  });
+
+  it("opens a Turso URL with the HTTP driver so a cold start does not load the native addon", () => {
+    // Arrange
+    const previousUrl = process.env.TURSO_DATABASE_URL;
+    const previousToken = process.env.TURSO_AUTH_TOKEN;
+    process.env.TURSO_DATABASE_URL = "libsql://autoki-test.turso.io";
+    process.env.TURSO_AUTH_TOKEN = "test-token";
+    resetDbForTests();
+
+    try {
+      // Act
+      const db = getDb();
+
+      // Assert
+      assert.equal((db.$client as { protocol?: string }).protocol, "http");
+    } finally {
+      resetDbForTests();
+      if (previousUrl === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = previousUrl;
+      if (previousToken === undefined) delete process.env.TURSO_AUTH_TOKEN;
+      else process.env.TURSO_AUTH_TOKEN = previousToken;
+    }
+  });
+
+  it("migrates only a remote database during a Vercel build", () => {
+    // Arrange
+    const previousVercel = process.env.VERCEL;
+    const previousUrl = process.env.TURSO_DATABASE_URL;
+    process.env.VERCEL = "1";
+    process.env.TURSO_DATABASE_URL = "libsql://autoki-test.turso.io";
+
+    try {
+      // Act
+      const libsql = remoteSchemaTarget();
+      process.env.TURSO_DATABASE_URL = "https://autoki-test.turso.io";
+      const https = remoteSchemaTarget();
+      process.env.TURSO_DATABASE_URL = "http://127.0.0.1:8080";
+      const http = remoteSchemaTarget();
+      process.env.TURSO_DATABASE_URL = "file:./data/autoki.db";
+      const file = remoteSchemaTarget();
+      delete process.env.TURSO_DATABASE_URL;
+      const missing = remoteSchemaTarget();
+      delete process.env.VERCEL;
+      process.env.TURSO_DATABASE_URL = "libsql://autoki-test.turso.io";
+      const localBuild = remoteSchemaTarget();
+
+      // Assert
+      assert.equal(libsql, "libsql://autoki-test.turso.io");
+      assert.equal(https, "https://autoki-test.turso.io");
+      assert.equal(http, "http://127.0.0.1:8080");
+      assert.equal(file, null);
+      assert.equal(missing, null);
+      assert.equal(localBuild, null);
+    } finally {
+      if (previousVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = previousVercel;
+      if (previousUrl === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = previousUrl;
+    }
   });
 });
 

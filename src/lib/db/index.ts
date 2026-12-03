@@ -1,8 +1,20 @@
-import { createClient, type Client } from "@libsql/client";
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { createRequire } from "node:module";
+import { createClient as createRemoteClient, type Client } from "@libsql/client/http";
+import type { LibSQLDatabase } from "drizzle-orm/libsql/driver-core";
+import { drizzle } from "drizzle-orm/libsql/http";
 import * as schema from "./schema";
 
+const require = createRequire(import.meta.url);
+
 type AppDatabase = LibSQLDatabase<typeof schema> & { $client: Client };
+
+/**
+ * Bump when {@link initializeSchema} grows a column or index.
+ *
+ * Stored in SQLite `user_version`. A cold instance that already sees this
+ * value skips the CREATE / ALTER round trips.
+ */
+const SCHEMA_VERSION = 1;
 
 let client: Client | null = null;
 let db: AppDatabase | null = null;
@@ -12,13 +24,61 @@ function getDatabaseUrl(): string {
   return process.env.TURSO_DATABASE_URL ?? "file:./data/autoki.db";
 }
 
-/** Singleton drizzle client; lazy-inits schema on first use. @example getDb() */
-export function getDb(): AppDatabase {
-  if (!db) {
-    client = createClient({
-      url: getDatabaseUrl(),
+/**
+ * True for Turso and any other remote libSQL URL.
+ *
+ * File URLs stay on the native client. `libsql:` is what Turso issues;
+ * {@link createRemoteClient} turns it into HTTPS.
+ *
+ * @param url - `TURSO_DATABASE_URL` or the local file default.
+ * @returns Whether {@link openDatabaseClient} should skip the native addon.
+ */
+function isRemoteDatabaseUrl(url: string): boolean {
+  return url.startsWith("libsql:") || url.startsWith("https:") || url.startsWith("http:");
+}
+
+/**
+ * Open the native client for a file or `:memory:` database.
+ *
+ * Production never calls this. The require stays inside the function so a
+ * cold Vercel instance does not dlopen the 9MB `libsql` addon while serving
+ * `/e/[id]`.
+ *
+ * @param url - `file:` URL.
+ * @returns A libSQL client bound to that file.
+ */
+function createLocalClient(url: string): Client {
+  const { createClient } = require("@libsql/client") as typeof import("@libsql/client");
+  return createClient({
+    url,
+    authToken: process.env.TURSO_AUTH_TOKEN,
+  });
+}
+
+/**
+ * Open HTTP for Turso and the native driver for a local file.
+ *
+ * {@link getDb} calls this once per process. The HTTP driver is what a
+ * share-page cold start evaluates.
+ *
+ * @param url - Database URL from the environment, or the local file default.
+ * @returns A libSQL client. No network yet.
+ */
+function openDatabaseClient(url: string): Client {
+  // Remote Turso. The native addon is not loaded on this path.
+  if (isRemoteDatabaseUrl(url)) {
+    return createRemoteClient({
+      url,
       authToken: process.env.TURSO_AUTH_TOKEN,
     });
+  }
+  return createLocalClient(url);
+}
+
+/** Singleton drizzle client; schema check is deferred to {@link ensureDb}. @example getDb() */
+export function getDb(): AppDatabase {
+  if (!db) {
+    client = openDatabaseClient(getDatabaseUrl());
     db = drizzle(client, { schema });
   }
   return db;
@@ -199,8 +259,9 @@ async function addMissingColumn(
  * production table. Event duration / minute / datetime / confirmed-slot /
  * slot-edit / allow-maybe / idempotency-key columns and analytics visitor columns are therefore ALTERed after CREATE, and
  * indexes that reference new columns run last so a warm Turso instance
- * never 500s with `no such column`. Each step is idempotent. Called by
- * {@link ensureDb} on first use per process.
+ * never 500s with `no such column`. Each step is idempotent. Stamps
+ * `PRAGMA user_version` so the next cold start can skip this work.
+ * {@link applySchemaIfNeeded} calls it when the stamp is behind.
  *
  * @param databaseClient - Live libSQL client from {@link getDb} or a test.
  * @example
@@ -256,6 +317,71 @@ export async function initializeSchema(databaseClient: Client): Promise<void> {
       }
     }
   }
+
+  // Readers treat this value as "columns and indexes above are in place".
+  await databaseClient.execute(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+}
+
+/**
+ * Read the schema stamp. `0` means this process has never stamped the file.
+ *
+ * @param databaseClient - Live libSQL client.
+ * @returns SQLite `user_version`, or `0` when the row is missing.
+ */
+async function readSchemaVersion(databaseClient: Client): Promise<number> {
+  const info = await databaseClient.execute("PRAGMA user_version");
+  const row = info.rows[0] as unknown as { user_version?: unknown } | undefined;
+  // libsql names the column. The index fallback is for a positional row.
+  /* v8 ignore next */
+  const raw = row?.user_version ?? (info.rows[0] as unknown as unknown[] | undefined)?.[0] ?? 0;
+  return Number(raw);
+}
+
+/**
+ * Run {@link initializeSchema} only when the database is behind {@link SCHEMA_VERSION}.
+ *
+ * {@link ensureDb} calls this on the first request of a cold instance.
+ * A current Turso database costs one `PRAGMA user_version` round trip
+ * instead of the CREATE / PRAGMA table_info / CREATE INDEX sequence.
+ * The build script calls it too, so production is usually already current
+ * before the new deployment receives traffic.
+ *
+ * @param databaseClient - Live libSQL client.
+ * @returns `current` when the stamp matches, `migrated` after a catch-up.
+ * @example
+ * ```ts
+ * await applySchemaIfNeeded(client);
+ * ```
+ */
+export async function applySchemaIfNeeded(
+  databaseClient: Client,
+): Promise<"current" | "migrated"> {
+  const version = await readSchemaVersion(databaseClient);
+  // Already migrated. Do not open another round trip for CREATE TABLE.
+  if (version >= SCHEMA_VERSION) return "current";
+  await initializeSchema(databaseClient);
+  return "migrated";
+}
+
+/**
+ * Remote Turso URL to migrate during a Vercel build, or null to skip.
+ *
+ * The build script calls this. Local `pnpm build` and E2E leave
+ * `VERCEL` unset, so they never open the production database. A file URL
+ * on Vercel is not Turso and is skipped too.
+ *
+ * @returns The remote URL, or null when this process must not migrate.
+ * @example
+ * ```ts
+ * remoteSchemaTarget();
+ * ```
+ */
+export function remoteSchemaTarget(): string | null {
+  // Only the Vercel build should touch the shared Turso database.
+  if (process.env.VERCEL !== "1") return null;
+  const url = process.env.TURSO_DATABASE_URL ?? "";
+  if (!isRemoteDatabaseUrl(url)) return null;
+  return url;
 }
 
 let initPromise: Promise<void> | null = null;
@@ -282,7 +408,8 @@ export async function ensureDb(): Promise<AppDatabase> {
       if (url.includes("/data/e2e")) {
         await client!.execute("PRAGMA busy_timeout = 5000");
       }
-      await initializeSchema(client!);
+      // One pragma when the stamp matches. Full init only on an old database.
+      await applySchemaIfNeeded(client!);
     })().catch((error) => {
       // Drop the rejected promise so the next request can retry init.
       initPromise = null;

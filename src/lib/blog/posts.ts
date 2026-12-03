@@ -5,6 +5,7 @@ import {
   absoluteUrl,
   blogIndexPath,
   blogPostPath,
+  type BlogSwitchPost,
   type HreflangAlternates,
   type SitemapEntry,
 } from "@/lib/i18n/paths";
@@ -164,6 +165,97 @@ export function listPosts(locale: Locale): BlogPost[] {
   const posts = assemblePosts(locale, readPostFiles(locale));
   if (process.env.NODE_ENV === "production") productionCache.set(locale, posts);
   return posts;
+}
+
+const productionRefCache = new Map<Locale, BlogSwitchPost[]>();
+
+/**
+ * Diary slugs for the site header, without parsing Markdown bodies.
+ *
+ * {@link SiteFrame} calls this on every page, including `/e/[id]`.
+ * {@link listPosts} also reads the title and the body, which a cold
+ * share page does not render. The filename is the slug and the date;
+ * {@link loadPostSource} already rejects a file that disagrees.
+ *
+ * @param locale - Folder under `content/blog`.
+ * @returns Newest first. A missing folder is an empty list.
+ * @example
+ * ```ts
+ * listPostRefs("en")[0]?.slug;
+ * ```
+ */
+export function listPostRefs(locale: Locale): BlogSwitchPost[] {
+  if (process.env.NODE_ENV === "production") {
+    const cached = productionRefCache.get(locale);
+    if (cached) return cached;
+  }
+  const refs = readPostRefs(locale);
+  if (process.env.NODE_ENV === "production") productionRefCache.set(locale, refs);
+  return refs;
+}
+
+/**
+ * Newest day first, then slug. Equal rows stay tied.
+ *
+ * {@link listPostRefs} sorts with this before it drops a duplicate slug.
+ *
+ * @param a - One header row.
+ * @param b - The other header row.
+ * @returns A sort comparator result.
+ * @example
+ * ```ts
+ * comparePostRefs(
+ *   { slug: "a", date: "2026-10-21", locale: "ja" },
+ *   { slug: "b", date: "2026-10-22", locale: "ja" },
+ * );
+ * ```
+ */
+export function comparePostRefs(a: BlogSwitchPost, b: BlogSwitchPost): number {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  if (a.slug !== b.slug) return a.slug < b.slug ? -1 : 1;
+  return 0;
+}
+
+/**
+ * Header rows from filenames only.
+ *
+ * {@link listPostRefs} calls this. A directory that happens to match the
+ * post filename is not a post. Two files with the same slug count once,
+ * matching the URL {@link listPosts} would publish.
+ *
+ * @param locale - Folder language. Also stored on each row.
+ * @returns Newest date first, then slug.
+ */
+function readPostRefs(locale: Locale): BlogSwitchPost[] {
+  const dir = path.join(process.cwd(), "content", "blog", locale);
+  if (!fs.existsSync(dir)) return [];
+  const refs: BlogSwitchPost[] = [];
+  for (const filename of fs.readdirSync(dir)) {
+    const named = FILE_NAME.exec(filename);
+    if (!named) continue;
+    const date = named[1];
+    // The date group is present whenever the filename regex matches.
+    /* v8 ignore next */
+    if (!date) continue;
+    const full = path.join(dir, filename);
+    // `2026-10-22-folder.md` as a directory is not a post.
+    if (!fs.statSync(full).isFile()) continue;
+    refs.push({
+      slug: filename.replace(/\.(md|mdx)$/, ""),
+      date,
+      locale,
+    });
+  }
+  refs.sort(comparePostRefs);
+  const seen = new Set<string>();
+  const unique: BlogSwitchPost[] = [];
+  for (const ref of refs) {
+    // `hello.md` and `hello.mdx` are one URL.
+    if (seen.has(ref.slug)) continue;
+    seen.add(ref.slug);
+    unique.push(ref);
+  }
+  return unique;
 }
 
 /**

@@ -10,9 +10,11 @@ import { articleJsonLd, blogIndexJsonLd } from "@/lib/blog/metadata";
 import {
   assemblePosts,
   blogHreflang,
+  comparePostRefs,
   blogHreflangFor,
   blogSitemapEntries,
   getPost,
+  listPostRefs,
   listPosts,
   loadPostSource,
   postBodyHtml,
@@ -2109,13 +2111,20 @@ describe("diary posts", () => {
       // Act
       const posts = listPosts("ja");
       const english = listPosts("en");
+      const refs = listPostRefs("ja");
+      const englishRefs = listPostRefs("en");
       const entries = blogSitemapEntries("https://autoki.app");
 
-      // Assert
+      // Assert — the header list skips the folder and notes.txt, same slugs as the posts
       assert.deepEqual(
         posts.map((post) => `${post.slug}:${post.title}`),
         ["2026-10-22-also:別", "2026-10-22-hello:題"],
       );
+      assert.deepEqual(
+        refs.map((ref) => ref.slug),
+        posts.map((post) => post.slug),
+      );
+      assert.deepEqual(englishRefs, []);
       const mdx = posts[0];
       assert.ok(mdx);
       assert.equal(postBodyHtml(mdx), "<p>&lt;div&gt;そのまま&lt;/div&gt;</p>");
@@ -2158,6 +2167,82 @@ describe("diary posts", () => {
     } finally {
       process.chdir(previous);
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("lists one header entry per slug, newest day first, without reading the markdown body", () => {
+    // Arrange
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "autoki-blog-refs-"));
+    const ja = path.join(root, "content", "blog", "ja");
+    const previous = process.cwd();
+    fs.mkdirSync(ja, { recursive: true });
+    fs.writeFileSync(path.join(ja, "2026-10-22-b.md"), "not parsed");
+    fs.writeFileSync(path.join(ja, "2026-10-22-a.md"), "not parsed");
+    fs.writeFileSync(path.join(ja, "2026-10-22-a.mdx"), "also not parsed");
+    fs.writeFileSync(path.join(ja, "2026-10-21-z.md"), "not parsed");
+
+    try {
+      process.chdir(root);
+
+      // Act
+      const refs = listPostRefs("ja");
+
+      // Assert — a.md and a.mdx are one URL. Newer day comes first.
+      assert.deepEqual(refs, [
+        { slug: "2026-10-22-a", date: "2026-10-22", locale: "ja" },
+        { slug: "2026-10-22-b", date: "2026-10-22", locale: "ja" },
+        { slug: "2026-10-21-z", date: "2026-10-21", locale: "ja" },
+      ]);
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("orders header rows newest day first and then by slug", () => {
+    // Arrange
+    const older = { slug: "a", date: "2026-10-21", locale: "ja" as const };
+    const newer = { slug: "b", date: "2026-10-22", locale: "ja" as const };
+    const a = { slug: "a", date: "2026-10-22", locale: "ja" as const };
+    const b = { slug: "b", date: "2026-10-22", locale: "ja" as const };
+
+    // Act / Assert
+    assert.equal(comparePostRefs(older, newer), 1);
+    assert.equal(comparePostRefs(newer, older), -1);
+    assert.equal(comparePostRefs(a, b), -1);
+    assert.equal(comparePostRefs(b, a), 1);
+    assert.equal(comparePostRefs(a, { ...a }), 0);
+  });
+
+  it("gives the language switcher the same slugs and dates the diary publishes", () => {
+    // Arrange / Act / Assert
+    for (const locale of ["ja", "en"] as const) {
+      assert.deepEqual(
+        listPostRefs(locale).map((ref) => `${ref.date}:${ref.slug}:${ref.locale}`),
+        listPosts(locale).map((post) => `${post.date}:${post.slug}:${post.lang}`),
+      );
+    }
+  });
+
+  it("returns the same header list from the production cache", () => {
+    // Arrange
+    const env = process.env as Record<string, string | undefined>;
+    const previous = env.NODE_ENV;
+    env.NODE_ENV = "production";
+
+    try {
+      // Act
+      const first = listPostRefs("ja");
+      const second = listPostRefs("ja");
+
+      // Assert
+      assert.equal(first, second);
+      assert.equal(
+        first.some((post) => post.slug === "2026-10-22-hello"),
+        true,
+      );
+    } finally {
+      env.NODE_ENV = previous;
     }
   });
 
