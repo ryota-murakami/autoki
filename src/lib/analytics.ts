@@ -35,9 +35,13 @@ export {
   analyticsRangeBounds,
   CREATE_TEMPLATE_NONE,
   resolveTimeZone,
+  summarizeAnswerSubmitInvalids,
 } from "@/lib/analytics-aggregate";
 export type {
   AnalyticsAggregate,
+  AnswerInvalidDay,
+  AnswerInvalidReasonBreakdown,
+  AnswerInvalidSummary,
   CountryBreakdown,
   DailySummary,
   DeviceBreakdown,

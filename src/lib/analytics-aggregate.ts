@@ -1,6 +1,7 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { isAnalyticsType, type AnalyticsType } from "./analytics-types";
 import { isPublicId } from "./public-id";
+import { eventIdFromEventPath } from "./share-links";
 import {
   countryFromVercelHeader,
   primaryLanguageSubtag,
@@ -1502,5 +1503,239 @@ function toUtmBreakdown(
       );
     })
     .slice(0, BREAKDOWN_LIMIT);
+}
+
+/** One validation reason for human `answer_submit_invalid` rows. */
+export type AnswerInvalidReasonBreakdown = {
+  reason: string;
+  count: number;
+  mobile: number;
+  desktop: number;
+  other: number;
+  /** Primary language subtag, or `(unknown)`. */
+  languages: Record<string, number>;
+  /** Same visitor and event already had both a slot mark and a name. */
+  both: number;
+  /** A slot mark came first. No name yet. */
+  slotOnly: number;
+  /** A name came first. No slot mark yet. */
+  nameOnly: number;
+  /** Neither step was stored before this failure. */
+  neither: number;
+};
+
+/** One calendar day of human answer submits and validation failures. */
+export type AnswerInvalidDay = {
+  date: string;
+  availabilitySubmissions: number;
+  invalids: number;
+  byReason: Record<string, number>;
+};
+
+/**
+ * Human answer-validation failures, split by reason and what happened before.
+ *
+ * The summary total `answerSubmitInvalids` is only a count. The probe route
+ * calls this so a missing name and a missing slot stay apart, with device,
+ * language, and whether that visitor had already marked a slot or typed a
+ * name on the same event. Internal browsers, `[test]` events, and `uaClass`
+ * `bot` stay out, the same way {@link aggregateAnalytics} drops them.
+ * A suspected crawler cannot be in this set: this event is itself a
+ * meaningful action, so the crawler pass would not drop it.
+ */
+export type AnswerInvalidSummary = {
+  availabilitySubmissions: number;
+  invalids: number;
+  /** `answer_submit_invalid` rows dropped as internal or `[test]`. */
+  excludedInternal: number;
+  /** `answer_submit_invalid` rows dropped because `uaClass` is `bot`. */
+  excludedBot: number;
+  reasons: AnswerInvalidReasonBreakdown[];
+  daily: AnswerInvalidDay[];
+};
+
+type MutableInvalidReason = AnswerInvalidReasonBreakdown & {
+  languageCounts: Map<string, number>;
+};
+
+/**
+ * Visitor and event for an answer-funnel row.
+ *
+ * {@link summarizeAnswerSubmitInvalids} uses this so a name typed on a
+ * different event does not count as the step before this failure.
+ * Metadata wins. Older rows that only stored `/e/:id` still match.
+ *
+ * @param row - One analytics event.
+ * @returns `visitorId` + event id, or empty when either is missing.
+ */
+function answerPriorKey(row: AnalyticsRow): string {
+  const visitorId = row.visitorId?.trim() ?? "";
+  // A blank id cannot be joined to an earlier step.
+  if (!visitorId) return "";
+  const fromMetadata = eventIdFromRow(row);
+  if (fromMetadata) return `${visitorId}\0${fromMetadata}`;
+  const fromPath = eventIdFromEventPath(row.path ?? "");
+  // No event id means the step belongs to an unknown invite.
+  if (!fromPath) return "";
+  return `${visitorId}\0${fromPath}`;
+}
+
+/**
+ * Validation code stored on an `answer_submit_invalid` row.
+ *
+ * @param row - One analytics event.
+ * @returns `metadata.reason`, or `(none)` when the field is missing.
+ */
+function answerInvalidReason(row: AnalyticsRow): string {
+  const raw = parseMetadata(row.metadata)?.reason;
+  if (typeof raw === "string" && raw.length > 0) return raw;
+  return "(none)";
+}
+
+/**
+ * Split human answer failures by reason, device, language, and earlier steps.
+ *
+ * The probe route calls this with the rows already limited to the requested
+ * days. A slot mark or a name counts only when it is strictly earlier on the
+ * same visitor and the same event. Bot, internal, and `[test]` rows are
+ * counted aside and left out of `reasons`.
+ *
+ * @param rows - Analytics rows in the summary window.
+ * @param tz - Time zone for {@link bucketDate}.
+ * @param options.testEventIds - Event ids whose title is `[test]`.
+ * @returns Counts only. Visitor ids are not returned.
+ * @example
+ * ```ts
+ * summarizeAnswerSubmitInvalids(rows, "Asia/Tokyo");
+ * ```
+ */
+export function summarizeAnswerSubmitInvalids(
+  rows: AnalyticsRow[],
+  tz: string,
+  options?: { testEventIds?: ReadonlySet<string> },
+): AnswerInvalidSummary {
+  const testEventIds = options?.testEventIds;
+  const prior = new Map<string, { slotAt: number | null; nameAt: number | null }>();
+  const included: { row: AnalyticsRow; at: number }[] = [];
+  let excludedInternal = 0;
+  let excludedBot = 0;
+
+  for (const row of rows) {
+    // Same omission as the human summary: our browsers, then known bots.
+    if (rowIsInternal(row, testEventIds)) {
+      if (row.type === "answer_submit_invalid") excludedInternal += 1;
+      continue;
+    }
+    if (rowIsBot(row)) {
+      if (row.type === "answer_submit_invalid") excludedBot += 1;
+      continue;
+    }
+    const at = Date.parse(row.createdAt);
+    // An unreadable timestamp cannot be ordered against an earlier step.
+    if (Number.isNaN(at)) continue;
+    included.push({ row, at });
+    if (row.type !== "answer_slot_pick" && row.type !== "answer_name_input") continue;
+    const key = answerPriorKey(row);
+    if (!key) continue;
+    const bucket = prior.get(key) ?? { slotAt: null, nameAt: null };
+    if (row.type === "answer_slot_pick") {
+      // Keep the earliest mark. A later tap is still the same step.
+      if (bucket.slotAt === null || at < bucket.slotAt) bucket.slotAt = at;
+    } else if (bucket.nameAt === null || at < bucket.nameAt) {
+      bucket.nameAt = at;
+    }
+    prior.set(key, bucket);
+  }
+
+  const byReason = new Map<string, MutableInvalidReason>();
+  const days = new Map<string, AnswerInvalidDay>();
+  let availabilitySubmissions = 0;
+  let invalids = 0;
+
+  for (const { row, at } of included) {
+    const date = bucketDate(row.createdAt, tz);
+    const day = days.get(date) ?? {
+      date,
+      availabilitySubmissions: 0,
+      invalids: 0,
+      byReason: {},
+    };
+    days.set(date, day);
+    if (row.type === "availability_submit") {
+      availabilitySubmissions += 1;
+      day.availabilitySubmissions += 1;
+      continue;
+    }
+    if (row.type !== "answer_submit_invalid") continue;
+
+    const reason = answerInvalidReason(row);
+    const device =
+      row.uaClass === "mobile" || row.uaClass === "desktop" ? row.uaClass : "other";
+    const language = primaryLanguageSubtag(row.language) ?? "(unknown)";
+    const key = answerPriorKey(row);
+    const marks = key ? prior.get(key) : undefined;
+    const hadSlot = marks?.slotAt != null && marks.slotAt < at;
+    const hadName = marks?.nameAt != null && marks.nameAt < at;
+
+    let reasonRow = byReason.get(reason);
+    if (!reasonRow) {
+      reasonRow = {
+        reason,
+        count: 0,
+        mobile: 0,
+        desktop: 0,
+        other: 0,
+        languages: {},
+        both: 0,
+        slotOnly: 0,
+        nameOnly: 0,
+        neither: 0,
+        languageCounts: new Map(),
+      };
+      byReason.set(reason, reasonRow);
+    }
+    reasonRow.count += 1;
+    reasonRow[device] += 1;
+    reasonRow.languageCounts.set(language, (reasonRow.languageCounts.get(language) ?? 0) + 1);
+    // The four cells are exclusive. `both` is not also counted as slot-only.
+    if (hadSlot && hadName) reasonRow.both += 1;
+    else if (hadSlot) reasonRow.slotOnly += 1;
+    else if (hadName) reasonRow.nameOnly += 1;
+    else reasonRow.neither += 1;
+
+    invalids += 1;
+    day.invalids += 1;
+    day.byReason[reason] = (day.byReason[reason] ?? 0) + 1;
+  }
+
+  const reasons = [...byReason.values()]
+    .map((bucket) => {
+      const languages: Record<string, number> = {};
+      for (const language of [...bucket.languageCounts.keys()].sort()) {
+        languages[language] = bucket.languageCounts.get(language) as number;
+      }
+      return {
+        reason: bucket.reason,
+        count: bucket.count,
+        mobile: bucket.mobile,
+        desktop: bucket.desktop,
+        other: bucket.other,
+        languages,
+        both: bucket.both,
+        slotOnly: bucket.slotOnly,
+        nameOnly: bucket.nameOnly,
+        neither: bucket.neither,
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+
+  return {
+    availabilitySubmissions,
+    invalids,
+    excludedInternal,
+    excludedBot,
+    reasons,
+    daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
+  };
 }
 

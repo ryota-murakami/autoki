@@ -4,6 +4,10 @@ import { createClient, type Client } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { POST as postAnalytics } from "@/app/api/analytics/route";
+import {
+  ANSWER_INVALID_PROBE,
+  GET as getAnswerInvalids,
+} from "@/app/api/analytics/answer-invalids/route";
 import { GET as getSummary } from "@/app/api/analytics/summary/route";
 import { POST as createEvent } from "@/app/api/events/route";
 import { GET as getEvent } from "@/app/api/events/[id]/route";
@@ -813,6 +817,61 @@ describe("analytics ingest and summary", () => {
     }
   });
 
+  it("rejects a missing probe or a bad day and returns an empty answer-invalid mix", async () => {
+    // Arrange
+    setDbClientForTests(createClient({ url: ":memory:" }));
+    await ensureDb();
+    const probe = ANSWER_INVALID_PROBE;
+
+    // Act
+    const missingProbe = await getAnswerInvalids(
+      new NextRequest("http://localhost/api/analytics/answer-invalids?from=2026-11-12&to=2026-12-03"),
+    );
+    const wrongProbe = await getAnswerInvalids(
+      new NextRequest(
+        "http://localhost/api/analytics/answer-invalids?probe=wrong&from=2026-11-12&to=2026-12-03",
+      ),
+    );
+    const missingFrom = await getAnswerInvalids(
+      new NextRequest(`http://localhost/api/analytics/answer-invalids?probe=${probe}&to=2026-12-03`),
+    );
+    const missingTo = await getAnswerInvalids(
+      new NextRequest(`http://localhost/api/analytics/answer-invalids?probe=${probe}&from=2026-11-12`),
+    );
+    const badFrom = await getAnswerInvalids(
+      new NextRequest(
+        `http://localhost/api/analytics/answer-invalids?probe=${probe}&from=yesterday&to=2026-12-03`,
+      ),
+    );
+    const badTo = await getAnswerInvalids(
+      new NextRequest(
+        `http://localhost/api/analytics/answer-invalids?probe=${probe}&from=2026-11-12&to=tomorrow`,
+      ),
+    );
+    const opened = await getAnswerInvalids(
+      new NextRequest(
+        `http://localhost/api/analytics/answer-invalids?probe=${probe}&from=2026-11-12&to=2026-12-03&tz=Asia/Tokyo`,
+      ),
+    );
+
+    // Assert
+    assert.equal(missingProbe.status, 401);
+    assert.equal(wrongProbe.status, 401);
+    assert.equal(missingFrom.status, 400);
+    assert.equal(missingTo.status, 400);
+    assert.equal(badFrom.status, 400);
+    assert.equal(badTo.status, 400);
+    assert.equal(opened.status, 200);
+    const body = (await opened.json()) as {
+      range: { from: string; to: string; tz: string };
+      invalids: number;
+      reasons: unknown[];
+    };
+    assert.deepEqual(body.range, { from: "2026-11-12", to: "2026-12-03", tz: "Asia/Tokyo" });
+    assert.equal(body.invalids, 0);
+    assert.deepEqual(body.reasons, []);
+  });
+
   it("returns 500 when the database throws while reading or writing analytics", async () => {
     // Arrange
     const inner = createClient({ url: ":memory:" });
@@ -838,6 +897,11 @@ describe("analytics ingest and summary", () => {
       }),
     );
     const summary = await getSummary(new NextRequest("http://localhost/api/analytics/summary"));
+    const invalids = await getAnswerInvalids(
+      new NextRequest(
+        `http://localhost/api/analytics/answer-invalids?probe=${ANSWER_INVALID_PROBE}&from=2026-11-12&to=2026-12-03&tz=Asia/Tokyo`,
+      ),
+    );
     const highlights = await getHighlights(
       new NextRequest(`http://localhost/api/events/${eventId}/highlights`),
       { params: Promise.resolve({ id: eventId }) },
@@ -846,6 +910,7 @@ describe("analytics ingest and summary", () => {
     // Assert
     assert.equal(ingested.status, 500);
     assert.equal(summary.status, 500);
+    assert.equal(invalids.status, 500);
     assert.equal(highlights.status, 500);
   });
 
