@@ -57,18 +57,25 @@ export function FixedAttendanceForm({
   const nameRef = useRef<HTMLInputElement>(null);
   const nameMissing = error === t.share.errors.nameRequired;
 
-  // Same as the slot grid: our error only runs when the browser does not swallow submit.
+  // A server rejection can set the error without another click.
   useEffect(() => {
     if (!nameMissing) return;
     nameRef.current?.focus();
+    nameRef.current?.scrollIntoView({ block: "center" });
   }, [nameMissing]);
+
+  const submit = (event: React.FormEvent) => {
+    // Still inside the click. iOS will not move focus from the effect alone.
+    if (!displayName.trim()) nameRef.current?.focus();
+    onSubmit(event);
+  };
 
   const choose = (slotKey: string, state: AnswerState) => {
     onAnswersChange({ ...answers, [slotKey]: state });
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <form onSubmit={submit} noValidate className="space-y-5">
       <div>
         <p className="text-sm font-medium text-emerald-600">{eventTitle}</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{copy.lead}</h1>

@@ -278,16 +278,28 @@ describe("saved answer confirmation", () => {
       />,
     );
 
-    // Assert — hint first, then the count, and a failed submit names the problem in the bar
+    const missingSlots = render(
+      "ja",
+      <AvailabilityAnswerForm
+        {...base}
+        displayName="田中"
+        answers={{}}
+        error="少なくとも1つの時間帯を選んでください"
+      />,
+    );
+
+    // Assert — hint sits above the grid at every width, and a failed send points at the field
     assert.match(empty, /マスをタップして、名前を入れて送信/);
     assert.match(empty, /data-answer-grid-hint=""/);
     assert.match(empty, /クリックして都合のいい時間を選ぶ/);
-    assert.match(empty, /hidden/);
-    assert.match(empty, /sm:block/);
+    assert.doesNotMatch(empty, /data-answer-grid-hint="" class="[^"]*\bhidden\b/);
     const hintAt = empty.indexOf("data-answer-grid-hint");
     const gridAt = empty.indexOf("<table");
     assert.ok(hintAt >= 0 && gridAt > hintAt);
     assert.equal(empty.includes("1 件回答中"), false);
+    const emptyNameAt = empty.indexOf('id="displayName"');
+    const emptyBarAt = empty.indexOf("data-answer-submit-bar");
+    assert.ok(emptyBarAt >= 0 && emptyNameAt > emptyBarAt);
     assert.match(picked, /1 件回答中/);
     assert.match(picked, /行ける 1/);
     assert.equal(picked.includes("マスをタップして、名前を入れて送信"), false);
@@ -299,8 +311,14 @@ describe("saved answer confirmation", () => {
     assert.match(missingName, /role="alert"/);
     assert.match(missingName, /Please enter your display name/);
     assert.match(missingName, /Submit availability/);
-    const barAt = missingName.indexOf("sticky bottom-2");
+    assert.match(missingName, /border-red-500/);
+    const barAt = missingName.indexOf("data-answer-submit-bar");
+    const nameAt = missingName.indexOf('id="displayName"');
     const alertAt = missingName.indexOf('id="answer-form-error"');
-    assert.ok(barAt >= 0 && alertAt > barAt);
+    assert.ok(barAt >= 0 && nameAt > barAt && alertAt > nameAt);
+    assert.match(missingSlots, /data-answer-grid="" data-slots-missing=""/);
+    assert.match(missingSlots, /ring-red-400/);
+    assert.match(missingSlots, /text-red-600/);
+    assert.match(missingSlots, /少なくとも1つの時間帯を選んでください/);
   });
 });

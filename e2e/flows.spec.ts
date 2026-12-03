@@ -95,12 +95,34 @@ test("rejects a blank answer, then saves yes and an update", async ({ page }) =>
   // Arrange
   await page.goto(internal(`/e/${ANSWER_EVENT_ID}`));
 
-  // Act / Assert — name, then at least one slot
+  // Act / Assert — a phone-width miss keeps the error and the grid above the bar
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
-  await expect(page.getByText("表示名を入力してください", { exact: true })).toBeVisible();
-  await page.getByLabel("表示名").fill("E2E回答の佐藤");
+  const nameError = page.getByText("表示名を入力してください", { exact: true });
+  await expect(nameError).toBeVisible();
+  const name = page.locator("[data-answer-submit-bar]").getByLabel("表示名");
+  await expect(name).toBeFocused();
+  const nameErrorBox = await nameError.boundingBox();
+  expect(nameErrorBox).not.toBeNull();
+  expect(nameErrorBox!.y).toBeGreaterThanOrEqual(0);
+  expect(nameErrorBox!.y + nameErrorBox!.height).toBeLessThanOrEqual(844);
+  await name.fill("E2E回答の佐藤");
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
-  await expect(page.getByText("少なくとも1つの時間帯を選んでください", { exact: true })).toBeVisible();
+  const slotsError = page.getByText("少なくとも1つの時間帯を選んでください", { exact: true });
+  await expect(slotsError).toBeVisible();
+  const grid = page.locator("[data-answer-grid][data-slots-missing]");
+  await expect(grid).toBeVisible();
+  const bar = page.locator("[data-answer-submit-bar]");
+  await expect.poll(async () => {
+    const gridBox = await grid.boundingBox();
+    const barBox = await bar.boundingBox();
+    if (!gridBox || !barBox) return false;
+    return gridBox.y + gridBox.height <= barBox.y + 1;
+  }).toBe(true);
+  const slotsErrorBox = await slotsError.boundingBox();
+  expect(slotsErrorBox).not.toBeNull();
+  expect(slotsErrorBox!.y + slotsErrorBox!.height).toBeLessThanOrEqual(844);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Act — yes, then たぶん, then send
   const cell = page.locator("[data-answer-state='unanswered']").first();

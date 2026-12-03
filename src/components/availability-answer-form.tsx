@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { AvailabilityGrid } from "@/components/availability-grid";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -10,10 +10,38 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { summarizeAnswerGrid, type SlotAnswers } from "@/lib/availability";
 import { timezoneOptionLabel, type DisplaySlot } from "@/lib/slots";
+import { cn } from "@/lib/utils";
 
 /**
- * The invitee answer form: name, timezone, and the yes / maybe / no grid.
+ * Slide the slot grid out from under the sticky send bar.
  *
+ * The bar is already on screen, so `scrollIntoView` leaves the cells covered.
+ * A failed send calls this after the bar has its final height.
+ *
+ * @param grid - The `[data-answer-grid]` element, or null before it mounts.
+ */
+function revealAnswerGrid(grid: HTMLElement | null) {
+  if (!grid) return;
+  const bar = grid.ownerDocument.querySelector("[data-answer-submit-bar]");
+  if (!(bar instanceof HTMLElement)) return;
+  const gridRect = grid.getBoundingClientRect();
+  const barRect = bar.getBoundingClientRect();
+  const header = 64;
+  const covered = gridRect.bottom - barRect.top;
+  // Already clear of the header and the bar.
+  if (covered <= 1 && gridRect.top >= header) return;
+  const room = barRect.top - header;
+  // A tall grid cannot sit fully above the bar. Show its top instead.
+  const shift = gridRect.height > room ? gridRect.top - header : gridRect.bottom - (barRect.top - 8);
+  if (Math.abs(shift) <= 1) return;
+  window.scrollBy(0, shift);
+}
+
+/**
+ * The invitee answer form: timezone, the yes / maybe / no grid, and a name.
+ *
+ * The name sits in the sticky send bar. People mark cells and then press the
+ * green button; a name left at the top of the page was the usual miss.
  * Untapped cells start grey (未回答). 不可 is only what someone taps to.
  *
  * {@link SharePageClient} posts this to the API. {@link DemoExperience} uses
@@ -66,17 +94,26 @@ export function AvailabilityAnswerForm({
 }) {
   const { t, locale, format: fmt } = useI18n();
   const nameRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const tally = summarizeAnswerGrid(
     displaySlots.map((slot) => slot.slotKey),
     answers,
   );
   const nameMissing = error === t.share.errors.nameRequired;
+  const slotsMissing = error === t.share.errors.slotsRequired;
 
-  // The name sits above the grid. Bring it back when submit fails, clear of the sticky header.
-  useEffect(() => {
-    if (!nameMissing) return;
-    nameRef.current?.focus();
-  }, [nameMissing]);
+  // A server rejection can set the error without another click.
+  useLayoutEffect(() => {
+    if (!nameMissing && !slotsMissing) return;
+    if (nameMissing) nameRef.current?.focus();
+    revealAnswerGrid(gridRef.current);
+  }, [nameMissing, slotsMissing]);
+
+  const submit = (event: React.FormEvent) => {
+    // Still inside the click. iOS will not move focus from the effect alone.
+    if (!displayName.trim()) nameRef.current?.focus();
+    onSubmit(event);
+  };
 
   return (
     <>
@@ -91,23 +128,9 @@ export function AvailabilityAnswerForm({
       </div>
 
       {/* Native required blocked onSubmit, so a missing name never showed our error. */}
-      <form onSubmit={onSubmit} noValidate className="space-y-6 pb-40 sm:pb-32">
+      <form onSubmit={submit} noValidate className="space-y-6 pb-64 sm:pb-40">
         <Card>
-          <CardContent className="grid gap-4 p-4 pt-6 sm:grid-cols-2 sm:p-6 sm:pt-6">
-            <div className="space-y-2">
-              <Label htmlFor="displayName">{t.share.nameLabel}</Label>
-              <Input
-                ref={nameRef}
-                id="displayName"
-                value={displayName}
-                onChange={(event) => onDisplayNameChange(event.target.value)}
-                placeholder={t.share.namePlaceholder}
-                autoComplete="nickname"
-                aria-invalid={nameMissing}
-                aria-describedby={error ? "answer-form-error" : undefined}
-                className="scroll-mt-24"
-              />
-            </div>
+          <CardContent className="p-4 pt-6 sm:max-w-sm sm:p-6 sm:pt-6">
             <div className="space-y-2">
               <Label htmlFor="timezone">{t.share.timezoneLabel}</Label>
               <TimezoneSelect
@@ -137,12 +160,22 @@ export function AvailabilityAnswerForm({
           </span>
         </div>
 
-        <div>
-          {/* Phones already say this in the bar. Desktop had no line next to the grid. */}
-          {tally.answered === 0 && displaySlots.length > 0 ? (
+        <div
+          ref={gridRef}
+          data-answer-grid=""
+          data-slots-missing={slotsMissing ? "" : undefined}
+          className={cn("scroll-mt-24 rounded-2xl", slotsMissing && "ring-2 ring-red-400 ring-offset-2")}
+        >
+          {/* Phones used to hide this. A desktop submit with a name and no tap was the other miss. */}
+          {displaySlots.length > 0 && (tally.answered === 0 || slotsMissing) ? (
             <p
               data-answer-grid-hint=""
-              className="mb-2 hidden text-sm leading-5 text-slate-600 sm:block dark:text-slate-300"
+              className={cn(
+                "mb-2 text-sm leading-5",
+                slotsMissing
+                  ? "font-medium text-red-600 dark:text-red-400"
+                  : "text-slate-600 dark:text-slate-300",
+              )}
             >
               {t.share.gridHint}
             </p>
@@ -165,8 +198,11 @@ export function AvailabilityAnswerForm({
         </div>
 
         {/* Sticky at every width. Phones used to leave this bar under the grid, so a chosen slot had no send button on screen. */}
-        <div className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          data-answer-submit-bar=""
+          className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95"
+        >
+          <div className="flex flex-col gap-3">
             <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-slate-600 sm:justify-start sm:text-left dark:text-slate-300">
               {tally.answered === 0 ? (
                 t.share.idleHint
@@ -192,9 +228,28 @@ export function AvailabilityAnswerForm({
                 </>
               )}
             </p>
-            <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-              {submitting ? t.share.submitting : submitLabel}
-            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1 space-y-1">
+                <Label htmlFor="displayName">{t.share.nameLabel}</Label>
+                <Input
+                  ref={nameRef}
+                  id="displayName"
+                  value={displayName}
+                  onChange={(event) => onDisplayNameChange(event.target.value)}
+                  placeholder={t.share.namePlaceholder}
+                  autoComplete="nickname"
+                  aria-invalid={nameMissing}
+                  aria-describedby={error ? "answer-form-error" : undefined}
+                  className={cn(
+                    "scroll-mt-24",
+                    nameMissing && "border-red-500 focus-visible:ring-red-500",
+                  )}
+                />
+              </div>
+              <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+                {submitting ? t.share.submitting : submitLabel}
+              </Button>
+            </div>
           </div>
           {error ? (
             <p id="answer-form-error" role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
