@@ -1,5 +1,5 @@
 {
-  "buildCommand": "if command -v timeout >/dev/null 2>&1; then timeout 40 tsx scripts/migrate-remote.ts || echo 'remote schema step skipped; the first request applies it'; else tsx scripts/migrate-remote.ts || echo 'remote schema step skipped; the first request applies it'; fi && next build",
+  "buildCommand": "next build",
   "regions": ["hnd1"],
   "redirects": [
     {
