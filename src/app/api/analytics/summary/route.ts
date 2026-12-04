@@ -34,10 +34,12 @@ import {
  * page view and no engage, click, input, answer, or create, across at least
  * 3 paths and 4 countries, and no country is more than 70% of the group.
  * A smaller group stays. Home and `/e/...` stay unless that fleet check hits.
- * One visitor is also `suspectedCrawler` when the day is a single page view,
- * language `zh`, desktop, and a country other than JP, with no engage, click,
- * input, answer, or create. `utm_source=planner` is the planner's own create
- * link, so the tag alone is not the filter. ja, JP, mobile, and `/e/...` stay.
+ * One visitor is also `suspectedCrawler` when the language is `zh`, the device
+ * is desktop, and the country is set and is not JP, the day is one document
+ * (a reload of that path still counts as one), and the first and last event
+ * are within 15 seconds. `page_engage` on that document does not keep the day.
+ * `utm_source=planner` is the planner's own create link, so the tag alone is
+ * not the filter. ja, JP, mobile, a second path, a later return, and `/e/...` stay.
  * `includeSuspected=1` puts the two suspected groups back into those totals
  * and still reports the counts. `refs`
  * breaks down human page views by `?ref=` (and producthunt.com referrers).

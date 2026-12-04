@@ -2974,8 +2974,8 @@ describe("suspected crawler landings", () => {
     );
   });
 
-  it("drops zh desktop bounces outside Japan even under the fleet size, and keeps the reader who engaged", () => {
-    // Arrange — seven is under the fleet size. The zh desktop rule still drops them. The beacon is a person.
+  it("drops zh desktop bounces outside Japan even under the fleet size, including the 4 second beacon", () => {
+    // Arrange — seven is under the fleet size. A beacon on that same blog page is the same shape.
     const start = Date.parse("2026-11-21T02:00:00.000Z");
     const paths = ["/ko", "/blog/2026-11-07-a", "/blog/2026-11-08-a"];
     const countries = ["CN", "SG", "HK", "US", "MX", "DK", "FR"];
@@ -3019,11 +3019,414 @@ describe("suspected crawler landings", () => {
     // Act
     const summary = aggregateAnalytics(rows, "Asia/Tokyo");
 
-    // Assert — the seven bounces are out. The reader who engaged stays.
-    assert.equal(summary.totals.uniqueVisitors, 1);
-    assert.equal(summary.totals.engagedVisitors, 1);
-    assert.equal(summary.totals.pageViews, 1);
-    assert.equal(summary.totals.suspectedCrawler, 7);
+    // Assert — the seven bounces and the beacon-only reader are out.
+    assert.equal(summary.totals.uniqueVisitors, 0);
+    assert.equal(summary.totals.engagedVisitors, 0);
+    assert.equal(summary.totals.pageViews, 0);
+    assert.equal(summary.totals.suspectedCrawler, 8);
+  });
+
+  it("drops a zh desktop reload and a one-page beacon outside Japan, and keeps real visitors", () => {
+    // Arrange — 2026-12-03 JST. Two loads inside 3 seconds, and one page plus the 4 second beacon.
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:00:00.000Z",
+        visitorId: "reload-home",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:00:02.000Z",
+        visitorId: "reload-home",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:00:04.000Z",
+        visitorId: "reload-home",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:01:00.000Z",
+        visitorId: "reload-create",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        utmSource: "planner",
+        utmMedium: "planner_cta",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:01:01.000Z",
+        visitorId: "reload-create",
+        path: "/en/create?utm_source=planner",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        utmSource: "planner",
+        utmMedium: "planner_cta",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:01:03.000Z",
+        visitorId: "reload-create",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:02:00.000Z",
+        visitorId: "reload-planner",
+        path: "/en/meeting-planner",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:02:02.000Z",
+        visitorId: "reload-planner",
+        path: "/en/meeting-planner/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:03:00.000Z",
+        visitorId: "blog-bounce",
+        path: "/blog/2026-11-22-heijitsu-30pun",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh-CN",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:03:04.000Z",
+        visitorId: "blog-bounce",
+        path: "/blog/2026-11-22-heijitsu-30pun",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh-CN",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:04:00.000Z",
+        visitorId: "td-bounce",
+        path: "/en/time-difference/london-dubai",
+        referrerHost: "google.com",
+        uaClass: "desktop",
+        language: "zh",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:04:05.000Z",
+        visitorId: "td-bounce",
+        path: "/en/time-difference/london-dubai",
+        referrerHost: "google.com",
+        uaClass: "desktop",
+        language: "zh",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:05:00.000Z",
+        visitorId: "create-beacon",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "MX",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:05:04.000Z",
+        visitorId: "create-beacon",
+        path: "/en/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "MX",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:10:00.000Z",
+        visitorId: "jp-reload",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:10:01.000Z",
+        visitorId: "jp-reload",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:10:04.000Z",
+        visitorId: "jp-reload",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "JP",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:11:00.000Z",
+        visitorId: "creator",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "create_event",
+        createdAt: "2026-12-02T16:11:20.000Z",
+        visitorId: "creator",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:12:00.000Z",
+        visitorId: "browser",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:12:02.000Z",
+        visitorId: "browser",
+        path: "/blog/2026-11-17-a",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:13:00.000Z",
+        visitorId: "mobile",
+        path: "/ko",
+        referrerHost: null,
+        uaClass: "mobile",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:14:00.000Z",
+        visitorId: "shared",
+        path: "/en/e/abc",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:14:04.000Z",
+        visitorId: "shared",
+        path: "/en/e/abc",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:15:00.000Z",
+        visitorId: "answered",
+        path: "/e/answered",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "availability_submit",
+        createdAt: "2026-12-02T16:15:30.000Z",
+        visitorId: "answered",
+        path: "/e/answered",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "SG",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:16:00.000Z",
+        visitorId: "returner",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:17:00.000Z",
+        visitorId: "returner",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "HK",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:18:00.000Z",
+        visitorId: "engage-other",
+        path: "/ko/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:18:04.000Z",
+        visitorId: "engage-other",
+        path: "/create",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:19:00.000Z",
+        visitorId: "ja-us",
+        path: "/",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "ja",
+        country: "US",
+        internal: 0,
+      },
+      {
+        type: "page_view",
+        createdAt: "2026-12-02T16:20:00.000Z",
+        visitorId: "unknown-country",
+        path: "/de",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: null,
+        internal: 0,
+      },
+      {
+        type: "page_engage",
+        createdAt: "2026-12-02T16:21:00.000Z",
+        visitorId: "engage-only",
+        path: "/blog/only-engage",
+        referrerHost: null,
+        uaClass: "desktop",
+        language: "zh",
+        country: "CN",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "Asia/Tokyo");
+
+    // Assert — six short foreign visits are out. Japan, a create, a second page, and a shared link stay.
+    assert.equal(summary.totals.uniqueVisitors, 10);
+    assert.equal(summary.totals.pageViews, 13);
+    assert.equal(summary.totals.engagedVisitors, 4);
+    assert.equal(summary.totals.eventsCreated, 1);
+    assert.equal(summary.totals.availabilitySubmissions, 1);
+    assert.equal(summary.totals.suspectedCrawler, 6);
+    assert.equal(summary.totals.suspectedAutomated, 0);
+    assert.equal(summary.daily[0]?.date, "2026-12-03");
+    assert.equal(summary.daily[0]?.uniqueVisitors, 10);
+    assert.equal(summary.daily[0]?.engagedVisitors, 4);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 6);
+    assert.equal(
+      summary.paths.some((entry) =>
+        entry.path === "/en/create" ||
+        entry.path === "/en/meeting-planner" ||
+        entry.path === "/blog/2026-11-22-heijitsu-30pun" ||
+        entry.path === "/en/time-difference/london-dubai",
+      ),
+      false,
+    );
+    assert.deepEqual(summary.utm, []);
+    assert.deepEqual(summary.languages, [
+      { language: "zh", pageViews: 12, uniqueVisitors: 9 },
+      { language: "ja", pageViews: 1, uniqueVisitors: 1 },
+    ]);
   });
 
   it("drops eight dispersed one-page zh bounces and keeps the reader who engaged", () => {
@@ -3471,6 +3874,7 @@ describe("suspected crawler landings", () => {
         internal: 0,
       },
       {
+        // 20s is past the 15s span, so this return stays. A beacon at 4s would not.
         type: "page_engage",
         createdAt: "2026-11-29T18:10:20.000Z",
         visitorId: "zh-engaged",

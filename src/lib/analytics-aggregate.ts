@@ -88,8 +88,8 @@ export type DailySummary = {
   /**
    * Visitors whose whole day in the requested time zone was one direct
    * landing on a deep SEO page or the create form, over in
-   * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, or one `zh` desktop page view
-   * outside Japan with no engage. Left out of this day's human
+   * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, or a `zh` desktop visit outside
+   * Japan that stays on one document inside that same span. Left out of this day's human
    * counters. Not included in `total`. On `totals`, this is distinct
    * visitors across the range, the same way `uniqueVisitors` is.
    */
@@ -592,12 +592,16 @@ function toBreakdown(
  * catches home and diary hits the quiet-page rule leaves in. A smaller group
  * stays, so a few real visitors of that language stay. Anyone who engaged
  * stays. Burst visitors stay in `suspectedAutomated` only.
- * Separately, one visitor is enough when the day is a single `page_view`,
- * the language is `zh`, the device is `desktop`, and the country is set and
- * is not `JP`, with no `page_engage` and no click, input, answer, or create.
- * {@link plannerCreateHref} writes `utm_source=planner`, so that pair is not
- * the filter. A referrer does not keep this shape either. Japanese, Japan,
- * mobile, a shared `/e/...` link, and anyone who engaged or answered stay.
+ * Separately, one visitor is enough when the language is `zh`, the device is
+ * `desktop`, and the country is set and is not `JP`. The day must be one
+ * document, including a second `page_view` of that same path, and the first
+ * and last event must fall inside {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}.
+ * `page_engage` on that document does not keep the day: the beacon fires
+ * about {@link ENGAGE_VISIBLE_MS} after a headless load. A click, input,
+ * answer, share, or create does. {@link plannerCreateHref} writes
+ * `utm_source=planner`, so that pair is not the filter. A referrer does not
+ * keep this shape either. Japanese, Japan, mobile, a second path, a return
+ * after the span, and a shared `/e/...` link stay.
  * `totals.suspectedCrawler` counts distinct visitors; each day counts that
  * day. `options.includeSuspected` (the summary route's `includeSuspected=1`)
  * puts both groups back into the human counters and still reports the counts.
@@ -1169,10 +1173,11 @@ type VisitorDayActivity = {
  * are within {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Language and country are
  * ignored for that landing. Burst visitors are skipped so a fleet is not
  * counted twice.
- * A second pass, {@link markForeignZhDesktopBounces}, adds one visitor whose
- * only event is a single `page_view` when the language is `zh`, the device
- * is `desktop`, and the country is outside Japan. A referrer or UTM does not
- * keep that day. A third pass, {@link markDistributedCrawlerVisitors}, adds
+ * A second pass, {@link markForeignZhDesktopBounces}, adds a `zh` desktop
+ * visitor outside Japan whose day is one document inside
+ * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. A second hit on that path, a
+ * referrer, UTM, or `page_engage` on that path does not keep the day. A
+ * third pass, {@link markDistributedCrawlerVisitors}, adds
  * visitors whose only event is one direct page view when many of them share
  * a language and device, the paths and countries are spread out, and nobody
  * in that group engaged. Home and diary are included there. The result is
@@ -1292,15 +1297,16 @@ function isSharedAnswerPath(path: string): boolean {
 }
 
 /**
- * One zh desktop page view outside Japan, with no sign of a person.
+ * One short zh desktop visit outside Japan, with no sign of a person.
  *
- * {@link markForeignZhDesktopBounces} calls this. The 2026-11-30 fleet
- * landed on `/create` with the planner CTA, which
- * {@link rowHasAcquisitionSignal} treats as a campaign, and on `/ko` or
- * `/de` in groups smaller than {@link DISTRIBUTED_CRAWLER_MIN_VISITORS}.
- * {@link plannerCreateHref} writes `utm_source=planner`, so the tag alone
- * is not the filter. Japanese, Japan, mobile, a shared answer link, and
- * any engage, click, input, answer, or create stay.
+ * {@link markForeignZhDesktopBounces} calls this. The 2026-11-30 fleet was a
+ * single `page_view`. On 2026-12-03 the same browsers reloaded that path
+ * within 3 seconds, or landed on a diary or time-difference URL, and the
+ * visible-time beacon still fired. {@link plannerCreateHref} writes
+ * `utm_source=planner`, so the tag alone is not the filter. A referrer is
+ * not either. Japanese, Japan, mobile, a second path, a return after
+ * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}, a shared answer link, and any
+ * click, input, answer, share, or create stay.
  *
  * @param bucket - One visitor's events on one calendar day.
  * @returns Whether that day should be `suspectedCrawler`.
@@ -1310,22 +1316,43 @@ function isSharedAnswerPath(path: string): boolean {
  * ```
  */
 function isForeignZhDesktopBounce(bucket: VisitorDayActivity): boolean {
+  // A beacon with no page view is not a landing.
+  if (bucket.pageViews.length === 0) return false;
   // The leak is Chinese desktop. Other languages stay, including ja abroad.
   if (bucket.language !== "zh") return false;
   // Phones in the same language are people opening a link.
   if (bucket.uaClass !== "desktop") return false;
   // Japan, and a country Vercel could not resolve, stay.
   if (!bucket.country || bucket.country === "JP") return false;
-  // The beacon, or any click, input, answer, or create, is a person.
-  if (bucket.engagePaths.length > 0 || bucket.meaningful > 0) return false;
-  // Opening a second URL the same day is browsing.
-  if (bucket.pageViews.length !== 1) return false;
-  const landing = bucket.pageViews[0];
-  // A single page view is what made this bucket a candidate.
+  // A click, input, answer, share, or create is a person. The 4s beacon is not.
+  if (bucket.meaningful > 0) return false;
+
+  const landingPaths = new Set(
+    bucket.pageViews.map((row) => normalizeLandingPath(pathFromRow(row))),
+  );
+  // Opening a second URL the same day is browsing, even inside a few seconds.
+  if (landingPaths.size !== 1) return false;
+  const landing = landingPaths.values().next().value;
+  // A one-path set always yields that path.
   /* v8 ignore next */
   if (!landing) return false;
   // Chat apps strip the referrer on `/e/...`. That open stays.
-  if (isSharedAnswerPath(normalizeLandingPath(pathFromRow(landing)))) return false;
+  if (isSharedAnswerPath(landing)) return false;
+  // Engagement recorded on another path is a second page.
+  if (bucket.engagePaths.some((path) => normalizeLandingPath(path) !== landing)) return false;
+
+  const times = bucket.pageViews.map((row) => Date.parse(row.createdAt));
+  for (const at of bucket.engageAt) times.push(at);
+  // The candidate already has at least one page view.
+  /* v8 ignore next */
+  let earliest = times[0] ?? 0;
+  let latest = earliest;
+  for (const at of times) {
+    if (at < earliest) earliest = at;
+    if (at > latest) latest = at;
+  }
+  // A reload a few seconds later is the same hit. Coming back later is a person.
+  if (latest - earliest > SUSPECTED_CRAWLER_MAX_SPAN_MS) return false;
   return true;
 }
 
@@ -1333,8 +1360,9 @@ function isForeignZhDesktopBounce(bucket: VisitorDayActivity): boolean {
  * Add zh desktop bounces outside Japan to the suspected set.
  *
  * {@link findSuspectedCrawlerByDay} calls this after quiet landings.
- * One visitor is enough. A referrer or UTM, including the planner CTA,
- * does not keep the day. Visitors already marked stay marked.
+ * One visitor is enough. A referrer, UTM, a second hit on the same path,
+ * or `page_engage` on that path does not keep a day that finishes inside
+ * {@link SUSPECTED_CRAWLER_MAX_SPAN_MS}. Visitors already marked stay marked.
  *
  * @param activity - Per visitor-day buckets for the summary range.
  * @param byDay - Suspected visitor ids keyed by `YYYY-MM-DD`. Updated in place.
