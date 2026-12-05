@@ -75,8 +75,9 @@ import EnBlogArticle, {
   generateMetadata as enBlogArticleMetadata,
   generateStaticParams as enBlogParams,
 } from "@/app/_pages/en/blog-slug/page";
-import { GET as jaFeed } from "@/app/blog/feed.xml/route";
-import { GET as enFeed } from "@/app/en/blog/feed.xml/route";
+import { GET as enFeed } from "@/app/blog/feed.xml/route";
+import { GET as jaFeed } from "@/app/ja/blog/feed.xml/route";
+import { GET as legacyEnFeed } from "@/app/en/blog/feed.xml/route";
 import { GET as llmsGet, HEAD as llmsHead } from "@/app/llms.txt/route";
 import JaCompare, {
   generateMetadata as jaCompareMetadata,
@@ -177,9 +178,9 @@ describe("document shell", () => {
 
     // Assert
     assert.match(ja, /ページが見つかりません/);
-    assert.match(ja, /href="\/"/);
+    assert.match(ja, /href="\/ja"/);
     assert.match(en, /Page not found/);
-    assert.match(en, /href="\/en"/);
+    assert.match(en, /href="\/"/);
     assert.match(ko, /페이지를 찾을 수 없습니다/);
     assert.match(ko, /href="\/ko"/);
     assert.match(root, /Page not found/);
@@ -225,11 +226,11 @@ describe("landing and static metadata", () => {
     const entries = sitemap();
 
     // Assert
-    assert.equal(app.short_name, "あうとき");
-    assert.equal(app.lang, "ja");
+    assert.equal(app.short_name, "Autoki");
+    assert.equal(app.lang, "en");
     assert.equal(app.icons?.[0]?.src, "/icon-192.png");
-    assert.ok(entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello"));
-    assert.ok(entries.some((entry) => entry.url === "https://autoki.app/en"));
+    assert.ok(entries.some((entry) => entry.url === "https://autoki.app/ja/blog/2026-10-22-hello"));
+    assert.ok(entries.some((entry) => entry.url === "https://autoki.app"));
   });
 
   it("names the create and demo screens in each language and passes the form through", () => {
@@ -326,7 +327,7 @@ describe("diary pages", () => {
   });
 
   it("renders every prose block the diary parser can emit", () => {
-    // Arrange — a fixture, not a walk of content/blog
+    // Arrange — a fixture, not a walk of content/ja/blog
     const blocks: Block[] = [
       { type: "heading", level: 2, children: [{ type: "text", value: "見出し2" }] },
       { type: "heading", level: 3, children: [{ type: "text", value: "見出し3" }] },
@@ -338,7 +339,7 @@ describe("diary pages", () => {
           { type: "strong", children: [{ type: "text", value: "太字" }] },
           { type: "em", children: [{ type: "text", value: "斜体" }] },
           { type: "code", value: "code" },
-          { type: "link", href: "/create", children: [{ type: "text", value: "内部" }] },
+          { type: "link", href: "/ja/create", children: [{ type: "text", value: "内部" }] },
           { type: "link", href: "https://autoki.app", children: [{ type: "text", value: "外部" }] },
           { type: "image", alt: "図", src: "/icon.svg" },
         ],
@@ -364,7 +365,7 @@ describe("diary pages", () => {
     assert.match(markup, /<hr/);
     assert.match(markup, /<ul/);
     assert.match(markup, /<ol/);
-    assert.match(markup, /href="\/create"/);
+    assert.match(markup, /href="\/ja\/create"/);
     assert.match(markup, /target="_blank"/);
     assert.match(markup, /alt="図"/);
   });
@@ -378,8 +379,11 @@ describe("diary pages", () => {
 
     // Assert
     assert.equal(ja.headers.get("content-type"), "application/rss+xml; charset=utf-8");
-    assert.match(await ja.text(), /\/blog\/2026-10-22-hello/);
-    assert.match(await en.text(), /\/en\/blog\/2026-10-22-hello/);
+    assert.match(await ja.text(), /\/ja\/blog\/2026-10-22-hello/);
+    assert.match(await en.text(), /\/blog\/2026-10-22-hello/);
+    const legacy = legacyEnFeed();
+    assert.equal(legacy.status, 307);
+    assert.equal(legacy.headers.get("location"), "https://autoki.app/blog/feed.xml");
     assert.equal(head.status, 200);
     assert.equal(await head.text(), "");
     assert.equal(head.headers.get("content-type"), get.headers.get("content-type"));
@@ -451,22 +455,22 @@ describe("guide pages", () => {
     const kiseiMeta = await jaUseMetadata({ params: Promise.resolve({ slug: "kisei" }) });
 
     // Assert — the index and the neighboring year-end guides link to both new pages
-    assert.match(index, /href="\/tsukaikata\/christmas"/);
-    assert.match(index, /href="\/tsukaikata\/kisei"/);
+    assert.match(index, /href="\/ja\/tsukaikata\/christmas"/);
+    assert.match(index, /href="\/ja\/tsukaikata\/kisei"/);
     assert.match(christmas, /<h1[^>]*>クリスマス会の日程調整<\/h1>/);
-    assert.match(christmas, /href="\/create\?template=christmas"/);
+    assert.match(christmas, /href="\/ja\/create\?template=christmas"/);
     assert.match(christmas, /プレゼント交換の予算もここで決められますか？/);
-    assert.match(christmas, /href="\/tsukaikata\/kisei"/);
+    assert.match(christmas, /href="\/ja\/tsukaikata\/kisei"/);
     assert.match(kisei, /<h1[^>]*>帰省中に地元の友達と会う日程調整<\/h1>/);
-    assert.match(kisei, /href="\/create\?template=kisei"/);
-    assert.match(kisei, /href="\/tsukaikata\/dosokai"/);
+    assert.match(kisei, /href="\/ja\/create\?template=kisei"/);
+    assert.match(kisei, /href="\/ja\/tsukaikata\/dosokai"/);
     assert.match(kisei, /同窓会や、少人数の飲みとどう違いますか？/);
-    assert.match(bonenkai, /href="\/tsukaikata\/christmas"/);
-    assert.match(bonenkai, /href="\/tsukaikata\/kisei"/);
-    assert.match(shinnenkai, /href="\/tsukaikata\/christmas"/);
-    assert.match(shinnenkai, /href="\/tsukaikata\/kisei"/);
-    assert.match(dosokai, /href="\/tsukaikata\/christmas"/);
-    assert.match(dosokai, /href="\/tsukaikata\/kisei"/);
+    assert.match(bonenkai, /href="\/ja\/tsukaikata\/christmas"/);
+    assert.match(bonenkai, /href="\/ja\/tsukaikata\/kisei"/);
+    assert.match(shinnenkai, /href="\/ja\/tsukaikata\/christmas"/);
+    assert.match(shinnenkai, /href="\/ja\/tsukaikata\/kisei"/);
+    assert.match(dosokai, /href="\/ja\/tsukaikata\/christmas"/);
+    assert.match(dosokai, /href="\/ja\/tsukaikata\/kisei"/);
     assert.ok(jaUseParams().some((item) => item.slug === "christmas"));
     assert.ok(jaUseParams().some((item) => item.slug === "kisei"));
     assert.deepEqual(christmasMeta.title, {
@@ -476,10 +480,10 @@ describe("guide pages", () => {
       christmasMeta.description,
       "クリスマス会やクリスマスパーティーの候補日を共有して、参加できる午後を集めます。12月前半の土日が入った状態で始められます。登録不要、無料。",
     );
-    assert.equal(christmasMeta.alternates?.canonical, "/tsukaikata/christmas");
-    assert.equal(christmasMeta.alternates?.languages?.ja, "/tsukaikata/christmas");
+    assert.equal(christmasMeta.alternates?.canonical, "/ja/tsukaikata/christmas");
+    assert.equal(christmasMeta.alternates?.languages?.ja, "/ja/tsukaikata/christmas");
     assert.equal(christmasMeta.alternates?.languages?.en, undefined);
-    assert.equal(christmasMeta.alternates?.languages?.["x-default"], "/tsukaikata/christmas");
+    assert.equal(christmasMeta.alternates?.languages?.["x-default"], "/ja/tsukaikata/christmas");
     assert.deepEqual(kiseiMeta.title, {
       absolute: "帰省中に地元の友達と会う日程調整 — 登録不要・無料｜あうとき",
     });
@@ -487,10 +491,10 @@ describe("guide pages", () => {
       kiseiMeta.description,
       "年末年始やお盆の帰省中に、地元の友達と会う候補日を共有します。12月29日〜1月3日が入った状態で始められます。登録不要、無料。",
     );
-    assert.equal(kiseiMeta.alternates?.canonical, "/tsukaikata/kisei");
-    assert.equal(kiseiMeta.alternates?.languages?.ja, "/tsukaikata/kisei");
+    assert.equal(kiseiMeta.alternates?.canonical, "/ja/tsukaikata/kisei");
+    assert.equal(kiseiMeta.alternates?.languages?.ja, "/ja/tsukaikata/kisei");
     assert.equal(kiseiMeta.alternates?.languages?.en, undefined);
-    assert.equal(kiseiMeta.alternates?.languages?.["x-default"], "/tsukaikata/kisei");
+    assert.equal(kiseiMeta.alternates?.languages?.["x-default"], "/ja/tsukaikata/kisei");
   });
 
   it("shows the time-difference index, one city pair, and the meeting planner", async () => {

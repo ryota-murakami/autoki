@@ -29,7 +29,7 @@ describe("invite copy", () => {
   it("asks attendance events for 参加 / 不参加 / 未定 and keeps the event name", () => {
     // Arrange
     const title = "週次レビュー";
-    const url = "https://autoki.app/e/abc";
+    const url = "https://autoki.app/ja/e/abc";
 
     // Act
     const jaInvite = formatMessage(ja.create.success.inviteWithTitleFixed, { title, url });
@@ -52,8 +52,8 @@ describe("event share urls", () => {
 
     // Act / Assert
     for (const source of SHARE_CHANNELS) {
-      const shared = new URL(eventShareUrl(origin, "/e/abc/results?key=secret", source));
-      assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc");
+      const shared = new URL(eventShareUrl(origin, "/ja/e/abc/results?key=secret", source));
+      assert.equal(shared.origin + shared.pathname, "https://autoki.app/ja/e/abc");
       assert.equal(shared.searchParams.get("s"), source);
       assert.equal(shared.searchParams.get("utm_source"), null);
       assert.equal(shared.searchParams.get("utm_medium"), null);
@@ -62,13 +62,13 @@ describe("event share urls", () => {
     }
 
     assert.equal(sanitizeUtm(SHARE_UTM_MEDIUM), "share");
-    assert.equal(eventShareUrl("", "/en/e/abc", "copy"), "/en/e/abc?s=copy");
+    assert.equal(eventShareUrl("", "/e/abc", "copy"), "/e/abc?s=copy");
   });
 
   it("opens LINE and X with the tracked event url", () => {
     // Arrange
-    const linePage = eventShareUrl("https://autoki.app", "/e/abc", "line");
-    const xPage = eventShareUrl("https://autoki.app", "/en/e/abc", "x");
+    const linePage = eventShareUrl("https://autoki.app", "/ja/e/abc", "line");
+    const xPage = eventShareUrl("https://autoki.app", "/e/abc", "x");
 
     // Act
     const line = new URL(lineShareHref(linePage));
@@ -84,7 +84,7 @@ describe("event share urls", () => {
 
   it("puts the copy url in the invite and leaves the results key out", () => {
     // Arrange
-    const url = eventShareUrl("https://autoki.app", "/e/abc", "copy");
+    const url = eventShareUrl("https://autoki.app", "/ja/e/abc", "copy");
 
     // Act
     const message = formatMessage(ja.create.success.inviteWithTitle, {
@@ -118,57 +118,57 @@ describe("event share urls", () => {
 
     // Act
     const shared = new URL(
-      confirmedEventShareUrl(origin, "/e/abc/results?key=secret", "copy"),
+      confirmedEventShareUrl(origin, "/ja/e/abc/results?key=secret", "copy"),
     );
-    const relative = confirmedEventShareUrl("", "/en/e/abc", "line");
+    const relative = confirmedEventShareUrl("", "/e/abc", "line");
 
     // Assert — short confirm mark, not a visible utm pair, and not the first-invite `s=copy`
-    assert.equal(shared.origin + shared.pathname, "https://autoki.app/e/abc");
+    assert.equal(shared.origin + shared.pathname, "https://autoki.app/ja/e/abc");
     assert.equal(shared.searchParams.get("s"), "confirm-copy");
     assert.equal(shared.searchParams.get("utm_source"), null);
     assert.equal(shared.searchParams.get("utm_medium"), null);
     assert.equal(shared.searchParams.get("key"), null);
-    assert.equal(relative, "/en/e/abc?s=confirm-line");
+    assert.equal(relative, "/e/abc?s=confirm-line");
     assert.equal(sanitizeUtm(CONFIRM_SHARE_MEDIUM), "confirm");
   });
 
-  test("the results URL keeps the organizer key and the shared link is /e/<id>", () => {
+  test("the results URL keeps the organizer key and the shared link is /ja/e/<id>", () => {
     // Arrange — the organizer page carries the secret. The answer link must not.
     const secret = "organizer-secret-key";
-    const resultsUrl = `https://autoki.app/e/abc/results?key=${secret}`;
+    const resultsUrl = `https://autoki.app/ja/e/abc/results?key=${secret}`;
 
     // Act
-    const shared = eventShareUrl("https://autoki.app", `/e/abc/results?key=${secret}`, "copy");
+    const shared = eventShareUrl("https://autoki.app", `/ja/e/abc/results?key=${secret}`, "copy");
     const line = lineShareHref(
-      eventShareUrl("https://autoki.app", `/en/e/abc/results?key=${secret}`, "line"),
+      eventShareUrl("https://autoki.app", `/e/abc/results?key=${secret}`, "line"),
     );
     const english = confirmedEventShareUrl(
       "",
-      `/en/e/abc/created?key=${secret}`,
+      `/e/abc/created?key=${secret}`,
       "x",
     );
 
     // Assert
     assert.equal(resultsUrl.includes(secret), true);
     assert.equal(resultsUrl.includes("/results"), true);
-    assert.equal(shared, "https://autoki.app/e/abc?s=copy");
+    assert.equal(shared, "https://autoki.app/ja/e/abc?s=copy");
     assert.equal(shared.includes(secret), false);
     assert.equal(shared.includes("key="), false);
     assert.equal(shared.includes("/results"), false);
-    assert.equal(decodeURIComponent(line).includes("https://autoki.app/en/e/abc?s=line"), true);
+    assert.equal(decodeURIComponent(line).includes("https://autoki.app/e/abc?s=line"), true);
     assert.equal(line.includes(secret), false);
     assert.equal(decodeURIComponent(line).includes("/results"), false);
-    assert.equal(english, "/en/e/abc?s=confirm-x");
+    assert.equal(english, "/e/abc?s=confirm-x");
     assert.equal(
-      eventShareUrl("https://autoki.app", "/e/abc?internal=1", "copy"),
-      "https://autoki.app/e/abc?s=copy",
+      eventShareUrl("https://autoki.app", "/ja/e/abc?internal=1", "copy"),
+      "https://autoki.app/ja/e/abc?s=copy",
     );
     assert.equal(english.includes(secret), false);
-    assert.equal(answerSharePath("/e/abc/results?key=secret"), "/e/abc");
-    assert.equal(answerSharePath("/e/results"), "/e/results");
+    assert.equal(answerSharePath("/ja/e/abc/results?key=secret"), "/ja/e/abc");
+    assert.equal(answerSharePath("/ja/e/results"), "/ja/e/results");
     assert.equal(answerSharePath("/ko/e/abc/results?key=secret"), "/ko/e/abc");
     assert.equal(answerSharePath(""), "/");
-    assert.equal(eventIdFromEventPath("/e/%E0%A4%A"), null);
+    assert.equal(eventIdFromEventPath("/ja/e/%E0%A4%A"), null);
     const korean = eventShareUrl("https://autoki.app", `/ko/e/abc/created?key=${secret}`, "copy");
     assert.equal(korean, "https://autoki.app/ko/e/abc?s=copy");
     assert.equal(korean.includes(secret), false);
@@ -188,25 +188,25 @@ describe("participant create links", () => {
     const prefill = parseCreatePrefill(jaHref.split("?")[1] ?? "");
 
     // Assert
-    assert.equal(jaHref, "/create?utm_source=event&utm_medium=participant_cta");
-    assert.equal(enHref, "/en/create?utm_source=event&utm_medium=participant_cta");
+    assert.equal(jaHref, "/ja/create?utm_source=event&utm_medium=participant_cta");
+    assert.equal(enHref, "/create?utm_source=event&utm_medium=participant_cta");
     assert.equal(
       participantCtaHref("ko"),
       "/ko/create?utm_source=event&utm_medium=participant_cta",
     );
-    assert.equal(footer, "/en/create?utm_source=event&utm_medium=footer");
-    assert.equal(footerHref("ja"), "/create?utm_source=event&utm_medium=footer");
+    assert.equal(footer, "/create?utm_source=event&utm_medium=footer");
+    assert.equal(footerHref("ja"), "/ja/create?utm_source=event&utm_medium=footer");
     assert.equal(prefill.template, null);
     assert.equal(prefill.title, null);
     assert.equal(prefill.timezone, null);
     assert.equal(prefill.from, null);
     assert.equal(
       participantCtaHref("ja", "abc"),
-      "/create?utm_source=event&utm_medium=participant_cta&from=abc",
+      "/ja/create?utm_source=event&utm_medium=participant_cta&from=abc",
     );
     assert.equal(
       participantCtaHref("en", "HiKaAFLmbW"),
-      "/en/create?utm_source=event&utm_medium=participant_cta&from=HiKaAFLmbW",
+      "/create?utm_source=event&utm_medium=participant_cta&from=HiKaAFLmbW",
     );
     // A bad id stays a normal pill. The form must not fetch it.
     assert.equal(participantCtaHref("ja", "not an id"), jaHref);
@@ -224,13 +224,13 @@ describe("participant create links", () => {
     const prefill = parseCreatePrefill(enHref.split("?")[1] ?? "");
 
     // Assert
-    assert.equal(jaHref, "/create?utm_source=event&utm_medium=answer_done&from=abc");
+    assert.equal(jaHref, "/ja/create?utm_source=event&utm_medium=answer_done&from=abc");
     assert.equal(
       enHref,
-      "/en/create?utm_source=event&utm_medium=answer_done&from=HiKaAFLmbW",
+      "/create?utm_source=event&utm_medium=answer_done&from=HiKaAFLmbW",
     );
     assert.equal(koHref, "/ko/create?utm_source=event&utm_medium=answer_done&from=abc");
-    assert.equal(bare, "/en/create?utm_source=event&utm_medium=answer_done");
+    assert.equal(bare, "/create?utm_source=event&utm_medium=answer_done");
     assert.equal(answerDoneCreateHref("ja", "has.dot"), answerDoneCreateHref("ja"));
     assert.equal(ANSWER_DONE_CREATE_PLACEMENT, "answer_done_create");
     assert.equal(ANSWER_DONE_UTM_MEDIUM, "answer_done");
@@ -242,13 +242,13 @@ describe("participant create links", () => {
     assert.equal(isParticipantCreateWelcome(jaHref.split("?")[1] ?? ""), true);
     assert.equal(isParticipantCreateWelcome(enHref.split("?")[1] ?? ""), true);
     assert.equal(isParticipantCreateWelcome(koHref.split("?")[1] ?? ""), true);
-    assert.equal(eventIdFromEventPath("/e/abc"), "abc");
-    assert.equal(eventIdFromEventPath("/en/e/HiKaAFLmbW"), "HiKaAFLmbW");
+    assert.equal(eventIdFromEventPath("/ja/e/abc"), "abc");
+    assert.equal(eventIdFromEventPath("/e/HiKaAFLmbW"), "HiKaAFLmbW");
     assert.equal(eventIdFromEventPath("/ko/e/abc"), "abc");
-    assert.equal(eventIdFromEventPath("/e/abc?key=secret"), "abc");
-    assert.equal(eventIdFromEventPath("/en/e/abc/results"), "abc");
-    assert.equal(eventIdFromEventPath("/e/has.dot"), null);
-    assert.equal(eventIdFromEventPath("/create"), null);
+    assert.equal(eventIdFromEventPath("/ja/e/abc?key=secret"), "abc");
+    assert.equal(eventIdFromEventPath("/e/abc/results"), "abc");
+    assert.equal(eventIdFromEventPath("/ja/e/has.dot"), null);
+    assert.equal(eventIdFromEventPath("/ja/create"), null);
   });
 
   it("greets participant create links and leaves footer, other campaigns, and prefill alone", () => {
@@ -296,10 +296,10 @@ describe("participant create links", () => {
     const prefill = parseCreatePrefill(jaHref.split("?")[1] ?? "");
 
     // Assert
-    assert.equal(jaHref, "/create?utm_source=event&utm_medium=organizer_copy&from=abc");
+    assert.equal(jaHref, "/ja/create?utm_source=event&utm_medium=organizer_copy&from=abc");
     assert.equal(
       enHref,
-      "/en/create?utm_source=event&utm_medium=organizer_copy&from=HiKaAFLmbW",
+      "/create?utm_source=event&utm_medium=organizer_copy&from=HiKaAFLmbW",
     );
     assert.equal(koHref, "/ko/create?utm_source=event&utm_medium=organizer_copy&from=abc");
     assert.equal(ORGANIZER_COPY_PLACEMENT, "organizer_copy");
@@ -313,10 +313,10 @@ describe("participant create links", () => {
     // A query or a path is not a public id, so the link still opens create.
     assert.equal(
       organizerCopyHref("ja", "key=secret"),
-      "/create?utm_source=event&utm_medium=organizer_copy",
+      "/ja/create?utm_source=event&utm_medium=organizer_copy",
     );
     assert.equal(organizerCopyHref("ja", "../secret"), organizerCopyHref("ja"));
-    assert.equal(organizerCopyHref("en"), "/en/create?utm_source=event&utm_medium=organizer_copy");
+    assert.equal(organizerCopyHref("en"), "/create?utm_source=event&utm_medium=organizer_copy");
     assert.equal(fieldsFromShareAlias("confirm-nope"), null);
   });
 });

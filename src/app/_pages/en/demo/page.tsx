@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   ...pageSocial("en", {
     title: "Try the answer screen | Autoki",
     description,
-    path: "/en/demo",
+    path: "/demo",
   }),
 };
 

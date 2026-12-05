@@ -200,15 +200,15 @@ describe("seasonal use-case chip order", () => {
 describe("template chip links", () => {
   it("opens the locale create form and keeps internal while dropping a copied event", () => {
     // Arrange / Act / Assert
-    assert.equal(templateChipHref("ja", "bonenkai"), "/create?template=bonenkai");
-    assert.equal(templateChipHref("en", "bonenkai"), "/en/create?template=bonenkai");
+    assert.equal(templateChipHref("ja", "bonenkai"), "/ja/create?template=bonenkai");
+    assert.equal(templateChipHref("en", "bonenkai"), "/create?template=bonenkai");
     assert.equal(
       templateChipHref("ko", "shinnenkai", "internal=1"),
       "/ko/create?internal=1&template=shinnenkai",
     );
     assert.equal(
       templateChipHref("ja", "meeting", "?from=HiKaAFLmbW&title=Custom&tz=Asia/Tokyo"),
-      "/create?tz=Asia%2FTokyo&template=meeting",
+      "/ja/create?tz=Asia%2FTokyo&template=meeting",
     );
   });
 });

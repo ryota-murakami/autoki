@@ -59,14 +59,15 @@ describe("event og card copy", () => {
 
   it("changes the image url when the title changes and leaves results on the common card", () => {
     // Arrange
-    const first = eventPageOgImage(span, "/e/abc");
-    const renamed = eventPageOgImage({ ...span, title: "新年会" }, "/e/abc");
+    const first = eventPageOgImage(span, "/ja/e/abc");
+    const renamed = eventPageOgImage({ ...span, title: "新年会" }, "/ja/e/abc");
 
     // Act / Assert
     assert.notEqual(eventOgVersion(span), eventOgVersion({ ...span, title: "新年会" }));
     assert.match(first.url, /^\/e\/abc\/opengraph-image-1qystc\?v=/);
     assert.notEqual(first.url, renamed.url);
-    assert.equal(eventPageOgImage(null, "/e/abc").url, "/autoki-og-1200x630.png");
+    assert.equal(eventPageOgImage(null, "/ja/e/abc").url, "/autoki-og-1200x630.png");
+    assert.equal(eventPageOgImage(null, "/e/abc").url, "/autoki-og-en-1200x630.png");
     assert.equal(eventOgTitleLayout("あ".repeat(60), "ja").text.endsWith("…"), true);
     assert.equal(eventOgTitleLayout("忘年会", "ja").text, "忘年会");
   });
@@ -161,6 +162,7 @@ describe("event card edges", () => {
       "저녁 — 11/20(금)~11/27(금). 되는 시간을 눌러 답해 주세요",
     );
     assert.equal(eventOgVersion({ title: null }), "3t0v");
+    assert.equal(eventIdFromSharePath("/ja/e/abc#top"), "abc");
     assert.equal(eventIdFromSharePath("/e/abc#top"), "abc");
     assert.equal(eventIdFromSharePath("/en/e/abc?utm=1"), "abc");
     assert.deepEqual(
@@ -188,10 +190,15 @@ describe("event card edges", () => {
       height: 630,
       alt: "Autoki — 모두의 빈 시간을 모아 바로 날짜를 정하세요",
     });
-    assert.equal(eventPageOgImage(span, "/e/abc/results").url, "/autoki-og-1200x630.png");
+    assert.equal(eventPageOgImage(span, "/ja/e/abc/results").url, "/autoki-og-1200x630.png");
+    assert.equal(eventPageOgImage(span, "/e/abc/results").url, "/autoki-og-en-1200x630.png");
+    assert.equal(
+      eventPageOgImage(span, "/ja/e/vwzcZ8LpMw").url,
+      "/e/vwzcZ8LpMw/opengraph-image-1qystc?v=1hokjhh",
+    );
     assert.equal(
       eventPageOgImage(span, "/e/vwzcZ8LpMw").url,
-      "/e/vwzcZ8LpMw/opengraph-image-1qystc?v=1hokjhh",
+      "/en/e/vwzcZ8LpMw/opengraph-image-1mfkpi?v=1hokjhh",
     );
   });
 });

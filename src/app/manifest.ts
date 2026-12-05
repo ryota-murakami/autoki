@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { EN_SITE_DESCRIPTION, EN_SITE_NAME } from "@/lib/site";
 
 /**
  * Web app manifest so home-screen / PWA icons match the Autoki brand pack.
@@ -11,14 +11,14 @@ import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: SITE_NAME,
-    short_name: "あうとき",
-    description: SITE_DESCRIPTION,
+    name: EN_SITE_NAME,
+    short_name: "Autoki",
+    description: EN_SITE_DESCRIPTION,
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",
     theme_color: "#059669",
-    lang: "ja",
+    lang: "en",
     icons: [
       {
         src: "/icon-192.png",

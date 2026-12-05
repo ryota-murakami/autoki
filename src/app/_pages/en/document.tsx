@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 const home = pageSocial("en", {
   title: EN_SITE_TITLE,
   description: EN_SITE_DESCRIPTION,
-  path: "/en",
+  path: "/",
 });
 
 export const metadata: Metadata = {

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   ...pageSocial("en", {
     title: "Create an event | Autoki",
     description,
-    path: "/en/create",
+    path: "/create",
   }),
 };
 

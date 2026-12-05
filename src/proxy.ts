@@ -16,11 +16,11 @@ const intlMiddleware = createMiddleware(routing);
 /**
  * Canonicalize hosts, strip glued URL junk, then resolve the locale.
  *
- * Host and glued-path 308s run first. A fresh arrival at `/` may 307 to
- * `/en` or `/ko` ({@link homeEntryAction}). Every other path is explicit:
- * next-intl rewrites unprefixed Japanese to the internal `/ja` segment and
- * does not redirect, because `localeDetection` is off. `?internal=1` still
- * sets its cookie on the response that leaves this function.
+ * Host and glued-path 308s run first. A fresh arrival may 307 to `/ja` or
+ * `/ko` ({@link homeEntryAction}). Unprefixed URLs are English. next-intl
+ * rewrites them to the internal `/en` segment and does not detect language,
+ * because `localeDetection` is off. `?internal=1` still sets its cookie on
+ * the response that leaves this function.
  *
  * @param request - Incoming request (Host + nextUrl path/query).
  * @returns 308, a 307 home-language redirect, or the next response.
@@ -28,10 +28,12 @@ const intlMiddleware = createMiddleware(routing);
  * ```ts
  * // Host: autoki-alpha.vercel.app  →  Location: https://autoki.app/same?query
  * // Path: /hikaku)                  →  Location: /hikaku
+ * // GET /  Accept-Language: ja      →  307 /ja
  * // GET /  Accept-Language: ko      →  307 /ko
- * // GET /  Accept-Language: fr      →  307 /en
+ * // GET /  Accept-Language: fr      →  no redirect (English)
  * // GET /  (no Accept-Language)     →  no redirect
  * // GET /create  Cookie: NEXT_LOCALE=ko  →  no redirect
+ * // GET /create  Accept-Language: ja     →  307 /ja/create
  * ```
  */
 export function proxy(request: NextRequest) {
@@ -57,10 +59,11 @@ export function proxy(request: NextRequest) {
 }
 
 /**
- * 307 `/` to `/en` or `/ko` when {@link homeEntryAction} says so.
+ * 307 to `/ja` or `/ko` when {@link homeEntryAction} says so.
  *
- * The query string is kept (`?internal=1`, `?ref=`). Japanese and unknown
- * first languages stay on `/`, which is a rewrite inside next-intl, not a redirect.
+ * The query string is kept (`?internal=1`, `?ref=`). English, a missing
+ * header, and an unsupported top language stay on the unprefixed URL.
+ * next-intl rewrites that URL to the internal `/en` segment.
  *
  * @param request - The request after host and glued-path checks.
  * @returns The redirect, or null when the URL should not change.

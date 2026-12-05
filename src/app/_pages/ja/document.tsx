@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 const home = pageSocial("ja", {
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
-  path: "/",
+  path: "/ja",
 });
 
 export const metadata: Metadata = {
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   manifest: "/manifest.webmanifest",
-  alternates: hreflangAlternates("/"),
+  alternates: hreflangAlternates("/ja"),
   openGraph: {
     ...home.openGraph,
     siteName: SITE_NAME,
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Japanese document. Unprefixed URLs stay on this layout so `lang` is `ja`.
+ * Japanese document. `/ja` uses this layout so `lang` is `ja`.
  */
 export default function JapaneseLayout({
   children,

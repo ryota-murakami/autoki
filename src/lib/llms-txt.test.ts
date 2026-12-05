@@ -59,48 +59,48 @@ describe("/llms.txt", () => {
       assert.equal(isPrivateAgentPath(path), false, url);
     }
     assert.equal(new Set(linked).size, linked.length);
-    assert.equal(body.includes("/e/"), false);
+    assert.equal(body.includes("/ja/e/"), false);
     assert.equal(body.includes("/api/"), false);
-    assert.equal(linked.includes(`${SITE}/create`), true);
-    assert.equal(linked.includes(`${SITE}/en`), true);
+    assert.equal(linked.includes(`${SITE}/ja/create`), true);
+    assert.equal(linked.includes(SITE), true);
     assert.equal(linked.includes(`${SITE}/ko`), true);
     assert.equal(linked.includes(`${SITE}/ko/create`), true);
     assert.equal(linked.includes(`${SITE}/ko/demo`), true);
-    assert.equal(linked.includes(`${SITE}/demo`), true);
-    assert.equal(linked.includes(`${SITE}/tsukaikata/bonenkai`), true);
-    assert.equal(linked.includes(`${SITE}/tsukaikata/christmas`), true);
-    assert.equal(linked.includes(`${SITE}/tsukaikata/kisei`), true);
+    assert.equal(linked.includes(`${SITE}/ja/demo`), true);
+    assert.equal(linked.includes(`${SITE}/ja/tsukaikata/bonenkai`), true);
+    assert.equal(linked.includes(`${SITE}/ja/tsukaikata/christmas`), true);
+    assert.equal(linked.includes(`${SITE}/ja/tsukaikata/kisei`), true);
     assert.equal(body.includes("クリスマス会"), true);
     assert.equal(body.includes("帰省中の集まり"), true);
-    assert.equal(linked.includes(`${SITE}/en/use-cases/holiday-party`), true);
+    assert.equal(linked.includes(`${SITE}/use-cases/holiday-party`), true);
     assert.equal(linked.includes(`${SITE}/ko/use-cases`), true);
     assert.equal(linked.includes(`${SITE}/ko/use-cases/songnyeonhoe`), true);
     assert.equal(linked.includes(`${SITE}/ko/use-cases/hanil`), true);
     assert.equal(body.includes("송년회"), true);
     assert.equal(body.includes("한일 모임"), true);
-    assert.equal(linked.includes(`${SITE}/hikaku`), true);
-    assert.equal(linked.includes(`${SITE}/en/alternatives`), true);
+    assert.equal(linked.includes(`${SITE}/ja/hikaku`), true);
+    assert.equal(linked.includes(`${SITE}/alternatives`), true);
+    assert.equal(linked.includes(`${SITE}/ja/blog`), true);
     assert.equal(linked.includes(`${SITE}/blog`), true);
-    assert.equal(linked.includes(`${SITE}/en/blog`), true);
     assert.equal(body.includes("## Optional\n"), true);
   });
 
   it("does not treat English marketing paths as private event URLs", () => {
     // Assert
+    assert.equal(isPrivateAgentPath("/ja/e/abc"), true);
+    assert.equal(isPrivateAgentPath("/ja/e/abc/results"), true);
     assert.equal(isPrivateAgentPath("/e/abc"), true);
-    assert.equal(isPrivateAgentPath("/e/abc/results"), true);
-    assert.equal(isPrivateAgentPath("/en/e/abc"), true);
     assert.equal(isPrivateAgentPath("/ko/e/abc"), true);
     assert.equal(isPrivateAgentPath("/ko"), false);
     assert.equal(isPrivateAgentPath("/ko/create"), false);
     assert.equal(isPrivateAgentPath("/api/events"), true);
+    assert.equal(isPrivateAgentPath("/ja/create"), false);
+    assert.equal(isPrivateAgentPath("/"), false);
     assert.equal(isPrivateAgentPath("/create"), false);
-    assert.equal(isPrivateAgentPath("/en"), false);
-    assert.equal(isPrivateAgentPath("/en/create"), false);
-    assert.equal(isPrivateAgentPath("/en/use-cases"), false);
+    assert.equal(isPrivateAgentPath("/use-cases"), false);
     assert.equal(isPrivateAgentPath("/ko/use-cases"), false);
     assert.equal(isPrivateAgentPath("/ko/use-cases/songnyeonhoe"), false);
-    assert.equal(isPrivateAgentPath("/en/alternatives"), false);
+    assert.equal(isPrivateAgentPath("/alternatives"), false);
     assert.equal(isPrivateAgentPath("/events"), false);
   });
 
@@ -156,9 +156,9 @@ describe("/llms.txt", () => {
 
   it("keeps a same-origin path and drops a different origin", () => {
     // Act / Assert
-    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://example.com/create"), "");
+    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://example.com/ja/create"), "");
     assert.equal(pathnameFromSiteUrl("https://autoki.app/", "https://autoki.app"), "/");
-    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://autoki.app/create?x=1#y"), "/create");
+    assert.equal(pathnameFromSiteUrl("https://autoki.app", "https://autoki.app/ja/create?x=1#y"), "/ja/create");
   });
 });
 

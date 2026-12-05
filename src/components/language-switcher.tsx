@@ -5,7 +5,7 @@ import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Globe2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { rememberLocaleCookie } from "@/lib/i18n/locale-decision";
+import { rememberLocaleCookie } from "@/lib/i18n/locale-cookie";
 import { publicPathname, switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
 import type { Locale } from "@/lib/i18n/messages";
 

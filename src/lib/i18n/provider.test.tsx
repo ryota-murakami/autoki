@@ -28,31 +28,31 @@ function render(locale: Locale, pathname: string | null, node: ReactNode = <Prob
 }
 
 describe("URL locale", () => {
-  it("shows Japanese on / when the layout locale is still Korean", () => {
-    // Arrange — the shell still says ko, the address bar is the Japanese home
+  it("shows English on / when the layout locale is still Korean", () => {
+    // Arrange — the shell still says ko, the address bar is the English home
     const pathname = "/";
 
     // Act
     const html = render("ko", pathname);
 
     // Assert — copy and the create link follow the URL
-    assert.match(html, /data-locale="ja"/);
+    assert.match(html, /data-locale="en"/);
     assert.match(html, /href="\/create"/);
-    assert.match(html, /イベントを作成/);
+    assert.match(html, /Create event/);
     assert.equal(html.includes("이벤트 만들기"), false);
     assert.equal(html.includes('href="/ko/create"'), false);
   });
 
-  it("shows Japanese on /create when the layout locale is still Korean", () => {
+  it("shows Japanese on /ja/create when the layout locale is still Korean", () => {
     // Arrange
-    const pathname = "/create";
+    const pathname = "/ja/create";
 
     // Act
     const html = render("ko", pathname);
 
     // Assert — the header create link must not send this page back to /ko/create
     assert.match(html, /data-locale="ja"/);
-    assert.match(html, /href="\/create"/);
+    assert.match(html, /href="\/ja\/create"/);
     assert.equal(html.includes('href="/ko/create"'), false);
   });
 
@@ -69,16 +69,16 @@ describe("URL locale", () => {
     assert.match(html, /이벤트 만들기/);
   });
 
-  it("shows English on /en/create when the layout locale is still Japanese", () => {
+  it("shows English on /create when the layout locale is still Japanese", () => {
     // Arrange
-    const pathname = "/en/create";
+    const pathname = "/create";
 
     // Act
     const html = render("ja", pathname);
 
     // Assert
     assert.match(html, /data-locale="en"/);
-    assert.match(html, /href="\/en\/create"/);
+    assert.match(html, /href="\/create"/);
     assert.match(html, /Create event/);
   });
 
@@ -91,6 +91,6 @@ describe("URL locale", () => {
 
     // Assert
     assert.match(html, /data-locale="en"/);
-    assert.match(html, /href="\/en\/create"/);
+    assert.match(html, /href="\/create"/);
   });
 });

@@ -13,7 +13,7 @@ import {
 import { createPath, demoPath, publicPathname } from "@/lib/i18n/paths";
 
 /**
- * Small hello for Product Hunt visitors on `/` and `/en`.
+ * Small hello for Product Hunt visitors on `/` and `/ja`.
  *
  * It shows for `?ref=producthunt` or a producthunt.com referrer, including
  * later views in the same tab after the query is gone. It does not redirect.
@@ -47,7 +47,8 @@ export function ProductHuntWelcome() {
     setFromVisit(true);
   }, [pathname, search]);
 
-  const home = pathname === "/" || pathname === "/en";
+  // English home is `/`. Japanese visitors arrive at `/ja` and still see the hello.
+  const home = pathname === "/" || pathname === "/ja";
   if (!home || (!urlIsProductHunt && !fromVisit)) return null;
 
   const demoHref = search ? `${demoPath("en")}?${search}` : demoPath("en");

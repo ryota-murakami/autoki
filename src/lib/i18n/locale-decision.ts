@@ -1,10 +1,14 @@
+import { listPostRefs } from "@/lib/blog/posts";
 import type { Locale } from "@/lib/i18n/messages";
+import { localeFromCookieHeader as readLocaleCookie } from "@/lib/i18n/locale-cookie";
+import { isLegacyJapanesePath, pathForLocale, publicPathname } from "@/lib/i18n/paths";
 
-/** Cookie the language switcher writes. next-intl does not read it (`localeCookie: false`). */
-export const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
-
-/** One year. The switcher choice outlives a browser restart. */
-export const LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+export {
+  LOCALE_COOKIE_MAX_AGE_SECONDS,
+  LOCALE_COOKIE_NAME,
+  localeFromCookieHeader,
+  rememberLocaleCookie,
+} from "@/lib/i18n/locale-cookie";
 
 /**
  * Search-engine crawlers. Playwright and HeadlessChrome are not in this list:
@@ -13,9 +17,7 @@ export const LOCALE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const SEARCH_CRAWLER_RE =
   /googlebot|bingbot|bingpreview|applebot|yandex|baiduspider|duckduckbot|slurp|google-inspectiontool|googleother|adsbot|mediapartners-google|storebot/i;
 
-const LOCALE_COOKIE_RE = new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE_NAME}=(ja|en|ko)(?:;|$)`);
-
-export type HomeEntryAction = { type: "stay" } | { type: "redirect"; pathname: "/en" | "/ko" };
+export type HomeEntryAction = { type: "stay" } | { type: "redirect"; pathname: string };
 
 /**
  * Whether this user agent is a search crawler that must not be locale-redirected.
@@ -124,13 +126,14 @@ export function preferredSupportedLocale(header: string | null | undefined): Loc
 /**
  * Language an arrival at `/` follows when the switcher cookie is absent.
  *
- * Missing, empty, and `*` stay unset so the Japanese URL is not rewritten.
+ * Missing, empty, and `*` stay unset so `/` is not rewritten.
  * `ja`, `en`, and `ko` are themselves. Any other language (`fr`, `zh`, `de`, `es`)
  * is English. The lower-q tags are not the reason: `fr;q=0.9,en;q=0.8` is
- * English because `fr` is not shipped.
+ * English because `fr` is not shipped. English is the unprefixed default,
+ * so an English result does not redirect.
  *
  * @param header - `Accept-Language`, or null.
- * @returns The arrival locale, or null to stay on `/`.
+ * @returns The arrival locale, or null to stay on the English URL.
  * @example
  * ```ts
  * arrivalLocale("de-DE,de;q=0.9");
@@ -144,59 +147,69 @@ function arrivalLocale(header: string | null | undefined): Locale | null {
   return "en";
 }
 
+let englishBlogSlugs: ReadonlySet<string> | null = null;
+let japaneseBlogSlugs: ReadonlySet<string> | null = null;
+
 /**
- * `NEXT_LOCALE` when the switcher set it to ja, en, or ko.
+ * Diary slugs that exist only in Japanese.
  *
- * Any other value is ignored. Visiting `/ko` does not write this cookie;
- * only the language switcher does, so a shared Korean link cannot stick.
- *
- * @param cookieHeader - The raw `Cookie` header.
- * @returns The saved locale, or null.
- * @example
- * ```ts
- * localeFromCookieHeader("NEXT_LOCALE=ko");
- * ```
+ * An old `/blog/<slug>` URL 404s once English owns the unprefixed diary.
+ * The sets are read once per process. {@link homeEntryAction} calls this
+ * before it decides to redirect that URL to `/ja/blog/<slug>`.
  */
-export function localeFromCookieHeader(cookieHeader: string | null | undefined): Locale | null {
-  if (!cookieHeader) return null;
-  const value = LOCALE_COOKIE_RE.exec(cookieHeader)?.[1];
-  if (value === "ja" || value === "en" || value === "ko") return value;
-  return null;
+function blogSlugSets(): { english: ReadonlySet<string>; japanese: ReadonlySet<string> } {
+  if (!englishBlogSlugs || !japaneseBlogSlugs) {
+    englishBlogSlugs = new Set(listPostRefs("en").map((post) => post.slug));
+    japaneseBlogSlugs = new Set(listPostRefs("ja").map((post) => post.slug));
+  }
+  return { english: englishBlogSlugs, japanese: japaneseBlogSlugs };
+}
+
+function japaneseOnlyBlogSlug(pathname: string): boolean {
+  const match = /^\/blog\/([^/]+)$/.exec(pathname);
+  const slug = match?.[1];
+  if (!slug || slug === "feed.xml") return false;
+  const sets = blogSlugSets();
+  return sets.japanese.has(slug) && !sets.english.has(slug);
 }
 
 /**
- * `document.cookie` text for a language-switcher click.
+ * An English diary post that has no Japanese file.
  *
- * `Secure` is omitted so the e2e server on http://localhost can store it.
- * SameSite=Lax still sends it on the next top-level GET.
+ * `pathForLocale` would send it to `/ja/blog/<slug>`, and that URL 404s.
+ * The English page is the one that exists, so the arrival stays there.
  *
- * @param locale - The language the person clicked.
- * @returns One cookie assignment, without a domain.
- * @example
- * ```ts
- * rememberLocaleCookie("ko");
- * ```
+ * @param pathname - The Japanese URL `pathForLocale` would open.
+ * @returns True when that slug is published in English and not in Japanese.
  */
-export function rememberLocaleCookie(locale: Locale): string {
-  return `${LOCALE_COOKIE_NAME}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+function englishOnlyBlogPost(pathname: string): boolean {
+  const match = /^\/ja\/blog\/([^/]+)$/.exec(pathname);
+  const slug = match?.[1];
+  if (!slug || slug === "feed.xml") return false;
+  const sets = blogSlugSets();
+  return sets.english.has(slug) && !sets.japanese.has(slug);
 }
 
 /**
- * What to do with a request to `/`.
+ * Where a request should finish after English became the default locale.
  *
- * Every other path stays. `/create` and `/e/...` are explicit Japanese even
- * when the cookie says ko, which is the 12/4 failure (`/create` → `/ko/create`).
- * `/` negotiates only on a fresh arrival: the saved switcher choice wins.
- * Otherwise the top `Accept-Language` tag: ja stays, en and ko redirect, and
- * any other language redirects to `/en`. A missing header and `*` stay.
+ * Unprefixed URLs are English. `/ja` is Japanese and `/ko` is Korean.
+ * A saved switcher cookie wins over Accept-Language. On every path except
+ * `/`, a saved `ko` does not move the URL — that is the 12/4 failure
+ * (`/create` → `/ko/create`). A Japanese browser opening an old shared link
+ * (`/create`, `/e/<id>`) is sent to `/ja/...`. A missing header, `*`, and
+ * any top language other than `ja` or `ko` stay on English. Search crawlers
+ * are not language-redirected. `/jisa`, `/hikaku`, `/tsukaikata`, and a
+ * Japanese-only diary slug still move to `/ja/...` for crawlers, because
+ * those paths have no English page.
  *
  * @param input - Path plus the headers that decide an arrival.
- * @returns Stay, or a temporary redirect to `/en` or `/ko`.
+ * @returns Stay, or a temporary redirect to the public path.
  * @example
  * ```ts
  * homeEntryAction({
  *   pathname: "/",
- *   acceptLanguage: "ko-KR",
+ *   acceptLanguage: "ja-JP",
  *   cookieHeader: null,
  *   userAgent: "Mozilla/5.0",
  *   secFetchDest: "document",
@@ -212,17 +225,60 @@ export function homeEntryAction(input: {
   secFetchDest: string | null;
   secFetchSite: string | null;
 }): HomeEntryAction {
-  // Deep links and shared event URLs are the language in the path.
-  if (input.pathname !== "/") return { type: "stay" };
-  // Crawlers keep the URL they fetched.
-  if (isSearchCrawler(input.userAgent)) return { type: "stay" };
-  // An in-app click on `/` is the Japanese home, even if a cookie exists.
-  if (!isSiteArrival(input)) return { type: "stay" };
-  const saved = localeFromCookieHeader(input.cookieHeader);
-  // The switcher cookie wins. With no cookie, an unsupported language is English.
+  const original = input.pathname;
+  // API, assets, and files are not pages. The diary feed is a real URL, so it
+  // can still move between `/blog/feed.xml` and `/ja/blog/feed.xml`.
+  if (skipIntlRewrite(original) && !original.endsWith("blog/feed.xml")) return { type: "stay" };
+
+  const path = publicPathname(original);
+  // `/ja` and `/ko` already name the language. A trailing slash, or a legacy
+  // `/en` that peeled down to one of them, still has to land on the public path.
+  if (path === "/ja" || path.startsWith("/ja/") || path === "/ko" || path.startsWith("/ko/")) {
+    if (path !== original) return { type: "redirect", pathname: path };
+    return { type: "stay" };
+  }
+
+  // These slugs 404 in English. The Japanese URL is always a different path.
+  if (isLegacyJapanesePath(path) || japaneseOnlyBlogSlug(path)) {
+    return { type: "redirect", pathname: pathForLocale(path, "ja") };
+  }
+
+  // Crawlers and in-app clicks keep the page. A legacy `/en` prefix still drops.
+  if (isSearchCrawler(input.userAgent) || !isSiteArrival(input)) {
+    if (path !== original) return { type: "redirect", pathname: path };
+    return { type: "stay" };
+  }
+
+  const saved = readLocaleCookie(input.cookieHeader);
   const choice = saved ?? arrivalLocale(input.acceptLanguage);
-  if (choice === "en") return { type: "redirect", pathname: "/en" };
-  if (choice === "ko") return { type: "redirect", pathname: "/ko" };
+  // Saved Korean must not pull `/create` or `/e/...` onto `/ko`. Home still follows it.
+  if (saved === "ko" && path !== "/") {
+    if (path !== original) return { type: "redirect", pathname: path };
+    return { type: "stay" };
+  }
+  if (choice === "ja") {
+    // The `/ja` prefix already returned, so this public path is not Japanese yet.
+    const target = pathForLocale(path, "ja");
+    // English-only diary posts have no `/ja/blog/<slug>` file. A 404 is worse than English.
+    if (englishOnlyBlogPost(target)) {
+      if (path !== original) return { type: "redirect", pathname: path };
+      return { type: "stay" };
+    }
+    return { type: "redirect", pathname: target };
+  }
+  if (choice === "ko") {
+    if (path === "/") return { type: "redirect", pathname: "/ko" };
+    const target = pathForLocale(path, "ko");
+    // No Korean document stays on the English URL. `/en/...` still drops the prefix.
+    if (target === "/ko") {
+      if (path !== original) return { type: "redirect", pathname: path };
+      return { type: "stay" };
+    }
+    // `/ko` URLs already returned, so a page that has Korean copy always moves.
+    return { type: "redirect", pathname: target };
+  }
+  // English, a missing header, `*`, or an unsupported top language.
+  if (path !== original) return { type: "redirect", pathname: path };
   return { type: "stay" };
 }
 

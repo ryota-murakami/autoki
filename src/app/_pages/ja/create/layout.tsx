@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   ...pageSocial("ja", {
     title: "イベントを作成 | あうとき",
     description,
-    path: "/create",
+    path: "/ja/create",
   }),
 };
 

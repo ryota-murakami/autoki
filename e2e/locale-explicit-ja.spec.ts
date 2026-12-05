@@ -23,7 +23,7 @@ async function storeKoreanLocale(page: Page, baseURL: string | undefined) {
   });
 }
 
-test("keeps /create in Japanese for several seconds when Korean was saved", async ({ page, baseURL }) => {
+test("keeps /create in English for several seconds when Korean was saved", async ({ page, baseURL }) => {
   // Arrange — NEXT_LOCALE and the legacy autoki-locale value are both ko
   await installStayClock(page);
   await storeKoreanLocale(page, baseURL);
@@ -31,13 +31,13 @@ test("keeps /create in Japanese for several seconds when Korean was saved", asyn
   // Act
   await page.goto("/create?internal=1");
 
-  // Assert — the address and the copy stay Japanese across 3s of page time
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
+  // Assert — saved Korean does not move an old shared link to /ko/create
+  await expect(page.getByText("How to create", { exact: true })).toBeVisible();
+  await expectLocaleSteady(page, "/create", "en", workerOrigin(baseURL));
+  await expect(page.getByText("How to create", { exact: true })).toBeVisible();
 });
 
-test("opens / in the saved language and leaves /create in Japanese", async ({ page, baseURL }) => {
+test("opens / in the saved language and leaves /create in English", async ({ page, baseURL }) => {
   // Arrange
   await installStayClock(page);
   await storeKoreanLocale(page, baseURL);
@@ -45,40 +45,41 @@ test("opens / in the saved language and leaves /create in Japanese", async ({ pa
   // Act — a fresh arrival at the root honors the switcher cookie
   await page.goto("/?internal=1");
 
-  // Assert — /ko does not move again, then an unprefixed page stays Japanese
+  // Assert — /ko does not move again, then an unprefixed page stays English
   const origin = workerOrigin(baseURL);
   await expectLocaleSteady(page, "/ko", "ko", origin);
   await page.goto("/create?internal=1");
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja", origin);
+  await expect(page.getByText("How to create", { exact: true })).toBeVisible();
+  await expectLocaleSteady(page, "/create", "en", origin);
 });
 
-test("stays on /create when the Japanese edit page links there and Korean was saved", async ({
+test("stays on /create when the English edit page links there and Korean was saved", async ({
   page,
   baseURL,
 }) => {
-  // Arrange — the edit URL is unprefixed, so it is Japanese
+  // Arrange — saved Korean does not move the unprefixed edit URL
   await installStayClock(page);
   await storeKoreanLocale(page, baseURL);
   await page.goto(`/e/${EDIT_EVENT_ID}/edit?internal=1`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // Act
-  await page.locator("header").getByRole("link", { name: "イベントを作成", exact: true }).click();
+  await page.locator("header").getByRole("link", { name: "Create event", exact: true }).click();
 
   // Assert
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
+  await expect(page.getByText("How to create", { exact: true })).toBeVisible();
+  await expectLocaleSteady(page, "/create", "en", workerOrigin(baseURL));
+  await expect(page.getByText("How to create", { exact: true })).toBeVisible();
 });
 
 test("still opens /ko/create when 한국어 is clicked, and Back returns to Japanese", async ({
   page,
   baseURL,
 }) => {
-  // Arrange
+  // Arrange — a Japanese browser on the old /create link lands on /ja/create
   await installStayClock(page);
   await page.goto("/create?internal=1");
+  await expect(page).toHaveURL((url) => url.pathname === "/ja/create");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 
   // Act
@@ -93,7 +94,7 @@ test("still opens /ko/create when 한국어 is clicked, and Back returns to Japa
 
   // Act — Back, then forward, then reload. The URL language wins.
   await page.goBack();
-  await expect(page).toHaveURL((url) => url.pathname === "/create");
+  await expect(page).toHaveURL((url) => url.pathname === "/ja/create");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await page.goForward();
   await expect(page).toHaveURL((url) => url.pathname === "/ko/create");
@@ -107,7 +108,7 @@ test("still opens /ko/create on a direct visit after /create", async ({ page, ba
   await installStayClock(page);
   await storeKoreanLocale(page, baseURL);
   await page.goto("/create?internal=1");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // Act
   await page.goto("/ko/create?internal=1");

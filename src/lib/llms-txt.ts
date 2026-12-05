@@ -55,6 +55,7 @@ const SECTION_HEADINGS: Array<{ id: LlmsSection; heading: string }> = [
 export function isPrivateAgentPath(pathname: string): boolean {
   if (pathname === "/api" || pathname.startsWith("/api/")) return true;
   if (pathname === "/e" || pathname.startsWith("/e/")) return true;
+  if (pathname === "/ja/e" || pathname.startsWith("/ja/e/")) return true;
   if (pathname === "/en/e" || pathname.startsWith("/en/e/")) return true;
   if (pathname === "/ko/e" || pathname.startsWith("/ko/e/")) return true;
   return false;
@@ -197,47 +198,47 @@ function linksForPublicPages(site: string): LlmsLink[] {
 function sectionFor(path: string): LlmsSection {
   if (
     path === "/" ||
-    path === "/en" ||
-    path === "/create" ||
-    path === "/en/create" ||
-    path === "/demo" ||
-    path === "/en/demo" ||
+    path === "/ja" ||
     path === "/ko" ||
+    path === "/create" ||
+    path === "/ja/create" ||
     path === "/ko/create" ||
+    path === "/demo" ||
+    path === "/ja/demo" ||
     path === "/ko/demo"
   ) {
     return "product";
   }
   if (
-    path === "/tsukaikata" ||
-    path === "/en/use-cases" ||
+    path === "/use-cases" ||
+    path === "/ja/tsukaikata" ||
     path === "/ko/use-cases" ||
-    path.startsWith("/tsukaikata/") ||
-    path.startsWith("/en/use-cases/") ||
+    path.startsWith("/use-cases/") ||
+    path.startsWith("/ja/tsukaikata/") ||
     path.startsWith("/ko/use-cases/")
   ) {
     return "use";
   }
   if (
-    path === "/hikaku" ||
-    path === "/en/alternatives" ||
-    path.startsWith("/hikaku/") ||
-    path.startsWith("/en/alternatives/")
+    path === "/alternatives" ||
+    path === "/ja/hikaku" ||
+    path.startsWith("/alternatives/") ||
+    path.startsWith("/ja/hikaku/")
   ) {
     return "compare";
   }
   if (
-    path === "/jisa" ||
-    path === "/en/time-difference" ||
-    path === "/jisa/keisan" ||
-    path === "/en/meeting-planner"
+    path === "/time-difference" ||
+    path === "/ja/jisa" ||
+    path === "/meeting-planner" ||
+    path === "/ja/jisa/keisan"
   ) {
     return "time";
   }
   // City pairs are real pages, and there are dozens of them.
-  if (path.startsWith("/jisa/") || path.startsWith("/en/time-difference/")) return "optional";
-  if (path === "/blog" || path === "/en/blog") return "blog";
-  if (path.startsWith("/blog/") || path.startsWith("/en/blog/")) {
+  if (path.startsWith("/time-difference/") || path.startsWith("/ja/jisa/")) return "optional";
+  if (path === "/blog" || path === "/ja/blog") return "blog";
+  if (path.startsWith("/blog/") || path.startsWith("/ja/blog/")) {
     return "optional";
   } /* v8 ignore next */
   // Every sitemap path matches a section above.
@@ -262,7 +263,7 @@ function describePath(path: string): { name: string; note: string } {
   // City-pair copy is ja/en. Korean use-case pages resolve with `locale` below.
   const content: "ja" | "en" = locale === "en" ? "en" : "ja";
 
-  if (path === "/" || path === "/en" || path === "/ko") {
+  if (path === "/" || path === "/ja" || path === "/ko") {
     return {
       name: `${messages.nav.home} (${language})`,
       note:
@@ -273,42 +274,42 @@ function describePath(path: string): { name: string; note: string } {
             : SITE_DESCRIPTION,
     };
   }
-  if (path === "/create" || path === "/en/create" || path === "/ko/create") {
+  if (path === "/create" || path === "/ja/create" || path === "/ko/create") {
     return {
       name: `${messages.create.title} (${language})`,
       note: messages.create.subtitle,
     };
   }
-  if (path === "/demo" || path === "/en/demo" || path === "/ko/demo") {
+  if (path === "/demo" || path === "/ja/demo" || path === "/ko/demo") {
     return {
       name: `${messages.demo.badge} (${language})`,
       note: `${messages.demo.lead} ${messages.demo.savedNote}`,
     };
   }
-  if (path === "/tsukaikata" || path === "/en/use-cases" || path === "/ko/use-cases") {
+  if (path === "/use-cases" || path === "/ja/tsukaikata" || path === "/ko/use-cases") {
     const copy = occasionIndexCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
-  if (path === "/hikaku" || path === "/en/alternatives") {
+  if (path === "/alternatives" || path === "/ja/hikaku") {
     const copy = alternativeIndexCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
-  if (path === "/jisa" || path === "/en/time-difference") {
+  if (path === "/time-difference" || path === "/ja/jisa") {
     const copy = indexCopy(content);
     return { name: copy.h1, note: copy.description };
   }
-  if (path === "/jisa/keisan" || path === "/en/meeting-planner") {
+  if (path === "/meeting-planner" || path === "/ja/jisa/keisan") {
     const copy = plannerCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
-  if (path === "/blog" || path === "/en/blog") {
+  if (path === "/blog" || path === "/ja/blog") {
     const copy = blogCopy(locale);
     return { name: copy.indexTitle, note: copy.indexDescription };
   }
 
   const useCase =
-    /^\/tsukaikata\/([^/]+)$/.exec(path) ??
-    /^\/en\/use-cases\/([^/]+)$/.exec(path) ??
+    /^\/use-cases\/([^/]+)$/.exec(path) ??
+    /^\/ja\/tsukaikata\/([^/]+)$/.exec(path) ??
     /^\/ko\/use-cases\/([^/]+)$/.exec(path);
   if (useCase?.[1]) {
     const side = getOccasionBySlug(useCase[1], locale)?.[locale];
@@ -316,7 +317,7 @@ function describePath(path: string): { name: string; note: string } {
   }
 
   const comparison =
-    /^\/hikaku\/([^/]+)$/.exec(path) ?? /^\/en\/alternatives\/([^/]+)$/.exec(path);
+    /^\/alternatives\/([^/]+)$/.exec(path) ?? /^\/ja\/hikaku\/([^/]+)$/.exec(path);
   if (comparison?.[1]) {
     const side = getAlternativeBySlug(comparison[1], content)?.[content];
     if (side) {
@@ -329,13 +330,13 @@ function describePath(path: string): { name: string; note: string } {
   }
 
   const pairMatch =
-    /^\/jisa\/([^/]+)$/.exec(path) ?? /^\/en\/time-difference\/([^/]+)$/.exec(path);
+    /^\/time-difference\/([^/]+)$/.exec(path) ?? /^\/ja\/jisa\/([^/]+)$/.exec(path);
   if (pairMatch?.[1]) {
     const pair = getPair(pairMatch[1]);
     if (pair) return describePair(pair, locale);
   }
 
-  const postMatch = /^\/blog\/([^/]+)$/.exec(path) ?? /^\/en\/blog\/([^/]+)$/.exec(path);
+  const postMatch = /^\/blog\/([^/]+)$/.exec(path) ?? /^\/ja\/blog\/([^/]+)$/.exec(path);
   if (postMatch?.[1]) {
     const post = getPost(postMatch[1], locale);
     if (post) return { name: post.title, note: post.description };

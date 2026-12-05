@@ -254,7 +254,7 @@ export function HomePage({
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
                   <p className="text-slate-500">
-                    autoki.app{locale === "en" ? "/en" : locale === "ko" ? "/ko" : ""}/e/x7k2m9…
+                    autoki.app{locale === "ja" ? "/ja" : locale === "ko" ? "/ko" : ""}/e/x7k2m9…
                   </p>
                 </div>
               </div>

@@ -89,11 +89,11 @@ export function registerRegressionAllowlist(): void {
     const japaneseLang = structuredClone(home);
     japaneseLang.after = { ...japaneseLang.after, lang: "ja" };
     const wrongCanonical = structuredClone(home);
-    wrongCanonical.after = { ...wrongCanonical.after, canonical: "/" };
+    wrongCanonical.after = { ...wrongCanonical.after, canonical: "/ja" };
     const stoppedJa = structuredClone(ja);
     stoppedJa.after = { ...stoppedJa.after, finalPath: "/", lang: "ja", canonical: "/" };
     const createMoved = structuredClone(create);
-    createMoved.after = { ...createMoved.after, finalPath: "/en/create", lang: "en", canonical: "/en/create" };
+    createMoved.after = { ...createMoved.after, finalPath: "/create", lang: "en", canonical: "/create" };
     // A 307 with the wrong head, /ja that stops on /, or /ja/create that leaves /create.
     expect(regressionReason(japaneseLang)).toBe("unexpected");
     expect(regressionReason(wrongCanonical)).toBe("unexpected");

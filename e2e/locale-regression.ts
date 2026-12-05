@@ -32,6 +32,9 @@ type Hop = {
   url: string;
 };
 
+import { homeEntryAction } from "@/lib/i18n/locale-decision";
+import { localeFromPathname } from "@/lib/i18n/paths";
+
 const DATE_RE = /\d{4}-\d{2}-\d{2}|\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日/g;
 // City-pair descriptions quote the live gap. Daylight saving rewrites the hours.
 const GAP_RE = /時差はいま[^。]*。|(time difference: ).*?(?= Daylight saving)/g;
@@ -150,59 +153,52 @@ function same(left: PageObservation, right: PageObservation): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function headOf(pathname: "/en" | "/ko" | "/" | "/create"): { lang: "ja" | "en" | "ko" } {
-  if (pathname === "/en") return { lang: "en" };
-  if (pathname === "/ko") return { lang: "ko" };
-  return { lang: "ja" };
+/**
+ * Where this header set finishes, using the same decision the proxy uses.
+ *
+ * @param row - One path and the headers sent with it.
+ * @returns The public path and whether the first response is a redirect.
+ */
+function expectedLanding(row: Pick<RegressionRow, "path" | "headers">): {
+  pathname: string;
+  firstStatus: 200 | 307;
+} {
+  const pathname = row.path.split("?")[0] ?? row.path;
+  const action = homeEntryAction({
+    pathname,
+    acceptLanguage: row.headers["Accept-Language"] ?? row.headers["accept-language"] ?? null,
+    cookieHeader: row.headers["Cookie"] ?? row.headers["cookie"] ?? null,
+    userAgent: "Mozilla/5.0",
+    secFetchDest: "document",
+    secFetchSite: "none",
+  });
+  if (action.type === "redirect") return { pathname: action.pathname, firstStatus: 307 };
+  return { pathname, firstStatus: 200 };
 }
 
 /**
  * Why a before/after pair is allowed to differ.
  *
- * An arrival at `/` may 307 to `/en` or `/ko`, and the document there must be
- * that language. `/ja` must finish on that same home, or on `/` when the
- * arrival would stay Japanese. `/ja/create` finishes on `/create`. Stopping
- * `/ja` on `/` while English or Korean was requested is not allowed.
- * Returns null when the pair matches.
+ * English is the unprefixed locale. Japanese lives at `/ja`. A pair may
+ * change when the captured `after` is exactly the page `homeEntryAction`
+ * opens for those headers. A wrong language, a wrong canonical, or a stop
+ * on a different path is not allowed. Returns null when the pair matches.
  *
  * @param row - One path and header variant, captured on both servers.
  * @returns A short reason, or null when there is no difference.
  */
-export function regressionReason(row: Pick<RegressionRow, "path" | "variant" | "before" | "after">): string | null {
+export function regressionReason(
+  row: Pick<RegressionRow, "path" | "variant" | "headers" | "before" | "after">,
+): string | null {
   if (same(row.before, row.after)) return null;
-  const pathname = row.path.split("?")[0] ?? row.path;
-  const home = homeLanguagePath(row.variant);
-  if (pathname === "/") {
-    if (
-      home
-      && row.after.finalPath === home
-      && row.after.firstStatus === 307
-      && row.after.finalStatus === 200
-      && row.after.lang === headOf(home).lang
-      && row.after.canonical === home
-      && row.before.firstStatus === 200
-      && row.before.finalPath === "/"
-      && row.before.lang === "ja"
-      && row.before.canonical === "/"
-      && JSON.stringify(row.before.hreflang) === JSON.stringify(row.after.hreflang)
-    ) {
-      return `home arrival follows ${home}`;
-    }
-  }
-  if (pathname === "/ja" || pathname === "/ja/create") {
-    // `/ja` continues through the home arrival. `/ja/create` stops on `/create`.
-    const landed = pathname === "/ja" ? (home ?? "/") : "/create";
-    if (
-      row.after.firstStatus === 307
-      && row.after.finalStatus === 200
-      && row.after.finalPath === landed
-      && row.after.lang === headOf(landed).lang
-      && row.after.canonical === landed
-    ) {
-      return "/ja redirects to the unprefixed URL";
-    }
-  }
-  return "unexpected";
+  const expected = expectedLanding(row);
+  const lang = localeFromPathname(expected.pathname);
+  if (row.after.finalPath !== expected.pathname) return "unexpected";
+  if (row.after.lang !== lang) return "unexpected";
+  if (row.after.firstStatus !== expected.firstStatus) return "unexpected";
+  if (row.after.finalStatus !== 200) return "unexpected";
+  if (row.after.canonical !== expected.pathname) return "unexpected";
+  return "english is the default locale";
 }
 
 function documentHead(observation: PageObservation) {
@@ -226,7 +222,9 @@ function documentHead(observation: PageObservation) {
  * @param rows - One capture, every variant.
  * @returns Ids that must fail the capture.
  */
-export function redirectHeadsDisagree(rows: readonly Pick<RegressionRow, "id" | "path" | "variant" | "before" | "after">[]): string[] {
+export function redirectHeadsDisagree(
+  rows: readonly Pick<RegressionRow, "id" | "path" | "variant" | "headers" | "before" | "after">[],
+): string[] {
   return rows
     .filter((row) => {
       const reason = regressionReason(row);
@@ -238,12 +236,4 @@ export function redirectHeadsDisagree(rows: readonly Pick<RegressionRow, "id" | 
       return !landed || JSON.stringify(documentHead(landed.after)) !== JSON.stringify(documentHead(row.after));
     })
     .map((row) => row.id);
-}
-
-/** Where an arrival at `/` is allowed to finish for this header variant. */
-function homeLanguagePath(variant: string): "/en" | "/ko" | null {
-  // fr and zh are not shipped. An arrival at `/` falls back to English.
-  if (variant === "al-en" || variant === "cookie-en" || variant === "al-fr" || variant === "al-zh") return "/en";
-  if (variant === "al-ko" || variant === "cookie-ko") return "/ko";
-  return null;
 }

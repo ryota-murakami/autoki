@@ -279,8 +279,9 @@ export function getPost(slug: string, locale: Locale): BlogPost | null {
  * hreflang for the index (`slug` null) or one post.
  *
  * A language is listed only when that file exists, so a Japanese-only day
- * does not advertise an English URL that 404s. `x-default` stays Japanese
- * when the Japanese file exists. {@link blogArticleMetadata} calls this.
+ * does not advertise an English URL that 404s. `x-default` is the English
+ * URL when that file exists, and the Japanese URL otherwise.
+ * {@link blogArticleMetadata} calls this.
  *
  * @param slug - Post slug, or null for the index.
  * @param locale - Page being rendered. Picks the canonical.
@@ -323,7 +324,7 @@ export function blogHreflangFor(
     languages: {
       ...(presence.ja ? { ja } : {}),
       ...(presence.en ? { en } : {}),
-      "x-default": presence.ja ? ja : en,
+      "x-default": presence.en ? en : ja,
     },
   };
 }

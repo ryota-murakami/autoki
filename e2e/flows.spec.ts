@@ -71,9 +71,10 @@ test("shows a title error, then the timezone, date modes, and maybe switch", asy
   await expect(page.getByRole("button", { name: "別の日時を追加", exact: true })).toBeVisible();
 });
 
-test("shows the English and Korean create errors without saving", async ({ page }) => {
-  // Arrange / Act
-  await page.goto(internal("/en/create"));
+test("shows the English and Korean create errors without saving", async ({ page, baseURL }) => {
+  // Arrange — the project locale is ja-JP. The saved switcher choice keeps /create in English.
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
+  await page.goto(internal("/create"));
   await page.locator("#create-event-form").getByRole("button", { name: "Create event", exact: true }).click();
 
   // Assert
@@ -177,6 +178,7 @@ test("sends attendance for a decided time", async ({ page }) => {
 test("shows an empty grid, a confirmed time, and the results error states", async ({
   page,
   context,
+  baseURL,
 }) => {
   // Arrange — the green card copies the answer link while nobody has replied
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -195,8 +197,10 @@ test("shows an empty grid, a confirmed time, and the results error states", asyn
   await expect(page.locator("[data-calendar='ics']").first()).toBeVisible();
 
   // Act / Assert — English and Korean read the same row
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
   await page.goto(internal(`/en/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
   await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
+  await page.context().clearCookies();
   await page.goto(internal(`/ko/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
 

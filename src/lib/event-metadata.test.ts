@@ -19,28 +19,28 @@ describe("event page metadata", () => {
     // Arrange
     const share = eventPageMetadata(
       { title: "忘年会" },
-      "/e/abc?utm_source=line&utm_medium=share",
+      "/ja/e/abc?utm_source=line&utm_medium=share",
       "share",
     );
     const english = eventPageMetadata(
       { title: "Dinner" },
-      "/en/e/abc?utm_source=x&utm_medium=share",
+      "/e/abc?utm_source=x&utm_medium=share",
       "share",
     );
     const created = eventPageMetadata(
       null,
-      "/e/abc/created?key=secret&utm_source=copy&utm_medium=share",
+      "/ja/e/abc/created?key=secret&utm_source=copy&utm_medium=share",
       "created",
     );
 
     // Act / Assert
-    assert.equal(canonicalOf(share), "/e/abc");
-    assert.equal(openGraphUrl(share), "/e/abc");
+    assert.equal(canonicalOf(share), "/ja/e/abc");
+    assert.equal(openGraphUrl(share), "/ja/e/abc");
     assert.equal(robotsIndex(share), false);
-    assert.equal(canonicalOf(english), "/en/e/abc");
-    assert.equal(languageHref(english, "ja"), "/e/abc");
-    assert.equal(languageHref(english, "en"), "/en/e/abc");
-    assert.equal(canonicalOf(created), "/e/abc/created");
+    assert.equal(canonicalOf(english), "/e/abc");
+    assert.equal(languageHref(english, "ja"), "/ja/e/abc");
+    assert.equal(languageHref(english, "en"), "/e/abc");
+    assert.equal(canonicalOf(created), "/ja/e/abc/created");
     assert.equal(String(canonicalOf(created)).includes("key="), false);
     assert.equal(String(canonicalOf(created)).includes("utm_"), false);
     assert.equal(robotsIndex(created), false);
@@ -48,16 +48,16 @@ describe("event page metadata", () => {
 
   it("points a share card at the event image and keeps the common card when the event is missing", () => {
     // Arrange
-    const share = eventPageMetadata(dinner, "/e/abc?utm_source=copy&utm_medium=share", "share");
+    const share = eventPageMetadata(dinner, "/ja/e/abc?utm_source=copy&utm_medium=share", "share");
     const english = eventPageMetadata(
       { ...dinner, title: "Dinner" },
-      "/en/e/abc?utm_source=x&utm_medium=share",
+      "/e/abc?utm_source=x&utm_medium=share",
       "share",
     );
-    const missing = eventPageMetadata(null, "/e/missing", "share");
-    const missingEnglish = eventPageMetadata(null, "/en/e/missing", "share");
-    const renamed = eventPageMetadata({ ...dinner, title: "新年会" }, "/e/abc", "share");
-    const results = eventPageMetadata(dinner, "/e/abc/results", "results");
+    const missing = eventPageMetadata(null, "/ja/e/missing", "share");
+    const missingEnglish = eventPageMetadata(null, "/e/missing", "share");
+    const renamed = eventPageMetadata({ ...dinner, title: "新年会" }, "/ja/e/abc", "share");
+    const results = eventPageMetadata(dinner, "/ja/e/abc/results", "results");
 
     // Act
     const shareImage = firstImage(share);
@@ -86,7 +86,7 @@ describe("event page metadata", () => {
     );
     assert.equal(korean.openGraph?.locale, "ko_KR");
     assert.equal(languageHref(korean, "ko"), "/ko/e/abc");
-    assert.equal(languageHref(korean, "ja"), "/e/abc");
+    assert.equal(languageHref(korean, "ja"), "/ja/e/abc");
     assert.equal(canonicalOf(korean), "/ko/e/abc");
     assert.equal(firstImage(eventPageMetadata(null, "/ko/e/missing", "share")).url, KO_OG_IMAGE_PATH);
     assert.equal(firstImage(results).url, OG_IMAGE_PATH);

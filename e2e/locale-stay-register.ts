@@ -92,26 +92,27 @@ export function registerStayTests(selected: readonly Visitor[]): void {
  * @returns The kind a stay page must cover.
  */
 function kindOfSitemapPath(pathname: string): string {
-  if (pathname === "/" || pathname === "/en" || pathname === "/ko") return "home";
-  if (pathname === "/create" || pathname === "/en/create" || pathname === "/ko/create") return "create";
-  if (pathname === "/demo" || pathname === "/en/demo" || pathname === "/ko/demo") return "demo";
-  if (pathname === "/jisa" || pathname === "/en/time-difference") return "time-index";
-  if (pathname === "/jisa/keisan" || pathname === "/en/meeting-planner") return "planner";
-  if (pathname === "/tsukaikata" || pathname === "/en/use-cases" || pathname === "/ko/use-cases") {
+  if (pathname === "/ja/jisa/keisan") return "planner";
+  if (pathname === "/" || pathname === "/ja" || pathname === "/ko") return "home";
+  if (pathname === "/create" || pathname === "/ja/create" || pathname === "/ko/create") return "create";
+  if (pathname === "/demo" || pathname === "/ja/demo" || pathname === "/ko/demo") return "demo";
+  if (pathname === "/time-difference" || pathname === "/ja/jisa") return "time-index";
+  if (pathname === "/meeting-planner") return "planner";
+  if (pathname === "/use-cases" || pathname === "/ja/tsukaikata" || pathname === "/ko/use-cases") {
     return "use-index";
   }
-  if (pathname === "/hikaku" || pathname === "/en/alternatives") return "compare-index";
+  if (pathname === "/alternatives" || pathname === "/ja/hikaku") return "compare-index";
   if (
-    pathname.startsWith("/tsukaikata/")
-    || pathname.startsWith("/en/use-cases/")
+    pathname.startsWith("/use-cases/")
+    || pathname.startsWith("/ja/tsukaikata/")
     || pathname.startsWith("/ko/use-cases/")
   ) {
     return "use-case";
   }
-  if (pathname.startsWith("/hikaku/") || pathname.startsWith("/en/alternatives/")) return "compare";
-  if (pathname.startsWith("/jisa/") || pathname.startsWith("/en/time-difference/")) return "time-pair";
-  if (pathname === "/blog" || pathname === "/en/blog") return "blog-index";
-  if (pathname.startsWith("/blog/") || pathname.startsWith("/en/blog/")) return "blog-post";
+  if (pathname.startsWith("/alternatives/") || pathname.startsWith("/ja/hikaku/")) return "compare";
+  if (pathname.startsWith("/time-difference/") || pathname.startsWith("/ja/jisa/")) return "time-pair";
+  if (pathname === "/blog" || pathname === "/ja/blog") return "blog-index";
+  if (pathname.startsWith("/blog/") || pathname.startsWith("/ja/blog/")) return "blog-post";
   return "unknown";
 }
 

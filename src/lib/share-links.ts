@@ -146,7 +146,7 @@ export function fieldsFromShareAlias(
 export function answerSharePath(path: string): string {
   const pathname = path.split("#")[0]?.split("?")[0] || "/";
   // Organizer screens sit after the public id. The id itself is left alone.
-  return pathname.replace(/^(\/(?:(?:en|ko)\/)?e\/[^/]+)\/(?:results|created|edit)\/?$/, "$1");
+  return pathname.replace(/^(\/(?:(?:ja|en|ko)\/)?e\/[^/]+)\/(?:results|created|edit)\/?$/, "$1");
 }
 
 function shareUrl(origin: string, path: string): URL {
@@ -213,7 +213,7 @@ export function eventIdFromEventPath(eventPath: string): string | null {
   // split always returns a string at [0].
   /* v8 ignore next */
   const pathname = eventPath.split("#")[0]?.split("?")[0] ?? "";
-  const match = /^\/(?:(?:en|ko)\/)?e\/([^/]+)/.exec(pathname);
+  const match = /^\/(?:(?:ja|en|ko)\/)?e\/([^/]+)/.exec(pathname);
   if (!match?.[1]) return null;
   let id = match[1];
   try {

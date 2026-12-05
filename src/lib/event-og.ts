@@ -70,7 +70,7 @@ export const EN_EVENT_OG_SUFFIX = "1mfkpi";
 /** `djb2("/(ko)/ko/e/[id]").toString(36).slice(0, 6)`, matching Next's metadata route. */
 export const KO_EVENT_OG_SUFFIX = "11fy2y";
 
-const SHARE_PATH = /^\/(?:(?:en|ko)\/)?e\/([^/]+)$/;
+const SHARE_PATH = /^\/(?:(?:ja|en|ko)\/)?e\/([^/]+)$/;
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const JA_WEEK = ["日", "月", "火", "水", "木", "金", "土"] as const;
 const KO_WEEK = ["일", "월", "화", "수", "목", "금", "토"] as const;
