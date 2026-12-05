@@ -42,7 +42,13 @@ describe("home language decision", () => {
     assert.equal(preferredSupportedLocale(null), null);
     assert.equal(preferredSupportedLocale(""), null);
     assert.equal(preferredSupportedLocale("*"), null);
-    assert.equal(preferredSupportedLocale("*,en;q=0.5"), "en");
+    assert.equal(preferredSupportedLocale("*,en;q=0.5"), null);
+    assert.equal(preferredSupportedLocale("en;q=0.1, *;q=1"), null);
+    assert.equal(preferredSupportedLocale("en;q=0.9, *;q=0.1"), "en");
+    assert.deepEqual(
+      homeEntryAction({ ...korean, acceptLanguage: "*,en;q=0.5" }),
+      { type: "stay" },
+    );
     assert.equal(preferredSupportedLocale(";q=1"), null);
     assert.equal(preferredSupportedLocale("q=abc, en;q=not-a-number"), null);
     assert.equal(preferredSupportedLocale("en;q=0.5, ko;q=0.5"), "en");

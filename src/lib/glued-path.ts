@@ -223,6 +223,9 @@ function isHandsOff(pathname: string): boolean {
   const segments = pathname.split("/");
   // `..` would resolve outside the path we meant to recover.
   if (segments.includes("..") || segments.includes(".")) return true;
+  // `/.well-known` and `/.env` start with a dot. The `.` is not sentence
+  // glue, and cutting there would 308 the request to `/`.
+  if (segments[1]?.startsWith(".")) return true;
   if (pathname === "/api" || pathname.startsWith("/api/")) return true;
   if (pathname === "/_next" || pathname.startsWith("/_next/")) return true;
   // `/api)` and `/_next。` — junk glued directly onto the reserved segment.

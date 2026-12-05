@@ -20,9 +20,11 @@ export function isRoutingLocale(value: string): value is Locale {
 /**
  * Messages for the locale the URL already selected.
  *
- * next-intl passes the `[locale]` segment as `requestLocale`. An explicit
+ * `requestLocale` is the `X-NEXT-INTL-LOCALE` header the middleware set,
+ * which matches the `[locale]` segment after the rewrite. An explicit
  * `locale` argument wins when a server helper was called with one. Neither
- * value is read from `Accept-Language`.
+ * value is read from `Accept-Language`. An unknown value 404s here so a
+ * forged header cannot load the Japanese catalog.
  *
  * @param locale - Explicit override, when the caller passed one.
  * @param requestLocale - The segment the proxy matched.

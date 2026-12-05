@@ -120,6 +120,8 @@ describe("recoverGluedPath", () => {
     assert.equal(recoverGluedPath("/_next/static)"), null);
     assert.equal(recoverGluedPath("/favicon.ico"), null);
     assert.equal(recoverGluedPath("/media/autoki-demo-vertical.mp4"), null);
+    assert.equal(recoverGluedPath("/.well-known/security.txt"), null);
+    assert.equal(recoverGluedPath("/.env"), null);
   });
 
   it("does not invent a page when the cut is still not a route", () => {

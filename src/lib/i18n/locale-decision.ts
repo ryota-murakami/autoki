@@ -65,7 +65,8 @@ export function isSiteArrival(headers: {
  *
  * Only the highest-q tag is read. `fr,en;q=0.8` stays unset so the Japanese
  * default is not replaced by a fallback the person did not put first.
- * Region tags (`ja-JP`, `ko-KR`, `en-US`) use the language.
+ * `*` competes on q. When it is the top tag (`*,en;q=0.5`), the result is
+ * unset. Region tags (`ja-JP`, `ko-KR`, `en-US`) use the language.
  *
  * @param header - `Accept-Language`, or null.
  * @returns `ja`, `en`, `ko`, or null when the first language is anything else.
@@ -95,8 +96,8 @@ export function preferredSupportedLocale(header: string | null | undefined): Loc
     const head = rawTag.split("-")[0];
     if (!head) continue;
     const primary = head.toLowerCase();
-    // `*` and a bare `;q=1` are not a language.
-    if (!primary || primary === "*") continue;
+    // `*` stays in the race. If it has the highest q, the ja|en|ko check
+    // below returns null, so a wildcard does not fall through to English.
     // Equal weights keep the earlier tag. A higher q replaces it.
     if (!best || q > best.q) best = { primary, q };
   }
