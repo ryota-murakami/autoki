@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "vitest";
 import { createClient, type Client } from "@libsql/client";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
@@ -396,6 +396,30 @@ describe("ensureDb", () => {
 
       // Assert — shard files share one database, so a writer gets five seconds
       assert.equal(Number(timeout.rows[0]?.[0] ?? timeout.rows[0]?.busy_timeout), 5000);
+    } finally {
+      resetDbForTests();
+      if (previous === undefined) delete process.env.TURSO_DATABASE_URL;
+      else process.env.TURSO_DATABASE_URL = previous;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("opens a local database when its directory does not exist yet", async () => {
+    // Arrange — a clean checkout has no data/ directory
+    const dir = mkdtempSync(join(tmpdir(), "autoki-db-"));
+    const file = join(dir, "missing", "clean.db");
+    const previous = process.env.TURSO_DATABASE_URL;
+    process.env.TURSO_DATABASE_URL = `file:${file}`;
+    resetDbForTests();
+
+    try {
+      // Act
+      const db = getDb();
+      await ensureDb();
+
+      // Assert
+      assert.equal(existsSync(file), true);
+      assert.equal((db.$client as { protocol?: string }).protocol, "file");
     } finally {
       resetDbForTests();
       if (previous === undefined) delete process.env.TURSO_DATABASE_URL;

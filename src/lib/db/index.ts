@@ -1,4 +1,6 @@
+import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import { createClient as createRemoteClient, type Client } from "@libsql/client/http";
 import type { LibSQLDatabase } from "drizzle-orm/libsql/driver-core";
 import { drizzle } from "drizzle-orm/libsql/http";
@@ -48,6 +50,10 @@ function isRemoteDatabaseUrl(url: string): boolean {
  * @returns A libSQL client bound to that file.
  */
 function createLocalClient(url: string): Client {
+  // libsql creates the file and not its parent. A clean checkout has no data/.
+  // Remote Turso never calls this function.
+  const filePath = url.replace(/^file:\/\//, "").replace(/^file:/, "");
+  mkdirSync(dirname(filePath), { recursive: true });
   const { createClient } = require("@libsql/client") as typeof import("@libsql/client");
   return createClient({
     url,

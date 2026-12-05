@@ -60,7 +60,7 @@ Before pushing `main`, run `pnpm test:visual` on Linux. If the HTML report shows
 
 ## CI
 
-`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. The same workflow's `unit` job runs typecheck, lint, and `npm test`, which is Vitest with the 100% coverage thresholds. `pnpm build` and the Vercel build command are `next build` only. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker.
+`.github/workflows/e2e.yml` runs four shards on `ubuntu-latest`, four workers per job. Each worker has its own `data/e2e-shard-N-wM.db` and its own `next start`. The job uploads the blob report and the coverage inputs, then the merge job builds the HTML report and the coverage report. The same workflow's `unit` job runs typecheck, lint, and `npm test`, which is Vitest with the 100% coverage thresholds. `pnpm build` and the Vercel build command are `next build` only. It follows the same shape as the gitbox workflow: matrix shard, blob artifact, merge job. It does not start Supabase or Docker. A new push to the same ref cancels the run still in progress. A commit that only touches `*.md` or `docs/` does not start the workflow. Jobs install with `npm ci` from `package-lock.json` and cache that npm directory. The e2e jobs also cache the Playwright Chromium build for the installed `@playwright/test` version. The merge job does not install a browser.
 
 ## Fixture sets
 
