@@ -35,8 +35,10 @@ describe("home language decision", () => {
     assert.deepEqual(homeEntryAction(korean), { type: "redirect", pathname: "/ko" });
     assert.deepEqual(homeEntryAction(english), { type: "redirect", pathname: "/en" });
     assert.deepEqual(homeEntryAction(japanese), { type: "stay" });
-    assert.deepEqual(homeEntryAction(french), { type: "stay" });
-    assert.deepEqual(homeEntryAction(chinese), { type: "stay" });
+    assert.deepEqual(homeEntryAction(french), { type: "redirect", pathname: "/en" });
+    assert.deepEqual(homeEntryAction(chinese), { type: "redirect", pathname: "/en" });
+    // French is first, so the lower-q English tag is not what selected /en.
+    assert.equal(preferredSupportedLocale("fr-FR,fr;q=0.9,en;q=0.8"), null);
     assert.equal(preferredSupportedLocale("en;q=0.2, ko-KR;q=0.9"), "ko");
     assert.equal(preferredSupportedLocale("fr;q=0.4, en;q=0.9"), "en");
     assert.equal(preferredSupportedLocale(null), null);
@@ -55,6 +57,37 @@ describe("home language decision", () => {
     assert.equal(preferredSupportedLocale("en;q=."), "en");
     assert.equal(preferredSupportedLocale("-"), null);
     assert.equal(preferredSupportedLocale(",,,en"), "en");
+  });
+
+  it("falls back to English when the top language is not ja, en, or ko", () => {
+    // Arrange
+    const home = {
+      pathname: "/",
+      acceptLanguage: "de-DE,de;q=0.9",
+      cookieHeader: null,
+      userAgent: "Mozilla/5.0",
+      ...arrival,
+    };
+    const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+
+    // Act / Assert — de, es, fr, and zh-CN land on /en. No header, *, and a crawler stay.
+    assert.deepEqual(homeEntryAction(home), { type: "redirect", pathname: "/en" });
+    assert.equal(preferredSupportedLocale("de-DE,de;q=0.9,en;q=0.8"), null);
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "es" }), { type: "redirect", pathname: "/en" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "zh-CN" }), { type: "redirect", pathname: "/en" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: null }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "" }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "q=abc, en;q=not-a-number" }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "fr", userAgent: googlebot }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: null, userAgent: googlebot }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "de", cookieHeader: "NEXT_LOCALE=ja" }), {
+      type: "stay",
+    });
+    assert.deepEqual(homeEntryAction({ ...home, acceptLanguage: "de", cookieHeader: "NEXT_LOCALE=ko" }), {
+      type: "redirect",
+      pathname: "/ko",
+    });
+    assert.deepEqual(homeEntryAction({ ...home, pathname: "/create", acceptLanguage: "fr" }), { type: "stay" });
   });
 
   it("lets the switcher cookie beat Accept-Language, and only on /", () => {

@@ -61,21 +61,19 @@ export function isSiteArrival(headers: {
 }
 
 /**
- * The visitor's first language, when it is one we ship.
+ * Highest-q language tag in `Accept-Language`, or null when there is none.
  *
- * Only the highest-q tag is read. `fr,en;q=0.8` stays unset so the Japanese
- * default is not replaced by a fallback the person did not put first.
- * `*` competes on q. When it is the top tag (`*,en;q=0.5`), the result is
- * unset. Region tags (`ja-JP`, `ko-KR`, `en-US`) use the language.
+ * Equal weights keep the earlier tag. `*` competes on q and can win.
+ * Region tags (`ja-JP`) use the language. A missing or empty header is null.
  *
  * @param header - `Accept-Language`, or null.
- * @returns `ja`, `en`, `ko`, or null when the first language is anything else.
+ * @returns The primary subtag of the winning tag, including `*` and languages we do not ship.
  * @example
  * ```ts
- * preferredSupportedLocale("ko-KR,ko;q=0.9,en;q=0.8");
+ * topLanguagePrimary("fr;q=0.4, en;q=0.9");
  * ```
  */
-export function preferredSupportedLocale(header: string | null | undefined): Locale | null {
+function topLanguagePrimary(header: string | null | undefined): string | null {
   if (!header) return null;
   let best: { primary: string; q: number } | null = null;
   for (const part of header.split(",")) {
@@ -96,14 +94,54 @@ export function preferredSupportedLocale(header: string | null | undefined): Loc
     const head = rawTag.split("-")[0];
     if (!head) continue;
     const primary = head.toLowerCase();
-    // `*` stays in the race. If it has the highest q, the ja|en|ko check
-    // below returns null, so a wildcard does not fall through to English.
     // Equal weights keep the earlier tag. A higher q replaces it.
     if (!best || q > best.q) best = { primary, q };
   }
-  if (!best) return null;
-  if (best.primary === "ja" || best.primary === "en" || best.primary === "ko") return best.primary;
+  return best?.primary ?? null;
+}
+
+/**
+ * The visitor's first language, when it is one we ship.
+ *
+ * Only the highest-q tag is read. `fr;q=0.4, en;q=0.9` is `en`.
+ * `fr-FR,fr;q=0.9,en;q=0.8` is null: French is first, and the lower `en`
+ * is not consulted. `*` as the top tag (`*,en;q=0.5`) is null.
+ * {@link homeEntryAction} maps a real unsupported language to English.
+ *
+ * @param header - `Accept-Language`, or null.
+ * @returns `ja`, `en`, `ko`, or null when the first language is anything else.
+ * @example
+ * ```ts
+ * preferredSupportedLocale("ko-KR,ko;q=0.9,en;q=0.8");
+ * ```
+ */
+export function preferredSupportedLocale(header: string | null | undefined): Locale | null {
+  const primary = topLanguagePrimary(header);
+  if (primary === "ja" || primary === "en" || primary === "ko") return primary;
   return null;
+}
+
+/**
+ * Language an arrival at `/` follows when the switcher cookie is absent.
+ *
+ * Missing, empty, and `*` stay unset so the Japanese URL is not rewritten.
+ * `ja`, `en`, and `ko` are themselves. Any other language (`fr`, `zh`, `de`, `es`)
+ * is English. The lower-q tags are not the reason: `fr;q=0.9,en;q=0.8` is
+ * English because `fr` is not shipped.
+ *
+ * @param header - `Accept-Language`, or null.
+ * @returns The arrival locale, or null to stay on `/`.
+ * @example
+ * ```ts
+ * arrivalLocale("de-DE,de;q=0.9");
+ * ```
+ */
+function arrivalLocale(header: string | null | undefined): Locale | null {
+  const primary = topLanguagePrimary(header);
+  // No tag, or `*` / a malformed token. Those are not a language to translate.
+  if (!primary || !/^[a-z]{2,8}$/.test(primary)) return null;
+  if (primary === "ja" || primary === "en" || primary === "ko") return primary;
+  return "en";
 }
 
 /**
@@ -148,8 +186,9 @@ export function rememberLocaleCookie(locale: Locale): string {
  *
  * Every other path stays. `/create` and `/e/...` are explicit Japanese even
  * when the cookie says ko, which is the 12/4 failure (`/create` → `/ko/create`).
- * `/` negotiates only on a fresh arrival: the saved switcher choice wins,
- * otherwise the first `Accept-Language` tag when it is ja, en, or ko.
+ * `/` negotiates only on a fresh arrival: the saved switcher choice wins.
+ * Otherwise the top `Accept-Language` tag: ja stays, en and ko redirect, and
+ * any other language redirects to `/en`. A missing header and `*` stay.
  *
  * @param input - Path plus the headers that decide an arrival.
  * @returns Stay, or a temporary redirect to `/en` or `/ko`.
@@ -180,7 +219,8 @@ export function homeEntryAction(input: {
   // An in-app click on `/` is the Japanese home, even if a cookie exists.
   if (!isSiteArrival(input)) return { type: "stay" };
   const saved = localeFromCookieHeader(input.cookieHeader);
-  const choice = saved ?? preferredSupportedLocale(input.acceptLanguage);
+  // The switcher cookie wins. With no cookie, an unsupported language is English.
+  const choice = saved ?? arrivalLocale(input.acceptLanguage);
   if (choice === "en") return { type: "redirect", pathname: "/en" };
   if (choice === "ko") return { type: "redirect", pathname: "/ko" };
   return { type: "stay" };

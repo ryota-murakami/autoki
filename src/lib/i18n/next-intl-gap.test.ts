@@ -57,9 +57,16 @@ describe("next-intl localeDetection and localeCookie", () => {
     assert.deepEqual(ours, { type: "stay" });
   });
 
-  it("follows a lower-q English tag when the first language is French", () => {
-    // Arrange
+  it("sends an unsupported top language to /en without reading a lower tag", () => {
+    // Arrange — French is first. German has no English tag at all.
     const acceptLanguage = "fr-FR,fr;q=0.9,en;q=0.8";
+    const arrival = {
+      pathname: "/",
+      cookieHeader: null,
+      userAgent: null,
+      secFetchDest: "document",
+      secFetchSite: "none",
+    } as const;
 
     // Act
     const response = call("/", {
@@ -67,19 +74,14 @@ describe("next-intl localeDetection and localeCookie", () => {
       "sec-fetch-dest": "document",
       "sec-fetch-site": "none",
     });
-    const ours = homeEntryAction({
-      pathname: "/",
-      acceptLanguage,
-      cookieHeader: null,
-      userAgent: null,
-      secFetchDest: "document",
-      secFetchSite: "none",
-    });
+    const ours = homeEntryAction({ ...arrival, acceptLanguage });
+    const german = homeEntryAction({ ...arrival, acceptLanguage: "de" });
 
-    // Assert — best-fit falls through to en. The first tag stays on Japanese.
+    // Assert — both finish on /en. Ours does it because the top tag is not ja, en, or ko.
     assert.equal(response.status, 307);
     assert.equal(pathOf(response), "/en");
-    assert.deepEqual(ours, { type: "stay" });
+    assert.deepEqual(ours, { type: "redirect", pathname: "/en" });
+    assert.deepEqual(german, { type: "redirect", pathname: "/en" });
   });
 
   it("keeps a high-q English tag behind * and redirects Googlebot off /", () => {
@@ -102,12 +104,25 @@ describe("next-intl localeDetection and localeCookie", () => {
       secFetchDest: "document",
       secFetchSite: "none",
     });
+    const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+    const botInput = {
+      pathname: "/",
+      acceptLanguage: "en",
+      cookieHeader: null,
+      userAgent: googlebot,
+      secFetchDest: "document",
+      secFetchSite: "none",
+    };
 
     // Assert — `*` wins inside next-intl even at q=0.1, and a crawler is redirected.
+    // Our arrival rule still leaves Googlebot on `/`, with or without a language.
     assert.equal(star.status, 200);
     assert.equal(bot.status, 307);
     assert.equal(pathOf(bot), "/en");
     assert.deepEqual(ours, { type: "redirect", pathname: "/en" });
+    assert.deepEqual(homeEntryAction(botInput), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...botInput, acceptLanguage: "fr" }), { type: "stay" });
+    assert.deepEqual(homeEntryAction({ ...botInput, acceptLanguage: null }), { type: "stay" });
   });
 
   it("redirects an in-app request for / and writes NEXT_LOCALE when /ko is opened", () => {

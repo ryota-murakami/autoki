@@ -172,13 +172,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/",
-      "lang": "ja",
-      "title": "あうとき (Autoki) — みんなの空き時間を集めて、すぐ日程を決める",
-      "description": "候補日を共有して、みんなの空き時間を集める日程調整。同じタイムゾーンでも使えます。海外メンバーがいても大丈夫。無料・ログイン不要。",
-      "canonical": "/",
+      "finalPath": "/en",
+      "lang": "en",
+      "title": "Autoki — Collect everyone's free times and pick a date fast",
+      "description": "Share dates, collect when everyone is free, and pick a time. A simple group scheduler for the same time zone, and it works across time zones too. Free, no account.",
+      "canonical": "/en",
       "hreflang": {
         "en": "/en",
         "ja": "/",
@@ -210,13 +210,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/",
-      "lang": "ja",
-      "title": "あうとき (Autoki) — みんなの空き時間を集めて、すぐ日程を決める",
-      "description": "候補日を共有して、みんなの空き時間を集める日程調整。同じタイムゾーンでも使えます。海外メンバーがいても大丈夫。無料・ログイン不要。",
-      "canonical": "/",
+      "finalPath": "/en",
+      "lang": "en",
+      "title": "Autoki — Collect everyone's free times and pick a date fast",
+      "description": "Share dates, collect when everyone is free, and pick a time. A simple group scheduler for the same time zone, and it works across time zones too. Free, no account.",
+      "canonical": "/en",
       "hreflang": {
         "en": "/en",
         "ja": "/",
@@ -89565,11 +89565,11 @@
     "after": {
       "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/",
-      "lang": "ja",
-      "title": "あうとき (Autoki) — みんなの空き時間を集めて、すぐ日程を決める",
-      "description": "候補日を共有して、みんなの空き時間を集める日程調整。同じタイムゾーンでも使えます。海外メンバーがいても大丈夫。無料・ログイン不要。",
-      "canonical": "/",
+      "finalPath": "/en",
+      "lang": "en",
+      "title": "Autoki — Collect everyone's free times and pick a date fast",
+      "description": "Share dates, collect when everyone is free, and pick a time. A simple group scheduler for the same time zone, and it works across time zones too. Free, no account.",
+      "canonical": "/en",
       "hreflang": {
         "en": "/en",
         "ja": "/",
@@ -89603,11 +89603,11 @@
     "after": {
       "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/",
-      "lang": "ja",
-      "title": "あうとき (Autoki) — みんなの空き時間を集めて、すぐ日程を決める",
-      "description": "候補日を共有して、みんなの空き時間を集める日程調整。同じタイムゾーンでも使えます。海外メンバーがいても大丈夫。無料・ログイン不要。",
-      "canonical": "/",
+      "finalPath": "/en",
+      "lang": "en",
+      "title": "Autoki — Collect everyone's free times and pick a date fast",
+      "description": "Share dates, collect when everyone is free, and pick a time. A simple group scheduler for the same time zone, and it works across time zones too. Free, no account.",
+      "canonical": "/en",
       "hreflang": {
         "en": "/en",
         "ja": "/",

@@ -29,6 +29,8 @@ const intlMiddleware = createMiddleware(routing);
  * // Host: autoki-alpha.vercel.app  →  Location: https://autoki.app/same?query
  * // Path: /hikaku)                  →  Location: /hikaku
  * // GET /  Accept-Language: ko      →  307 /ko
+ * // GET /  Accept-Language: fr      →  307 /en
+ * // GET /  (no Accept-Language)     →  no redirect
  * // GET /create  Cookie: NEXT_LOCALE=ko  →  no redirect
  * ```
  */

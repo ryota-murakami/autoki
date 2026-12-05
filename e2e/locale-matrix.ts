@@ -135,8 +135,8 @@ export const pages: readonly StayPage[] = [
  * Where an arrival should still be after the proxy runs.
  *
  * Exact `/` follows the saved cookie, then the top Accept-Language.
- * Every other path is the URL the visitor typed. `fr` and `zh` stay on
- * Japanese for `/` because those tags are not ja, en, or ko.
+ * Every other path is the URL the visitor typed. `ja` stays on `/`.
+ * `en` and `ko` go to their prefix. `fr` and `zh` fall back to `/en`.
  *
  * @param pathname - Public path the visitor opened.
  * @param visitor - Browser locale, Accept-Language, and saved cookie.
@@ -149,9 +149,10 @@ export function settled(pathname: string, visitor: Visitor): { pathname: string;
   if (visitor.cookie === "ja") return { pathname: "/", lang: "ja" };
   const header = visitor.acceptLanguage.toLowerCase();
   // The proxy reads this header, not the browser locale.
-  if (header.startsWith("en")) return { pathname: "/en", lang: "en" };
+  if (header.startsWith("ja")) return { pathname: "/", lang: "ja" };
   if (header.startsWith("ko")) return { pathname: "/ko", lang: "ko" };
-  return { pathname: "/", lang: "ja" };
+  // en, and any other language (fr, zh), fall back to English.
+  return { pathname: "/en", lang: "en" };
 }
 
 export function langOf(pathname: string): StayLang {

@@ -242,7 +242,8 @@ export function redirectHeadsDisagree(rows: readonly Pick<RegressionRow, "id" | 
 
 /** Where an arrival at `/` is allowed to finish for this header variant. */
 function homeLanguagePath(variant: string): "/en" | "/ko" | null {
-  if (variant === "al-en" || variant === "cookie-en") return "/en";
+  // fr and zh are not shipped. An arrival at `/` falls back to English.
+  if (variant === "al-en" || variant === "cookie-en" || variant === "al-fr" || variant === "al-zh") return "/en";
   if (variant === "al-ko" || variant === "cookie-ko") return "/ko";
   return null;
 }
