@@ -33,7 +33,7 @@ test("keeps /create in Japanese for several seconds when Korean was saved", asyn
 
   // Assert — the address and the copy stay Japanese across 3s of page time
   await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja");
+  await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
   await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
 });
 
@@ -46,10 +46,11 @@ test("opens / in the saved language and leaves /create in Japanese", async ({ pa
   await page.goto("/?internal=1");
 
   // Assert — /ko does not move again, then an unprefixed page stays Japanese
-  await expectLocaleSteady(page, "/ko", "ko");
+  const origin = workerOrigin(baseURL);
+  await expectLocaleSteady(page, "/ko", "ko", origin);
   await page.goto("/create?internal=1");
   await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja");
+  await expectLocaleSteady(page, "/create", "ja", origin);
 });
 
 test("stays on /create when the Japanese edit page links there and Korean was saved", async ({
@@ -67,12 +68,13 @@ test("stays on /create when the Japanese edit page links there and Korean was sa
 
   // Assert
   await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja");
+  await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
   await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
 });
 
 test("still opens /ko/create when 한국어 is clicked, and Back returns to Japanese", async ({
   page,
+  baseURL,
 }) => {
   // Arrange
   await installStayClock(page);
@@ -97,7 +99,7 @@ test("still opens /ko/create when 한국어 is clicked, and Back returns to Japa
   await expect(page).toHaveURL((url) => url.pathname === "/ko/create");
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
   await page.reload();
-  await expectLocaleSteady(page, "/ko/create", "ko");
+  await expectLocaleSteady(page, "/ko/create", "ko", workerOrigin(baseURL));
 });
 
 test("still opens /ko/create on a direct visit after /create", async ({ page, baseURL }) => {
@@ -111,5 +113,5 @@ test("still opens /ko/create on a direct visit after /create", async ({ page, ba
   await page.goto("/ko/create?internal=1");
 
   // Assert
-  await expectLocaleSteady(page, "/ko/create", "ko");
+  await expectLocaleSteady(page, "/ko/create", "ko", workerOrigin(baseURL));
 });

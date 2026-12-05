@@ -50,4 +50,6 @@ next-env.d.ts
 
 # local database
 /data/
+# Local checkouts created with git worktree. Not part of the app.
+.claude/worktrees/
 *.db

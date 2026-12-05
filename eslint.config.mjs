@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "playwright-report-visual/**",
     "blob-report/**",
     "coverage-e2e/**",
+    // Worktrees are full checkouts. Lint the branch that is open, not the copy.
+    ".claude/worktrees/**",
   ]),
 ]);
 

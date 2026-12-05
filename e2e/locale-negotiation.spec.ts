@@ -108,19 +108,21 @@ for (const browserLanguage of browsers) {
     test(`opens ${browserLanguage.home} and keeps that language through create, answer, results, and edit`, async ({
       page,
       browser,
+      baseURL,
     }) => {
       // Arrange / Act — a first arrival at / follows Accept-Language, then the header create link
       await installStayClock(page);
+      const origin = workerOrigin(baseURL);
       await page.goto("/?internal=1");
 
       // Assert — 3s of page time does not rewrite the address, and the redirect did not set a cookie
-      await expectLocaleSteady(page, browserLanguage.home, browserLanguage.lang);
+      await expectLocaleSteady(page, browserLanguage.home, browserLanguage.lang, origin);
       const cookies = await page.context().cookies();
       expect(cookies.some((cookie) => cookie.name === "NEXT_LOCALE")).toBe(false);
 
       // Act — soft navigation into the form
       await page.locator("header").getByRole("link", { name: browserLanguage.createLink, exact: true }).click();
-      await expectLocaleSteady(page, browserLanguage.copy.createPath, browserLanguage.lang);
+      await expectLocaleSteady(page, browserLanguage.copy.createPath, browserLanguage.lang, origin);
 
       const title = `[test] ${browserLanguage.id} ${Date.now()}`;
       const participantName = `E2E ${browserLanguage.id}`;
@@ -149,11 +151,12 @@ test.describe("saved language disagrees with the browser", () => {
     await page.goto("/?internal=1");
 
     // Assert — saved ko wins at /, then each typed URL keeps its own language
-    await expectLocaleSteady(page, "/ko", "ko");
+    const origin = workerOrigin(baseURL);
+    await expectLocaleSteady(page, "/ko", "ko", origin);
     await page.goto("/create?internal=1");
-    await expectLocaleSteady(page, "/create", "ja");
+    await expectLocaleSteady(page, "/create", "ja", origin);
     await page.goto("/en/create?internal=1");
-    await expectLocaleSteady(page, "/en/create", "en");
+    await expectLocaleSteady(page, "/en/create", "en", origin);
   });
 });
 
@@ -180,6 +183,6 @@ test.describe("English browser with a saved Japanese choice", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await page.reload();
-    await expectLocaleSteady(page, "/", "ja");
+    await expectLocaleSteady(page, "/", "ja", workerOrigin(baseURL));
   });
 });
