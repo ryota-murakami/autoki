@@ -47,6 +47,7 @@ export function pathForLocale(
 /**
  * Locale implied by the URL. Anything outside `/en` and `/ko` stays Japanese.
  *
+ * An unprefixed path is explicit Japanese, not an unspecified locale.
  * Layouts and the suggestion banner use this. Accept-Language is never
  * consulted here — crawlers must be able to fetch each language.
  *
