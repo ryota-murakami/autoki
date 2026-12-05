@@ -5,17 +5,17 @@ import { expectLocaleSteady, installStayClock, workerOrigin } from "./locale-sta
  * English fallback for a top Accept-Language that is not ja, en, or ko.
  *
  * The stay matrix covers fr and zh on every public path. These tests name
- * the owner rule: fr, zh-CN, and de stay on English; ja goes to /ja;
- * a missing header does not redirect; a saved switcher choice wins;
- * saved ko does not move /create.
+ * the owner rule: fr, zh-CN, and de land on /en; ja, en, and ko stay
+ * themselves; a missing header does not redirect; a saved switcher choice
+ * wins; /create never moves.
  */
 
 const arrivals = [
-  { id: "fr", locale: "fr-FR", header: "fr", home: "/", lang: "en" },
-  { id: "zh-CN", locale: "zh-CN", header: "zh-CN", home: "/", lang: "en" },
-  { id: "de", locale: "de-DE", header: "de", home: "/", lang: "en" },
-  { id: "ja", locale: "ja-JP", header: "ja", home: "/ja", lang: "ja" },
-  { id: "en", locale: "en-US", header: "en", home: "/", lang: "en" },
+  { id: "fr", locale: "fr-FR", header: "fr", home: "/en", lang: "en" },
+  { id: "zh-CN", locale: "zh-CN", header: "zh-CN", home: "/en", lang: "en" },
+  { id: "de", locale: "de-DE", header: "de", home: "/en", lang: "en" },
+  { id: "ja", locale: "ja-JP", header: "ja", home: "/", lang: "ja" },
+  { id: "en", locale: "en-US", header: "en", home: "/en", lang: "en" },
   { id: "ko", locale: "ko-KR", header: "ko", home: "/ko", lang: "ko" },
 ] as const;
 
@@ -55,7 +55,7 @@ test.describe("no Accept-Language header", () => {
     await page.goto("/?internal=1");
 
     // Assert
-    await expectLocaleSteady(page, "/", "en", workerOrigin(baseURL));
+    await expectLocaleSteady(page, "/", "ja", workerOrigin(baseURL));
   });
 
   test("Googlebot with Accept-Language fr is not redirected", async ({ request }) => {
@@ -71,7 +71,7 @@ test.describe("no Accept-Language header", () => {
     // Assert
     expect(response.status()).toBe(200);
     expect(response.headers().location).toBeUndefined();
-    expect(await response.text()).toContain('lang="en"');
+    expect(await response.text()).toContain('lang="ja"');
   });
 });
 
@@ -91,10 +91,10 @@ test.describe("saved language beats the browser", () => {
     await page.goto("/?internal=1");
 
     // Assert
-    await expectLocaleSteady(page, "/ja", "ja", origin);
+    await expectLocaleSteady(page, "/", "ja", origin);
   });
 
-  test("a saved Korean choice opens /ko, and /create stays English", async ({ page, baseURL }) => {
+  test("a saved Korean choice opens /ko, and /create stays Japanese", async ({ page, baseURL }) => {
     // Arrange
     await installStayClock(page);
     const origin = workerOrigin(baseURL);
@@ -103,36 +103,14 @@ test.describe("saved language beats the browser", () => {
     // Act
     await page.goto("/?internal=1");
 
-    // Assert — the cookie wins at /. Saved ko does not move /create to /ko.
+    // Assert — the cookie wins at /, and a typed /create is still Japanese
     await expectLocaleSteady(page, "/ko", "ko", origin);
     await page.goto("/create?internal=1");
-    await expectLocaleSteady(page, "/create", "en", origin);
+    await expectLocaleSteady(page, "/create", "ja", origin);
   });
 });
 
-test.describe("old shared links", () => {
-  test.use({
-    locale: "ja-JP",
-    extraHTTPHeaders: { "Accept-Language": "ja" },
-  });
-
-  test("a Japanese browser opening /create and /e lands on Japanese", async ({ page, baseURL }) => {
-    // Arrange
-    await installStayClock(page);
-    const origin = workerOrigin(baseURL);
-
-    // Act
-    await page.goto("/create?internal=1");
-
-    // Assert
-    await expectLocaleSteady(page, "/ja/create", "ja", origin);
-    await page.goto("/e/abc?internal=1");
-    await expect(page).toHaveURL((url) => url.pathname === "/ja/e/abc");
-    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  });
-});
-
-test.describe("French browser on /create", () => {
+test.describe("French browser on an explicit Japanese URL", () => {
   test.use({
     locale: "fr-FR",
     extraHTTPHeaders: { "Accept-Language": "fr" },
@@ -146,6 +124,6 @@ test.describe("French browser on /create", () => {
     await page.goto("/create?internal=1");
 
     // Assert
-    await expectLocaleSteady(page, "/create", "en", workerOrigin(baseURL));
+    await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
   });
 });

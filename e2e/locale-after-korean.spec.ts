@@ -9,17 +9,17 @@ test("opens the Japanese created page when /create is submitted after visiting /
 
   // Act — language switch, then the header create link, then submit
   await page.getByRole("link", { name: "日本語", exact: true }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/ja");
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await page.getByRole("link", { name: "イベントを作成", exact: true }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/ja/create");
+  await expect(page).toHaveURL((url) => url.pathname === "/create");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.locator("#title")).toBeVisible();
   await page.locator("#title").fill(title);
   await submitCreateForm(page, "イベントを作成");
 
   // Assert — the address is the unprefixed created page and the document stays Japanese
-  await expect(page).toHaveURL((url) => /^\/ja\/e\/[^/]+\/created$/.test(url.pathname));
+  await expect(page).toHaveURL((url) => /^\/e\/[^/]+\/created$/.test(url.pathname));
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.getByRole("heading", { name: "イベントを作成しました", exact: true })).toBeVisible();
 });

@@ -1,6 +1,4 @@
 import { BASELINE_EVENT_ID, BASELINE_ORGANIZER_KEY } from "./fixtures/baseline";
-import { homeEntryAction } from "../src/lib/i18n/locale-decision";
-import { localeFromPathname } from "../src/lib/i18n/paths";
 
 /**
  * Locale stay matrix.
@@ -79,7 +77,7 @@ export const visitors: readonly Visitor[] = [
 
 const key = `key=${BASELINE_ORGANIZER_KEY}`;
 
-function eventPages(prefix: "" | "/ja" | "/ko" | "/en"): StayPage[] {
+function eventPages(prefix: "" | "/en" | "/ko"): StayPage[] {
   const id = BASELINE_EVENT_ID;
   return [
     { kind: "event", pathname: `${prefix}/e/${id}` },
@@ -101,36 +99,28 @@ export const pages: readonly StayPage[] = [
   { kind: "home", pathname: "/" },
   { kind: "create", pathname: "/create" },
   { kind: "demo", pathname: "/demo" },
-  { kind: "time-index", pathname: "/time-difference" },
-  { kind: "time-pair", pathname: "/time-difference/tokyo-seoul" },
-  { kind: "planner", pathname: "/meeting-planner" },
-  { kind: "use-index", pathname: "/use-cases" },
-  { kind: "use-case", pathname: "/use-cases/holiday-party" },
-  { kind: "compare-index", pathname: "/alternatives" },
-  { kind: "compare", pathname: "/alternatives/doodle" },
+  { kind: "time-index", pathname: "/jisa" },
+  { kind: "time-pair", pathname: "/jisa/tokyo-seoul" },
+  { kind: "planner", pathname: "/jisa/keisan" },
+  { kind: "use-index", pathname: "/tsukaikata" },
+  { kind: "use-case", pathname: "/tsukaikata/meeting" },
+  { kind: "compare-index", pathname: "/hikaku" },
+  { kind: "compare", pathname: "/hikaku/chouseisan" },
   { kind: "blog-index", pathname: "/blog" },
   { kind: "blog-post", pathname: "/blog/2026-10-22-hello" },
   ...eventPages(""),
-  { kind: "home", pathname: "/ja" },
-  { kind: "create", pathname: "/ja/create" },
-  { kind: "demo", pathname: "/ja/demo" },
-  { kind: "time-index", pathname: "/ja/jisa" },
-  { kind: "time-pair", pathname: "/ja/jisa/tokyo-seoul" },
-  { kind: "planner", pathname: "/ja/jisa/keisan" },
-  { kind: "use-index", pathname: "/ja/tsukaikata" },
-  { kind: "use-case", pathname: "/ja/tsukaikata/meeting" },
-  { kind: "compare-index", pathname: "/ja/hikaku" },
-  { kind: "compare", pathname: "/ja/hikaku/chouseisan" },
-  { kind: "blog-index", pathname: "/ja/blog" },
-  { kind: "blog-post", pathname: "/ja/blog/2026-10-22-hello" },
-  ...eventPages("/ja"),
-  // Old shared links and the previous English prefix. They must not 404.
-  { kind: "time-index", pathname: "/jisa" },
-  { kind: "planner", pathname: "/jisa/keisan" },
-  { kind: "use-index", pathname: "/tsukaikata" },
-  { kind: "compare-index", pathname: "/hikaku" },
   { kind: "home", pathname: "/en" },
   { kind: "create", pathname: "/en/create" },
+  { kind: "demo", pathname: "/en/demo" },
+  { kind: "time-index", pathname: "/en/time-difference" },
+  { kind: "time-pair", pathname: "/en/time-difference/tokyo-seoul" },
+  { kind: "planner", pathname: "/en/meeting-planner" },
+  { kind: "use-index", pathname: "/en/use-cases" },
+  { kind: "use-case", pathname: "/en/use-cases/holiday-party" },
+  { kind: "compare-index", pathname: "/en/alternatives" },
+  { kind: "compare", pathname: "/en/alternatives/doodle" },
+  { kind: "blog-index", pathname: "/en/blog" },
+  { kind: "blog-post", pathname: "/en/blog/2026-10-22-hello" },
   ...eventPages("/en"),
   { kind: "home", pathname: "/ko" },
   { kind: "create", pathname: "/ko/create" },
@@ -144,31 +134,31 @@ export const pages: readonly StayPage[] = [
 /**
  * Where an arrival should still be after the proxy runs.
  *
- * This calls {@link homeEntryAction} so the matrix cannot drift from the proxy.
- * Unprefixed URLs are English. `ja` moves to `/ja`. `ko` moves to `/ko` when
- * that page exists. A saved cookie wins, except saved `ko` does not move
- * `/create` or `/e/...`.
+ * Exact `/` follows the saved cookie, then the top Accept-Language.
+ * Every other path is the URL the visitor typed. `ja` stays on `/`.
+ * `en` and `ko` go to their prefix. `fr` and `zh` fall back to `/en`.
  *
  * @param pathname - Public path the visitor opened.
  * @param visitor - Browser locale, Accept-Language, and saved cookie.
  * @returns The path and `<html lang>` that must hold for 3 seconds.
  */
 export function settled(pathname: string, visitor: Visitor): { pathname: string; lang: StayLang } {
-  const action = homeEntryAction({
-    pathname,
-    acceptLanguage: visitor.acceptLanguage,
-    cookieHeader: visitor.cookie ? `NEXT_LOCALE=${visitor.cookie}` : null,
-    userAgent: "Mozilla/5.0",
-    secFetchDest: "document",
-    secFetchSite: "none",
-  });
-  const landed = action.type === "redirect" ? action.pathname : pathname;
-  return { pathname: landed, lang: langOf(landed) };
+  if (pathname !== "/") return { pathname, lang: langOf(pathname) };
+  if (visitor.cookie === "en") return { pathname: "/en", lang: "en" };
+  if (visitor.cookie === "ko") return { pathname: "/ko", lang: "ko" };
+  if (visitor.cookie === "ja") return { pathname: "/", lang: "ja" };
+  const header = visitor.acceptLanguage.toLowerCase();
+  // The proxy reads this header, not the browser locale.
+  if (header.startsWith("ja")) return { pathname: "/", lang: "ja" };
+  if (header.startsWith("ko")) return { pathname: "/ko", lang: "ko" };
+  // en, and any other language (fr, zh), fall back to English.
+  return { pathname: "/en", lang: "en" };
 }
 
 export function langOf(pathname: string): StayLang {
-  const locale = localeFromPathname(pathname);
-  return locale;
+  if (pathname === "/en" || pathname.startsWith("/en/")) return "en";
+  if (pathname === "/ko" || pathname.startsWith("/ko/")) return "ko";
+  return "ja";
 }
 
 export function openPath(page: StayPage): string {

@@ -3,10 +3,10 @@ import { expectLocaleSteady, installStayClock, workerOrigin } from "./locale-sta
 import { createAnswerAndOpenResults, type ScheduleCopy } from "./schedule-flow";
 
 const japanese: ScheduleCopy = {
-  createPath: "/ja/create",
+  createPath: "/create",
   submitLabel: "イベントを作成",
   lang: "ja",
-  createdPathname: /^\/ja\/e\/[^/]+\/created$/,
+  createdPathname: /^\/e\/[^/]+\/created$/,
   createdHeading: "イベントを作成しました",
   answerNameLabel: "表示名",
   answerSubmitLabel: "回答を送信",
@@ -15,14 +15,14 @@ const japanese: ScheduleCopy = {
   guestLocale: "ja-JP",
   editLinkLabel: "設定を直す",
   editHeading: "設定の直し方",
-  editPathname: /^\/ja\/e\/[^/]+\/edit$/,
+  editPathname: /^\/e\/[^/]+\/edit$/,
 };
 
 const english: ScheduleCopy = {
-  createPath: "/create",
+  createPath: "/en/create",
   submitLabel: "Create event",
   lang: "en",
-  createdPathname: /^\/e\/[^/]+\/created$/,
+  createdPathname: /^\/en\/e\/[^/]+\/created$/,
   createdHeading: "Event created",
   answerNameLabel: "Display name",
   answerSubmitLabel: "Submit availability",
@@ -31,7 +31,7 @@ const english: ScheduleCopy = {
   guestLocale: "en-US",
   editLinkLabel: "Edit settings",
   editHeading: "How to fix settings",
-  editPathname: /^\/e\/[^/]+\/edit$/,
+  editPathname: /^\/en\/e\/[^/]+\/edit$/,
 };
 
 const korean: ScheduleCopy = {
@@ -55,7 +55,7 @@ const browsers = [
     id: "ja",
     locale: "ja-JP",
     header: "ja-JP,ja;q=0.9",
-    home: "/ja",
+    home: "/",
     lang: "ja",
     createLink: "イベントを作成",
     copy: japanese,
@@ -64,7 +64,7 @@ const browsers = [
     id: "en",
     locale: "en-US",
     header: "en-US,en;q=0.9",
-    home: "/",
+    home: "/en",
     lang: "en",
     createLink: "Create event",
     copy: english,
@@ -82,7 +82,7 @@ const browsers = [
     id: "fr",
     locale: "fr-FR",
     header: "fr-FR,fr;q=0.9",
-    home: "/",
+    home: "/en",
     lang: "en",
     createLink: "Create event",
     copy: english,
@@ -91,7 +91,7 @@ const browsers = [
     id: "zh",
     locale: "zh-CN",
     header: "zh-CN,zh;q=0.9",
-    home: "/",
+    home: "/en",
     lang: "en",
     createLink: "Create event",
     copy: english,
@@ -100,7 +100,7 @@ const browsers = [
     id: "de",
     locale: "de-DE",
     header: "de-DE,de;q=0.9",
-    home: "/",
+    home: "/en",
     lang: "en",
     createLink: "Create event",
     copy: english,
@@ -146,7 +146,7 @@ test.describe("saved language disagrees with the browser", () => {
     extraHTTPHeaders: { "Accept-Language": "ja-JP,ja;q=0.9" },
   });
 
-  test("a Japanese browser with a saved Korean choice opens /ko and leaves /create in English", async ({
+  test("a Japanese browser with a saved Korean choice opens /ko and still leaves /create in Japanese", async ({
     page,
     baseURL,
   }) => {
@@ -163,9 +163,9 @@ test.describe("saved language disagrees with the browser", () => {
     const origin = workerOrigin(baseURL);
     await expectLocaleSteady(page, "/ko", "ko", origin);
     await page.goto("/create?internal=1");
-    await expectLocaleSteady(page, "/create", "en", origin);
+    await expectLocaleSteady(page, "/create", "ja", origin);
     await page.goto("/en/create?internal=1");
-    await expectLocaleSteady(page, "/create", "en", origin);
+    await expectLocaleSteady(page, "/en/create", "en", origin);
   });
 });
 
@@ -189,9 +189,9 @@ test.describe("English browser with a saved Japanese choice", () => {
     await page.goto("/?internal=1");
 
     // Assert — saved ja beats the English browser, including after reload and 3s
-    await expect(page).toHaveURL((url) => url.pathname === "/ja");
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await page.reload();
-    await expectLocaleSteady(page, "/ja", "ja", workerOrigin(baseURL));
+    await expectLocaleSteady(page, "/", "ja", workerOrigin(baseURL));
   });
 });

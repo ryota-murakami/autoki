@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { indexableRoutes, isLegacyJapanesePath } from "@/lib/i18n/paths";
+import { indexableRoutes } from "@/lib/i18n/paths";
 import { isPublicId } from "@/lib/public-id";
 
 /**
@@ -46,15 +46,13 @@ const JUNK_CHARS = new Set<string>([
   "‥",
 ]);
 
-const EVENT_PATH = /^\/(?:(?:ja|en|ko)\/)?e\/([^/]+)(?:\/(results|created|edit))?$/;
+const EVENT_PATH = /^\/(?:(?:en|ko)\/)?e\/([^/]+)(?:\/(results|created|edit))?$/;
 const BLOG_FILE = /^(\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*)\.(md|mdx)$/;
 
 const EXTRA_PUBLIC_PATHS = [
   "/blog",
-  "/ja/blog",
   "/en/blog",
   "/blog/feed.xml",
-  "/ja/blog/feed.xml",
   "/en/blog/feed.xml",
   "/llms.txt",
   "/robots.txt",
@@ -68,13 +66,6 @@ for (const route of indexableRoutes()) {
   if (route.ja) EXACT_PUBLIC_PATHS.add(route.ja);
   if (route.en) EXACT_PUBLIC_PATHS.add(route.en);
   if (route.ko) EXACT_PUBLIC_PATHS.add(route.ko);
-  // Old English links used an `/en` prefix. A glued one still has a page to land on.
-  if (route.en === "/") EXACT_PUBLIC_PATHS.add("/en");
-  else if (route.en) EXACT_PUBLIC_PATHS.add(`/en${route.en}`);
-  // `/jisa`, `/hikaku`, and `/tsukaikata` moved under `/ja`. A glued old link still names a page.
-  if (route.ja && route.ja.startsWith("/ja/") && isLegacyJapanesePath(route.ja.slice(3))) {
-    EXACT_PUBLIC_PATHS.add(route.ja.slice(3));
-  }
 }
 
 let publishedBlogPaths: Set<string> | null = null;
@@ -82,7 +73,7 @@ let publishedBlogPaths: Set<string> | null = null;
 /**
  * Diary URLs that exist as files under `content/blog`.
  *
- * {@link isKnownPublicPath} calls this for `/blog/...`, `/ja/blog/...`, and `/en/blog/...`.
+ * {@link isKnownPublicPath} calls this for `/blog/...` and `/en/blog/...`.
  * The proxy only redirects a glued diary link when that file is really there,
  * so an unknown slug stays a 404 instead of a cached hop to another 404.
  * A missing folder (or a runtime without `fs`) publishes nothing.
@@ -106,13 +97,7 @@ function readPublishedBlogPaths(): Set<string> {
         const match = BLOG_FILE.exec(name);
         const slug = match?.[1];
         if (!slug) continue;
-        // English is unprefixed. `/en/blog` remains so an old glued link still cleans up.
-        if (locale === "en") {
-          found.add(`/blog/${slug}`);
-          found.add(`/en/blog/${slug}`);
-        } else {
-          found.add(`/ja/blog/${slug}`);
-        }
+        found.add(locale === "en" ? `/en/blog/${slug}` : `/blog/${slug}`);
       }
     }
   } catch {
@@ -139,11 +124,7 @@ function isKnownPublicPath(pathname: string): boolean {
   if (EXACT_PUBLIC_PATHS.has(pathname)) return true;
   if (isEventPath(pathname)) return true;
   // Diary slugs are files, not the sitemap catalog.
-  if (
-    pathname.startsWith("/blog/") ||
-    pathname.startsWith("/ja/blog/") ||
-    pathname.startsWith("/en/blog/")
-  ) {
+  if (pathname.startsWith("/blog/") || pathname.startsWith("/en/blog/")) {
     return readPublishedBlogPaths().has(pathname);
   }
   return false;

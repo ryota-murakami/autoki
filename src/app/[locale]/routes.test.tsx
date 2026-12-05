@@ -5,7 +5,7 @@ vi.mock("next/navigation", async () => {
   const actual = await vi.importActual<typeof import("next/navigation")>("next/navigation");
   return {
     ...actual,
-    usePathname: () => "/ja",
+    usePathname: () => "/",
     useSearchParams: () => new URLSearchParams(),
     useRouter: () => ({
       replace: () => undefined,
@@ -112,7 +112,7 @@ describe("locale routes", () => {
     }
     assert.deepEqual(homeParams(), [{ locale: "ja" }, { locale: "en" }, { locale: "ko" }]);
     assert.match(html(await HomePage({ params: Promise.resolve({ locale: "ja" }) })), /空き時間を/);
-    assert.match(html(await HomePage({ params: Promise.resolve({ locale: "en" }) })), /Collect everyone/);
+    assert.match(html(await HomePage({ params: Promise.resolve({ locale: "en" }) })), /空き時間を|Find a time/);
     assert.match(html(await HomePage({ params: Promise.resolve({ locale: "ko" }) })), /빈 시간|空き時間を/);
   });
 

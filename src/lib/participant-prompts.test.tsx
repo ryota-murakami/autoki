@@ -50,7 +50,7 @@ describe("confirmed participant lead", () => {
         justSaved={false}
         eventTitle="金曜の打ち合わせ"
         displayName="田中"
-        eventPath="/ja/e/abc"
+        eventPath="/e/abc"
         hideReturnCta
         onEdit={() => undefined}
       />,
@@ -66,7 +66,7 @@ describe("confirmed participant lead", () => {
 describe("saved answer confirmation", () => {
   it("shows the create link under the thank-you and above the results", () => {
     // Arrange / Act
-    const html = savedScreen("ja", true, "/ja/e/abc");
+    const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-answer-done-create");
     const resultsAt = html.indexOf("data-results");
@@ -95,7 +95,7 @@ describe("saved answer confirmation", () => {
         justSaved
         eventTitle="金曜の出欠"
         displayName="田中"
-        eventPath="/ja/e/abc"
+        eventPath="/e/abc"
         onEdit={() => undefined}
         leading={
           <ul data-own-attendance="">
@@ -121,27 +121,27 @@ describe("saved answer confirmation", () => {
 
   it("links that invitation to the locale create page and records the event path", () => {
     // Arrange / Act
-    const ja = savedScreen("ja", true, "/ja/e/abc");
-    const en = savedScreen("en", true, "/e/abc");
+    const ja = savedScreen("ja", true, "/e/abc");
+    const en = savedScreen("en", true, "/en/e/abc");
     const ko = savedScreen("ko", true, "/ko/e/abc");
 
     // Assert
     assert.match(
       ja,
-      /href="\/ja\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
+      /href="\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
     );
     assert.match(ja, /data-cta-placement="answer_done_create"/);
-    assert.match(ja, /data-event-path="\/ja\/e\/abc"/);
+    assert.match(ja, /data-event-path="\/e\/abc"/);
     assert.equal(ANSWER_DONE_CREATE_PLACEMENT, "answer_done_create");
     assert.match(en, /You can make your own poll/);
     assert.match(en, /Availability submitted/);
     assert.match(en, /Create one free — no sign-up, ~1 min/);
     assert.match(
       en,
-      /href="\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
+      /href="\/en\/create\?utm_source=event&amp;utm_medium=answer_done&amp;from=abc"/,
     );
     assert.match(en, /data-cta-placement="answer_done_create"/);
-    assert.match(en, /data-event-path="\/e\/abc"/);
+    assert.match(en, /data-event-path="\/en\/e\/abc"/);
     assert.match(en, /Answered · edit/);
     assert.match(ko, /내 일정 조정도 만들 수 있어요/);
     assert.match(ko, /무료로 만들기 \(가입 없음·약 1분\)/);
@@ -156,7 +156,7 @@ describe("saved answer confirmation", () => {
 
   it("keeps the older create pill under the results when a saved answer is only reopened", () => {
     // Arrange / Act
-    const html = savedScreen("ja", false, "/ja/e/abc");
+    const html = savedScreen("ja", false, "/e/abc");
     const resultsAt = html.indexOf("data-results");
     const pillAt = html.indexOf("data-cta-placement=\"participant_cta\"");
 
@@ -168,7 +168,7 @@ describe("saved answer confirmation", () => {
     assert.match(html, /あなたも日程調整を作る（無料・登録不要）/);
     assert.match(
       html,
-      /href="\/ja\/create\?utm_source=event&amp;utm_medium=participant_cta&amp;from=abc"/,
+      /href="\/create\?utm_source=event&amp;utm_medium=participant_cta&amp;from=abc"/,
     );
     assert.ok(resultsAt >= 0 && pillAt > resultsAt);
   });
@@ -181,7 +181,7 @@ describe("saved answer confirmation", () => {
         justSaved={false}
         eventTitle="金曜の出欠"
         displayName="田中"
-        eventPath="/ja/e/abc"
+        eventPath="/e/abc"
         onEdit={() => undefined}
         leading={<ul data-own-attendance="">参加</ul>}
       >

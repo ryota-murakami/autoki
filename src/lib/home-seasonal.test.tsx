@@ -38,10 +38,10 @@ describe("homepage seasonal entry", () => {
     assert.match(html, /12月の金曜夜は、もう入っています/);
     assert.match(html, /タップひとつで、誰が空いているか集め始められます。/);
     assert.match(html, /忘年会ではじめる/);
-    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/ja\/tsukaikata\/bonenkai"/);
-    assert.match(linkOpeningTag(html, "hero_create"), /href="\/ja\/create"/);
+    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/tsukaikata\/bonenkai"/);
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/create"/);
     assert.match(html, /無料で始める/);
-    assert.match(linkOpeningTag(html, "hero_demo"), /href="\/ja\/demo"/);
+    assert.match(linkOpeningTag(html, "hero_demo"), /href="\/demo"/);
     assert.match(html, /回答画面を試してみる/);
     assert.ok(seasonalAt >= 0 && createAt > seasonalAt && demoAt > createAt);
   });
@@ -59,9 +59,9 @@ describe("homepage seasonal entry", () => {
     assert.match(html, /Plan Friendsgiving/);
     assert.match(
       linkOpeningTag(html, "seasonal_friendsgiving"),
-      /href="\/use-cases\/friendsgiving"/,
+      /href="\/en\/use-cases\/friendsgiving"/,
     );
-    assert.match(linkOpeningTag(html, "hero_create"), /href="\/create"/);
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/en\/create"/);
     assert.match(html, /Start for free/);
     assert.equal(html.includes("seasonal_holiday_party"), false);
     assert.equal(html.includes("seasonal_bonenkai"), false);
@@ -82,15 +82,15 @@ describe("homepage seasonal entry", () => {
     assert.match(html, /Start with these evenings/);
     assert.match(
       linkOpeningTag(html, "seasonal_holiday_party"),
-      /href="\/use-cases\/holiday-party"/,
+      /href="\/en\/use-cases\/holiday-party"/,
     );
-    assert.match(linkOpeningTag(html, "hero_create"), /href="\/create"/);
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/en\/create"/);
     assert.match(html, /Start for free/);
-    assert.match(linkOpeningTag(html, "hero_demo"), /href="\/demo"/);
+    assert.match(linkOpeningTag(html, "hero_demo"), /href="\/en\/demo"/);
     assert.match(html, /Try the answer screen/);
     assert.equal(html.includes("seasonal_bonenkai"), false);
     assert.equal(html.includes("seasonal_friendsgiving"), false);
-    assert.equal(html.includes("/ja/tsukaikata/bonenkai"), false);
+    assert.equal(html.includes("/tsukaikata/bonenkai"), false);
     assert.ok(seasonalAt >= 0 && createAt > seasonalAt);
   });
 
@@ -99,9 +99,9 @@ describe("homepage seasonal entry", () => {
     const html = renderHome("ja", "friendsgiving");
 
     // Assert
-    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/ja\/tsukaikata\/bonenkai"/);
+    assert.match(linkOpeningTag(html, "seasonal_bonenkai"), /href="\/tsukaikata\/bonenkai"/);
     assert.equal(html.includes("seasonal_friendsgiving"), false);
-    assert.equal(html.includes("/use-cases/friendsgiving"), false);
+    assert.equal(html.includes("/en/use-cases/friendsgiving"), false);
   });
 });
 
@@ -142,8 +142,8 @@ describe("Korean use-case pages", () => {
     assert.match(html, /동아리·스터디/);
     assert.match(html, /한일 모임/);
     assert.equal(html.includes("seasonal_friendsgiving"), false);
-    assert.equal(html.includes('href="/use-cases'), false);
-    assert.equal(html.includes("/ja/tsukaikata"), false);
+    assert.equal(html.includes("/en/use-cases"), false);
+    assert.equal(html.includes("/tsukaikata"), false);
   });
 
   it("links each Korean guide to a prefilled /ko/create form", () => {
@@ -159,14 +159,14 @@ describe("Korean use-case pages", () => {
     assert.match(index, /<h1[^>]*>모임 날짜 정하기<\/h1>/);
     assert.match(index, /href="\/ko\/use-cases\/yeohaeng"/);
     assert.match(index, /href="\/ko\/create"/);
-    assert.match(index, /href="\/alternatives"/);
+    assert.match(index, /href="\/en\/alternatives"/);
     assert.match(index, /다른 도구와 비교 \(English\)/);
     assert.match(article, /<h1[^>]*>송년회 날짜 정하기<\/h1>/);
     assert.match(article, /href="\/ko\/create\?template=bonenkai"/);
     assert.match(article, /가능, 미정, 불가/);
     assert.match(article, /href="\/ko\/use-cases"/);
-    assert.equal(article.includes("/ja/hikaku/"), false);
-    assert.equal(article.includes("/alternatives/"), false);
+    assert.equal(article.includes("/hikaku/"), false);
+    assert.equal(article.includes("/en/alternatives/"), false);
     assert.match(study, /href="\/ko\/create\?template=club"/);
     assert.match(study, /스터디/);
     assert.match(joint, /href="\/ko\/create\?template=hanil"/);
@@ -190,10 +190,10 @@ describe("Korean use-case pages", () => {
     );
     assert.match(page.description ?? "", /일정 조율/);
     assert.equal(page.alternates?.canonical, "/ko/use-cases/songnyeonhoe");
-    assert.equal(page.alternates?.languages?.ja, "/ja/tsukaikata/bonenkai");
-    assert.equal(page.alternates?.languages?.en, "/use-cases/holiday-party");
+    assert.equal(page.alternates?.languages?.ja, "/tsukaikata/bonenkai");
+    assert.equal(page.alternates?.languages?.en, "/en/use-cases/holiday-party");
     assert.equal(page.alternates?.languages?.ko, "/ko/use-cases/songnyeonhoe");
-    assert.equal(page.alternates?.languages?.["x-default"], "/use-cases/holiday-party");
+    assert.equal(page.alternates?.languages?.["x-default"], "/tsukaikata/bonenkai");
     assert.equal(page.openGraph?.locale, "ko_KR");
     assert.match(JSON.stringify(page.openGraph?.images), new RegExp(KO_OG_IMAGE_PATH));
     assert.equal(onlyKorean.alternates?.canonical, "/ko/use-cases/hanil");

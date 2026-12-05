@@ -181,13 +181,13 @@ describe("proxy cookies and hosts", () => {
     // Arrange
     const previous = process.env.VERCEL_ENV;
     process.env.VERCEL_ENV = "production";
-    const set = new NextRequest("https://autoki.app/ja/create?internal=1", {
+    const set = new NextRequest("https://autoki.app/create?internal=1", {
       headers: { host: "autoki.app" },
     });
-    const clear = new NextRequest("https://autoki.app/ja/create?internal=0", {
+    const clear = new NextRequest("https://autoki.app/create?internal=0", {
       headers: { host: "autoki.app" },
     });
-    const www = new NextRequest("https://www.autoki.app/ja/create?internal=1", {
+    const www = new NextRequest("https://www.autoki.app/create?internal=1", {
       headers: { host: "www.autoki.app" },
     });
 
@@ -200,7 +200,7 @@ describe("proxy cookies and hosts", () => {
     assert.equal(setResponse.cookies.get("autoki_internal")?.value, "1");
     assert.equal(clearResponse.cookies.get("autoki_internal")?.value, "");
     assert.equal(redirect.status, 308);
-    assert.equal(redirect.headers.get("location"), "https://autoki.app/ja/create?internal=1");
+    assert.equal(redirect.headers.get("location"), "https://autoki.app/create?internal=1");
     if (previous === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = previous;
   });
@@ -213,10 +213,10 @@ describe("proxy cookies and hosts", () => {
 
   it("sends a percent-encoded space glued onto a page back to that page", () => {
     // Arrange / Act
-    const path = recoverGluedPath("/ja/create%20");
+    const path = recoverGluedPath("/create%20");
 
     // Assert
-    assert.equal(path, "/ja/create");
+    assert.equal(path, "/create");
   });
 });
 
@@ -509,7 +509,7 @@ describe("calendar copy", () => {
   it("writes the Korean details and omits a blank event URL", () => {
     // Arrange / Act / Assert
     assert.equal(calendarDetails("", "ko"), "Autoki에서 정한 일정입니다.");
-    assert.equal(calendarDetails("https://autoki.app/ja/e/abc", "ko"), "Autoki에서 정한 일정입니다.\nhttps://autoki.app/ja/e/abc");
+    assert.equal(calendarDetails("https://autoki.app/e/abc", "ko"), "Autoki에서 정한 일정입니다.\nhttps://autoki.app/e/abc");
   });
 
   it("keeps the IANA id when Intl has no long zone name", () => {
@@ -638,7 +638,7 @@ describe("answers and analytics", () => {
 
   it("ignores a referrer that is not a URL and a page URL that cannot be parsed", () => {
     // Arrange
-    const request = new NextRequest("https://autoki.app/ja/create", {
+    const request = new NextRequest("https://autoki.app/create", {
       headers: { referer: "not a url" },
     });
 
@@ -662,14 +662,14 @@ describe("answers and analytics", () => {
     const waiting = gate.msUntilVisibleSend(100);
     gate.onInteraction();
     const after = gate.msUntilVisibleSend(2_000);
-    assert.equal(deduper.shouldRecord("/ja/create", 0), true);
+    assert.equal(deduper.shouldRecord("/create", 0), true);
     deduper.reset();
 
     // Assert
     assert.equal(before, null);
     assert.equal(waiting, 900);
     assert.equal(after, null);
-    assert.equal(deduper.shouldRecord("/ja/create", 0), true);
+    assert.equal(deduper.shouldRecord("/create", 0), true);
   });
 
   it("names share opens and best-slot views in the summary", () => {
@@ -794,17 +794,17 @@ describe("guides and the planner", () => {
     // Assert
     assert.ok(groups.tokyo.length > 0);
     assert.ok(groups.global.every((item) => item.a.id !== "tokyo"));
-    assert.match(ja, /^\/ja\/create\?/);
+    assert.match(ja, /^\/create\?/);
     assert.match(decodeURIComponent(ja), /東京/);
-    assert.match(en, /^\/create\?/);
+    assert.match(en, /^\/en\/create\?/);
     assert.match(en, /Tokyo/);
   });
 
   it("switches an unknown page by prefix and keeps Korean on /ko", () => {
     // Arrange / Act / Assert
-    assert.equal(pathForLocale("/secret-page", "en"), "/secret-page");
-    assert.equal(pathForLocale("/en/secret-page", "ja"), "/ja/secret-page");
-    assert.equal(pathForLocale("/ko/secret-page", "en"), "/secret-page");
+    assert.equal(pathForLocale("/secret-page", "en"), "/en/secret-page");
+    assert.equal(pathForLocale("/en/secret-page", "ja"), "/secret-page");
+    assert.equal(pathForLocale("/ko/secret-page", "en"), "/en/secret-page");
     assert.equal(pathForLocale("/secret-page", "ko"), "/ko");
   });
 
@@ -839,7 +839,7 @@ describe("guides and the planner", () => {
     const replaced = replaceZone(["Asia/Tokyo", "Europe/London"], 1, "Asia/Seoul");
 
     // Assert
-    assert.equal(href, "/ja/jisa/keisan?tz=Asia%2FTokyo%2CAmerica%2FNew_York");
+    assert.equal(href, "/jisa/keisan?tz=Asia%2FTokyo%2CAmerica%2FNew_York");
     assert.deepEqual(replaced, ["Asia/Tokyo", "Asia/Seoul"]);
   });
 
@@ -912,14 +912,14 @@ describe("diary loader and IndexNow", () => {
     // Arrange / Act
     const copy = blogShareCopy("en");
     const payloads = indexNowPayloads([
-      "https://autoki.app/ja/blog/2026-10-22-hello",
+      "https://autoki.app/blog/2026-10-22-hello",
       "https://example.com/nope",
     ]);
 
     // Assert
     assert.equal(copy.groupLabel, "Share this post");
     assert.equal(payloads.length, 1);
-    assert.deepEqual(payloads[0]?.urlList, ["https://autoki.app/ja/blog/2026-10-22-hello"]);
+    assert.deepEqual(payloads[0]?.urlList, ["https://autoki.app/blog/2026-10-22-hello"]);
   });
 
   it("uses the fixed build date when a feed has no posts", () => {
@@ -963,8 +963,8 @@ describe("calendar popover and event cards", () => {
 
   it("returns null for an event path whose id cannot be decoded", () => {
     // Arrange / Act / Assert
-    assert.equal(eventIdFromEventPath("/ja/e/%E0%A4%A"), null);
-    assert.equal(eventIdFromEventPath("/ja/e/evtPages01"), "evtPages01");
+    assert.equal(eventIdFromEventPath("/e/%E0%A4%A"), null);
+    assert.equal(eventIdFromEventPath("/e/evtPages01"), "evtPages01");
   });
 
   it("logs a cache failure that is not the missing static store", async () => {

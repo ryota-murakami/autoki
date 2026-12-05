@@ -24,33 +24,32 @@ describe("recoverGluedPath", () => {
     assert.equal(fromEncoded, "/");
   });
 
-  it("sends /ja/create) /ja/demo。 and /ja/hikaku) to those pages", () => {
+  it("sends /create) /demo。 and /hikaku) to those pages", () => {
     // Arrange / Act / Assert
-    assert.equal(recoverGluedPath("/ja/create)"), "/ja/create");
-    assert.equal(recoverGluedPath("/ja/demo。"), "/ja/demo");
-    assert.equal(recoverGluedPath("/ja/hikaku)"), "/ja/hikaku");
+    assert.equal(recoverGluedPath("/create)"), "/create");
+    assert.equal(recoverGluedPath("/demo。"), "/demo");
     assert.equal(recoverGluedPath("/hikaku)"), "/hikaku");
-    assert.equal(recoverGluedPath("/ja/demo%E3%80%82"), "/ja/demo");
+    assert.equal(recoverGluedPath("/demo%E3%80%82"), "/demo");
   });
 
-  it("strips quotes, commas, bangs, brackets, and spaces glued onto /ja/create", () => {
+  it("strips quotes, commas, bangs, brackets, and spaces glued onto /create", () => {
     // Arrange
     const cases = [
-      ["/ja/create]", "/ja/create"],
-      ["/ja/create.", "/ja/create"],
-      ["/ja/create,", "/ja/create"],
-      ["/ja/create、", "/ja/create"],
-      ["/ja/create」", "/ja/create"],
-      ["/ja/create）", "/ja/create"],
-      ["/ja/create!", "/ja/create"],
-      ['/ja/create"', "/ja/create"],
-      ["/ja/create'", "/ja/create"],
-      ["/ja/create`", "/ja/create"],
-      ["/ja/create”", "/ja/create"],
-      ["/ja/create more text", "/ja/create"],
-      ["/ja/create%20more", "/ja/create"],
-      ["/ja/create！続き", "/ja/create"],
-      ["/create)", "/create"],
+      ["/create]", "/create"],
+      ["/create.", "/create"],
+      ["/create,", "/create"],
+      ["/create、", "/create"],
+      ["/create」", "/create"],
+      ["/create）", "/create"],
+      ["/create!", "/create"],
+      ['/create"', "/create"],
+      ["/create'", "/create"],
+      ["/create`", "/create"],
+      ["/create”", "/create"],
+      ["/create more text", "/create"],
+      ["/create%20more", "/create"],
+      ["/create！続き", "/create"],
+      ["/en/create)", "/en/create"],
       ["/en)本文", "/en"],
       ["/ko)", "/ko"],
       ["/ko/create)", "/ko/create"],
@@ -64,46 +63,46 @@ describe("recoverGluedPath", () => {
     }
   });
 
-  it("sends glued / and event paths to the clean URL and keeps - and _ in the id", () => {
+  it("sends glued /en and event paths to the clean URL and keeps - and _ in the id", () => {
     // Arrange
     const id = "abc-def_01";
 
     // Act / Assert
-    assert.equal(recoverGluedPath(`/ja/e/${id})`), `/ja/e/${id}`);
-    assert.equal(recoverGluedPath(`/ja/e/${id}/results。続き`), `/ja/e/${id}/results`);
-    assert.equal(recoverGluedPath(`/e/${id}/results)`), `/e/${id}/results`);
+    assert.equal(recoverGluedPath(`/e/${id})`), `/e/${id}`);
+    assert.equal(recoverGluedPath(`/e/${id}/results。続き`), `/e/${id}/results`);
+    assert.equal(recoverGluedPath(`/en/e/${id}/results)`), `/en/e/${id}/results`);
     assert.equal(recoverGluedPath(`/ko/e/${id}/results)`), `/ko/e/${id}/results`);
-    assert.equal(recoverGluedPath(`/ja/e/${id}/created!`), `/ja/e/${id}/created`);
-    assert.equal(recoverGluedPath(`/ja/e/${id}/edit]`), `/ja/e/${id}/edit`);
-    assert.equal(recoverGluedPath(`/ja/e/${id}`), null);
-    assert.equal(recoverGluedPath(`/ja/e/${id}/results`), null);
-    assert.equal(recoverGluedPath(`/e/${"a".repeat(32)}/edit)`), `/e/${"a".repeat(32)}/edit`);
-    assert.equal(recoverGluedPath(`/ja/e/${"a".repeat(33)})`), null);
+    assert.equal(recoverGluedPath(`/e/${id}/created!`), `/e/${id}/created`);
+    assert.equal(recoverGluedPath(`/e/${id}/edit]`), `/e/${id}/edit`);
+    assert.equal(recoverGluedPath(`/e/${id}`), null);
+    assert.equal(recoverGluedPath(`/e/${id}/results`), null);
+    assert.equal(recoverGluedPath(`/en/e/${"a".repeat(32)}/edit)`), `/en/e/${"a".repeat(32)}/edit`);
+    assert.equal(recoverGluedPath(`/e/${"a".repeat(33)})`), null);
   });
 
   it("leaves real public paths unchanged", () => {
     // Arrange
     const paths = [
       "/",
-      "/ja/create",
-      "/ja/demo",
-      "/ja/hikaku",
-      "/",
       "/create",
       "/demo",
+      "/hikaku",
+      "/en",
+      "/en/create",
+      "/en/demo",
       "/llms.txt",
-      "/ja/blog/feed.xml",
       "/blog/feed.xml",
+      "/en/blog/feed.xml",
       "/robots.txt",
       "/sitemap.xml",
-      "/ja/jisa/tokyo-new-york",
-      "/time-difference/tokyo-new-york",
-      "/ja/jisa/keisan",
-      "/meeting-planner",
-      "/ja/hikaku/doodle",
-      "/ja/blog/2026-10-22-hello",
-      "/ja/e/abc-def_01",
-      "/ja/e/abc_def/results",
+      "/jisa/tokyo-new-york",
+      "/en/time-difference/tokyo-new-york",
+      "/jisa/keisan",
+      "/en/meeting-planner",
+      "/hikaku/doodle",
+      "/blog/2026-10-22-hello",
+      "/e/abc-def_01",
+      "/e/abc_def/results",
     ];
 
     // Act / Assert
@@ -128,24 +127,24 @@ describe("recoverGluedPath", () => {
   it("does not invent a page when the cut is still not a route", () => {
     // Arrange / Act / Assert
     assert.equal(recoverGluedPath("/not-a-page)"), null);
-    assert.equal(recoverGluedPath("/ja/hikaku/not-a-real-tool)"), null);
-    assert.equal(recoverGluedPath("/ja/create-extra)"), null);
-    assert.equal(recoverGluedPath("/ja/e/abc/unknown)"), null);
-    assert.equal(recoverGluedPath("/ja/blog/not-a-post)"), null);
-    assert.equal(recoverGluedPath("/ja/blog/2099-01-01-not-published)"), null);
-    assert.equal(recoverGluedPath("/blog/2026-11-01-coal-mochi)"), null);
+    assert.equal(recoverGluedPath("/hikaku/not-a-real-tool)"), null);
+    assert.equal(recoverGluedPath("/create-extra)"), null);
+    assert.equal(recoverGluedPath("/e/abc/unknown)"), null);
+    assert.equal(recoverGluedPath("/blog/not-a-post)"), null);
+    assert.equal(recoverGluedPath("/blog/2099-01-01-not-published)"), null);
+    assert.equal(recoverGluedPath("/en/blog/2026-11-01-coal-mochi)"), null);
   });
 
   it("recovers a published diary post and a dotted file when the junk comes after the extension", () => {
     // Arrange / Act / Assert
-    assert.equal(recoverGluedPath("/ja/blog/2026-10-22-hello)"), "/ja/blog/2026-10-22-hello");
+    assert.equal(recoverGluedPath("/blog/2026-10-22-hello)"), "/blog/2026-10-22-hello");
     assert.equal(
-      recoverGluedPath("/blog/2026-11-01-giant-kites。"),
-      "/blog/2026-11-01-giant-kites",
+      recoverGluedPath("/en/blog/2026-11-01-giant-kites。"),
+      "/en/blog/2026-11-01-giant-kites",
     );
-    assert.equal(recoverGluedPath("/ja/blog/2026-11-01-coal-mochi)"), "/ja/blog/2026-11-01-coal-mochi");
+    assert.equal(recoverGluedPath("/blog/2026-11-01-coal-mochi)"), "/blog/2026-11-01-coal-mochi");
     assert.equal(recoverGluedPath("/llms.txt)"), "/llms.txt");
-    assert.equal(recoverGluedPath("/ja/blog/feed.xml)"), "/ja/blog/feed.xml");
+    assert.equal(recoverGluedPath("/blog/feed.xml)"), "/blog/feed.xml");
     assert.equal(recoverGluedPath("/robots.txt."), "/robots.txt");
   });
 });
@@ -159,23 +158,23 @@ describe("gluedPathRedirectUrl", () => {
 
     // Act
     const home = gluedPathRedirectUrl(incoming);
-    const create = gluedPathRedirectUrl(new URL("https://autoki.app/ja/create)?ref=chatgpt"));
+    const create = gluedPathRedirectUrl(new URL("https://autoki.app/create)?ref=chatgpt"));
 
     // Assert
     assert.equal(home?.href, "https://autoki.app/?ref=chatgpt&utm_source=chatgpt");
     assert.equal(home?.origin, "https://autoki.app");
-    assert.equal(create?.href, "https://autoki.app/ja/create?ref=chatgpt");
+    assert.equal(create?.href, "https://autoki.app/create?ref=chatgpt");
     assert.equal(create?.origin, incoming.origin);
   });
 
   it("does not redirect a clean URL or an off-site trick", () => {
     // Arrange
-    const clean = new URL("https://autoki.app/ja/create?template=bonenkai");
+    const clean = new URL("https://autoki.app/create?template=bonenkai");
     const tricks = [
       "https://autoki.app//evil.com)",
       "https://autoki.app/\\evil.com)",
       "https://autoki.app/@evil.com)",
-      "https://autoki.app/ja/create/../../evil.com)",
+      "https://autoki.app/create/../../evil.com)",
       "https://autoki.app/%2F%2Fevil.com)",
       "https://autoki.app/%2e%2e/evil.com)",
     ];
@@ -193,7 +192,7 @@ describe("gluedPathRedirectUrl", () => {
 
   it("cleans the path before the www host is canonicalized", () => {
     // Arrange
-    const incoming = new URL("https://www.autoki.app/ja/hikaku)?utm=chatgpt");
+    const incoming = new URL("https://www.autoki.app/hikaku)?utm=chatgpt");
 
     // Act
     const cleaned = gluedPathRedirectUrl(incoming);
@@ -202,8 +201,8 @@ describe("gluedPathRedirectUrl", () => {
     });
 
     // Assert
-    assert.equal(cleaned?.href, "https://www.autoki.app/ja/hikaku?utm=chatgpt");
-    assert.equal(canonical?.href, "https://autoki.app/ja/hikaku?utm=chatgpt");
+    assert.equal(cleaned?.href, "https://www.autoki.app/hikaku?utm=chatgpt");
+    assert.equal(canonical?.href, "https://autoki.app/hikaku?utm=chatgpt");
   });
 });
 
@@ -211,9 +210,9 @@ describe("proxy glued paths", () => {
   it("308s glued public paths and leaves /api and a real page alone", () => {
     // Arrange
     const glued = new NextRequest(new URL(`https://autoki.app${GLUED_HOME_ENCODED}?ref=chatgpt`));
-    const create = new NextRequest(new URL("https://autoki.app/ja/create)"));
-    const demo = new NextRequest(new URL("https://autoki.app/ja/demo。"));
-    const hikaku = new NextRequest(new URL("https://autoki.app/ja/hikaku)"));
+    const create = new NextRequest(new URL("https://autoki.app/create)"));
+    const demo = new NextRequest(new URL("https://autoki.app/demo。"));
+    const hikaku = new NextRequest(new URL("https://autoki.app/hikaku)"));
     const home = new NextRequest(new URL("https://autoki.app/"));
     const api = new NextRequest(new URL("https://autoki.app/api/analytics/summary"));
 
@@ -229,19 +228,19 @@ describe("proxy glued paths", () => {
     assert.equal(gluedResponse.status, 308);
     assert.equal(gluedResponse.headers.get("location"), "https://autoki.app/?ref=chatgpt");
     assert.equal(createResponse.status, 308);
-    assert.equal(createResponse.headers.get("location"), "https://autoki.app/ja/create");
+    assert.equal(createResponse.headers.get("location"), "https://autoki.app/create");
     assert.equal(demoResponse.status, 308);
-    assert.equal(demoResponse.headers.get("location"), "https://autoki.app/ja/demo");
+    assert.equal(demoResponse.headers.get("location"), "https://autoki.app/demo");
     assert.equal(hikakuResponse.status, 308);
-    assert.equal(hikakuResponse.headers.get("location"), "https://autoki.app/ja/hikaku");
+    assert.equal(hikakuResponse.headers.get("location"), "https://autoki.app/hikaku");
     assert.equal(homeResponse.status, 200);
     assert.equal(homeResponse.headers.get("location"), null);
     assert.equal(apiResponse.status, 200);
     assert.equal(apiResponse.headers.get("location"), null);
   });
 
-  it("sends an arrival at / to the saved language and leaves /ja/create in Japanese", () => {
-    // Arrange — the switcher stored ko. Opening the site root is an arrival. /ja/create is not.
+  it("sends an arrival at / to the saved language and leaves /create in Japanese", () => {
+    // Arrange — the switcher stored ko. Opening the site root is an arrival. /create is not.
     const headers = {
       host: "autoki.app",
       "accept-language": "ja-JP,ja;q=0.9",
@@ -250,7 +249,7 @@ describe("proxy glued paths", () => {
       "sec-fetch-site": "none",
     };
     const home = new NextRequest("https://autoki.app/?internal=1", { headers });
-    const create = new NextRequest("https://autoki.app/ja/create?internal=1", { headers });
+    const create = new NextRequest("https://autoki.app/create?internal=1", { headers });
     const inAppHome = new NextRequest("https://autoki.app/", {
       headers: { ...headers, "sec-fetch-site": "same-origin" },
     });
@@ -260,7 +259,7 @@ describe("proxy glued paths", () => {
     const createResponse = proxy(create);
     const inAppResponse = proxy(inAppHome);
 
-    // Assert — 12/4 was /ja/create becoming /ko/create. Only a fresh / follows the cookie.
+    // Assert — 12/4 was /create becoming /ko/create. Only a fresh / follows the cookie.
     assert.equal(homeResponse.status, 307);
     assert.equal(homeResponse.headers.get("location"), "https://autoki.app/ko?internal=1");
     assert.equal(createResponse.status, 200);
@@ -269,13 +268,12 @@ describe("proxy glued paths", () => {
     assert.equal(inAppResponse.headers.get("location"), null);
   });
 
-  it("sends a Japanese browser from /create to /ja/create on localhost", () => {
-    // Arrange — Playwright opens the E2E server as localhost. The hop is public.
+  it("rewrites Japanese /create on localhost without a redirect", () => {
+    // Arrange — Playwright opens the E2E server as localhost.
     const request = new NextRequest("http://localhost:43123/create?internal=1", {
       headers: {
         host: "localhost:43123",
         "accept-language": "ja",
-        "sec-fetch-dest": "document",
       },
     });
 
@@ -283,8 +281,12 @@ describe("proxy glued paths", () => {
     const response = proxy(request);
 
     // Assert
-    assert.equal(response.status, 307);
-    assert.equal(response.headers.get("location"), "http://localhost:43123/ja/create?internal=1");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(
+      response.headers.get("x-middleware-rewrite"),
+      "http://localhost:43123/ja/create?internal=1",
+    );
   });
 
   it("does not redirect /ko when Accept-Language is Japanese", () => {
@@ -307,27 +309,27 @@ describe("proxy glued paths", () => {
 });
 
 describe("glued marks the URL parser would hide", () => {
-  it("recovers /ja/create when a broken percent leaves a literal %20", () => {
+  it("recovers /create when a broken percent leaves a literal %20", () => {
     // Arrange
-    const pathname = "/ja/create%20%";
+    const pathname = "/create%20%";
 
     // Act
     const recovered = recoverGluedPath(pathname);
-    const redirect = gluedPathRedirectUrl(new URL("https://autoki.app/ja/create%20%"));
+    const redirect = gluedPathRedirectUrl(new URL("https://autoki.app/create%20%"));
 
     // Assert
-    assert.equal(recovered, "/ja/create");
-    assert.equal(redirect?.pathname, "/ja/create");
+    assert.equal(recovered, "/create");
+    assert.equal(redirect?.pathname, "/create");
     assert.equal(redirect?.origin, "https://autoki.app");
   });
 
   it("leaves a backslash, a dot segment, and junk glued onto /_next alone", () => {
     // Act / Assert
-    assert.equal(recoverGluedPath("/ja/create\\more"), null);
+    assert.equal(recoverGluedPath("/create\\more"), null);
     assert.equal(recoverGluedPath("/http://evil"), null);
     assert.equal(recoverGluedPath("/foo/..)"), null);
     assert.equal(recoverGluedPath("/_next)"), null);
-    assert.equal(recoverGluedPath("/ja/create/"), null);
-    assert.equal(recoverGluedPath("/ja/create%ZZ"), null);
+    assert.equal(recoverGluedPath("/create/"), null);
+    assert.equal(recoverGluedPath("/create%ZZ"), null);
   });
 });

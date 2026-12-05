@@ -7,7 +7,7 @@ test("offers the event this browser just created on a later create visit", async
   await page.goto("/create?internal=1");
   await page.locator("#title").fill(title);
   await submitCreateForm(page, "イベントを作成");
-  await expect(page).toHaveURL((url) => /^\/ja\/e\/[^/]+\/created$/.test(url.pathname));
+  await expect(page).toHaveURL((url) => /^\/e\/[^/]+\/created$/.test(url.pathname));
 
   // Act — a blank create visit reads this browser's history
   await page.goto("/create?internal=1");

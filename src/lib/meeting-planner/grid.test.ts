@@ -253,7 +253,7 @@ describe("planner URL state", () => {
     };
 
     // Act
-    const page = plannerHref("/ja/jisa/keisan", state, new URLSearchParams("internal=1"));
+    const page = plannerHref("/jisa/keisan", state, new URLSearchParams("internal=1"));
     const share = new URL(plannerShareUrl("https://autoki.app", "ja", state));
     const create = plannerCreateHref("ja", state.timeZones);
     const prefill = parseCreatePrefill(create.split("?")[1] ?? "");
@@ -261,9 +261,9 @@ describe("planner URL state", () => {
     // Assert
     assert.equal(
       page,
-      "/ja/jisa/keisan?date=2026-10-27&tz=Asia%2FTokyo%2CAmerica%2FNew_York%2CEurope%2FLondon&internal=1",
+      "/jisa/keisan?date=2026-10-27&tz=Asia%2FTokyo%2CAmerica%2FNew_York%2CEurope%2FLondon&internal=1",
     );
-    assert.equal(share.origin + share.pathname, "https://autoki.app/ja/jisa/keisan");
+    assert.equal(share.origin + share.pathname, "https://autoki.app/jisa/keisan");
     assert.equal(share.searchParams.get("date"), "2026-10-27");
     assert.equal(share.searchParams.get("tz"), "Asia/Tokyo,America/New_York,Europe/London");
     assert.equal(share.searchParams.get("utm_source"), "copy");
@@ -274,7 +274,7 @@ describe("planner URL state", () => {
     assert.equal(prefill.title, "東京 × ニューヨーク × ロンドン");
     assert.equal(create.includes("utm_source=planner"), true);
     assert.equal(create.includes("utm_medium=planner_cta"), true);
-    assert.equal(plannerCreateHref("en", ["America/New_York", "Europe/London"]).startsWith("/create?"), true);
+    assert.equal(plannerCreateHref("en", ["America/New_York", "Europe/London"]).startsWith("/en/create?"), true);
   });
 
   it("swaps cities instead of duplicating a zone, and will not go under two", () => {
@@ -384,18 +384,18 @@ describe("planner copy and city list", () => {
     // Act / Assert
     assert.equal(
       plannerShareUrl("", "en", { date: "2026-10-27", timeZones: ["America/New_York", "Europe/London"] }),
-      "https://autoki.app/meeting-planner?date=2026-10-27&tz=America%2FNew_York%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
+      "https://autoki.app/en/meeting-planner?date=2026-10-27&tz=America%2FNew_York%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
     );
     assert.equal(
       plannerShareUrl("https://autoki.app/", "ja", {
         date: "2026-10-27",
         timeZones: ["Asia/Tokyo", "Europe/London"],
       }),
-      "https://autoki.app/ja/jisa/keisan?date=2026-10-27&tz=Asia%2FTokyo%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
+      "https://autoki.app/jisa/keisan?date=2026-10-27&tz=Asia%2FTokyo%2CEurope%2FLondon&utm_source=copy&utm_medium=share",
     );
     assert.equal(
       plannerPairHref("ko", "Asia/Tokyo", "Europe/London"),
-      "/meeting-planner?tz=Asia%2FTokyo%2CEurope%2FLondon",
+      "/en/meeting-planner?tz=Asia%2FTokyo%2CEurope%2FLondon",
     );
     assert.equal(
       searchParamsToString({ date: ["2026-10-27", "nope"], tz: "Asia/Tokyo", empty: undefined, blank: [""] }),

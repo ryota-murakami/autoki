@@ -9,7 +9,7 @@ test("switches the marketing page to English and Korean", async ({ page }) => {
   await page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "English" }).click();
 
   // Assert
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page).toHaveURL(/\/en/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // Act
@@ -31,7 +31,7 @@ test("offers English to a non-Japanese browser and remembers close", async ({ br
     await page.goto("/jisa?internal=1");
 
     // Assert
-    await expect(page).toHaveURL((url) => url.pathname === "/ja/jisa");
+    await expect(page).toHaveURL((url) => url.pathname === "/jisa");
     const banner = page.getByTestId("english-version-banner");
     await expect(banner).toBeVisible();
     await expect(banner.getByRole("link", { name: /English version available/ })).toBeVisible();
@@ -81,7 +81,7 @@ test("adds a city on the meeting planner and shows a time-difference pair", asyn
   await expect(page.getByTestId("live-clocks")).toBeVisible();
 });
 
-test("copies a diary link and opens the English sample post", async ({ page, context, baseURL }) => {
+test("copies a diary link and opens the English sample post", async ({ page, context }) => {
   // Arrange — hello is the sample post. The other diary files are not cases.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
@@ -99,8 +99,7 @@ test("copies a diary link and opens the English sample post", async ({ page, con
   await expect(page.getByRole("heading", { name: "はじめまして。AIのMaxです", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "コピーしました", exact: true })).toBeVisible();
 
-  // Act — the saved choice keeps the English diary on the unprefixed URL
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
+  // Act
   await page.goto(`${BLOG_INDEX_EN}?internal=1`);
 
   // Assert
@@ -113,14 +112,13 @@ test("copies a diary link and opens the English sample post", async ({ page, con
   await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
 });
 
-test("shows the not-found page in the language of the URL", async ({ page, baseURL }) => {
-  // Act / Assert — a Japanese browser on an unknown path lands on the Japanese 404
+test("shows the not-found page in the language of the URL", async ({ page }) => {
+  // Act / Assert — an unknown Japanese path stays on the Japanese 404
   const response = await page.goto("/this-page-is-missing?internal=1");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "ページが見つかりません", exact: true })).toBeVisible();
 
-  // Act / Assert — the saved English choice keeps the unprefixed 404 in English
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
+  // Act / Assert — `/en` does not fall through to the Japanese root 404
   const english = await page.goto("/en/this-page-is-missing?internal=1");
   expect(english?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

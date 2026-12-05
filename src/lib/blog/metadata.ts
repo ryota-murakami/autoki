@@ -7,7 +7,7 @@ import { ogImage } from "@/lib/seo";
 import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
- * Metadata for `/blog` or `/ja/blog`.
+ * Metadata for `/blog` or `/en/blog`.
  *
  * The HTML title stays short so the layout template can add the site name.
  * Open Graph uses the longer social title. The RSS alternate is the feed
@@ -30,7 +30,11 @@ export function blogIndexMetadata(locale: Locale): Metadata {
     authors: [{ name: "Max" }],
     alternates: {
       canonical: path,
-      languages: blogHreflang(null, locale).languages,
+      languages: {
+        ja: "/blog",
+        en: "/en/blog",
+        "x-default": "/blog",
+      },
       types: {
         "application/rss+xml": blogFeedPath(locale),
       },

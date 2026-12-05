@@ -33,9 +33,6 @@ export { expect };
 /**
  * Wait for webfonts, then compare a full-page WebP.
  *
- * A page taller than 16000px is shot with a 16000px viewport. Chrome cannot
- * encode a screenshot past 16384px, and the diary index is taller than that.
- *
  * Live clocks and read-only share URLs are masked. The name must be unique
  * inside the file because the snapshot path does not include the test title.
  *
@@ -44,15 +41,8 @@ export { expect };
  */
 export async function shoot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
-  const viewport = page.viewportSize();
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  // Chrome's captureScreenshot refuses a bitmap taller than 16384px.
-  // The diary index crossed that once the December posts shipped. A tall
-  // viewport stays under the limit and still includes the top of the page.
-  const tooTall = viewport !== null && height > 16_000;
-  if (tooTall) await page.setViewportSize({ width: viewport.width, height: 16_000 });
   await expect(page).toHaveScreenshot(`${name}.webp`, {
-    fullPage: !tooTall,
+    fullPage: true,
     mask: [page.getByTestId("live-clocks"), page.locator("input[readonly]")],
     maskColor: "#808080",
   });

@@ -25,8 +25,8 @@ const I18nContext = createContext<I18nContextValue | null>(null);
  * client path and that prop disagree, the path wins, so a visit to `/ko`
  * cannot keep `/` or `/create` in Korean. The language switcher navigates
  * and is the only writer of `NEXT_LOCALE`. This provider does not read that
- * cookie and does not change the URL. Unprefixed paths are English.
- * `/ja` is Japanese and `/ko` is Korean. A legacy `/en` prefix is English.
+ * cookie and does not change the URL. An internal `/ja` prefix from the
+ * next-intl rewrite is treated as unprefixed Japanese.
  *
  * @param locale - Locale from the root layout. Used when the router has no pathname yet.
  * @param children - Page tree.

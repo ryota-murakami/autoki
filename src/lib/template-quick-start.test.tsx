@@ -54,13 +54,13 @@ describe("home use-case chips", () => {
     assert.match(html, /用途から始める/);
     assert.match(html, /候補日が入った作成画面が開きます。/);
     assert.match(html, /無料で始める/);
-    assert.match(hero, /href="\/ja\/create"/);
+    assert.match(hero, /href="\/create"/);
     assert.match(hero, /bg-emerald-600/);
     assert.equal(first.includes("bg-emerald-600"), false);
-    assert.match(first, /href="\/ja\/create\?template=bonenkai"/);
+    assert.match(first, /href="\/create\?template=bonenkai"/);
     assert.match(first, /data-template="bonenkai"/);
     assert.match(html, />忘年会</);
-    assert.match(html, /href="\/ja\/create\?template=shinnenkai"/);
+    assert.match(html, /href="\/create\?template=shinnenkai"/);
     assert.equal(html.includes("template=kansogeikai"), false);
     assert.ok(createAt >= 0 && chipAt > createAt);
     assert.equal(html.split('data-cta-placement="template_chip_home"').length - 1, 6);
@@ -76,8 +76,8 @@ describe("home use-case chips", () => {
     // Assert — the hero still goes to a blank form
     assert.match(html, /Start for free/);
     assert.match(html, /Start from a use case/);
-    assert.match(linkOpeningTag(html, "hero_create"), /href="\/create"/);
-    assert.match(linkOpeningTag(html, "template_chip_home"), /href="\/create\?template=bonenkai"/);
+    assert.match(linkOpeningTag(html, "hero_create"), /href="\/en\/create"/);
+    assert.match(linkOpeningTag(html, "template_chip_home"), /href="\/en\/create\?template=bonenkai"/);
     assert.match(html, /data-template="friendsgiving"/);
     assert.match(html, />Holiday party</);
     assert.match(html, />Friendsgiving</);
@@ -101,7 +101,7 @@ describe("home use-case chips", () => {
     assert.match(linkOpeningTag(html, "template_chip_home"), /href="\/ko\/create\?template=shinnenkai"/);
     assert.match(html, />신년회</);
     assert.equal(html.includes("template=kansogeikai"), false);
-    assert.equal(html.includes('href="/ja/create?template='), false);
+    assert.equal(html.includes('href="/create?template='), false);
     assert.ok(createAt >= 0 && chipAt > createAt);
   });
 });
@@ -120,7 +120,7 @@ describe("create form use-case chips", () => {
     assert.match(html, /data-template-quick-start="template_chip_create"/);
     assert.match(
       linkOpeningTag(html, "template_chip_create"),
-      /href="\/ja\/create\?internal=1&amp;template=bonenkai"/,
+      /href="\/create\?internal=1&amp;template=bonenkai"/,
     );
     assert.match(html, />忘年会</);
     assert.match(html, /id="title"[^>]*value=""/);
@@ -151,7 +151,7 @@ describe("create form use-case chips", () => {
     assert.match(blank, /Start from a use case/);
     assert.match(
       linkOpeningTag(blank, "template_chip_create"),
-      /href="\/create\?template=bonenkai"/,
+      /href="\/en\/create\?template=bonenkai"/,
     );
     assert.match(blank, />Holiday party</);
     assert.match(blank, />Friendsgiving</);

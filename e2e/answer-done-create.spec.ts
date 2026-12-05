@@ -18,10 +18,10 @@ type AnswerDoneCopy = {
 };
 
 const japanese: AnswerDoneCopy = {
-  createPath: "/ja/create",
+  createPath: "/create",
   submitLabel: "イベントを作成",
   lang: "ja",
-  createdPathname: /^\/ja\/e\/[^/]+\/created$/,
+  createdPathname: /^\/e\/[^/]+\/created$/,
   answerNameLabel: "表示名",
   answerSubmitLabel: "回答を送信",
   answerDoneLabel: "回答を送信しました",
@@ -32,10 +32,10 @@ const japanese: AnswerDoneCopy = {
 };
 
 const english: AnswerDoneCopy = {
-  createPath: "/create",
+  createPath: "/en/create",
   submitLabel: "Create event",
   lang: "en",
-  createdPathname: /^\/e\/[^/]+\/created$/,
+  createdPathname: /^\/en\/e\/[^/]+\/created$/,
   answerNameLabel: "Display name",
   answerSubmitLabel: "Submit availability",
   answerDoneLabel: "Availability submitted",
@@ -146,10 +146,7 @@ test("shows a create link on screen after a Japanese answer and opens /create", 
   await answerAndOpenCreate(page, browser, japanese, title);
 });
 
-test.describe("English answer", () => {
-  test.use({ locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en" } });
-
-test("shows a create link on screen after an English answer and opens /create", async ({
+test("shows a create link on screen after an English answer and opens /en/create", async ({
   page,
   browser,
 }) => {
@@ -158,7 +155,6 @@ test("shows a create link on screen after an English answer and opens /create", 
 
   // Act / Assert
   await answerAndOpenCreate(page, browser, english, title);
-});
 });
 
 test("shows a create link on screen after a Korean answer and opens /ko/create", async ({
@@ -188,10 +184,10 @@ type AttendanceCopy = {
 };
 
 const japaneseAttendance: AttendanceCopy = {
-  createPath: "/ja/create",
+  createPath: "/create",
   submitLabel: "イベントを作成",
   lang: "ja",
-  createdPathname: /^\/ja\/e\/[^/]+\/created$/,
+  createdPathname: /^\/e\/[^/]+\/created$/,
   intentName: /日時を決めて出欠を聞く/,
   answerNameLabel: "表示名",
   attendLabel: "参加",
@@ -203,10 +199,10 @@ const japaneseAttendance: AttendanceCopy = {
 };
 
 const englishAttendance: AttendanceCopy = {
-  createPath: "/create",
+  createPath: "/en/create",
   submitLabel: "Create event",
   lang: "en",
-  createdPathname: /^\/e\/[^/]+\/created$/,
+  createdPathname: /^\/en\/e\/[^/]+\/created$/,
   intentName: /Ask who can attend/,
   answerNameLabel: "Display name",
   attendLabel: "Going",
@@ -329,9 +325,6 @@ test("keeps the free-create link on screen at 390x844 right after a Japanese att
   await answerAttendanceAndOpenCreate(page, browser, japaneseAttendance, title);
 });
 
-test.describe("English attendance", () => {
-  test.use({ locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en" } });
-
 test("keeps the free-create link on screen at 390x844 right after an English attendance answer", async ({
   page,
   browser,
@@ -341,7 +334,6 @@ test("keeps the free-create link on screen at 390x844 right after an English att
 
   // Act / Assert
   await answerAttendanceAndOpenCreate(page, browser, englishAttendance, title);
-});
 });
 
 test("keeps the free-create link on screen at 390x844 right after a Korean attendance answer", async ({

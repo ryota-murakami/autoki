@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   ...pageSocial("ja", {
     title: "回答画面を試す | あうとき",
     description,
-    path: "/ja/demo",
+    path: "/demo",
   }),
 };
 

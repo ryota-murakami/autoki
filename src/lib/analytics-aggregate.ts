@@ -1293,7 +1293,7 @@ function findSuspectedCrawlerByDay(
  * ```
  */
 function isSharedAnswerPath(path: string): boolean {
-  return /^\/(?:(?:ja|en|ko)\/)?e\/[^/]+/.test(path);
+  return /^\/(?:(?:en|ko)\/)?e\/[^/]+/.test(path);
 }
 
 /**

@@ -60,11 +60,8 @@ const createLocales = [
 ] as const;
 
 for (const locale of createLocales) {
-  test(`create form is empty in ${locale.code}`, async ({ page, baseURL }) => {
-    // Arrange / Act — ja-JP is the project locale, so the English form needs the saved choice
-    if (locale.code === "en") {
-      await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
-    }
+  test(`create form is empty in ${locale.code}`, async ({ page }) => {
+    // Arrange / Act
     await page.goto(internal(locale.path));
 
     // Assert
@@ -72,11 +69,8 @@ for (const locale of createLocales) {
     await shoot(page, `create-empty-${locale.code}`);
   });
 
-  test(`create form shows a missing title in ${locale.code}`, async ({ page, baseURL }) => {
+  test(`create form shows a missing title in ${locale.code}`, async ({ page }) => {
     // Arrange
-    if (locale.code === "en") {
-      await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
-    }
     await page.goto(internal(locale.path));
 
     // Act
@@ -87,11 +81,8 @@ for (const locale of createLocales) {
     await shoot(page, `create-title-error-${locale.code}`);
   });
 
-  test(`create form shows a decided time in ${locale.code}`, async ({ page, baseURL }) => {
+  test(`create form shows a decided time in ${locale.code}`, async ({ page }) => {
     // Arrange
-    if (locale.code === "en") {
-      await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
-    }
     await page.goto(internal(locale.path));
 
     // Act
@@ -248,9 +239,8 @@ test("answer form shows the sent screen", async ({ page }) => {
   await shoot(page, "answer-sent-ja");
 });
 
-test("English answer form is empty", async ({ page, baseURL }) => {
-  // Arrange / Act — ja-JP would follow /en/e into Japanese
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
+test("English answer form is empty", async ({ page }) => {
+  // Arrange / Act
   await page.goto(internal(`/en/e/${ANSWER_EVENT_ID}`));
 
   // Assert
@@ -312,9 +302,8 @@ test("results miss an unknown event", async ({ page }) => {
   await shoot(page, "results-missing-ja");
 });
 
-test("English results show the seeded answers", async ({ page, baseURL }) => {
+test("English results show the seeded answers", async ({ page }) => {
   // Arrange / Act
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
   await page.goto(internal(`/en/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
 
   // Assert
@@ -387,7 +376,7 @@ test("Product Hunt welcome is on the home page", async ({ page }) => {
   await shoot(page, "product-hunt-ja");
 });
 
-test("missing page shows not found", async ({ page, baseURL }) => {
+test("missing page shows not found", async ({ page }) => {
   // Arrange / Act
   const response = await page.goto(internal("/this-page-is-missing"));
 
@@ -395,8 +384,7 @@ test("missing page shows not found", async ({ page, baseURL }) => {
   expect(response?.status()).toBe(404);
   await shoot(page, "not-found-ja");
 
-  // Act / Assert — the saved English choice keeps the unprefixed 404 in English
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: baseURL }]);
+  // Act / Assert — English and Korean keep their own 404
   const english = await page.goto(internal("/en/this-page-is-missing"));
   expect(english?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible();
@@ -414,7 +402,7 @@ test("create offers the event this browser just made", async ({ page }) => {
   await page.goto(internal("/create"));
   await page.locator("#title").fill(title);
   await submitCreateForm(page, "イベントを作成");
-  await expect(page).toHaveURL((url) => /^\/ja\/e\/[^/]+\/created$/.test(url.pathname));
+  await expect(page).toHaveURL((url) => /^\/e\/[^/]+\/created$/.test(url.pathname));
 
   // Act
   await page.goto(internal("/create"));
@@ -459,7 +447,7 @@ test("English browser sees the language banner", async ({ browser }, testInfo) =
     await page.goto("/jisa?internal=1");
 
     // Assert
-    await expect(page).toHaveURL((url) => url.pathname === "/ja/jisa");
+    await expect(page).toHaveURL((url) => url.pathname === "/jisa");
     await expect(page.getByTestId("english-version-banner")).toBeVisible();
     await shoot(page, "locale-banner-en");
   } finally {

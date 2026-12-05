@@ -33,27 +33,27 @@ describe("locale routing", () => {
   it("keeps the Japanese URLs and opens English under /en", () => {
     // Arrange
     const cases = [
-      ["/ja", "/"],
-      ["/ja/create", "/create"],
-      ["/ja/demo", "/demo"],
-      ["/ja/jisa", "/time-difference"],
-      ["/ja/jisa/keisan", "/meeting-planner"],
-      ["/ja/jisa/tokyo-new-york", "/time-difference/tokyo-new-york"],
-      ["/ja/jisa/london-singapore", "/time-difference/london-singapore"],
-      ["/ja/tsukaikata", "/use-cases"],
-      ["/ja/hikaku", "/alternatives"],
-      ["/ja/hikaku/doodle", "/alternatives/doodle"],
-      ["/ja/hikaku/when2meet", "/alternatives/when2meet"],
-      ["/ja/tsukaikata/bonenkai", "/use-cases/holiday-party"],
-      ["/ja/tsukaikata/meeting", "/use-cases/team-meeting"],
-      ["/ja/tsukaikata/ryokou", "/use-cases/trip"],
-      ["/ja/blog", "/blog"],
-      ["/ja/blog/2026-10-22-hello", "/blog/2026-10-22-hello"],
-      ["/ja/blog/feed.xml", "/blog/feed.xml"],
-      ["/ja/e/abc", "/e/abc"],
-      ["/ja/e/abc/results", "/e/abc/results"],
-      ["/ja/e/abc/created", "/e/abc/created"],
-      ["/ja/e/abc/edit", "/e/abc/edit"],
+      ["/", "/en"],
+      ["/create", "/en/create"],
+      ["/demo", "/en/demo"],
+      ["/jisa", "/en/time-difference"],
+      ["/jisa/keisan", "/en/meeting-planner"],
+      ["/jisa/tokyo-new-york", "/en/time-difference/tokyo-new-york"],
+      ["/jisa/london-singapore", "/en/time-difference/london-singapore"],
+      ["/tsukaikata", "/en/use-cases"],
+      ["/hikaku", "/en/alternatives"],
+      ["/hikaku/doodle", "/en/alternatives/doodle"],
+      ["/hikaku/when2meet", "/en/alternatives/when2meet"],
+      ["/tsukaikata/bonenkai", "/en/use-cases/holiday-party"],
+      ["/tsukaikata/meeting", "/en/use-cases/team-meeting"],
+      ["/tsukaikata/ryokou", "/en/use-cases/trip"],
+      ["/blog", "/en/blog"],
+      ["/blog/2026-10-22-hello", "/en/blog/2026-10-22-hello"],
+      ["/blog/feed.xml", "/en/blog/feed.xml"],
+      ["/e/abc", "/en/e/abc"],
+      ["/e/abc/results", "/en/e/abc/results"],
+      ["/e/abc/created", "/en/e/abc/created"],
+      ["/e/abc/edit", "/en/e/abc/edit"],
     ] as const;
 
     // Act / Assert
@@ -69,68 +69,68 @@ describe("locale routing", () => {
 
   it("keeps the organizer key when the language switcher changes locale", () => {
     // Arrange
-    const pathname = "/ja/e/abc/results";
+    const pathname = "/e/abc/results";
     const search = "key=secret";
 
     // Act
     const href = switchLocaleHref(pathname, search, "en");
 
     // Assert
-    assert.equal(href, "/e/abc/results?key=secret");
+    assert.equal(href, "/en/e/abc/results?key=secret");
     assert.equal(
       switchLocaleHref(
-        "/ja/jisa/keisan",
+        "/jisa/keisan",
         "date=2026-10-27&tz=Asia/Tokyo,America/New_York",
         "en",
       ),
-      "/meeting-planner?date=2026-10-27&tz=Asia/Tokyo,America/New_York",
+      "/en/meeting-planner?date=2026-10-27&tz=Asia/Tokyo,America/New_York",
     );
     assert.equal(
-      localizeReturnedPath("/ja/e/abc/created?key=secret", "en"),
-      "/e/abc/created?key=secret",
+      localizeReturnedPath("/e/abc/created?key=secret", "en"),
+      "/en/e/abc/created?key=secret",
     );
-    assert.equal(localizeReturnedPath("/ja/e/abc/created?key=secret", "ja"), "/ja/e/abc/created?key=secret");
+    assert.equal(localizeReturnedPath("/e/abc/created?key=secret", "ja"), "/e/abc/created?key=secret");
   });
 
   it("keeps internal=1 on the page opened after creating an event", () => {
     // Arrange / Act / Assert — a public create drops nothing that was not there
     assert.equal(
-      createdRedirectPath("/ja/e/abc/created?key=secret", "ja", ""),
-      "/ja/e/abc/created?key=secret",
+      createdRedirectPath("/e/abc/created?key=secret", "ja", ""),
+      "/e/abc/created?key=secret",
     );
     assert.equal(
-      createdRedirectPath("/ja/e/abc/created?key=secret", "ja", "internal=1"),
-      "/ja/e/abc/created?key=secret&internal=1",
+      createdRedirectPath("/e/abc/created?key=secret", "ja", "internal=1"),
+      "/e/abc/created?key=secret&internal=1",
     );
     assert.equal(
-      createdRedirectPath("/ja/e/abc/created?key=secret&notice=saved", "en", "?internal=1"),
-      "/e/abc/created?key=secret&notice=saved&internal=1",
+      createdRedirectPath("/e/abc/created?key=secret&notice=saved", "en", "?internal=1"),
+      "/en/e/abc/created?key=secret&notice=saved&internal=1",
     );
     // An explicit clear stays a clear, so the next page does not re-mark the browser.
     assert.equal(
-      createdRedirectPath("/ja/e/abc/created?key=secret", "ja", "internal=0"),
-      "/ja/e/abc/created?key=secret&internal=0",
+      createdRedirectPath("/e/abc/created?key=secret", "ja", "internal=0"),
+      "/e/abc/created?key=secret&internal=0",
     );
     assert.equal(
-      createdRedirectPath("/ja/e/abc/created?key=secret", "ko", "internal=1"),
+      createdRedirectPath("/e/abc/created?key=secret", "ko", "internal=1"),
       "/ko/e/abc/created?key=secret&internal=1",
     );
   });
 
-  it("opens /e after a create submitted on /ja/create", () => {
+  it("opens /e after a create submitted on /create", () => {
     // Arrange — the API path is unprefixed, the same shape POST /api/events returns
-    const apiPath = "/ja/e/tvCffFvhaj/created?key=secret";
+    const apiPath = "/e/tvCffFvhaj/created?key=secret";
 
     // Act
-    const href = createdRedirectFromPage(apiPath, "/ja/create", "");
+    const href = createdRedirectFromPage(apiPath, "/create", "");
 
     // Assert — a stored Korean visit must not prefix this URL
-    assert.equal(href, "/ja/e/tvCffFvhaj/created?key=secret");
+    assert.equal(href, "/e/tvCffFvhaj/created?key=secret");
   });
 
   it("opens /ko/e after a create submitted on /ko/create", () => {
     // Arrange
-    const apiPath = "/ja/e/tvCffFvhaj/created?key=secret";
+    const apiPath = "/e/tvCffFvhaj/created?key=secret";
 
     // Act
     const href = createdRedirectFromPage(apiPath, "/ko/create", "internal=1");
@@ -141,47 +141,47 @@ describe("locale routing", () => {
 
   it("opens /en/e after an edit submitted on the English edit page", () => {
     // Arrange
-    const apiPath = "/ja/e/abc/created?key=secret&notice=saved";
+    const apiPath = "/e/abc/created?key=secret&notice=saved";
 
     // Act
-    const href = createdRedirectFromPage(apiPath, "/e/abc/edit", "?internal=1");
+    const href = createdRedirectFromPage(apiPath, "/en/e/abc/edit", "?internal=1");
 
     // Assert
-    assert.equal(href, "/e/abc/created?key=secret&notice=saved&internal=1");
+    assert.equal(href, "/en/e/abc/created?key=secret&notice=saved&internal=1");
   });
 
   it("opens the scheduler in Korean and sends untranslated pages back to /ko", () => {
     // Arrange / Act / Assert
     assert.equal(pathForLocale("/", "ko"), "/ko");
-    assert.equal(pathForLocale("/ja/create", "ko"), "/ko/create");
-    assert.equal(pathForLocale("/ja/demo", "ko"), "/ko/demo");
-    assert.equal(pathForLocale("/ja/e/abc", "ko"), "/ko/e/abc");
-    assert.equal(pathForLocale("/ja/e/abc/results", "ko"), "/ko/e/abc/results");
-    assert.equal(pathForLocale("/ko/create", "ja"), "/ja/create");
-    assert.equal(pathForLocale("/ko/e/abc/edit", "en"), "/e/abc/edit");
+    assert.equal(pathForLocale("/create", "ko"), "/ko/create");
+    assert.equal(pathForLocale("/demo", "ko"), "/ko/demo");
+    assert.equal(pathForLocale("/e/abc", "ko"), "/ko/e/abc");
+    assert.equal(pathForLocale("/e/abc/results", "ko"), "/ko/e/abc/results");
+    assert.equal(pathForLocale("/ko/create", "ja"), "/create");
+    assert.equal(pathForLocale("/ko/e/abc/edit", "en"), "/en/e/abc/edit");
     assert.equal(localeFromPathname("/ko"), "ko");
     assert.equal(localeFromPathname("/ko/create"), "ko");
     // Diary, city pairs, comparisons, and guides without a Korean article open /ko.
-    assert.equal(pathForLocale("/ja/blog/2026-10-22-hello", "ko"), "/ko");
-    assert.equal(pathForLocale("/ja/jisa/tokyo-new-york", "ko"), "/ko");
-    assert.equal(pathForLocale("/ja/tsukaikata/nomikai", "ko"), "/ko");
-    assert.equal(pathForLocale("/ja/hikaku/doodle", "ko"), "/ko");
-    assert.equal(pathForLocale("/ja/tsukaikata", "ko"), "/ko/use-cases");
-    assert.equal(pathForLocale("/ja/tsukaikata/bonenkai", "ko"), "/ko/use-cases/songnyeonhoe");
-    assert.equal(pathForLocale("/use-cases/holiday-party", "ko"), "/ko/use-cases/songnyeonhoe");
-    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "ja"), "/ja/tsukaikata/bonenkai");
-    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "en"), "/use-cases/holiday-party");
-    assert.equal(pathForLocale("/ko/use-cases/sinnyeonhoe", "en"), "/use-cases");
-    assert.equal(pathForLocale("/ko/use-cases/hanil", "ja"), "/ja/tsukaikata");
-    assert.equal(pathForLocale("/use-cases/friendsgiving", "ko"), "/ko");
-    assert.equal(switchLocaleHref("/ja/e/abc/results", "key=secret", "ko"), "/ko/e/abc/results?key=secret");
+    assert.equal(pathForLocale("/blog/2026-10-22-hello", "ko"), "/ko");
+    assert.equal(pathForLocale("/jisa/tokyo-new-york", "ko"), "/ko");
+    assert.equal(pathForLocale("/tsukaikata/nomikai", "ko"), "/ko");
+    assert.equal(pathForLocale("/hikaku/doodle", "ko"), "/ko");
+    assert.equal(pathForLocale("/tsukaikata", "ko"), "/ko/use-cases");
+    assert.equal(pathForLocale("/tsukaikata/bonenkai", "ko"), "/ko/use-cases/songnyeonhoe");
+    assert.equal(pathForLocale("/en/use-cases/holiday-party", "ko"), "/ko/use-cases/songnyeonhoe");
+    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "ja"), "/tsukaikata/bonenkai");
+    assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "en"), "/en/use-cases/holiday-party");
+    assert.equal(pathForLocale("/ko/use-cases/sinnyeonhoe", "en"), "/en/use-cases");
+    assert.equal(pathForLocale("/ko/use-cases/hanil", "ja"), "/tsukaikata");
+    assert.equal(pathForLocale("/en/use-cases/friendsgiving", "ko"), "/ko");
+    assert.equal(switchLocaleHref("/e/abc/results", "key=secret", "ko"), "/ko/e/abc/results?key=secret");
     assert.equal(koreanSuggestionHref("/", "ref=bing"), "/ko?ref=bing");
-    assert.equal(koreanSuggestionHref("/ja/create", "template=bonenkai"), "/ko/create?template=bonenkai");
-    assert.equal(koreanSuggestionHref("/ja/jisa", ""), "/ko");
-    assert.equal(koreanSuggestionHref("/ja/blog/2026-10-22-hello", ""), "/ko");
-    assert.equal(koreanSuggestionHref("/ja/tsukaikata", "ref=bing"), "/ko/use-cases?ref=bing");
-    assert.equal(koreanSuggestionHref("/ja/tsukaikata/bonenkai", ""), "/ko/use-cases/songnyeonhoe");
-    assert.equal(koreanSuggestionHref("/ja/tsukaikata/nomikai", ""), "/ko");
+    assert.equal(koreanSuggestionHref("/create", "template=bonenkai"), "/ko/create?template=bonenkai");
+    assert.equal(koreanSuggestionHref("/jisa", ""), "/ko");
+    assert.equal(koreanSuggestionHref("/blog/2026-10-22-hello", ""), "/ko");
+    assert.equal(koreanSuggestionHref("/tsukaikata", "ref=bing"), "/ko/use-cases?ref=bing");
+    assert.equal(koreanSuggestionHref("/tsukaikata/bonenkai", ""), "/ko/use-cases/songnyeonhoe");
+    assert.equal(koreanSuggestionHref("/tsukaikata/nomikai", ""), "/ko");
     assert.equal(browserPrefersKorean(["ko-KR", "en"]), true);
     assert.equal(browserPrefersKorean(["ko_KR"]), true);
     assert.equal(browserPrefersKorean(["en-US", "ko"]), false);
@@ -194,37 +194,37 @@ describe("locale routing", () => {
     const englishBlogSlugs = ["2026-10-22-hello"];
 
     // Act / Assert
-    assert.equal(englishSuggestionHref("/", ""), "/");
-    assert.equal(englishSuggestionHref("/ja/create", "template=bonenkai"), "/create?template=bonenkai");
-    assert.equal(englishSuggestionHref("/ja/demo", "ref=producthunt"), "/demo?ref=producthunt");
-    assert.equal(englishSuggestionHref("/ja/jisa", ""), "/time-difference");
-    assert.equal(englishSuggestionHref("/ja/jisa/keisan", ""), "/meeting-planner");
+    assert.equal(englishSuggestionHref("/", ""), "/en");
+    assert.equal(englishSuggestionHref("/create", "template=bonenkai"), "/en/create?template=bonenkai");
+    assert.equal(englishSuggestionHref("/demo", "ref=producthunt"), "/en/demo?ref=producthunt");
+    assert.equal(englishSuggestionHref("/jisa", ""), "/en/time-difference");
+    assert.equal(englishSuggestionHref("/jisa/keisan", ""), "/en/meeting-planner");
     assert.equal(
-      englishSuggestionHref("/ja/jisa/tokyo-new-york", ""),
-      "/time-difference/tokyo-new-york",
+      englishSuggestionHref("/jisa/tokyo-new-york", ""),
+      "/en/time-difference/tokyo-new-york",
     );
-    assert.equal(englishSuggestionHref("/ja/jisa/not-a-city", ""), "/");
-    assert.equal(englishSuggestionHref("/ja/tsukaikata", ""), "/use-cases");
-    assert.equal(englishSuggestionHref("/ja/hikaku", ""), "/alternatives");
-    assert.equal(englishSuggestionHref("/ja/hikaku/doodle", "ref=producthunt"), "/alternatives/doodle?ref=producthunt");
-    assert.equal(englishSuggestionHref("/ja/hikaku/chouseisan", ""), "/");
+    assert.equal(englishSuggestionHref("/jisa/not-a-city", ""), "/en");
+    assert.equal(englishSuggestionHref("/tsukaikata", ""), "/en/use-cases");
+    assert.equal(englishSuggestionHref("/hikaku", ""), "/en/alternatives");
+    assert.equal(englishSuggestionHref("/hikaku/doodle", "ref=producthunt"), "/en/alternatives/doodle?ref=producthunt");
+    assert.equal(englishSuggestionHref("/hikaku/chouseisan", ""), "/en");
     assert.equal(
-      englishSuggestionHref("/ja/tsukaikata/bonenkai", ""),
-      "/use-cases/holiday-party",
+      englishSuggestionHref("/tsukaikata/bonenkai", ""),
+      "/en/use-cases/holiday-party",
     );
-    assert.equal(englishSuggestionHref("/ja/tsukaikata/shinnenkai", "ref=producthunt"), "/?ref=producthunt");
-    assert.equal(englishSuggestionHref("/ja/blog", ""), "/blog");
+    assert.equal(englishSuggestionHref("/tsukaikata/shinnenkai", "ref=producthunt"), "/en?ref=producthunt");
+    assert.equal(englishSuggestionHref("/blog", ""), "/en/blog");
     assert.equal(
-      englishSuggestionHref("/ja/blog/2026-10-22-hello", "", { englishBlogSlugs }),
-      "/blog/2026-10-22-hello",
+      englishSuggestionHref("/blog/2026-10-22-hello", "", { englishBlogSlugs }),
+      "/en/blog/2026-10-22-hello",
     );
     assert.equal(
-      englishSuggestionHref("/ja/blog/2026-10-22-only-ja", "", { englishBlogSlugs }),
-      "/",
+      englishSuggestionHref("/blog/2026-10-22-only-ja", "", { englishBlogSlugs }),
+      "/en",
     );
-    assert.equal(englishSuggestionHref("/ja/blog/feed.xml", ""), "/blog/feed.xml");
-    assert.equal(englishSuggestionHref("/ja/e/abc/results", "key=secret"), "/e/abc/results?key=secret");
-    assert.equal(englishSuggestionHref("/not-a-page", ""), "/");
+    assert.equal(englishSuggestionHref("/blog/feed.xml", ""), "/en/blog/feed.xml");
+    assert.equal(englishSuggestionHref("/e/abc/results", "key=secret"), "/en/e/abc/results?key=secret");
+    assert.equal(englishSuggestionHref("/not-a-page", ""), "/en");
   });
 
   it("opens a real diary page from every language toggle", () => {
@@ -249,20 +249,20 @@ describe("locale routing", () => {
       assert.ok(getPost(slug, to), href);
     }
     assert.equal(
-      switchLocaleHref("/ja/blog/2026-11-14-indexnow", "", "en", { blogPosts }).split("?")[0],
-      "/blog/2026-11-14-rain-dates",
+      switchLocaleHref("/blog/2026-11-14-indexnow", "", "en", { blogPosts }).split("?")[0],
+      "/en/blog/2026-11-14-rain-dates",
     );
     assert.equal(
-      switchLocaleHref("/blog/2026-11-14-rain-dates", "", "ja", { blogPosts }).split("?")[0],
-      "/ja/blog/2026-11-14-indexnow",
+      switchLocaleHref("/en/blog/2026-11-14-rain-dates", "", "ja", { blogPosts }).split("?")[0],
+      "/blog/2026-11-14-indexnow",
     );
     assert.equal(
-      switchLocaleHref("/ja/blog/2026-10-22-hello", "", "en", { blogPosts }),
-      "/blog/2026-10-22-hello",
+      switchLocaleHref("/blog/2026-10-22-hello", "", "en", { blogPosts }),
+      "/en/blog/2026-10-22-hello",
     );
     assert.equal(
-      switchLocaleHref("/ja/blog/feed.xml", "", "en", { blogPosts }),
-      "/blog/feed.xml",
+      switchLocaleHref("/blog/feed.xml", "", "en", { blogPosts }),
+      "/en/blog/feed.xml",
     );
 
     const ambiguous: BlogSwitchPost[] = [
@@ -272,48 +272,48 @@ describe("locale routing", () => {
       { slug: "2026-12-02-only", date: "2026-12-02", locale: "ja" },
     ];
     assert.equal(
-      switchLocaleHref("/ja/blog/2026-12-01-one", "", "en", { blogPosts: ambiguous }),
-      "/blog",
+      switchLocaleHref("/blog/2026-12-01-one", "", "en", { blogPosts: ambiguous }),
+      "/en/blog",
     );
     assert.equal(
-      switchLocaleHref("/ja/blog/2026-12-02-only", "", "en", { blogPosts: ambiguous }),
-      "/blog",
+      switchLocaleHref("/blog/2026-12-02-only", "", "en", { blogPosts: ambiguous }),
+      "/en/blog",
     );
   });
 
   it("offers the English banner on marketing pages and hides it on create and event pages", () => {
     // Arrange / Act / Assert
     assert.equal(showsEnglishSuggestion("/"), true);
-    assert.equal(showsEnglishSuggestion("/ja/tsukaikata/bonenkai"), true);
-    assert.equal(showsEnglishSuggestion("/ja/jisa/tokyo-new-york"), true);
-    assert.equal(showsEnglishSuggestion("/ja/jisa/keisan"), true);
-    assert.equal(showsEnglishSuggestion("/ja/blog/2026-10-22-hello"), true);
-    assert.equal(showsEnglishSuggestion("/ja/create"), false);
-    assert.equal(showsEnglishSuggestion("/ja/create?template=bonenkai"), false);
-    assert.equal(showsEnglishSuggestion("/ja/e/abc"), false);
-    assert.equal(showsEnglishSuggestion("/ja/e/abc/results?key=secret"), false);
-    assert.equal(showsEnglishSuggestion("/ja/e/abc/created"), false);
-    assert.equal(showsEnglishSuggestion("/ja/demo"), false);
-    assert.equal(showsEnglishSuggestion("/ja/hikaku"), false);
+    assert.equal(showsEnglishSuggestion("/tsukaikata/bonenkai"), true);
+    assert.equal(showsEnglishSuggestion("/jisa/tokyo-new-york"), true);
+    assert.equal(showsEnglishSuggestion("/jisa/keisan"), true);
+    assert.equal(showsEnglishSuggestion("/blog/2026-10-22-hello"), true);
+    assert.equal(showsEnglishSuggestion("/create"), false);
+    assert.equal(showsEnglishSuggestion("/create?template=bonenkai"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc/results?key=secret"), false);
+    assert.equal(showsEnglishSuggestion("/e/abc/created"), false);
+    assert.equal(showsEnglishSuggestion("/demo"), false);
+    assert.equal(showsEnglishSuggestion("/hikaku"), false);
   });
 });
 
 describe("answer-page chrome", () => {
   it("quiets create on the invitee screen and the demo, and leaves organizer pages loud", () => {
     // Arrange / Act / Assert
-    assert.equal(isInviteeAnswerPath("/ja/e/abc"), true);
     assert.equal(isInviteeAnswerPath("/e/abc"), true);
+    assert.equal(isInviteeAnswerPath("/en/e/abc"), true);
     assert.equal(isInviteeAnswerPath("/ko/e/abc/"), true);
-    assert.equal(isInviteeAnswerPath("/ja/demo"), true);
+    assert.equal(isInviteeAnswerPath("/demo"), true);
     assert.equal(isInviteeAnswerPath("/ko/demo"), true);
-    assert.equal(isInviteeAnswerPath("/ja/e/abc/results"), false);
-    assert.equal(isOrganizerResultsPath("/ja/e/abc/results"), true);
+    assert.equal(isInviteeAnswerPath("/e/abc/results"), false);
     assert.equal(isOrganizerResultsPath("/e/abc/results"), true);
+    assert.equal(isOrganizerResultsPath("/en/e/abc/results"), true);
     assert.equal(isOrganizerResultsPath("/ko/e/abc/results/"), true);
-    assert.equal(isOrganizerResultsPath("/ja/e/abc"), false);
-    assert.equal(isInviteeAnswerPath("/e/abc/created"), false);
-    assert.equal(isInviteeAnswerPath("/ja/e/abc/edit"), false);
-    assert.equal(isInviteeAnswerPath("/ja/create"), false);
+    assert.equal(isOrganizerResultsPath("/e/abc"), false);
+    assert.equal(isInviteeAnswerPath("/en/e/abc/created"), false);
+    assert.equal(isInviteeAnswerPath("/e/abc/edit"), false);
+    assert.equal(isInviteeAnswerPath("/create"), false);
     assert.equal(isInviteeAnswerPath("/ko/create"), false);
   });
 
@@ -345,14 +345,14 @@ describe("browser language hint", () => {
 describe("hreflang alternates", () => {
   it("drops a share mark from the canonical path", () => {
     // Arrange / Act / Assert — `?s=copy` is a visit tag, not a second page
-    assert.equal(hreflangAlternates("/ja/e/abc?s=copy").canonical, "/ja/e/abc");
-    assert.equal(hreflangAlternates("/e/abc?s=line").canonical, "/e/abc");
+    assert.equal(hreflangAlternates("/e/abc?s=copy").canonical, "/e/abc");
+    assert.equal(hreflangAlternates("/en/e/abc?s=line").canonical, "/en/e/abc");
   });
 
   it("points ja, en, and x-default at the locale pair with Japanese as the default", () => {
     // Arrange
-    const jaPath = "/ja/jisa/tokyo-new-york";
-    const enPath = "/time-difference/tokyo-new-york";
+    const jaPath = "/jisa/tokyo-new-york";
+    const enPath = "/en/time-difference/tokyo-new-york";
 
     // Act
     const fromJa = hreflangAlternates(jaPath);
@@ -365,13 +365,13 @@ describe("hreflang alternates", () => {
     assert.deepEqual(fromJa.languages, {
       ja: jaPath,
       en: enPath,
-      "x-default": enPath,
+      "x-default": jaPath,
     });
     assert.deepEqual(fromEn.languages, fromJa.languages);
     assert.equal(absolute.canonical, `https://autoki.app${enPath}`);
     assert.equal(absolute.languages.ja, `https://autoki.app${jaPath}`);
     assert.equal(absolute.languages.en, `https://autoki.app${enPath}`);
-    assert.equal(absolute.languages["x-default"], `https://autoki.app${enPath}`);
+    assert.equal(absolute.languages["x-default"], `https://autoki.app${jaPath}`);
   });
 
   it("lists every English time-difference URL in the sitemap next to its Japanese pair", () => {
@@ -391,12 +391,9 @@ describe("hreflang alternates", () => {
 
     // Act
     const entries = buildSitemapEntries("https://autoki.app", stamped);
-    const english = entries.filter((entry) => {
-      const path = new URL(entry.url).pathname;
-      return !path.startsWith("/ja") && !path.startsWith("/ko");
-    });
+    const english = entries.filter((entry) => entry.url.includes("/en"));
     const tokyo = entries.find(
-      (entry) => entry.url === "https://autoki.app/time-difference/tokyo-new-york",
+      (entry) => entry.url === "https://autoki.app/en/time-difference/tokyo-new-york",
     );
 
     // Assert
@@ -434,37 +431,37 @@ describe("hreflang alternates", () => {
     assert.ok(home);
     assert.equal(home.alternates.languages.ko, "https://autoki.app/ko");
     assert.equal(home.alternates.languages["x-default"], "https://autoki.app");
-    const jisa = entries.find((entry) => entry.url === "https://autoki.app/ja/jisa");
+    const jisa = entries.find((entry) => entry.url === "https://autoki.app/jisa");
     assert.ok(jisa);
     assert.equal(jisa.alternates.languages.ko, undefined);
     assert.ok(tokyo);
-    assert.equal(tokyo.alternates.languages.ja, "https://autoki.app/ja/jisa/tokyo-new-york");
+    assert.equal(tokyo.alternates.languages.ja, "https://autoki.app/jisa/tokyo-new-york");
     assert.equal(
       tokyo.alternates.languages.en,
-      "https://autoki.app/time-difference/tokyo-new-york",
+      "https://autoki.app/en/time-difference/tokyo-new-york",
     );
-    assert.equal(tokyo.alternates.languages["x-default"], "https://autoki.app/time-difference/tokyo-new-york");
+    assert.equal(tokyo.alternates.languages["x-default"], "https://autoki.app/jisa/tokyo-new-york");
     assert.equal(
       entries.some((entry) => entry.url.includes("/e/")),
       false,
     );
-    const demo = entries.find((entry) => entry.url === "https://autoki.app/ja/demo");
+    const demo = entries.find((entry) => entry.url === "https://autoki.app/demo");
     assert.ok(demo);
-    assert.equal(demo.alternates.languages.ja, "https://autoki.app/ja/demo");
-    assert.equal(demo.alternates.languages.en, "https://autoki.app/demo");
+    assert.equal(demo.alternates.languages.ja, "https://autoki.app/demo");
+    assert.equal(demo.alternates.languages.en, "https://autoki.app/en/demo");
     assert.equal(demo.alternates.languages.ko, "https://autoki.app/ko/demo");
     assert.equal(demo.alternates.languages["x-default"], "https://autoki.app/demo");
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/demo"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/demo"),
       true,
     );
-    const planner = entries.find((entry) => entry.url === "https://autoki.app/ja/jisa/keisan");
+    const planner = entries.find((entry) => entry.url === "https://autoki.app/jisa/keisan");
     assert.ok(planner);
-    assert.equal(planner.alternates.languages.ja, "https://autoki.app/ja/jisa/keisan");
-    assert.equal(planner.alternates.languages.en, "https://autoki.app/meeting-planner");
-    assert.equal(planner.alternates.languages["x-default"], "https://autoki.app/meeting-planner");
+    assert.equal(planner.alternates.languages.ja, "https://autoki.app/jisa/keisan");
+    assert.equal(planner.alternates.languages.en, "https://autoki.app/en/meeting-planner");
+    assert.equal(planner.alternates.languages["x-default"], "https://autoki.app/jisa/keisan");
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/meeting-planner"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/meeting-planner"),
       true,
     );
   });
@@ -474,32 +471,32 @@ describe("hreflang alternates", () => {
     const stamped = new Date("2026-10-19T00:00:00.000Z");
 
     // Act
-    const fromJa = hreflangAlternates("/ja/tsukaikata/bonenkai");
-    const fromEn = hreflangAlternates("/use-cases/holiday-party");
-    const shinnen = hreflangAlternates("/ja/tsukaikata/shinnenkai");
-    const friendsgiving = hreflangAlternates("/use-cases/friendsgiving");
+    const fromJa = hreflangAlternates("/tsukaikata/bonenkai");
+    const fromEn = hreflangAlternates("/en/use-cases/holiday-party");
+    const shinnen = hreflangAlternates("/tsukaikata/shinnenkai");
+    const friendsgiving = hreflangAlternates("/en/use-cases/friendsgiving");
     const entries = buildSitemapEntries("https://autoki.app", stamped);
-    const switched = pathForLocale("/ja/tsukaikata/shinnenkai", "en");
+    const switched = pathForLocale("/tsukaikata/shinnenkai", "en");
 
     // Assert
-    assert.equal(fromJa.canonical, "/ja/tsukaikata/bonenkai");
-    assert.equal(fromEn.canonical, "/use-cases/holiday-party");
-    assert.equal(fromJa.languages.ja, "/ja/tsukaikata/bonenkai");
-    assert.equal(fromJa.languages.en, "/use-cases/holiday-party");
+    assert.equal(fromJa.canonical, "/tsukaikata/bonenkai");
+    assert.equal(fromEn.canonical, "/en/use-cases/holiday-party");
+    assert.equal(fromJa.languages.ja, "/tsukaikata/bonenkai");
+    assert.equal(fromJa.languages.en, "/en/use-cases/holiday-party");
     assert.equal(fromJa.languages.ko, "/ko/use-cases/songnyeonhoe");
-    assert.equal(fromJa.languages["x-default"], "/use-cases/holiday-party");
+    assert.equal(fromJa.languages["x-default"], "/tsukaikata/bonenkai");
     assert.deepEqual(fromEn.languages, fromJa.languages);
     assert.deepEqual(hreflangAlternates("/ko/use-cases/songnyeonhoe").languages, fromJa.languages);
     assert.equal(
       hreflangAlternates("/ko/use-cases/songnyeonhoe").canonical,
       "/ko/use-cases/songnyeonhoe",
     );
-    assert.equal(shinnen.languages.ja, "/ja/tsukaikata/shinnenkai");
+    assert.equal(shinnen.languages.ja, "/tsukaikata/shinnenkai");
     assert.equal(shinnen.languages.en, undefined);
     assert.equal(shinnen.languages.ko, "/ko/use-cases/sinnyeonhoe");
-    assert.equal(shinnen.languages["x-default"], "/ja/tsukaikata/shinnenkai");
+    assert.equal(shinnen.languages["x-default"], "/tsukaikata/shinnenkai");
     assert.equal(friendsgiving.languages.ja, undefined);
-    assert.equal(friendsgiving.languages.en, "/use-cases/friendsgiving");
+    assert.equal(friendsgiving.languages.en, "/en/use-cases/friendsgiving");
     assert.equal(friendsgiving.languages.ko, undefined);
     const hanil = hreflangAlternates("/ko/use-cases/hanil");
     assert.equal(hanil.canonical, "/ko/use-cases/hanil");
@@ -507,20 +504,20 @@ describe("hreflang alternates", () => {
     assert.equal(hanil.languages.en, undefined);
     assert.equal(hanil.languages.ko, "/ko/use-cases/hanil");
     assert.equal(hanil.languages["x-default"], "/ko/use-cases/hanil");
-    assert.equal(hreflangAlternates("/ja/tsukaikata").languages.ko, "/ko/use-cases");
-    assert.equal(hreflangAlternates("/use-cases").languages.ko, "/ko/use-cases");
+    assert.equal(hreflangAlternates("/tsukaikata").languages.ko, "/ko/use-cases");
+    assert.equal(hreflangAlternates("/en/use-cases").languages.ko, "/ko/use-cases");
     assert.equal(hreflangAlternates("/ko/use-cases").canonical, "/ko/use-cases");
-    assert.equal(switched, "/use-cases");
+    assert.equal(switched, "/en/use-cases");
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/ja/tsukaikata/bonenkai"),
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai"),
       true,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/use-cases/holiday-party"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/holiday-party"),
       true,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/use-cases/shinnenkai"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/shinnenkai"),
       false,
     );
     assert.equal(
@@ -536,7 +533,7 @@ describe("hreflang alternates", () => {
       true,
     );
     assert.equal(
-      entries.find((entry) => entry.url === "https://autoki.app/ja/tsukaikata/bonenkai")?.alternates
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai")?.alternates
         .languages.ko,
       "https://autoki.app/ko/use-cases/songnyeonhoe",
     );
@@ -546,7 +543,7 @@ describe("hreflang alternates", () => {
       undefined,
     );
     assert.equal(
-      entries.find((entry) => entry.url === "https://autoki.app/ja/tsukaikata/shinnenkai")
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai")
         ?.alternates.languages.en,
       undefined,
     );
@@ -558,40 +555,40 @@ describe("hreflang alternates", () => {
 
     // Act
     const entries = buildSitemapEntries("https://autoki.app", stamped);
-    const christmas = hreflangAlternates("/ja/tsukaikata/christmas");
-    const kisei = hreflangAlternates("/ja/tsukaikata/kisei");
+    const christmas = hreflangAlternates("/tsukaikata/christmas");
+    const kisei = hreflangAlternates("/tsukaikata/kisei");
 
     // Assert — holiday-party stays paired with 忘年会, not with these guides
-    assert.equal(christmas.canonical, "/ja/tsukaikata/christmas");
-    assert.equal(christmas.languages.ja, "/ja/tsukaikata/christmas");
+    assert.equal(christmas.canonical, "/tsukaikata/christmas");
+    assert.equal(christmas.languages.ja, "/tsukaikata/christmas");
     assert.equal(christmas.languages.en, undefined);
     assert.equal(christmas.languages.ko, undefined);
-    assert.equal(christmas.languages["x-default"], "/ja/tsukaikata/christmas");
-    assert.equal(kisei.canonical, "/ja/tsukaikata/kisei");
+    assert.equal(christmas.languages["x-default"], "/tsukaikata/christmas");
+    assert.equal(kisei.canonical, "/tsukaikata/kisei");
     assert.equal(kisei.languages.en, undefined);
-    assert.equal(kisei.languages["x-default"], "/ja/tsukaikata/kisei");
-    assert.equal(pathForLocale("/ja/tsukaikata/christmas", "en"), "/use-cases");
-    assert.equal(pathForLocale("/ja/tsukaikata/kisei", "ko"), "/ko");
-    assert.equal(englishSuggestionHref("/ja/tsukaikata/christmas", ""), "/");
-    assert.equal(englishSuggestionHref("/ja/tsukaikata/kisei", ""), "/");
+    assert.equal(kisei.languages["x-default"], "/tsukaikata/kisei");
+    assert.equal(pathForLocale("/tsukaikata/christmas", "en"), "/en/use-cases");
+    assert.equal(pathForLocale("/tsukaikata/kisei", "ko"), "/ko");
+    assert.equal(englishSuggestionHref("/tsukaikata/christmas", ""), "/en");
+    assert.equal(englishSuggestionHref("/tsukaikata/kisei", ""), "/en");
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/ja/tsukaikata/christmas"),
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/christmas"),
       true,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/ja/tsukaikata/kisei"),
+      entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/kisei"),
       true,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/use-cases/christmas"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/christmas"),
       false,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/use-cases/holiday-party"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/use-cases/holiday-party"),
       true,
     );
     assert.equal(
-      entries.find((entry) => entry.url === "https://autoki.app/ja/tsukaikata/christmas")?.alternates
+      entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/christmas")?.alternates
         .languages.en,
       undefined,
     );
@@ -602,51 +599,51 @@ describe("hreflang alternates", () => {
     const stamped = new Date("2026-10-24T00:00:00.000Z");
 
     // Act
-    const doodle = hreflangAlternates("/ja/hikaku/doodle");
-    const chouseisan = hreflangAlternates("/ja/hikaku/chouseisan");
-    const rallly = hreflangAlternates("/alternatives/rallly");
+    const doodle = hreflangAlternates("/hikaku/doodle");
+    const chouseisan = hreflangAlternates("/hikaku/chouseisan");
+    const rallly = hreflangAlternates("/en/alternatives/rallly");
     const entries = buildSitemapEntries("https://autoki.app", stamped);
     const urls = entries.map((entry) => entry.url);
 
     // Assert
-    assert.equal(doodle.canonical, "/ja/hikaku/doodle");
-    assert.equal(doodle.languages.ja, "/ja/hikaku/doodle");
-    assert.equal(doodle.languages.en, "/alternatives/doodle");
-    assert.equal(doodle.languages["x-default"], "/alternatives/doodle");
-    assert.deepEqual(hreflangAlternates("/alternatives/doodle").languages, doodle.languages);
+    assert.equal(doodle.canonical, "/hikaku/doodle");
+    assert.equal(doodle.languages.ja, "/hikaku/doodle");
+    assert.equal(doodle.languages.en, "/en/alternatives/doodle");
+    assert.equal(doodle.languages["x-default"], "/hikaku/doodle");
+    assert.deepEqual(hreflangAlternates("/en/alternatives/doodle").languages, doodle.languages);
     assert.equal(chouseisan.languages.en, undefined);
-    assert.equal(chouseisan.languages["x-default"], "/ja/hikaku/chouseisan");
+    assert.equal(chouseisan.languages["x-default"], "/hikaku/chouseisan");
     assert.equal(rallly.languages.ja, undefined);
-    assert.equal(rallly.languages.en, "/alternatives/rallly");
-    assert.equal(pathForLocale("/ja/hikaku/chouseisan", "en"), "/alternatives");
-    assert.equal(pathForLocale("/ja/hikaku/densuke", "en"), "/alternatives");
-    assert.equal(pathForLocale("/alternatives/rallly", "ja"), "/ja/hikaku");
-    assert.equal(pathForLocale("/alternatives/crab-fit", "ja"), "/ja/hikaku");
+    assert.equal(rallly.languages.en, "/en/alternatives/rallly");
+    assert.equal(pathForLocale("/hikaku/chouseisan", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/hikaku/densuke", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/en/alternatives/rallly", "ja"), "/hikaku");
+    assert.equal(pathForLocale("/en/alternatives/crab-fit", "ja"), "/hikaku");
     assert.equal(
-      switchLocaleHref("/ja/hikaku/when2meet", "ref=producthunt", "en"),
-      "/alternatives/when2meet?ref=producthunt",
+      switchLocaleHref("/hikaku/when2meet", "ref=producthunt", "en"),
+      "/en/alternatives/when2meet?ref=producthunt",
     );
     for (const url of [
-      "https://autoki.app/ja/hikaku",
-      "https://autoki.app/alternatives",
-      "https://autoki.app/ja/hikaku/chouseisan",
-      "https://autoki.app/ja/hikaku/densuke",
-      "https://autoki.app/ja/hikaku/doodle",
-      "https://autoki.app/alternatives/doodle",
-      "https://autoki.app/ja/hikaku/when2meet",
-      "https://autoki.app/alternatives/when2meet",
-      "https://autoki.app/alternatives/rallly",
-      "https://autoki.app/alternatives/crab-fit",
+      "https://autoki.app/hikaku",
+      "https://autoki.app/en/alternatives",
+      "https://autoki.app/hikaku/chouseisan",
+      "https://autoki.app/hikaku/densuke",
+      "https://autoki.app/hikaku/doodle",
+      "https://autoki.app/en/alternatives/doodle",
+      "https://autoki.app/hikaku/when2meet",
+      "https://autoki.app/en/alternatives/when2meet",
+      "https://autoki.app/en/alternatives/rallly",
+      "https://autoki.app/en/alternatives/crab-fit",
     ]) {
       assert.equal(urls.includes(url), true, url);
     }
-    assert.equal(urls.includes("https://autoki.app/alternatives/chouseisan"), false);
-    assert.equal(urls.includes("https://autoki.app/ja/hikaku/rallly"), false);
-    assert.equal(urls.includes("https://autoki.app/hikaku"), false);
-    const doodleEntry = entries.find((entry) => entry.url === "https://autoki.app/ja/hikaku/doodle");
-    assert.equal(doodleEntry?.alternates.languages.en, "https://autoki.app/alternatives/doodle");
+    assert.equal(urls.includes("https://autoki.app/en/alternatives/chouseisan"), false);
+    assert.equal(urls.includes("https://autoki.app/hikaku/rallly"), false);
+    assert.equal(urls.includes("https://autoki.app/en/hikaku"), false);
+    const doodleEntry = entries.find((entry) => entry.url === "https://autoki.app/hikaku/doodle");
+    assert.equal(doodleEntry?.alternates.languages.en, "https://autoki.app/en/alternatives/doodle");
     assert.equal(
-      entries.find((entry) => entry.url === "https://autoki.app/ja/hikaku/chouseisan")?.alternates
+      entries.find((entry) => entry.url === "https://autoki.app/hikaku/chouseisan")?.alternates
         .languages.en,
       undefined,
     );
@@ -654,69 +651,64 @@ describe("hreflang alternates", () => {
 
   it("sends an unknown page to the locale prefix and drops a trailing slash", () => {
     // Arrange / Act / Assert
-    assert.equal(pathForLocale("/secret-page/", "en"), "/secret-page");
-    assert.equal(pathForLocale("/en/secret-page", "ja"), "/ja/secret-page");
+    assert.equal(pathForLocale("/secret-page/", "en"), "/en/secret-page");
+    assert.equal(pathForLocale("/en/secret-page", "ja"), "/secret-page");
     assert.equal(pathForLocale("/secret-page", "ko"), "/ko");
-    assert.equal(pathForLocale("secret-page", "ja"), "/ja/secret-page");
-    assert.equal(pathForLocale("/ko/", "en"), "/");
+    assert.equal(pathForLocale("secret-page", "ja"), "/secret-page");
+    assert.equal(pathForLocale("/ko/", "en"), "/en");
   });
 
   it("fills an empty path, keeps a hash, and leaves an unknown slug on itself", () => {
     // Arrange / Act / Assert
-    assert.equal(localizeReturnedPath("", "en"), "/");
-    assert.equal(localizeReturnedPath("?key=1", "ja"), "/ja?key=1");
-    assert.equal(localizeReturnedPath("/ja/e/abc", "en"), "/e/abc");
+    assert.equal(localizeReturnedPath("", "en"), "/en");
+    assert.equal(localizeReturnedPath("?key=1", "ja"), "/?key=1");
+    assert.equal(localizeReturnedPath("/e/abc", "en"), "/en/e/abc");
     assert.equal(
-      carryInternalFlag("/ja/e/abc#share", new URLSearchParams("internal=1")),
-      "/ja/e/abc?internal=1#share",
+      carryInternalFlag("/e/abc#share", new URLSearchParams("internal=1")),
+      "/e/abc?internal=1#share",
     );
     assert.equal(
-      carryInternalFlag("/ja/e/abc?x=1", new URLSearchParams("internal=0")),
-      "/ja/e/abc?x=1&internal=0",
+      carryInternalFlag("/e/abc?x=1", new URLSearchParams("internal=0")),
+      "/e/abc?x=1&internal=0",
     );
-    const occasion = hreflangAlternates("/ja/tsukaikata/not-a-real-slug");
-    assert.equal(occasion.canonical, "/ja/tsukaikata/not-a-real-slug");
-    assert.equal(occasion.languages["x-default"], "/ja/tsukaikata/not-a-real-slug");
+    const occasion = hreflangAlternates("/tsukaikata/not-a-real-slug");
+    assert.equal(occasion.canonical, "/tsukaikata/not-a-real-slug");
+    assert.equal(occasion.languages["x-default"], "/tsukaikata/not-a-real-slug");
     assert.equal(
-      hreflangAlternates("/use-cases/not-a-real-slug").canonical,
-      "/use-cases/not-a-real-slug",
+      hreflangAlternates("/en/use-cases/not-a-real-slug").canonical,
+      "/en/use-cases/not-a-real-slug",
     );
     assert.equal(
       hreflangAlternates("/ko/use-cases/not-a-real-slug").canonical,
       "/ko/use-cases/not-a-real-slug",
     );
-    assert.equal(hreflangAlternates("/ja/hikaku/not-a-real-slug").canonical, "/ja/hikaku/not-a-real-slug");
+    assert.equal(hreflangAlternates("/hikaku/not-a-real-slug").canonical, "/hikaku/not-a-real-slug");
     assert.equal(
-      hreflangAlternates("/alternatives/not-a-real-slug").canonical,
-      "/alternatives/not-a-real-slug",
+      hreflangAlternates("/en/alternatives/not-a-real-slug").canonical,
+      "/en/alternatives/not-a-real-slug",
     );
     assert.equal(hreflangAlternates("/ko/secret-page").canonical, "/ko/secret-page");
-    assert.equal(pathForLocale("", "ja"), "/ja");
+    assert.equal(pathForLocale("", "ja"), "/");
   });
 
-  it("treats next-intl's internal /en prefix as the public English path", () => {
+  it("treats next-intl's internal /ja prefix as the public Japanese path", () => {
     // Arrange / Act / Assert
-    assert.equal(publicPathname("/en"), "/");
-    assert.equal(publicPathname("/en/"), "/");
-    assert.equal(publicPathname("/en/create"), "/create");
-    assert.equal(publicPathname("/en/create/"), "/create");
-    assert.equal(publicPathname("/en/time-difference/tokyo-new-york"), "/time-difference/tokyo-new-york");
+    assert.equal(publicPathname("/ja"), "/");
+    assert.equal(publicPathname("/ja/"), "/");
+    assert.equal(publicPathname("/ja/create"), "/create");
+    assert.equal(publicPathname("/ja/create/"), "/create");
+    assert.equal(publicPathname("/ja/jisa/tokyo-new-york"), "/jisa/tokyo-new-york");
     assert.equal(publicPathname("/create?x=1#y"), "/create");
     assert.equal(publicPathname("create"), "/create");
     assert.equal(publicPathname(null), "/");
     assert.equal(publicPathname(""), "/");
-    assert.equal(publicPathname("/ja"), "/ja");
-    assert.equal(publicPathname("/ja/create"), "/ja/create");
     assert.equal(localeFromPathname("/ja/create"), "ja");
-    assert.equal(localeFromPathname("/"), "en");
-    assert.equal(localeFromPathname("/jisa"), "ja");
+    assert.equal(localeFromPathname("/ja"), "ja");
     assert.equal(pathForLocale("/ja/create", "ko"), "/ko/create");
-    assert.equal(pathForLocale("/en/create", "ja"), "/ja/create");
-    assert.equal(pathForLocale("/jisa", "en"), "/time-difference");
-    assert.equal(isInviteeAnswerPath(publicPathname("/en/e/abc")), true);
-    assert.equal(isInviteeAnswerPath("/ja/e/abc"), true);
-    assert.equal(isOrganizerResultsPath("/ja/e/abc/results"), true);
+    assert.equal(pathForLocale("/ja/jisa", "en"), "/en/time-difference");
+    assert.equal(isInviteeAnswerPath(publicPathname("/ja/e/abc")), true);
+    assert.equal(isOrganizerResultsPath(publicPathname("/ja/e/abc/results")), true);
     assert.equal(showsEnglishSuggestion("/ja"), true);
-    assert.equal(showsEnglishSuggestion("/"), true);
+    assert.equal(publicPathname("/en/create"), "/en/create");
   });
 });

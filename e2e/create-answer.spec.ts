@@ -2,10 +2,10 @@ import { test } from "./fixtures/coverage";
 import { createAnswerAndOpenResults, type ScheduleCopy } from "./schedule-flow";
 
 const japanese: ScheduleCopy = {
-  createPath: "/ja/create",
+  createPath: "/create",
   submitLabel: "イベントを作成",
   lang: "ja",
-  createdPathname: /^\/ja\/e\/[^/]+\/created$/,
+  createdPathname: /^\/e\/[^/]+\/created$/,
   createdHeading: "イベントを作成しました",
   answerNameLabel: "表示名",
   answerSubmitLabel: "回答を送信",
@@ -14,14 +14,14 @@ const japanese: ScheduleCopy = {
   guestLocale: "ja-JP",
   editLinkLabel: "設定を直す",
   editHeading: "設定の直し方",
-  editPathname: /^\/ja\/e\/[^/]+\/edit$/,
+  editPathname: /^\/e\/[^/]+\/edit$/,
 };
 
 const english: ScheduleCopy = {
-  createPath: "/create",
+  createPath: "/en/create",
   submitLabel: "Create event",
   lang: "en",
-  createdPathname: /^\/e\/[^/]+\/created$/,
+  createdPathname: /^\/en\/e\/[^/]+\/created$/,
   createdHeading: "Event created",
   answerNameLabel: "Display name",
   answerSubmitLabel: "Submit availability",
@@ -30,7 +30,7 @@ const english: ScheduleCopy = {
   guestLocale: "en-US",
   editLinkLabel: "Edit settings",
   editHeading: "How to fix settings",
-  editPathname: /^\/e\/[^/]+\/edit$/,
+  editPathname: /^\/en\/e\/[^/]+\/edit$/,
 };
 
 test("shows the participant's yes on the organizer results page", async ({ page, browser }) => {
@@ -42,9 +42,6 @@ test("shows the participant's yes on the organizer results page", async ({ page,
   await createAnswerAndOpenResults(page, browser, japanese, title, participantName);
 });
 
-test.describe("English create", () => {
-  test.use({ locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en" } });
-
 test("shows the participant's yes on the English organizer results page", async ({ page, browser }) => {
   // Arrange
   const title = `[test] weekly ${Date.now()}`;
@@ -52,5 +49,4 @@ test("shows the participant's yes on the English organizer results page", async 
 
   // Act / Assert
   await createAnswerAndOpenResults(page, browser, english, title, participantName);
-});
 });

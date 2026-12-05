@@ -40,8 +40,8 @@ describe("organizer copy link", () => {
     // Arrange
     const secret = "organizer-secret-key";
     const cases = [
-      { locale: "ja" as const, label: getMessages("ja").growth.organizerCopy, href: "/ja/create?" },
-      { locale: "en" as const, label: getMessages("en").growth.organizerCopy, href: "/create?" },
+      { locale: "ja" as const, label: getMessages("ja").growth.organizerCopy, href: "/create?" },
+      { locale: "en" as const, label: getMessages("en").growth.organizerCopy, href: "/en/create?" },
       { locale: "ko" as const, label: getMessages("ko").growth.organizerCopy, href: "/ko/create?" },
     ];
 
@@ -117,7 +117,7 @@ describe("organizer copy link", () => {
     // Assert — editing keeps the share link. A new event is not offered here.
     assert.equal(html.includes("この予定をもとに新しく作る"), false);
     assert.match(html, /結果ページへ戻る/);
-    assert.match(html, /\/ja\/e\/evtPublic1\/results\?key=/);
+    assert.match(html, /\/e\/evtPublic1\/results\?key=/);
     assert.equal(html.includes("data-cta-placement=\"organizer_copy\""), false);
   });
 
@@ -160,7 +160,7 @@ describe("organizer copy link", () => {
     assert.match(link, /data-cta-placement="organizer_copy"/);
     assert.match(
       link,
-      /href="\/ja\/create\?utm_source=event&amp;utm_medium=organizer_copy&amp;from=abc"/,
+      /href="\/create\?utm_source=event&amp;utm_medium=organizer_copy&amp;from=abc"/,
     );
     assert.equal(link.includes(secret), false);
     assert.equal(link.includes("key="), false);

@@ -57,7 +57,7 @@ describe("next-intl localeDetection and localeCookie", () => {
     assert.deepEqual(ours, { type: "stay" });
   });
 
-  it("sends an unsupported top language to / without reading a lower tag", () => {
+  it("sends an unsupported top language to /en without reading a lower tag", () => {
     // Arrange — French is first. German has no English tag at all.
     const acceptLanguage = "fr-FR,fr;q=0.9,en;q=0.8";
     const arrival = {
@@ -77,11 +77,11 @@ describe("next-intl localeDetection and localeCookie", () => {
     const ours = homeEntryAction({ ...arrival, acceptLanguage });
     const german = homeEntryAction({ ...arrival, acceptLanguage: "de" });
 
-    // Assert — next-intl still sends French to /en. English is our default, so we stay.
+    // Assert — both finish on /en. Ours does it because the top tag is not ja, en, or ko.
     assert.equal(response.status, 307);
     assert.equal(pathOf(response), "/en");
-    assert.deepEqual(ours, { type: "stay" });
-    assert.deepEqual(german, { type: "stay" });
+    assert.deepEqual(ours, { type: "redirect", pathname: "/en" });
+    assert.deepEqual(german, { type: "redirect", pathname: "/en" });
   });
 
   it("keeps a high-q English tag behind * and redirects Googlebot off /", () => {
@@ -119,7 +119,7 @@ describe("next-intl localeDetection and localeCookie", () => {
     assert.equal(star.status, 200);
     assert.equal(bot.status, 307);
     assert.equal(pathOf(bot), "/en");
-    assert.deepEqual(ours, { type: "stay" });
+    assert.deepEqual(ours, { type: "redirect", pathname: "/en" });
     assert.deepEqual(homeEntryAction(botInput), { type: "stay" });
     assert.deepEqual(homeEntryAction({ ...botInput, acceptLanguage: "fr" }), { type: "stay" });
     assert.deepEqual(homeEntryAction({ ...botInput, acceptLanguage: null }), { type: "stay" });

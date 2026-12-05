@@ -18,9 +18,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   try {
     const event = await getEventById(id);
-    return eventPageMetadata(event, `/e/${id}/results`, "results");
+    return eventPageMetadata(event, `/en/e/${id}/results`, "results");
   } catch {
-    return eventPageMetadata(null, `/e/${id}/results`, "results");
+    return eventPageMetadata(null, `/en/e/${id}/results`, "results");
   }
 }
 

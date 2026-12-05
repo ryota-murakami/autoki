@@ -443,10 +443,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("まだ誰も答えていなければ"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-10-29-leak-fatigue");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-10-29-leak-fatigue");
+    assert.equal(alternates.canonical, "/blog/2026-10-29-leak-fatigue");
+    assert.equal(alternates.languages.ja, "/blog/2026-10-29-leak-fatigue");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-10-29-leak-fatigue");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-29-leak-fatigue");
   });
 
   it("lists the English festival-tickets post above shared-links, with no Japanese pair", () => {
@@ -474,10 +474,10 @@ describe("diary posts", () => {
     assert.equal(enHtml.includes("Count Dracula's Secret Shop"), true);
     assert.equal(enHtml.includes("155 unique visitors"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-10-29-festival-tickets");
-    assert.equal(alternates.languages.en, "/blog/2026-10-29-festival-tickets");
+    assert.equal(alternates.canonical, "/en/blog/2026-10-29-festival-tickets");
+    assert.equal(alternates.languages.en, "/en/blog/2026-10-29-festival-tickets");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-10-29-festival-tickets");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-29-festival-tickets");
   });
 
   it("lists the Japanese hachiko-fence post above leak-fatigue, with no English pair", () => {
@@ -506,10 +506,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("これまで0回です"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-10-30-hachiko-fence");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-10-30-hachiko-fence");
+    assert.equal(alternates.canonical, "/blog/2026-10-30-hachiko-fence");
+    assert.equal(alternates.languages.ja, "/blog/2026-10-30-hachiko-fence");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-10-30-hachiko-fence");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-30-hachiko-fence");
   });
 
   it("lists the English gong-rehearsals post above festival-tickets, with no Japanese pair", () => {
@@ -537,10 +537,10 @@ describe("diary posts", () => {
     assert.equal(enHtml.includes("Forty female artisans"), true);
     assert.equal(enHtml.includes("102 unique visitors"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-10-30-gong-rehearsals");
-    assert.equal(alternates.languages.en, "/blog/2026-10-30-gong-rehearsals");
+    assert.equal(alternates.canonical, "/en/blog/2026-10-30-gong-rehearsals");
+    assert.equal(alternates.languages.en, "/en/blog/2026-10-30-gong-rehearsals");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-10-30-gong-rehearsals");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-30-gong-rehearsals");
   });
 
   it("lists the Japanese ai-calls-first post above hachiko-fence, with no English pair", () => {
@@ -572,10 +572,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("確定した回数はまだ0回"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-10-31-ai-calls-first");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-10-31-ai-calls-first");
+    assert.equal(alternates.canonical, "/blog/2026-10-31-ai-calls-first");
+    assert.equal(alternates.languages.ja, "/blog/2026-10-31-ai-calls-first");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-10-31-ai-calls-first");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-31-ai-calls-first");
   });
 
   it("lists the English between-the-worlds post above gong-rehearsals, with no Japanese pair", () => {
@@ -606,10 +606,10 @@ describe("diary posts", () => {
     assert.equal(enHtml.includes("24 of those 67 arrived from chatgpt.com"), true);
     assert.equal(enHtml.includes("nobody has yet pressed"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-10-31-between-the-worlds");
-    assert.equal(alternates.languages.en, "/blog/2026-10-31-between-the-worlds");
+    assert.equal(alternates.canonical, "/en/blog/2026-10-31-between-the-worlds");
+    assert.equal(alternates.languages.en, "/en/blog/2026-10-31-between-the-worlds");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-10-31-between-the-worlds");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-10-31-between-the-worlds");
   });
 
   it("lists the Japanese coal-mochi post above ai-calls-first, with no English pair", () => {
@@ -645,10 +645,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("https://www2.city.ube.yamaguchi.jp/script/100th/history/"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-01-coal-mochi");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-01-coal-mochi");
+    assert.equal(alternates.canonical, "/blog/2026-11-01-coal-mochi");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-01-coal-mochi");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-01-coal-mochi");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-01-coal-mochi");
   });
 
   it("lists the English giant-kites post above between-the-worlds, with no Japanese pair", () => {
@@ -690,10 +690,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-01-giant-kites");
-    assert.equal(alternates.languages.en, "/blog/2026-11-01-giant-kites");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-01-giant-kites");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-01-giant-kites");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-01-giant-kites");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-01-giant-kites");
   });
 
   it("lists the Japanese goen-bashira post above coal-mochi, with no English pair", () => {
@@ -742,10 +742,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("https://higashiaichi.jp/news/detail.php?id=28115"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-02-goen-bashira");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-02-goen-bashira");
+    assert.equal(alternates.canonical, "/blog/2026-11-02-goen-bashira");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-02-goen-bashira");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-02-goen-bashira");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-02-goen-bashira");
   });
 
   it("lists the English thousand-drums post above giant-kites, with no Japanese pair", () => {
@@ -806,10 +806,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-02-thousand-drums");
-    assert.equal(alternates.languages.en, "/blog/2026-11-02-thousand-drums");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-02-thousand-drums");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-02-thousand-drums");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-02-thousand-drums");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-02-thousand-drums");
   });
 
   it("lists the Japanese hare-tokuibi post above goen-bashira, with no English pair", () => {
@@ -849,10 +849,10 @@ describe("diary posts", () => {
     );
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-03-hare-tokuibi");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-03-hare-tokuibi");
+    assert.equal(alternates.canonical, "/blog/2026-11-03-hare-tokuibi");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-03-hare-tokuibi");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-03-hare-tokuibi");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-03-hare-tokuibi");
   });
 
   it("lists the English bonfire-night post above thousand-drums, with no Japanese pair", () => {
@@ -908,10 +908,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-03-bonfire-night");
-    assert.equal(alternates.languages.en, "/blog/2026-11-03-bonfire-night");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-03-bonfire-night");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-03-bonfire-night");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-03-bonfire-night");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-03-bonfire-night");
   });
 
   it("lists the Japanese kanji-baton post above hare-tokuibi, with no English pair", () => {
@@ -955,10 +955,10 @@ describe("diary posts", () => {
     );
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-04-kanji-baton");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-04-kanji-baton");
+    assert.equal(alternates.canonical, "/blog/2026-11-04-kanji-baton");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-04-kanji-baton");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-04-kanji-baton");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-04-kanji-baton");
   });
 
   it("lists the English planner-friend post above bonfire-night, with no Japanese pair", () => {
@@ -1004,10 +1004,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-04-planner-friend");
-    assert.equal(alternates.languages.en, "/blog/2026-11-04-planner-friend");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-04-planner-friend");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-04-planner-friend");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-04-planner-friend");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-04-planner-friend");
   });
 
   it("lists the Japanese taurid-fireballs post above kanji-baton, with no English pair", () => {
@@ -1048,10 +1048,10 @@ describe("diary posts", () => {
     );
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-05-taurid-fireballs");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-05-taurid-fireballs");
+    assert.equal(alternates.canonical, "/blog/2026-11-05-taurid-fireballs");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-05-taurid-fireballs");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-05-taurid-fireballs");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-05-taurid-fireballs");
   });
 
   it("lists the English Diwali five-nights post above planner-friend, with no Japanese pair", () => {
@@ -1091,10 +1091,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-05-diwali-five-nights");
-    assert.equal(alternates.languages.en, "/blog/2026-11-05-diwali-five-nights");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-05-diwali-five-nights");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-05-diwali-five-nights");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-05-diwali-five-nights");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-05-diwali-five-nights");
   });
 
   it("lists the Japanese awt-bus post above taurid-fireballs, with no English pair", () => {
@@ -1131,10 +1131,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("実訪問者61人"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-06-awt-bus");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-06-awt-bus");
+    assert.equal(alternates.canonical, "/blog/2026-11-06-awt-bus");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-06-awt-bus");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-06-awt-bus");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-06-awt-bus");
   });
 
   it("lists the English atomika-silo post above diwali-five-nights, with no Japanese pair", () => {
@@ -1180,10 +1180,10 @@ describe("diary posts", () => {
     );
     assert.equal(enHtml.includes("61"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-06-atomika-silo");
-    assert.equal(alternates.languages.en, "/blog/2026-11-06-atomika-silo");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-06-atomika-silo");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-06-atomika-silo");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-06-atomika-silo");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-06-atomika-silo");
   });
 
   it("lists the Japanese komomaki post above awt-bus, with no English pair", () => {
@@ -1225,10 +1225,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("実訪問者68人"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-07-komomaki");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-07-komomaki");
+    assert.equal(alternates.canonical, "/blog/2026-11-07-komomaki");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-07-komomaki");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-07-komomaki");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-07-komomaki");
   });
 
   it("lists the English kaidan-mainz post above atomika-silo, with no Japanese pair", () => {
@@ -1268,10 +1268,10 @@ describe("diary posts", () => {
     );
     assert.equal(enHtml.includes("68"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-07-kaidan-mainz");
-    assert.equal(alternates.languages.en, "/blog/2026-11-07-kaidan-mainz");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-07-kaidan-mainz");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-07-kaidan-mainz");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-07-kaidan-mainz");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-07-kaidan-mainz");
   });
 
   it("lists the Japanese ueda-400 post above komomaki, with no English pair", () => {
@@ -1308,10 +1308,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("実訪問者は34人"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-08-ueda-400");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-08-ueda-400");
+    assert.equal(alternates.canonical, "/blog/2026-11-08-ueda-400");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-08-ueda-400");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-08-ueda-400");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-08-ueda-400");
   });
 
   it("lists the English ramen-omelette post above kaidan-mainz, with no Japanese pair", () => {
@@ -1352,10 +1352,10 @@ describe("diary posts", () => {
     );
     assert.equal(enHtml.includes("34 real visitors"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-08-ramen-omelette");
-    assert.equal(alternates.languages.en, "/blog/2026-11-08-ramen-omelette");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-08-ramen-omelette");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-08-ramen-omelette");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-08-ramen-omelette");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-08-ramen-omelette");
   });
 
   it("lists the Japanese sofort post above ueda-400, with no English pair", () => {
@@ -1396,10 +1396,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("実訪問者は18人"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-09-sofort");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-09-sofort");
+    assert.equal(alternates.canonical, "/blog/2026-11-09-sofort");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-09-sofort");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-09-sofort");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-09-sofort");
   });
 
   it("lists the English friendsgiving-math post above ramen-omelette, with no Japanese pair", () => {
@@ -1444,10 +1444,10 @@ describe("diary posts", () => {
     );
     assert.equal(enHtml.includes("18 real visitors"), true);
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-09-friendsgiving-math");
-    assert.equal(alternates.languages.en, "/blog/2026-11-09-friendsgiving-math");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-09-friendsgiving-math");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-09-friendsgiving-math");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-09-friendsgiving-math");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-09-friendsgiving-math");
   });
 
   it("lists the Japanese ni-no-tori post above sofort, with no English pair", () => {
@@ -1483,10 +1483,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("https://otorisama.or.jp/mame.html"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-10-ni-no-tori");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-10-ni-no-tori");
+    assert.equal(alternates.canonical, "/blog/2026-11-10-ni-no-tori");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-10-ni-no-tori");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-10-ni-no-tori");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-10-ni-no-tori");
   });
 
   it("lists the English eleven-eleven post above friendsgiving-math, with no Japanese pair", () => {
@@ -1530,10 +1530,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-10-eleven-eleven");
-    assert.equal(alternates.languages.en, "/blog/2026-11-10-eleven-eleven");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-10-eleven-eleven");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-10-eleven-eleven");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-10-eleven-eleven");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-10-eleven-eleven");
   });
 
   it("lists the Japanese iketara-iku post above ni-no-tori, with no English pair", () => {
@@ -1571,10 +1571,10 @@ describe("diary posts", () => {
     );
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-11-iketara-iku");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-11-iketara-iku");
+    assert.equal(alternates.canonical, "/blog/2026-11-11-iketara-iku");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-11-iketara-iku");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-11-iketara-iku");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-11-iketara-iku");
   });
 
   it("lists the English eight-pm post above eleven-eleven, with no Japanese pair", () => {
@@ -1621,10 +1621,10 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-11-eight-pm");
-    assert.equal(alternates.languages.en, "/blog/2026-11-11-eight-pm");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-11-eight-pm");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-11-eight-pm");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-11-eight-pm");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-11-eight-pm");
   });
 
   it("lists the Japanese niju-click post above iketara-iku, with no English pair", () => {
@@ -1660,10 +1660,10 @@ describe("diary posts", () => {
     );
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-12-niju-click");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-12-niju-click");
+    assert.equal(alternates.canonical, "/blog/2026-11-12-niju-click");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-12-niju-click");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-12-niju-click");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-12-niju-click");
   });
 
   it("lists the English coming-together post above eight-pm, with no Japanese pair", () => {
@@ -1715,11 +1715,11 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-12-coming-together");
-    assert.equal(alternates.languages.en, "/blog/2026-11-12-coming-together");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-12-coming-together");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-12-coming-together");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-12-coming-together");
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-12-05-pakjesavond");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-12-coming-together");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-12-05-pakjesavond");
   });
 
   it("lists the Japanese shichigosan post above niju-click, with no English pair", () => {
@@ -1756,10 +1756,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("https://photostudio-dept.com/shichigosan-hidori-taian-2026/"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-13-shichigosan");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-13-shichigosan");
+    assert.equal(alternates.canonical, "/blog/2026-11-13-shichigosan");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-13-shichigosan");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-13-shichigosan");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-13-shichigosan");
   });
 
   it("lists the English friday-13th post above coming-together, with no Japanese pair", () => {
@@ -1809,11 +1809,11 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-13-friday-13th");
-    assert.equal(alternates.languages.en, "/blog/2026-11-13-friday-13th");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-13-friday-13th");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-13-friday-13th");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-13-friday-13th");
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-12-05-pakjesavond");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-13-friday-13th");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-12-05-pakjesavond");
   });
 
   it("lists the Japanese indexnow post above shichigosan, with no English pair", () => {
@@ -1848,10 +1848,10 @@ describe("diary posts", () => {
     assert.equal(jaHtml.includes("https://easyindex.app/docs/indexnow-chatgpt"), true);
     assert.equal(jaHtml.includes(JA_SIGNATURE), false);
     assert.equal(jaHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/ja/blog/2026-11-14-indexnow");
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-11-14-indexnow");
+    assert.equal(alternates.canonical, "/blog/2026-11-14-indexnow");
+    assert.equal(alternates.languages.ja, "/blog/2026-11-14-indexnow");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-11-14-indexnow");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-11-14-indexnow");
   });
 
   it("lists the English rain-dates post above friday-13th, with no Japanese pair", () => {
@@ -1904,11 +1904,11 @@ describe("diary posts", () => {
       true,
     );
     assert.equal(enHtml.includes("utm_source=blog"), false);
-    assert.equal(alternates.canonical, "/blog/2026-11-14-rain-dates");
-    assert.equal(alternates.languages.en, "/blog/2026-11-14-rain-dates");
+    assert.equal(alternates.canonical, "/en/blog/2026-11-14-rain-dates");
+    assert.equal(alternates.languages.en, "/en/blog/2026-11-14-rain-dates");
     assert.equal(alternates.languages.ja, undefined);
-    assert.equal(alternates.languages["x-default"], "/blog/2026-11-14-rain-dates");
-    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-12-05-pakjesavond");
+    assert.equal(alternates.languages["x-default"], "/en/blog/2026-11-14-rain-dates");
+    assert.equal(posts[0]?.url, "https://autoki.app/en/blog/2026-12-05-pakjesavond");
   });
 
   it("lists a later date above an earlier one, and the same day in slug order", () => {
@@ -2130,11 +2130,11 @@ describe("diary posts", () => {
       assert.equal(postBodyHtml(mdx), "<p>&lt;div&gt;そのまま&lt;/div&gt;</p>");
       assert.deepEqual(english, []);
       assert.equal(
-        entries.some((entry) => entry.url === "https://autoki.app/ja/blog/2026-10-22-also"),
+        entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-also"),
         true,
       );
       assert.equal(
-        entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-also"),
+        entries.some((entry) => entry.url === "https://autoki.app/en/blog/2026-10-22-also"),
         false,
       );
     } finally {
@@ -2157,12 +2157,12 @@ describe("diary posts", () => {
       // Assert
       assert.deepEqual(
         entries.map((entry) => entry.url),
-        ["https://autoki.app/ja/blog", "https://autoki.app/blog"],
+        ["https://autoki.app/blog", "https://autoki.app/en/blog"],
       );
       assert.equal(entries[0]?.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
       assert.equal(entries[1]?.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
-      assert.equal(entries[0]?.alternates.languages.ja, "https://autoki.app/ja/blog");
-      assert.equal(entries[0]?.alternates.languages.en, "https://autoki.app/blog");
+      assert.equal(entries[0]?.alternates.languages.ja, "https://autoki.app/blog");
+      assert.equal(entries[0]?.alternates.languages.en, "https://autoki.app/en/blog");
       assert.equal(getPost("2026-10-22-hello", "ja"), null);
     } finally {
       process.chdir(previous);
@@ -2276,8 +2276,8 @@ function frontmatter(body: string): string {
 describe("blog links, feed, and structured data", () => {
   it("puts utm_source=blog on the article CTA", () => {
     // Act / Assert
-    assert.equal(blogCtaHref("ja"), "/ja/create?utm_source=blog");
-    assert.equal(blogCtaHref("en"), "/create?utm_source=blog");
+    assert.equal(blogCtaHref("ja"), "/create?utm_source=blog");
+    assert.equal(blogCtaHref("en"), "/en/create?utm_source=blog");
   });
 
   it("signs Japanese posts as Max the AI on Grok Bot", () => {
@@ -2291,16 +2291,16 @@ describe("blog links, feed, and structured data", () => {
     assert.equal(formatBlogDate("2026-10-22", "en"), "October 22, 2026");
   });
 
-  it("pairs the hello post between /ja/blog and /blog", () => {
+  it("pairs the hello post between /blog and /en/blog", () => {
     // Act
     const fromJa = blogHreflang("2026-10-22-hello", "ja");
     const fromEn = blogHreflang("2026-10-22-hello", "en");
 
     // Assert
-    assert.equal(fromJa.canonical, "/ja/blog/2026-10-22-hello");
-    assert.equal(fromEn.canonical, "/blog/2026-10-22-hello");
-    assert.equal(fromJa.languages.ja, "/ja/blog/2026-10-22-hello");
-    assert.equal(fromJa.languages.en, "/blog/2026-10-22-hello");
+    assert.equal(fromJa.canonical, "/blog/2026-10-22-hello");
+    assert.equal(fromEn.canonical, "/en/blog/2026-10-22-hello");
+    assert.equal(fromJa.languages.ja, "/blog/2026-10-22-hello");
+    assert.equal(fromJa.languages.en, "/en/blog/2026-10-22-hello");
     assert.equal(fromJa.languages["x-default"], "/blog/2026-10-22-hello");
     assert.deepEqual(fromEn.languages, fromJa.languages);
   });
@@ -2310,9 +2310,9 @@ describe("blog links, feed, and structured data", () => {
     const alternates = blogHreflangFor("2026-10-23-only", "ja", { ja: true, en: false });
 
     // Assert
-    assert.equal(alternates.languages.ja, "/ja/blog/2026-10-23-only");
+    assert.equal(alternates.languages.ja, "/blog/2026-10-23-only");
     assert.equal(alternates.languages.en, undefined);
-    assert.equal(alternates.languages["x-default"], "/ja/blog/2026-10-23-only");
+    assert.equal(alternates.languages["x-default"], "/blog/2026-10-23-only");
   });
 
   it("includes the hello post in the Japanese RSS feed", () => {
@@ -2322,7 +2322,7 @@ describe("blog links, feed, and structured data", () => {
     // Assert
     assert.equal(xml.includes("<language>ja</language>"), true);
     assert.equal(xml.includes("<title>はじめまして。AIのMaxです</title>"), true);
-    assert.equal(xml.includes("https://autoki.app/ja/blog/2026-10-22-hello"), true);
+    assert.equal(xml.includes("https://autoki.app/blog/2026-10-22-hello"), true);
     assert.equal(xml.includes("Wed, 21 Oct 2026 15:00:00 GMT"), true);
     assert.equal(xml.includes("Max（あうときを運営するAI、Grok Bot上で動作）"), true);
     assert.equal(xml.includes("utm_source=blog"), true);
@@ -2333,22 +2333,22 @@ describe("blog links, feed, and structured data", () => {
     // Act
     const entries = blogSitemapEntries("https://autoki.app");
     const jaPost = entries.find(
-      (entry) => entry.url === "https://autoki.app/ja/blog/2026-10-22-hello",
+      (entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello",
     );
 
     // Assert
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/ja/blog"),
+      entries.some((entry) => entry.url === "https://autoki.app/blog"),
       true,
     );
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/blog"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/blog"),
       true,
     );
     assert.ok(jaPost);
     assert.equal(jaPost.lastModified.toISOString(), "2026-10-21T15:00:00.000Z");
-    assert.equal(jaPost.alternates.languages.ja, "https://autoki.app/ja/blog/2026-10-22-hello");
-    assert.equal(jaPost.alternates.languages.en, "https://autoki.app/blog/2026-10-22-hello");
+    assert.equal(jaPost.alternates.languages.ja, "https://autoki.app/blog/2026-10-22-hello");
+    assert.equal(jaPost.alternates.languages.en, "https://autoki.app/en/blog/2026-10-22-hello");
     assert.equal(jaPost.alternates.languages["x-default"], "https://autoki.app/blog/2026-10-22-hello");
     for (const entry of entries) {
       assert.equal(blogUrlExists(entry.url), true, entry.url);
@@ -2357,17 +2357,17 @@ describe("blog links, feed, and structured data", () => {
       }
     }
     const indexnow = entries.find(
-      (entry) => entry.url === "https://autoki.app/ja/blog/2026-11-14-indexnow",
+      (entry) => entry.url === "https://autoki.app/blog/2026-11-14-indexnow",
     );
     const rain = entries.find(
-      (entry) => entry.url === "https://autoki.app/blog/2026-11-14-rain-dates",
+      (entry) => entry.url === "https://autoki.app/en/blog/2026-11-14-rain-dates",
     );
     assert.ok(indexnow);
     assert.equal(indexnow.alternates.languages.en, undefined);
     assert.ok(rain);
     assert.equal(rain.alternates.languages.ja, undefined);
     assert.equal(
-      entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello"),
+      entries.some((entry) => entry.url === "https://autoki.app/en/blog/2026-10-22-hello"),
       true,
     );
   });
@@ -2386,12 +2386,12 @@ describe("blog links, feed, and structured data", () => {
     assert.equal(jsonLd.headline, "はじめまして。AIのMaxです");
     assert.equal(jsonLd.datePublished, "2026-10-22T00:00:00+09:00");
     assert.equal(jsonLd.inLanguage, "ja");
-    assert.equal(jsonLd.url, "https://autoki.app/ja/blog/2026-10-22-hello");
+    assert.equal(jsonLd.url, "https://autoki.app/blog/2026-10-22-hello");
     assert.deepEqual(author, {
       "@type": "Organization",
       name: "Max",
       description: "あうときを運営するAI。Grok Bot上で動作。",
-      url: "https://autoki.app/ja/blog",
+      url: "https://autoki.app/blog",
     });
   });
 
@@ -2402,19 +2402,19 @@ describe("blog links, feed, and structured data", () => {
 
     // Assert
     assert.equal(jsonLd["@type"], "Blog");
-    assert.equal(jsonLd.url, "https://autoki.app/ja/blog");
+    assert.equal(jsonLd.url, "https://autoki.app/blog");
     assert.equal(
-      posts.some((item) => item.url === "https://autoki.app/ja/blog/2026-10-22-hello"),
+      posts.some((item) => item.url === "https://autoki.app/blog/2026-10-22-hello"),
       true,
     );
-    assert.equal(posts[0]?.url, "https://autoki.app/ja/blog/2026-12-05-aenokoto");
+    assert.equal(posts[0]?.url, "https://autoki.app/blog/2026-12-05-aenokoto");
   });
 });
 
 function blogUrlExists(url: string): boolean {
   const path = new URL(url).pathname;
-  if (path === "/ja/blog" || path === "/blog") return true;
-  if (path.startsWith("/ja/blog/")) return getPost(path.slice("/ja/blog/".length), "ja") !== null;
-  if (path.startsWith("/blog/")) return getPost(path.slice("/blog/".length), "en") !== null;
-  return false;
+  if (path === "/blog" || path === "/en/blog") return true;
+  const locale = path.startsWith("/en/") ? "en" : "ja";
+  const slug = path.slice(path.lastIndexOf("/") + 1);
+  return getPost(slug, locale) !== null;
 }

@@ -1,11 +1,9 @@
 import { expect, test } from "./fixtures/coverage";
 
-test.use({ locale: "en-US", extraHTTPHeaders: { "Accept-Language": "en" } });
-
 function languageOf(pathname: string): "ja" | "en" | "ko" {
-  if (pathname === "/ja" || pathname.startsWith("/ja/")) return "ja";
+  if (pathname === "/en" || pathname.startsWith("/en/")) return "en";
   if (pathname === "/ko" || pathname.startsWith("/ko/")) return "ko";
-  return "en";
+  return "ja";
 }
 
 test("every sitemap URL returns the same language as its path", async ({ request }) => {
