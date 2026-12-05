@@ -55,7 +55,7 @@ e2e_wait_slot() {
   port="$(e2e_slot_port "$shard" "$worker" "$workers")"
   local ready=0
   for _ in $(seq 1 60); do
-    if curl -sf "http://127.0.0.1:${port}/api/events/e2eFixEvt01" >/dev/null; then
+    if curl -sf "http://localhost:${port}/api/events/e2eFixEvt01" >/dev/null; then
       ready=1
       break
     fi

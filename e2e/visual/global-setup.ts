@@ -60,7 +60,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 /**
  * True when the visual port is free.
  *
- * @param port - TCP port on 127.0.0.1.
+ * @param port - TCP port the visual server binds as `localhost`.
  * @returns Whether this process could bind it.
  */
 function portIsFree(port: number): Promise<boolean> {
@@ -70,7 +70,8 @@ function portIsFree(port: number): Promise<boolean> {
     server.once("listening", () => {
       server.close(() => resolve(true));
     });
-    server.listen(port, "127.0.0.1");
+    // `next start --hostname localhost` listens on ::1. A 127.0.0.1 probe would miss it.
+    server.listen(port, "localhost");
   });
 }
 
@@ -80,7 +81,7 @@ function portIsFree(port: number): Promise<boolean> {
  * @param child - Server process. An early exit fails the wait.
  */
 async function waitForFixture(child: ChildProcess): Promise<void> {
-  const url = `http://127.0.0.1:${VISUAL_PORT}/api/events/${BASELINE_EVENT_ID}`;
+  const url = `http://localhost:${VISUAL_PORT}/api/events/${BASELINE_EVENT_ID}`;
   const deadline = Date.now() + 180_000;
   let last = "not started";
   while (Date.now() < deadline) {

@@ -138,7 +138,7 @@ export const test = base.extend<{ autoCoverage: void }>({
   baseURL: async ({}, run, testInfo) => {
     const origin = Number(process.env.E2E_PORT ?? "43123");
     // parallelIndex is 0..workers-1 and stays with the worker for its lifetime.
-    await run(`http://127.0.0.1:${origin + testInfo.parallelIndex}`);
+    await run(`http://localhost:${origin + testInfo.parallelIndex}`);
   },
   autoCoverage: [
     async ({ page }, run, testInfo) => {

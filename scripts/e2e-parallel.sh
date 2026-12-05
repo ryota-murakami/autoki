@@ -75,7 +75,7 @@ for ((slot = 0; slot < SHARDS * WORKERS; slot++)); do
       const n = require('net');
       const s = n.createServer();
       s.once('error', () => process.exit(1));
-      s.listen(${port}, '127.0.0.1', () => s.close(() => process.exit(0)));
+      s.listen(${port}, 'localhost', () => s.close(() => process.exit(0)));
     "; then
       free=1
       break

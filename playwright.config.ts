@@ -3,7 +3,7 @@ import { e2ePort } from "./e2e/db/env";
 
 const parallel = Boolean(process.env.E2E_PARALLEL_MODE);
 const port = e2ePort();
-const baseURL = `http://127.0.0.1:${port}`;
+const baseURL = `http://localhost:${port}`;
 const workers = process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 1;
 
 /**

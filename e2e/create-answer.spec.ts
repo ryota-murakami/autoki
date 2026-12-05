@@ -12,6 +12,9 @@ const japanese: ScheduleCopy = {
   answerDoneLabel: "回答を送信しました",
   resultsHeading: "集計結果",
   guestLocale: "ja-JP",
+  editLinkLabel: "設定を直す",
+  editHeading: "設定の直し方",
+  editPathname: /^\/e\/[^/]+\/edit$/,
 };
 
 const english: ScheduleCopy = {
@@ -25,6 +28,9 @@ const english: ScheduleCopy = {
   answerDoneLabel: "Availability submitted",
   resultsHeading: "Results",
   guestLocale: "en-US",
+  editLinkLabel: "Edit settings",
+  editHeading: "How to fix settings",
+  editPathname: /^\/en\/e\/[^/]+\/edit$/,
 };
 
 test("shows the participant's yes on the organizer results page", async ({ page, browser }) => {

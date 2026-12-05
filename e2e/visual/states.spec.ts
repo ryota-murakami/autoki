@@ -443,10 +443,11 @@ test("English browser sees the language banner", async ({ browser }, testInfo) =
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(FIXED_ISO));
   try {
-    // Act
-    await page.goto("/?internal=1");
+    // Act — `/` follows Accept-Language to /en. The Japanese guide stays and shows the hint.
+    await page.goto("/jisa?internal=1");
 
     // Assert
+    await expect(page).toHaveURL((url) => url.pathname === "/jisa");
     await expect(page.getByTestId("english-version-banner")).toBeVisible();
     await shoot(page, "locale-banner-en");
   } finally {

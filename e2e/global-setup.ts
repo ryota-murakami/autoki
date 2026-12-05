@@ -55,7 +55,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
  * {@link globalSetup} calls this before spawn. A listening socket means the
  * dev server would be the process Playwright talks to.
  *
- * @param port - TCP port on 127.0.0.1.
+ * @param port - TCP port the E2E server binds as `localhost` (`::1` on this machine).
  * @returns Whether this process could bind the port.
  */
 function portIsFree(port: number): Promise<boolean> {
@@ -65,7 +65,8 @@ function portIsFree(port: number): Promise<boolean> {
     server.once("listening", () => {
       server.close(() => resolve(true));
     });
-    server.listen(port, "127.0.0.1");
+    // `next start --hostname localhost` listens on ::1. A 127.0.0.1 probe would miss it.
+    server.listen(port, "localhost");
   });
 }
 
@@ -79,7 +80,7 @@ function portIsFree(port: number): Promise<boolean> {
  * @param child - Server process. An early exit fails the wait.
  */
 async function waitForFixture(child: ChildProcess): Promise<void> {
-  const url = `http://127.0.0.1:${e2ePort()}/api/events/${BASELINE_EVENT_ID}`;
+  const url = `http://localhost:${e2ePort()}/api/events/${BASELINE_EVENT_ID}`;
   const deadline = Date.now() + 600_000;
   let last = "no response";
   while (Date.now() < deadline) {

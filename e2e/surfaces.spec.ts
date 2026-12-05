@@ -21,15 +21,17 @@ test("switches the marketing page to English and Korean", async ({ page }) => {
 });
 
 test("offers English to a non-Japanese browser and remembers close", async ({ browser }) => {
-  // Arrange — the default context is ja-JP, which hides the banner
+  // Arrange — the default context is ja-JP, which hides the banner.
+  // `/` follows Accept-Language, so an English browser never stays on the Japanese home.
   const context = await browser.newContext({ locale: "en-US", timezoneId: "Asia/Tokyo" });
   const page = await context.newPage();
   await trackPage(page);
   try {
-    // Act
-    await page.goto("/?internal=1");
+    // Act — a Japanese guide URL is explicit. The hint still offers /en.
+    await page.goto("/jisa?internal=1");
 
     // Assert
+    await expect(page).toHaveURL((url) => url.pathname === "/jisa");
     const banner = page.getByTestId("english-version-banner");
     await expect(banner).toBeVisible();
     await expect(banner.getByRole("link", { name: /English version available/ })).toBeVisible();

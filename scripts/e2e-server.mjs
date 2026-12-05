@@ -126,6 +126,8 @@ if (!startEnv.ANALYTICS_API_KEY) {
 
 await run(
   "node_modules/.bin/next",
-  ["start", "--hostname", "127.0.0.1", "--port", port],
+  // localhost, not 127.0.0.1. NextURL rewrites the latter to localhost inside
+  // next-intl's absolute rewrite, and the server then 307s back to the same path.
+  ["start", "--hostname", "localhost", "--port", port],
   startEnv,
 );

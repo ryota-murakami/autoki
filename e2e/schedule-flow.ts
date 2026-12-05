@@ -7,7 +7,7 @@ export type ScheduleCopy = {
   /** Button that posts the create form. */
   submitLabel: string;
   /** `lang` on the created page. */
-  lang: "ja" | "en";
+  lang: "ja" | "en" | "ko";
   /** Full pathname of the created page. Anchored so `/ko/e/` does not match `/e/`. */
   createdPathname: RegExp;
   /** Heading on the created page. */
@@ -21,7 +21,13 @@ export type ScheduleCopy = {
   /** Heading on the organizer results page. */
   resultsHeading: string;
   /** Browser language for the guest context. */
-  guestLocale: "ja-JP" | "en-US";
+  guestLocale: "ja-JP" | "en-US" | "ko-KR";
+  /** Results-page link that opens the organizer edit form. */
+  editLinkLabel: string;
+  /** Guide title on the edit page. */
+  editHeading: string;
+  /** Pathname of the edit page. */
+  editPathname: RegExp;
 };
 
 /**
@@ -128,4 +134,9 @@ export async function createAnswerAndOpenResults(
   });
   await expect(row).toBeVisible();
   await expect(row.locator("[data-answer-state='yes']").first()).toBeVisible();
+
+  await page.getByRole("link", { name: copy.editLinkLabel, exact: true }).click();
+  await expect(page).toHaveURL((url) => copy.editPathname.test(url.pathname));
+  await expect(page.locator("html")).toHaveAttribute("lang", copy.lang);
+  await expect(page.getByText(copy.editHeading, { exact: true })).toBeVisible();
 }
