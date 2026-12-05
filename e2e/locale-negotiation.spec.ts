@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/coverage";
-import { e2ePort } from "./db/env";
+import { expectLocaleSteady, installStayClock, workerOrigin } from "./locale-stay";
 import { createAnswerAndOpenResults, type ScheduleCopy } from "./schedule-flow";
 
 const japanese: ScheduleCopy = {
@@ -110,24 +110,17 @@ for (const browserLanguage of browsers) {
       browser,
     }) => {
       // Arrange / Act — a first arrival at / follows Accept-Language, then the header create link
+      await installStayClock(page);
       await page.goto("/?internal=1");
 
-      // Assert — the URL does not change again while the page sits open
-      await expect(page).toHaveURL((url) => url.pathname === browserLanguage.home);
-      await expect(page.locator("html")).toHaveAttribute("lang", browserLanguage.lang);
-      await page.waitForTimeout(3_000);
-      await expect(page).toHaveURL((url) => url.pathname === browserLanguage.home);
-      await expect(page.locator("html")).toHaveAttribute("lang", browserLanguage.lang);
+      // Assert — 3s of page time does not rewrite the address, and the redirect did not set a cookie
+      await expectLocaleSteady(page, browserLanguage.home, browserLanguage.lang);
       const cookies = await page.context().cookies();
       expect(cookies.some((cookie) => cookie.name === "NEXT_LOCALE")).toBe(false);
 
       // Act — soft navigation into the form
       await page.locator("header").getByRole("link", { name: browserLanguage.createLink, exact: true }).click();
-      await expect(page).toHaveURL((url) => url.pathname === browserLanguage.copy.createPath);
-      await expect(page.locator("html")).toHaveAttribute("lang", browserLanguage.lang);
-      await page.waitForTimeout(3_000);
-      await expect(page).toHaveURL((url) => url.pathname === browserLanguage.copy.createPath);
-      await expect(page.locator("html")).toHaveAttribute("lang", browserLanguage.lang);
+      await expectLocaleSteady(page, browserLanguage.copy.createPath, browserLanguage.lang);
 
       const title = `[test] ${browserLanguage.id} ${Date.now()}`;
       const participantName = `E2E ${browserLanguage.id}`;
@@ -144,27 +137,23 @@ test.describe("saved language disagrees with the browser", () => {
 
   test("a Japanese browser with a saved Korean choice opens /ko and still leaves /create in Japanese", async ({
     page,
+    baseURL,
   }) => {
-    // Arrange
+    // Arrange — cookie on this worker's port, not the shard's worker-0 port
+    await installStayClock(page);
     await page.context().addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: `http://localhost:${e2ePort()}` },
+      { name: "NEXT_LOCALE", value: "ko", url: workerOrigin(baseURL) },
     ]);
 
     // Act
     await page.goto("/?internal=1");
 
-    // Assert
-    await expect(page).toHaveURL((url) => url.pathname === "/ko");
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    // Assert — saved ko wins at /, then each typed URL keeps its own language
+    await expectLocaleSteady(page, "/ko", "ko");
     await page.goto("/create?internal=1");
-    await expect(page).toHaveURL((url) => url.pathname === "/create");
-    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await expectLocaleSteady(page, "/create", "ja");
     await page.goto("/en/create?internal=1");
-    await expect(page).toHaveURL((url) => url.pathname === "/en/create");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await page.waitForTimeout(3_000);
-    await expect(page).toHaveURL((url) => url.pathname === "/en/create");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectLocaleSteady(page, "/en/create", "en");
   });
 });
 
@@ -174,20 +163,23 @@ test.describe("English browser with a saved Japanese choice", () => {
     extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9" },
   });
 
-  test("opens / in Japanese and does not follow the browser on the next arrival", async ({ page }) => {
+  test("opens / in Japanese and does not follow the browser on the next arrival", async ({
+    page,
+    baseURL,
+  }) => {
     // Arrange
+    await installStayClock(page);
     await page.context().addCookies([
-      { name: "NEXT_LOCALE", value: "ja", url: `http://localhost:${e2ePort()}` },
+      { name: "NEXT_LOCALE", value: "ja", url: workerOrigin(baseURL) },
     ]);
 
     // Act
     await page.goto("/?internal=1");
 
-    // Assert
+    // Assert — saved ja beats the English browser, including after reload and 3s
     await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await page.reload();
-    await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await expectLocaleSteady(page, "/", "ja");
   });
 });

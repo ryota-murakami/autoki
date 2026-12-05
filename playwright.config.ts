@@ -17,6 +17,13 @@ const workers = process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 1;
  * that reset.
  *
  * Visual specs live under `e2e/visual` and use `playwright.visual.config.ts`.
+ *
+ * `fullyParallel` runs tests inside one file on separate workers. The
+ * locale stay matrix depends on that. Do not add a project per language:
+ * a project would rerun every spec. Workers come from `E2E_WORKERS`.
+ * `scripts/e2e-parallel.sh` uses 4 shards × 4 workers. Each worker has
+ * its own port and its own libsql file. 24 slots crashed Chromium on
+ * this machine, so the cap stays 16.
  */
 export default defineConfig({
   testDir: "./e2e",

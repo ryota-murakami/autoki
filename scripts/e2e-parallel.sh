@@ -16,6 +16,9 @@ source "$ROOT/scripts/e2e-slots.sh"
 # Highest count that stayed green on this 4-CPU VM: 16 files.
 # 24 files started crashing Chromium. 32 files were OOM-killed.
 # 4×4 was faster than 8×2 at the same file count.
+# The locale stay matrix is read-only GETs. It shares a worker's libsql
+# file with other tests on that worker, and one worker runs one test at
+# a time, so those reads do not need a database of their own.
 SHARDS=4
 WORKERS=4
 SKIP_BUILD=0
