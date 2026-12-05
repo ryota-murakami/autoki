@@ -6,6 +6,7 @@ import { PAIRS } from "@/lib/time-diff/pairs";
 import { getPost, listPosts } from "@/lib/blog/posts";
 import {
   absoluteHreflang,
+  publicPathname,
   blogIndexPath,
   blogPostPath,
   buildSitemapEntries,
@@ -688,5 +689,26 @@ describe("hreflang alternates", () => {
     );
     assert.equal(hreflangAlternates("/ko/secret-page").canonical, "/ko/secret-page");
     assert.equal(pathForLocale("", "ja"), "/");
+  });
+
+  it("treats next-intl's internal /ja prefix as the public Japanese path", () => {
+    // Arrange / Act / Assert
+    assert.equal(publicPathname("/ja"), "/");
+    assert.equal(publicPathname("/ja/"), "/");
+    assert.equal(publicPathname("/ja/create"), "/create");
+    assert.equal(publicPathname("/ja/create/"), "/create");
+    assert.equal(publicPathname("/ja/jisa/tokyo-new-york"), "/jisa/tokyo-new-york");
+    assert.equal(publicPathname("/create?x=1#y"), "/create");
+    assert.equal(publicPathname("create"), "/create");
+    assert.equal(publicPathname(null), "/");
+    assert.equal(publicPathname(""), "/");
+    assert.equal(localeFromPathname("/ja/create"), "ja");
+    assert.equal(localeFromPathname("/ja"), "ja");
+    assert.equal(pathForLocale("/ja/create", "ko"), "/ko/create");
+    assert.equal(pathForLocale("/ja/jisa", "en"), "/en/time-difference");
+    assert.equal(isInviteeAnswerPath(publicPathname("/ja/e/abc")), true);
+    assert.equal(isOrganizerResultsPath(publicPathname("/ja/e/abc/results")), true);
+    assert.equal(showsEnglishSuggestion("/ja"), true);
+    assert.equal(publicPathname("/en/create"), "/en/create");
   });
 });

@@ -5,7 +5,8 @@ import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Globe2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import { switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
+import { rememberLocaleCookie } from "@/lib/i18n/locale-decision";
+import { publicPathname, switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
 import type { Locale } from "@/lib/i18n/messages";
 
 /**
@@ -42,7 +43,7 @@ function SwitcherChrome({
   blogPosts: readonly BlogSwitchPost[];
 }) {
   const { locale, t } = useI18n();
-  const pathname = usePathname();
+  const pathname = publicPathname(usePathname());
 
   return (
     <nav
@@ -64,6 +65,10 @@ function SwitcherChrome({
               href={switchLocaleHref(pathname, search, code, { blogPosts })}
               hrefLang={code}
               aria-current={active ? "page" : undefined}
+              onClick={() => {
+                // The proxy reads this on the next arrival at `/`. The click's href is the language.
+                document.cookie = rememberLocaleCookie(code);
+              }}
               className={`rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs ${
                 active
                   ? "bg-emerald-600 text-white"

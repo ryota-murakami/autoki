@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CreateEventForm } from "@/app/(ja)/create/page";
+import { CreateEventForm } from "@/app/[locale]/create/page";
 import { PageGuide } from "@/components/page-guide";
 import type { EventEditView } from "@/lib/event-edit";
 import { useI18n } from "@/lib/i18n/provider";

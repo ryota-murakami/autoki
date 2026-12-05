@@ -21,7 +21,8 @@ export function PageViewTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    return trackPageView(pathname);
+    // The address bar. `pathname` retriggers this after a soft navigation, including when it is the internal `/ja` path.
+    return trackPageView(window.location.pathname);
   }, [pathname]);
 
   return null;

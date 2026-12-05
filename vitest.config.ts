@@ -87,10 +87,26 @@ export default defineConfig({
       // Next compiles these. The shims in src/test echo the CSS variable.
       "next/font/google": path.join(root, "src/test/next-font-google.ts"),
       "next/font/local": path.join(root, "src/test/next-font-local.ts"),
+      // next-intl's middleware imports `next/server` without an extension.
+      // Vitest's node loader does not apply Next's export map the way `next build` does.
+      "next/server": path.join(root, "node_modules/next/server.js"),
+      // Unit tests run outside the React Server Components condition, which
+      // would otherwise load the client stub that drops `getRequestConfig`.
+      "next-intl/server": path.join(
+        root,
+        "node_modules/next-intl/dist/esm/development/server.react-server.js",
+      ),
     },
   },
   test: {
     environment: "node",
+    server: {
+      // next-intl's ESM imports `next/server` without an extension. Inlining
+      // lets Vite resolve Next's export map; Node's loader does not.
+      deps: {
+        inline: ["next-intl"],
+      },
+    },
     // Layouts import globals.css. The suite does not need Tailwind output.
     css: false,
     // Reading every diary file is slower once V8 coverage is on. node:test had no limit.

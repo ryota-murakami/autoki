@@ -7,6 +7,7 @@ import { browserPrefersKorean, browserPrefersNonJapanese } from "@/lib/i18n/loca
 import {
   englishSuggestionHref,
   koreanSuggestionHref,
+  publicPathname,
   showsEnglishSuggestion,
 } from "@/lib/i18n/paths";
 import { useI18n } from "@/lib/i18n/provider";
@@ -36,7 +37,7 @@ export function LocaleSuggestion({
   englishBlogSlugs: readonly string[];
 }) {
   const { locale } = useI18n();
-  const pathname = usePathname();
+  const pathname = publicPathname(usePathname());
   const searchParams = useSearchParams();
   const [kind, setKind] = useState<"en" | "ko" | null>(null);
 

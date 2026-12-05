@@ -8,7 +8,6 @@ import {
   getMessages,
   formatMessage,
 } from "@/lib/i18n/messages";
-import { installExplicitJaLock } from "@/lib/i18n/locale-lock";
 import { localeFromPathname } from "@/lib/i18n/paths";
 
 type I18nContextValue = {
@@ -24,11 +23,10 @@ const I18nContext = createContext<I18nContextValue | null>(null);
  *
  * The root layout passes the locale for the path it rendered. When the
  * client path and that prop disagree, the path wins, so a visit to `/ko`
- * cannot keep `/` or `/create` in Korean. The language switcher navigates.
- * It does not write a locale cookie, and this provider does not read one.
- * A history change that leaves an unprefixed URL for `/en` or `/ko` without
- * a click on that link is cancelled. Crawlers see the server HTML for the
- * URL they fetched.
+ * cannot keep `/` or `/create` in Korean. The language switcher navigates
+ * and is the only writer of `NEXT_LOCALE`. This provider does not read that
+ * cookie and does not change the URL. An internal `/ja` prefix from the
+ * next-intl rewrite is treated as unprefixed Japanese.
  *
  * @param locale - Locale from the root layout. Used when the router has no pathname yet.
  * @param children - Page tree.
@@ -61,12 +59,6 @@ export function I18nProvider({
     if (document.documentElement.lang === active) return;
     document.documentElement.lang = active;
   }, [active]);
-
-  useEffect(() => {
-    installExplicitJaLock(window);
-    // Set after the listener is on. The locale spec waits for this attribute.
-    document.documentElement.dataset.explicitJaLock = "1";
-  }, []);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

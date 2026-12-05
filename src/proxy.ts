@@ -1,3 +1,4 @@
+import createMiddleware from "next-intl/middleware";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
@@ -6,26 +7,29 @@ import {
   internalCookieAction,
 } from "@/lib/analytics-shared";
 import { gluedPathRedirectUrl } from "@/lib/glued-path";
+import { homeEntryAction, skipIntlRewrite } from "@/lib/i18n/locale-decision";
+import { routing } from "@/lib/i18n/routing";
 import { canonicalRedirectUrl } from "@/lib/www-redirect";
 
+const intlMiddleware = createMiddleware(routing);
+
 /**
- * Canonicalize hosts to https://autoki.app, strip glued URL junk, honor `?internal=`.
+ * Canonicalize hosts, strip glued URL junk, then resolve the locale.
  *
- * Next.js 16 renamed `middleware.ts` to `proxy.ts`. A 308 is returned for
- * hosts other than the canonical site (API paths excluded), and for a path
- * that becomes a real public page once markdown or sentence punctuation is
- * cut off (`/create)`, `/)も比較する価値があります。`). Both fixes collapse
- * into one redirect when a preview host and a glued path arrive together.
- * `?internal=1` sets a long-lived cookie; `?internal=0` clears it. Locale
- * is chosen by the path (`/` vs `/en` vs `/ko`). `Accept-Language` and a
- * `NEXT_LOCALE` cookie do not redirect.
+ * Host and glued-path 308s run first. A fresh arrival at `/` may 307 to
+ * `/en` or `/ko` ({@link homeEntryAction}). Every other path is explicit:
+ * next-intl rewrites unprefixed Japanese to the internal `/ja` segment and
+ * does not redirect, because `localeDetection` is off. `?internal=1` still
+ * sets its cookie on the response that leaves this function.
  *
  * @param request - Incoming request (Host + nextUrl path/query).
- * @returns 308 to the canonical URL, or the next response with the cookie applied.
+ * @returns 308, a 307 home-language redirect, or the next response.
  * @example
  * ```ts
  * // Host: autoki-alpha.vercel.app  →  Location: https://autoki.app/same?query
  * // Path: /hikaku)                  →  Location: /hikaku
+ * // GET /  Accept-Language: ko      →  307 /ko
+ * // GET /create  Cookie: NEXT_LOCALE=ko  →  no redirect
  * ```
  */
 export function proxy(request: NextRequest) {
@@ -37,12 +41,41 @@ export function proxy(request: NextRequest) {
     target,
     { vercelEnv: process.env.VERCEL_ENV },
   );
-  const response = location
-    ? NextResponse.redirect(location, 308)
-    : cleaned
-      ? NextResponse.redirect(cleaned, 308)
-      : NextResponse.next();
-  return applyInternalCookie(response, request.nextUrl.searchParams);
+  if (location) return applyInternalCookie(NextResponse.redirect(location, 308), request.nextUrl.searchParams);
+  if (cleaned) return applyInternalCookie(NextResponse.redirect(cleaned, 308), request.nextUrl.searchParams);
+
+  const home = homeLanguageRedirect(request);
+  if (home) return applyInternalCookie(home, request.nextUrl.searchParams);
+
+  if (skipIntlRewrite(request.nextUrl.pathname)) {
+    return applyInternalCookie(NextResponse.next(), request.nextUrl.searchParams);
+  }
+
+  return applyInternalCookie(intlMiddleware(request), request.nextUrl.searchParams);
+}
+
+/**
+ * 307 `/` to `/en` or `/ko` when {@link homeEntryAction} says so.
+ *
+ * The query string is kept (`?internal=1`, `?ref=`). Japanese and unknown
+ * first languages stay on `/`, which is a rewrite inside next-intl, not a redirect.
+ *
+ * @param request - The request after host and glued-path checks.
+ * @returns The redirect, or null when the URL should not change.
+ */
+function homeLanguageRedirect(request: NextRequest): NextResponse | null {
+  const action = homeEntryAction({
+    pathname: request.nextUrl.pathname,
+    acceptLanguage: request.headers.get("accept-language"),
+    cookieHeader: request.headers.get("cookie"),
+    userAgent: request.headers.get("user-agent"),
+    secFetchDest: request.headers.get("sec-fetch-dest"),
+    secFetchSite: request.headers.get("sec-fetch-site"),
+  });
+  if (action.type !== "redirect") return null;
+  const url = request.nextUrl.clone();
+  url.pathname = action.pathname;
+  return NextResponse.redirect(url, 307);
 }
 
 function applyInternalCookie(response: NextResponse, params: URLSearchParams): NextResponse {

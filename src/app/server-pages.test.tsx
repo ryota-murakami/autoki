@@ -28,93 +28,93 @@ import { events } from "@/lib/db/schema";
 import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
 import manifest from "@/app/manifest";
 import sitemap from "@/app/sitemap";
-import JapaneseLayout from "@/app/(ja)/layout";
-import EnglishLayout from "@/app/(en)/layout";
-import KoreanLayout from "@/app/(ko)/layout";
-import JapaneseNotFound from "@/app/(ja)/not-found";
-import EnglishNotFound from "@/app/(en)/not-found";
-import KoreanNotFound from "@/app/(ko)/not-found";
+import JapaneseLayout from "@/app/_pages/ja/document";
+import EnglishLayout from "@/app/_pages/en/document";
+import KoreanLayout from "@/app/_pages/ko/document";
+import JapaneseNotFound from "@/app/_pages/ja/not-found";
+import EnglishNotFound from "@/app/_pages/en/not-found";
+import KoreanNotFound from "@/app/_pages/ko/not-found";
 import RootNotFound from "@/app/not-found";
-import JapaneseHome from "@/app/(ja)/page";
-import EnglishHome from "@/app/(en)/en/page";
-import KoreanHome from "@/app/(ko)/ko/page";
-import JapaneseCreateLayout, { metadata as jaCreateMetadata } from "@/app/(ja)/create/layout";
-import EnglishCreateLayout, { metadata as enCreateMetadata } from "@/app/(en)/en/create/layout";
-import KoreanCreateLayout, { metadata as koCreateMetadata } from "@/app/(ko)/ko/create/layout";
-import JapaneseDemo, { metadata as jaDemoMetadata } from "@/app/(ja)/demo/page";
-import EnglishDemo, { metadata as enDemoMetadata } from "@/app/(en)/en/demo/page";
-import KoreanDemo, { metadata as koDemoMetadata } from "@/app/(ko)/ko/demo/page";
-import JapaneseEventLayout, { metadata as jaEventLayoutMetadata } from "@/app/(ja)/e/layout";
-import EnglishEventLayout, { metadata as enEventLayoutMetadata } from "@/app/(en)/en/e/layout";
-import KoreanEventLayout, { metadata as koEventLayoutMetadata } from "@/app/(ko)/ko/e/layout";
-import JapaneseUnknown from "@/app/(ja)/[...slug]/page";
-import EnglishUnknown from "@/app/(en)/en/[...slug]/page";
-import KoreanUnknown from "@/app/(ko)/ko/[...slug]/page";
-import JaShare, { generateMetadata as jaShareMetadata } from "@/app/(ja)/e/[id]/page";
-import EnShare, { generateMetadata as enShareMetadata } from "@/app/(en)/en/e/[id]/page";
-import KoShare, { generateMetadata as koShareMetadata } from "@/app/(ko)/ko/e/[id]/page";
-import JaCreated, { generateMetadata as jaCreatedMetadata } from "@/app/(ja)/e/[id]/created/page";
-import EnCreated, { generateMetadata as enCreatedMetadata } from "@/app/(en)/en/e/[id]/created/page";
-import KoCreated, { generateMetadata as koCreatedMetadata } from "@/app/(ko)/ko/e/[id]/created/page";
-import JaEdit, { generateMetadata as jaEditMetadata } from "@/app/(ja)/e/[id]/edit/page";
-import EnEdit, { generateMetadata as enEditMetadata } from "@/app/(en)/en/e/[id]/edit/page";
-import KoEdit, { generateMetadata as koEditMetadata } from "@/app/(ko)/ko/e/[id]/edit/page";
-import JaResults, { generateMetadata as jaResultsMetadata } from "@/app/(ja)/e/[id]/results/page";
-import EnResults, { generateMetadata as enResultsMetadata } from "@/app/(en)/en/e/[id]/results/page";
-import KoResults, { generateMetadata as koResultsMetadata } from "@/app/(ko)/ko/e/[id]/results/page";
+import JapaneseHome from "@/app/_pages/ja/page";
+import EnglishHome from "@/app/_pages/en/page";
+import KoreanHome from "@/app/_pages/ko/page";
+import JapaneseCreateLayout, { metadata as jaCreateMetadata } from "@/app/_pages/ja/create/layout";
+import EnglishCreateLayout, { metadata as enCreateMetadata } from "@/app/_pages/en/create/layout";
+import KoreanCreateLayout, { metadata as koCreateMetadata } from "@/app/_pages/ko/create/layout";
+import JapaneseDemo, { metadata as jaDemoMetadata } from "@/app/_pages/ja/demo/page";
+import EnglishDemo, { metadata as enDemoMetadata } from "@/app/_pages/en/demo/page";
+import KoreanDemo, { metadata as koDemoMetadata } from "@/app/_pages/ko/demo/page";
+import JapaneseEventLayout, { metadata as jaEventLayoutMetadata } from "@/app/_pages/ja/e/layout";
+import EnglishEventLayout, { metadata as enEventLayoutMetadata } from "@/app/_pages/en/e/layout";
+import KoreanEventLayout, { metadata as koEventLayoutMetadata } from "@/app/_pages/ko/e/layout";
+import JapaneseUnknown from "@/app/_pages/ja/unknown/page";
+import EnglishUnknown from "@/app/_pages/en/unknown/page";
+import KoreanUnknown from "@/app/_pages/ko/unknown/page";
+import JaShare, { generateMetadata as jaShareMetadata } from "@/app/_pages/ja/e/share";
+import EnShare, { generateMetadata as enShareMetadata } from "@/app/_pages/en/e/share";
+import KoShare, { generateMetadata as koShareMetadata } from "@/app/_pages/ko/e/share";
+import JaCreated, { generateMetadata as jaCreatedMetadata } from "@/app/_pages/ja/e/created/page";
+import EnCreated, { generateMetadata as enCreatedMetadata } from "@/app/_pages/en/e/created/page";
+import KoCreated, { generateMetadata as koCreatedMetadata } from "@/app/_pages/ko/e/created/page";
+import JaEdit, { generateMetadata as jaEditMetadata } from "@/app/_pages/ja/e/edit/page";
+import EnEdit, { generateMetadata as enEditMetadata } from "@/app/_pages/en/e/edit/page";
+import KoEdit, { generateMetadata as koEditMetadata } from "@/app/_pages/ko/e/edit/page";
+import JaResults, { generateMetadata as jaResultsMetadata } from "@/app/_pages/ja/e/results/page";
+import EnResults, { generateMetadata as enResultsMetadata } from "@/app/_pages/en/e/results/page";
+import KoResults, { generateMetadata as koResultsMetadata } from "@/app/_pages/ko/e/results/page";
 import JaOg from "@/app/(ja)/e/[id]/opengraph-image";
 import EnOg from "@/app/(en)/en/e/[id]/opengraph-image";
 import KoOg from "@/app/(ko)/ko/e/[id]/opengraph-image";
-import JaBlogIndex from "@/app/(ja)/blog/page";
-import EnBlogIndex from "@/app/(en)/en/blog/page";
+import JaBlogIndex from "@/app/_pages/ja/blog-index";
+import EnBlogIndex from "@/app/_pages/en/blog-index";
 import JaBlogArticle, {
   generateMetadata as jaBlogArticleMetadata,
   generateStaticParams as jaBlogParams,
-} from "@/app/(ja)/blog/[slug]/page";
+} from "@/app/_pages/ja/blog-slug/page";
 import EnBlogArticle, {
   generateMetadata as enBlogArticleMetadata,
   generateStaticParams as enBlogParams,
-} from "@/app/(en)/en/blog/[slug]/page";
-import { GET as jaFeed } from "@/app/(ja)/blog/feed.xml/route";
-import { GET as enFeed } from "@/app/(en)/en/blog/feed.xml/route";
-import { GET as llmsGet, HEAD as llmsHead } from "@/app/(ja)/llms.txt/route";
+} from "@/app/_pages/en/blog-slug/page";
+import { GET as jaFeed } from "@/app/blog/feed.xml/route";
+import { GET as enFeed } from "@/app/en/blog/feed.xml/route";
+import { GET as llmsGet, HEAD as llmsHead } from "@/app/llms.txt/route";
 import JaCompare, {
   generateMetadata as jaCompareMetadata,
   generateStaticParams as jaCompareParams,
-} from "@/app/(ja)/hikaku/[slug]/page";
+} from "@/app/[locale]/hikaku/[slug]/page";
 import EnCompare, {
   generateMetadata as enCompareMetadata,
   generateStaticParams as enCompareParams,
-} from "@/app/(en)/en/alternatives/[slug]/page";
-import JaCompareIndex from "@/app/(ja)/hikaku/page";
-import EnCompareIndex from "@/app/(en)/en/alternatives/page";
+} from "@/app/[locale]/alternatives/[slug]/page";
+import JaCompareIndex from "@/app/[locale]/hikaku/page";
+import EnCompareIndex from "@/app/[locale]/alternatives/page";
 import JaUse, {
   generateMetadata as jaUseMetadata,
   generateStaticParams as jaUseParams,
-} from "@/app/(ja)/tsukaikata/[slug]/page";
+} from "@/app/[locale]/tsukaikata/[slug]/page";
 import EnUse, {
   generateMetadata as enUseMetadata,
   generateStaticParams as enUseParams,
-} from "@/app/(en)/en/use-cases/[slug]/page";
+} from "@/app/_pages/en/use-cases/slug/page";
 import KoUse, {
   generateMetadata as koUseMetadata,
   generateStaticParams as koUseParams,
-} from "@/app/(ko)/ko/use-cases/[slug]/page";
-import JaUseIndex from "@/app/(ja)/tsukaikata/page";
-import EnUseIndex from "@/app/(en)/en/use-cases/page";
-import KoUseIndex from "@/app/(ko)/ko/use-cases/page";
-import JaTimeIndex from "@/app/(ja)/jisa/page";
-import EnTimeIndex from "@/app/(en)/en/time-difference/page";
+} from "@/app/_pages/ko/use-cases/slug/page";
+import JaUseIndex from "@/app/[locale]/tsukaikata/page";
+import EnUseIndex from "@/app/_pages/en/use-cases/page";
+import KoUseIndex from "@/app/_pages/ko/use-cases/page";
+import JaTimeIndex from "@/app/[locale]/jisa/page";
+import EnTimeIndex from "@/app/[locale]/time-difference/page";
 import JaTimePair, {
   generateMetadata as jaTimeMetadata,
   generateStaticParams as jaTimeParams,
-} from "@/app/(ja)/jisa/[slug]/page";
+} from "@/app/[locale]/jisa/[slug]/page";
 import EnTimePair, {
   generateMetadata as enTimeMetadata,
   generateStaticParams as enTimeParams,
-} from "@/app/(en)/en/time-difference/[slug]/page";
-import JaPlanner from "@/app/(ja)/jisa/keisan/page";
-import EnPlanner from "@/app/(en)/en/meeting-planner/page";
+} from "@/app/[locale]/time-difference/[slug]/page";
+import JaPlanner from "@/app/[locale]/jisa/keisan/page";
+import EnPlanner from "@/app/[locale]/meeting-planner/page";
 import type { Block } from "@/lib/blog/markdown";
 
 const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";

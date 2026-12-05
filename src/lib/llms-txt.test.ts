@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import robots from "@/app/robots";
-import { GET } from "@/app/(ja)/llms.txt/route";
+import { GET } from "@/app/llms.txt/route";
 import { autokiFact } from "@/lib/alternatives/copy";
 import { getMessages } from "@/lib/i18n/messages";
 import { publicPageEntries } from "@/lib/public-pages";

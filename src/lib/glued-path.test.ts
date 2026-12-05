@@ -237,25 +237,54 @@ describe("proxy glued paths", () => {
     assert.equal(apiResponse.headers.get("location"), null);
   });
 
-  it("does not redirect / or /create when Accept-Language is Korean and NEXT_LOCALE is ko", () => {
-    // Arrange — a Japanese visitor who opened /ko once may still have a locale cookie
+  it("sends an arrival at / to the saved language and leaves /create in Japanese", () => {
+    // Arrange — the switcher stored ko. Opening the site root is an arrival. /create is not.
     const headers = {
       host: "autoki.app",
-      "accept-language": "ko-KR,ko;q=0.9,en;q=0.8",
-      cookie: "NEXT_LOCALE=ko; autoki-locale=ko",
+      "accept-language": "ja-JP,ja;q=0.9",
+      cookie: "NEXT_LOCALE=ko",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
     };
-    const home = new NextRequest("https://autoki.app/", { headers });
-    const create = new NextRequest("https://autoki.app/create", { headers });
+    const home = new NextRequest("https://autoki.app/?internal=1", { headers });
+    const create = new NextRequest("https://autoki.app/create?internal=1", { headers });
+    const inAppHome = new NextRequest("https://autoki.app/", {
+      headers: { ...headers, "sec-fetch-site": "same-origin" },
+    });
 
     // Act
     const homeResponse = proxy(home);
     const createResponse = proxy(create);
+    const inAppResponse = proxy(inAppHome);
 
-    // Assert — the unprefixed URL stays Japanese. The cookie is not a redirect.
-    assert.equal(homeResponse.status, 200);
-    assert.equal(homeResponse.headers.get("location"), null);
+    // Assert — 12/4 was /create becoming /ko/create. Only a fresh / follows the cookie.
+    assert.equal(homeResponse.status, 307);
+    assert.equal(homeResponse.headers.get("location"), "https://autoki.app/ko?internal=1");
     assert.equal(createResponse.status, 200);
     assert.equal(createResponse.headers.get("location"), null);
+    assert.equal(inAppResponse.status, 200);
+    assert.equal(inAppResponse.headers.get("location"), null);
+  });
+
+  it("rewrites Japanese /create on localhost without a redirect", () => {
+    // Arrange — Playwright opens the E2E server as localhost.
+    const request = new NextRequest("http://localhost:43123/create?internal=1", {
+      headers: {
+        host: "localhost:43123",
+        "accept-language": "ja",
+      },
+    });
+
+    // Act
+    const response = proxy(request);
+
+    // Assert
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(
+      response.headers.get("x-middleware-rewrite"),
+      "http://localhost:43123/ja/create?internal=1",
+    );
   });
 
   it("does not redirect /ko when Accept-Language is Japanese", () => {

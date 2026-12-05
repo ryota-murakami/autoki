@@ -9,6 +9,7 @@ import {
   homePath,
   isInviteeAnswerPath,
   isOrganizerResultsPath,
+  publicPathname,
   timeDiffIndexPath,
   withEnglishMark,
   type BlogSwitchPost,
@@ -30,7 +31,7 @@ import { buttonVariants } from "@/components/ui/button";
  */
 export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[] }) {
   const { t, locale } = useI18n();
-  const pathname = usePathname() ?? "";
+  const pathname = publicPathname(usePathname());
   // The button's only job is to open this page, so it stays off while we are here.
   const onCreatePage = pathname === createPath(locale);
   // Answering and confirming outrank creating. Other pages keep the solid button.

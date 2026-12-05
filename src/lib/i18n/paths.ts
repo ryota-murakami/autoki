@@ -866,11 +866,31 @@ type Route =
   | { kind: "blog-post"; slug: string }
   | { kind: "raw"; pathname: string };
 
-function normalizePathname(pathname: string): string {
-  const path = pathname.split("#")[0]?.split("?")[0] || "/";
-  if (path.length > 1 && path.endsWith("/")) return path.slice(0, -1);
-  if (!path.startsWith("/")) return `/${path}`;
+/**
+ * The path a person sees, with next-intl's internal `/ja` prefix removed.
+ *
+ * `localePrefix: 'as-needed'` rewrites `/create` to `/ja/create`. `usePathname`
+ * can report that internal path. Japanese URLs stay unprefixed everywhere else.
+ *
+ * @param pathname - A router path, possibly with a query or hash.
+ * @returns A public path. `/ja` becomes `/`. `/ja/create` becomes `/create`.
+ * @example
+ * ```ts
+ * publicPathname("/ja/create");
+ * ```
+ */
+export function publicPathname(pathname: string | null | undefined): string {
+  const raw = pathname?.split("#")[0]?.split("?")[0] || "/";
+  const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
+  const path = withSlash.length > 1 && withSlash.endsWith("/") ? withSlash.slice(0, -1) : withSlash;
+  // The default locale's internal segment is not part of the public URL.
+  if (path === "/ja") return "/";
+  if (path.startsWith("/ja/")) return path.slice(3);
   return path;
+}
+
+function normalizePathname(pathname: string): string {
+  return publicPathname(pathname);
 }
 
 function hasKoreanDocument(route: Route): boolean {

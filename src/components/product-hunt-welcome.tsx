@@ -10,7 +10,7 @@ import {
   refFromSearchParams,
   referrerHost,
 } from "@/lib/analytics-shared";
-import { createPath, demoPath } from "@/lib/i18n/paths";
+import { createPath, demoPath, publicPathname } from "@/lib/i18n/paths";
 
 /**
  * Small hello for Product Hunt visitors on `/` and `/en`.
@@ -26,7 +26,7 @@ import { createPath, demoPath } from "@/lib/i18n/paths";
  * ```
  */
 export function ProductHuntWelcome() {
-  const pathname = usePathname();
+  const pathname = publicPathname(usePathname());
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const urlIsProductHunt = isProductHuntRef(refFromSearchParams(searchParams));
