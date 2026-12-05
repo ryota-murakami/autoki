@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures/coverage";
+import { indexableRoutes } from "../src/lib/i18n/paths";
+import { publicPageEntries } from "../src/lib/public-pages";
 import {
-  SITEMAP_KINDS,
   openPath,
   pages,
   settled,
@@ -81,15 +82,59 @@ export function registerStayTests(selected: readonly Visitor[]): void {
   }
 }
 
-/** Fails when a sitemap route kind has no stay page. */
+/**
+ * Sitemap path to the stay-matrix kind.
+ *
+ * A path shape the matrix does not know becomes `unknown` and fails the check.
+ * Korean-only guides stay `use-case` here; the exact URL is checked separately.
+ *
+ * @param pathname - Path from {@link publicPageEntries}.
+ * @returns The kind a stay page must cover.
+ */
+function kindOfSitemapPath(pathname: string): string {
+  if (pathname === "/" || pathname === "/en" || pathname === "/ko") return "home";
+  if (pathname === "/create" || pathname === "/en/create" || pathname === "/ko/create") return "create";
+  if (pathname === "/demo" || pathname === "/en/demo" || pathname === "/ko/demo") return "demo";
+  if (pathname === "/jisa" || pathname === "/en/time-difference") return "time-index";
+  if (pathname === "/jisa/keisan" || pathname === "/en/meeting-planner") return "planner";
+  if (pathname === "/tsukaikata" || pathname === "/en/use-cases" || pathname === "/ko/use-cases") {
+    return "use-index";
+  }
+  if (pathname === "/hikaku" || pathname === "/en/alternatives") return "compare-index";
+  if (
+    pathname.startsWith("/tsukaikata/")
+    || pathname.startsWith("/en/use-cases/")
+    || pathname.startsWith("/ko/use-cases/")
+  ) {
+    return "use-case";
+  }
+  if (pathname.startsWith("/hikaku/") || pathname.startsWith("/en/alternatives/")) return "compare";
+  if (pathname.startsWith("/jisa/") || pathname.startsWith("/en/time-difference/")) return "time-pair";
+  if (pathname === "/blog" || pathname === "/en/blog") return "blog-index";
+  if (pathname.startsWith("/blog/") || pathname.startsWith("/en/blog/")) return "blog-post";
+  return "unknown";
+}
+
+/** Fails when a published sitemap URL has no stay page of that kind. */
 export function registerKindTest(): void {
   test("covers every sitemap route kind", () => {
-    // Arrange
+    // Arrange — the pages the sitemap actually emits, not a hand-written kind list
+    const published = publicPageEntries("https://autoki.app", new Date("2026-11-15T00:00:00.000Z")).map(
+      (entry) => new URL(entry.url).pathname,
+    );
     const kinds = new Set(pages.map((page) => page.kind));
 
-    // Assert — a new sitemap kind without a row fails here
-    for (const kind of SITEMAP_KINDS) {
-      expect(kinds.has(kind), kind).toBe(true);
+    // Assert
+    for (const pathname of published) {
+      const kind = kindOfSitemapPath(pathname);
+      expect(kind, pathname).not.toBe("unknown");
+      expect(kinds.has(kind), `${pathname} ${kind}`).toBe(true);
+    }
+    for (const route of indexableRoutes()) {
+      // A Korean-only guide is its own URL. One shared use-case row does not cover it.
+      if (route.ko && !route.ja && !route.en) {
+        expect(pages.some((page) => page.pathname === route.ko), route.ko).toBe(true);
+      }
     }
   });
 }

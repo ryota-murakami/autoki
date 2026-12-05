@@ -11,10 +11,19 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { BASELINE_EVENT_ID } from "../e2e/fixtures/baseline";
-import { type RegressionRow, observeUrl, regressionReason } from "../e2e/locale-regression";
+import { type RegressionRow, observeUrl, redirectHeadsDisagree, regressionReason } from "../e2e/locale-regression";
 
 const beforeOrigin = process.env.BEFORE ?? "http://localhost:43991";
 const afterOrigin = process.env.AFTER ?? "http://localhost:43123";
+
+function assertLoopback(origin: string): void {
+  const hostname = new URL(origin).hostname;
+  // Cookie and Accept-Language must not be sent at a host this script was pointed at.
+  // Node reports http://[::1] as hostname "[::1]". Some runtimes report "::1".
+  if (hostname !== "localhost" && hostname !== "127.0.0.1" && hostname !== "::1" && hostname !== "[::1]") {
+    throw new Error(`refused non-loopback origin ${origin}`);
+  }
+}
 
 const variants: { id: string; headers: Record<string, string> }[] = [
   { id: "default", headers: {} },
@@ -57,7 +66,14 @@ function requestUrl(origin: string, pagePath: string): string {
 }
 
 async function sitemapPaths(origin: string): Promise<string[]> {
-  const xml = await (await fetch(requestUrl(origin, "/sitemap.xml"))).text();
+  const response = await fetch(requestUrl(origin, "/sitemap.xml"), { redirect: "manual" });
+  if (response.status >= 300 && response.status < 400) {
+    throw new Error(`sitemap redirected to ${response.headers.get("location")}`);
+  }
+  if (!response.ok) {
+    throw new Error(`sitemap status ${response.status}`);
+  }
+  const xml = await response.text();
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => {
     const url = new URL(match[1] ?? "");
     // The public sitemap is absolute. A loc on another host is not a page we fetch.
@@ -66,6 +82,7 @@ async function sitemapPaths(origin: string): Promise<string[]> {
     }
     return url.pathname;
   });
+  if (locs.length === 0) throw new Error("sitemap had no loc");
   const extra = [
     "/ja",
     "/ja/create",
@@ -91,6 +108,8 @@ async function mapPool<T, R>(items: T[], size: number, run: (item: T) => Promise
 }
 
 async function main(): Promise<void> {
+  assertLoopback(beforeOrigin);
+  assertLoopback(afterOrigin);
   const paths = await sitemapPaths(afterOrigin);
   const jobs = paths.flatMap((pagePath) =>
     variants.map((variant) => ({ path: `${pagePath}?internal=1`, variant })),
@@ -123,7 +142,9 @@ async function main(): Promise<void> {
     console.log("before", JSON.stringify(row.before));
     console.log("after ", JSON.stringify(row.after));
   }
-  if (unexpected.length > 0) process.exit(1);
+  const wrongHead = redirectHeadsDisagree(rows);
+  for (const id of wrongHead.slice(0, 30)) console.log("wrong head", id);
+  if (unexpected.length > 0 || wrongHead.length > 0) process.exit(1);
 
   writeFileSync(
     path.join(process.cwd(), "e2e/fixtures/locale-regression.json"),

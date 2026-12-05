@@ -7,6 +7,7 @@ import {
   type PageObservation,
   type RegressionRow,
   observeUrl,
+  redirectHeadsDisagree,
   regressionReason,
 } from "./locale-regression";
 
@@ -71,17 +72,6 @@ export function registerRegressionTests(selected: readonly RegressionRow[]): voi
   }
 }
 
-function documentHead(observation: PageObservation) {
-  return {
-    finalStatus: observation.finalStatus,
-    lang: observation.lang,
-    title: observation.title,
-    description: observation.description,
-    canonical: observation.canonical,
-    hreflang: observation.hreflang,
-  };
-}
-
 /** Fails when a before/after pair is not identical and not on the allowlist. */
 export function registerRegressionAllowlist(): void {
   test("pre-migration pages match except the language arrival and /ja", () => {
@@ -89,21 +79,25 @@ export function registerRegressionAllowlist(): void {
     const unexpected = regressionRows
       .filter((row) => regressionReason(row) === "unexpected")
       .map((row) => ({ id: row.id, before: row.before, after: row.after }));
-    // A redirect may differ only by landing on the page a direct GET already recorded.
-    const wrongHead = regressionRows
-      .filter((row) => {
-        const reason = regressionReason(row);
-        return reason !== null && reason !== "unexpected";
-      })
-      .filter((row) => {
-        const landed = regressionRows.find(
-          (other) =>
-            other.variant === row.variant && (other.path.split("?")[0] ?? other.path) === row.after.finalPath,
-        );
-        return !landed || JSON.stringify(documentHead(landed.after)) !== JSON.stringify(documentHead(row.after));
-      })
-      .map((row) => row.id);
     expect(unexpected).toEqual([]);
-    expect(wrongHead).toEqual([]);
+    expect(redirectHeadsDisagree(regressionRows)).toEqual([]);
+
+    const home = regressionRows.find((row) => row.variant === "al-en" && row.path.startsWith("/?"));
+    const ja = regressionRows.find((row) => row.variant === "al-en" && row.path.startsWith("/ja?"));
+    const create = regressionRows.find((row) => row.variant === "al-en" && row.path.startsWith("/ja/create?"));
+    if (!home || !ja || !create) throw new Error("snapshot is missing the English arrival rows");
+    const japaneseLang = structuredClone(home);
+    japaneseLang.after = { ...japaneseLang.after, lang: "ja" };
+    const wrongCanonical = structuredClone(home);
+    wrongCanonical.after = { ...wrongCanonical.after, canonical: "/" };
+    const stoppedJa = structuredClone(ja);
+    stoppedJa.after = { ...stoppedJa.after, finalPath: "/", lang: "ja", canonical: "/" };
+    const createMoved = structuredClone(create);
+    createMoved.after = { ...createMoved.after, finalPath: "/en/create", lang: "en", canonical: "/en/create" };
+    // A 307 with the wrong head, /ja that stops on /, or /ja/create that leaves /create.
+    expect(regressionReason(japaneseLang)).toBe("unexpected");
+    expect(regressionReason(wrongCanonical)).toBe("unexpected");
+    expect(regressionReason(stoppedJa)).toBe("unexpected");
+    expect(regressionReason(createMoved)).toBe("unexpected");
   });
 }

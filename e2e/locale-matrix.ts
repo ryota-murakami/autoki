@@ -131,23 +131,6 @@ export const pages: readonly StayPage[] = [
   ...eventPages("/ko"),
 ];
 
-/** Kinds the sitemap publishes. A kind with no Korean document has no `/ko` row. */
-export const SITEMAP_KINDS = [
-  "home",
-  "create",
-  "demo",
-  "time-index",
-  "time-pair",
-  "planner",
-  "use-index",
-  "use-case",
-  "use-case-ko-only",
-  "compare-index",
-  "compare",
-  "blog-index",
-  "blog-post",
-] as const;
-
 /**
  * Where an arrival should still be after the proxy runs.
  *

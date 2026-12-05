@@ -33,10 +33,15 @@ type Hop = {
 };
 
 const DATE_RE = /\d{4}-\d{2}-\d{2}|\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日/g;
+// City-pair descriptions quote the live gap. Daylight saving rewrites the hours.
+const GAP_RE = /時差はいま[^。]*。|(time difference: ).*?(?= Daylight saving)/g;
 
 function scrub(value: string | null): string | null {
   if (!value) return value;
-  return value.replace(DATE_RE, "DATE");
+  return value.replace(DATE_RE, "DATE").replace(GAP_RE, (_match, prefix: string | undefined) => {
+    if (prefix) return `${prefix}GAP. `;
+    return "時差はいまGAP。";
+  });
 }
 
 function decode(value: string): string {
@@ -54,7 +59,17 @@ function decode(value: string): string {
 function pathOnly(href: string | null): string | null {
   if (!href) return null;
   try {
-    return new URL(href, "https://autoki.app").pathname;
+    const url = new URL(href, "https://autoki.app");
+    const bare =
+      url.hostname === "autoki.app" &&
+      url.port === "" &&
+      url.username === "" &&
+      url.password === "" &&
+      url.search === "" &&
+      url.hash === "";
+    // A pathname match would hide another host, a port, or a query. Keep that href whole.
+    if (!bare) return url.href;
+    return url.pathname;
   } catch {
     return href;
   }
@@ -116,10 +131,17 @@ export async function observeUrl(
     guard += 1;
   }
   const document = readDocument(final.body);
+  const requested = new URL(url, first.url);
+  const finalUrl = new URL(final.url);
+  let finalPath = finalUrl.pathname;
+  // The snapshot stores the pathname. A changed query has to stay visible.
+  if (finalUrl.search !== requested.search) {
+    finalPath = `${finalUrl.pathname}${finalUrl.search || "?<dropped>"}`;
+  }
   return {
     firstStatus: first.status,
     finalStatus: final.status,
-    finalPath: new URL(final.url).pathname,
+    finalPath,
     ...document,
   };
 }
@@ -128,12 +150,20 @@ function same(left: PageObservation, right: PageObservation): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+function headOf(pathname: "/en" | "/ko" | "/" | "/create"): { lang: "ja" | "en" | "ko" } {
+  if (pathname === "/en") return { lang: "en" };
+  if (pathname === "/ko") return { lang: "ko" };
+  return { lang: "ja" };
+}
+
 /**
  * Why a before/after pair is allowed to differ.
  *
- * An arrival at `/` may 307 toward en or ko. `/ja` may 307 to the unprefixed
- * URL. That `/` is itself an arrival, so English or Korean may continue one
- * more hop. Every other pair must be identical. Returns null when the pair matches.
+ * An arrival at `/` may 307 to `/en` or `/ko`, and the document there must be
+ * that language. `/ja` must finish on that same home, or on `/` when the
+ * arrival would stay Japanese. `/ja/create` finishes on `/create`. Stopping
+ * `/ja` on `/` while English or Korean was requested is not allowed.
+ * Returns null when the pair matches.
  *
  * @param row - One path and header variant, captured on both servers.
  * @returns A short reason, or null when there is no difference.
@@ -148,23 +178,66 @@ export function regressionReason(row: Pick<RegressionRow, "path" | "variant" | "
       && row.after.finalPath === home
       && row.after.firstStatus === 307
       && row.after.finalStatus === 200
+      && row.after.lang === headOf(home).lang
+      && row.after.canonical === home
       && row.before.firstStatus === 200
       && row.before.finalPath === "/"
       && row.before.lang === "ja"
+      && row.before.canonical === "/"
+      && JSON.stringify(row.before.hreflang) === JSON.stringify(row.after.hreflang)
     ) {
       return `home arrival follows ${home}`;
     }
   }
   if (pathname === "/ja" || pathname === "/ja/create") {
-    const bare = pathname === "/ja" ? "/" : "/create";
-    const landed = row.after.finalPath;
-    // `/ja` alone continues through the home arrival. `/ja/create` stops on `/create`.
-    const allowed = landed === bare || (bare === "/" && home !== null && landed === home);
-    if (row.after.firstStatus === 307 && row.after.finalStatus === 200 && allowed) {
+    // `/ja` continues through the home arrival. `/ja/create` stops on `/create`.
+    const landed = pathname === "/ja" ? (home ?? "/") : "/create";
+    if (
+      row.after.firstStatus === 307
+      && row.after.finalStatus === 200
+      && row.after.finalPath === landed
+      && row.after.lang === headOf(landed).lang
+      && row.after.canonical === landed
+    ) {
       return "/ja redirects to the unprefixed URL";
     }
   }
   return "unexpected";
+}
+
+function documentHead(observation: PageObservation) {
+  return {
+    finalStatus: observation.finalStatus,
+    lang: observation.lang,
+    title: observation.title,
+    description: observation.description,
+    canonical: observation.canonical,
+    hreflang: observation.hreflang,
+  };
+}
+
+/**
+ * Redirect rows whose head is not the direct GET of the page they landed on.
+ *
+ * `regressionReason` checks the path, `lang`, and canonical. Title, description,
+ * and hreflang still have to match the sibling row or a recapture must not
+ * replace the fixture.
+ *
+ * @param rows - One capture, every variant.
+ * @returns Ids that must fail the capture.
+ */
+export function redirectHeadsDisagree(rows: readonly Pick<RegressionRow, "id" | "path" | "variant" | "before" | "after">[]): string[] {
+  return rows
+    .filter((row) => {
+      const reason = regressionReason(row);
+      if (reason === null || reason === "unexpected") return false;
+      const landed = rows.find(
+        (other) =>
+          other.variant === row.variant && (other.path.split("?")[0] ?? other.path) === row.after.finalPath,
+      );
+      return !landed || JSON.stringify(documentHead(landed.after)) !== JSON.stringify(documentHead(row.after));
+    })
+    .map((row) => row.id);
 }
 
 /** Where an arrival at `/` is allowed to finish for this header variant. */
