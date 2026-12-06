@@ -282,14 +282,14 @@ export function ResultsOverview({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>{t.results.personTable}</CardTitle>
           <CardDescription>
             ○ {t.results.yesCount} · △ {t.results.maybeCount} · × {t.results.noCount} · — {t.results.unanswered}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0">
           <ResultsPersonTable
             people={responses}
             displaySlots={displaySlots}

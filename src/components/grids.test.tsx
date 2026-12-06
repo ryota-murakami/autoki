@@ -185,12 +185,19 @@ describe("answer and results grids", () => {
       }),
     );
 
-    // Assert
+    // Assert — the clock range stays one string, and a 7-column table can scroll
     assert.match(wide, /○/);
     assert.match(wide, /△/);
     assert.match(wide, /×/);
     assert.match(wide, /—/);
     assert.match(wide, /田中/);
+    assert.match(wide, /10:00–10:30/);
+    assert.match(wide, /data-slot-heading/);
+    assert.match(wide, /sm:flex-row/);
+    assert.match(wide, /whitespace-nowrap/);
+    assert.match(wide, /overflow-x-auto/);
+    assert.match(wide, /calc\(6rem \+ 7 \* var\(--slot-col\)\)/);
+    assert.doesNotMatch(wide, />–10:30</);
   });
 
   it("scrolls a wide heatmap and skips a clock the range cannot split", () => {
@@ -251,11 +258,21 @@ describe("answer and results grids", () => {
       }),
     );
 
-    // Assert
+    // Assert — heatmap and person headers keep the range intact
     assert.match(heatmap, /w-max/);
+    assert.match(heatmap, /w-20/);
     assert.match(heatmap, /朝/);
+    assert.match(heatmap, /10:00–11:00/);
+    assert.match(heatmap, /data-heatmap-clock/);
+    assert.match(heatmap, /whitespace-nowrap/);
+    assert.doesNotMatch(heatmap, />–11:00</);
     assert.match(grid, /朝/);
     assert.match(people, /朝/);
+    assert.match(people, /10:00–11:00/);
+    assert.match(people, /overflow-x-auto/);
+    assert.match(people, /sm:flex-row/);
+    assert.doesNotMatch(people, />–11:00</);
     assert.match(undivided, /10:00/);
+    assert.doesNotMatch(undivided, /–/);
   });
 });

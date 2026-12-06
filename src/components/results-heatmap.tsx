@@ -48,6 +48,7 @@ export function ResultsHeatmap({
   // Four days share the card width at 390px. More days keep a readable
   // column and scroll instead of shrinking the score into the gutter.
   const fitColumns = grid.days.length <= 4;
+  // 5rem fits `23:30–24:00` at 10px. The old 3rem column split the range.
 
   return (
     <HorizontalScroll
@@ -68,12 +69,7 @@ export function ResultsHeatmap({
       >
         <thead>
           <tr>
-            <th
-              className={cn(
-                "sticky left-0 z-20 bg-white px-0.5 py-2 text-left font-medium text-slate-500 dark:bg-slate-950",
-                fitColumns ? "w-12" : "w-11 min-w-11 sm:w-14 sm:min-w-14 sm:px-1",
-              )}
-            >
+            <th className="sticky left-0 z-20 w-20 min-w-20 bg-white px-0.5 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
               {"\u00a0"}
             </th>
               {grid.days.map((day) => (
@@ -93,10 +89,8 @@ export function ResultsHeatmap({
             {grid.times.map((time) => (
               <tr key={time}>
                 <th
-                  className={cn(
-                    "sticky left-0 z-10 bg-white px-0.5 py-1 text-left font-semibold text-slate-600 dark:bg-slate-950 dark:text-slate-300",
-                    fitColumns ? "w-12" : "w-11 min-w-11 sm:w-14 sm:min-w-14 sm:px-1",
-                  )}
+                  data-heatmap-time=""
+                  className="sticky left-0 z-10 w-20 min-w-20 whitespace-nowrap bg-white px-0.5 py-1 text-left font-semibold text-slate-600 dark:bg-slate-950 dark:text-slate-300"
                 >
                   <ClockLines start={time} durationMinutes={durationMinutes} />
                 </th>
@@ -172,6 +166,15 @@ export function ResultsHeatmap({
   );
 }
 
+/**
+ * Row label for one heatmap clock.
+ *
+ * A positive duration stays one string (`10:00–11:00`). The previous split
+ * put the dash on its own line inside a 3rem column.
+ *
+ * @param start - Viewer clock, usually `HH:mm`.
+ * @param durationMinutes - Slot length. Non-positive values return `start`.
+ */
 function ClockLines({
   start,
   durationMinutes,
@@ -179,14 +182,11 @@ function ClockLines({
   start: string;
   durationMinutes?: number;
 }) {
+  // No length: the row is the start clock only.
   if (!durationMinutes || durationMinutes <= 0) return start;
-  const range = formatClockRange(start, durationMinutes);
-  const dash = range.indexOf("–");
-  if (dash < 0) return range;
   return (
-    <span className="block text-[10px] leading-tight">
-      <span className="block">{range.slice(0, dash)}</span>
-      <span className="block">{range.slice(dash)}</span>
+    <span data-heatmap-clock="" className="whitespace-nowrap text-[10px]">
+      {formatClockRange(start, durationMinutes)}
     </span>
   );
 }
