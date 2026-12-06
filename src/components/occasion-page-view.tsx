@@ -181,7 +181,8 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
             </ul>
           </section>
         ) : null}
-        <section className="mt-10">
+        {related.length > 0 ? (
+          <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
               {copy.relatedHeading}
             </h2>
@@ -199,13 +200,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
               ))}
             </ul>
           </section>
-        <div className="mt-10">
-          <Link href={createTemplatePath(locale, occasion.id)}>
-            <Button size="lg" className="w-full sm:w-auto">
-              {copy.cta}
-            </Button>
-          </Link>
-        </div>
+        ) : null}
       </article>
     </>
   );

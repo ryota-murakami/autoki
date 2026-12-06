@@ -127,7 +127,7 @@ export function MeetingPlannerTool({
               </label>
               <button
                 type="button"
-                className="h-11 shrink-0 rounded-xl px-3 text-sm text-slate-500 hover:text-slate-800 disabled:opacity-40 dark:hover:text-slate-200"
+                className="inline-flex h-11 min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl px-3 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 disabled={state.timeZones.length <= MIN_CITIES}
                 onClick={() => commit({ ...state, timeZones: removeZone(state.timeZones, index) })}
               >

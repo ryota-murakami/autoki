@@ -1210,6 +1210,8 @@ export type PublicBestSlot = {
   maybeCount: number;
   everyoneCanAttend: boolean;
   everyoneYes: boolean;
+  /** Respondents, including no and unanswered. Older payloads omit it. */
+  responseCount?: number;
 };
 
 export type SlotOverlap = {
@@ -1346,6 +1348,29 @@ export function getBestSlots(
         a.slotKey.localeCompare(b.slotKey),
     )
     .slice(0, limit);
+}
+
+/**
+ * True when the top two windows share a score and a yes count.
+ *
+ * {@link ResultsPageClient} calls this so a tie does not promote one slot
+ * into the confirm hero. Slot-key order is not a reason to pick a winner.
+ *
+ * @param windows - Ranked windows, highest score first.
+ * @returns False when the list is empty or the top score is unique.
+ * @example
+ * ```ts
+ * bestWindowsAreTied([{ score: 1, yesCount: 1 }, { score: 1, yesCount: 1 }]);
+ * ```
+ */
+export function bestWindowsAreTied(
+  windows: readonly { score: number; yesCount: number }[],
+): boolean {
+  const lead = windows[0];
+  const next = windows[1];
+  // One row, or none, is not a tie.
+  if (!lead || !next) return false;
+  return lead.score === next.score && lead.yesCount === next.yesCount;
 }
 
 /** One recommended block. {@link spanMinutes} is the merged length, not a summed score. */
@@ -1597,6 +1622,76 @@ export function overlapAttendanceLabel(
   if (slot.everyoneYes) return labels.allYes;
   if (slot.everyoneCanAttend) return labels.includingMaybe;
   return null;
+}
+
+/**
+ * Headcount for a full-attendance label, such as 1人中1人.
+ *
+ * {@link ResultsOverview} and {@link BestSlotCalendarList} append this to
+ * 全員参加可 so one yes out of one answer is not read as a full group.
+ * `responseCount` wins when the public payload has it. Otherwise the four
+ * counts are the group.
+ *
+ * @param slot - Ranked overlap, or a public best slot.
+ * @returns Yes count (or yes+maybe) over the respondent total, or null when nobody has answered.
+ * @example
+ * ```ts
+ * attendanceTotals({ yesCount: 1, maybeCount: 0, responseCount: 1, everyoneYes: true });
+ * ```
+ */
+export function attendanceTotals(slot: {
+  yesCount: number;
+  maybeCount: number;
+  noCount?: number;
+  unansweredCount?: number;
+  responseCount?: number;
+  everyoneYes: boolean;
+}): { count: number; total: number } | null {
+  const fromCounts =
+    slot.yesCount +
+    slot.maybeCount +
+    (slot.noCount ?? 0) +
+    (slot.unansweredCount ?? 0);
+  const total = slot.responseCount ?? fromCounts;
+  if (total <= 0) return null;
+  return {
+    count: slot.everyoneYes ? slot.yesCount : slot.yesCount + slot.maybeCount,
+    total,
+  };
+}
+
+/**
+ * Slot keys nobody has marked yet.
+ *
+ * A slot added after the only answer stays at score 0, so it never appears
+ * in {@link getBestSlots}. {@link BestSlotCalendarList} prints these so the
+ * unanswered candidate is not silent next to 全員参加可.
+ *
+ * @param overlaps - Every candidate, including score 0.
+ * @returns Keys whose yes, maybe, and no counts are 0 and someone has not answered.
+ * @example
+ * ```ts
+ * untouchedSlotKeys(overlaps);
+ * ```
+ */
+export function untouchedSlotKeys(
+  overlaps: readonly {
+    slotKey: string;
+    yesCount: number;
+    maybeCount: number;
+    noCount: number;
+    unansweredCount: number;
+  }[],
+): string[] {
+  return overlaps
+    .filter(
+      (slot) =>
+        slot.yesCount === 0 &&
+        slot.maybeCount === 0 &&
+        slot.noCount === 0 &&
+        slot.unansweredCount > 0,
+    )
+    .map((slot) => slot.slotKey);
 }
 
 /**

@@ -100,7 +100,7 @@ test("rejects a blank answer, then saves yes and an update", async ({ page }) =>
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
   const nameError = page.getByText("表示名を入力してください", { exact: true });
   await expect(nameError).toBeVisible();
-  const name = page.locator("[data-answer-submit-bar]").getByLabel("表示名");
+  const name = page.getByLabel("表示名");
   await expect(name).toBeFocused();
   const nameErrorBox = await nameError.boundingBox();
   expect(nameErrorBox).not.toBeNull();
@@ -183,7 +183,8 @@ test("shows an empty grid, a confirmed time, and the results error states", asyn
 
   // Act / Assert — nobody has answered
   await page.goto(internal(`/e/${EMPTY_EVENT_ID}/results?key=${EMPTY_ORGANIZER_KEY}`));
-  await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。")).toBeVisible();
+  await expect(page.getByText("まだ回答がありません。回答用リンクをグループに送りましょう", { exact: true })).toBeVisible();
+  await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。", { exact: true })).toHaveCount(0);
   const nudge = page.locator("[data-zero-answer-nudge]");
   await expect(nudge).toBeVisible();
   await nudge.getByRole("button", { name: "コピー", exact: true }).click();

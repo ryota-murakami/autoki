@@ -68,8 +68,8 @@ export function TemplateQuickStart({
               scroll={placement === "template_chip_create" ? false : undefined}
               className={cn(
                 "inline-flex min-h-11 touch-manipulation items-center rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2",
-                // The seasonal pick is tinted. It stays a pill, not the large green hero button.
-                index === 0
+                // Home tints the seasonal pick. The create form leaves every chip unselected.
+                placement === "template_chip_home" && index === 0
                   ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-900 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100 dark:hover:bg-emerald-900"
                   : "border-slate-200 bg-white font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950 dark:hover:text-emerald-100",
               )}

@@ -271,7 +271,8 @@ test("results show an empty grid", async ({ page }) => {
   await page.goto(internal(`/e/${EMPTY_EVENT_ID}/results?key=${EMPTY_ORGANIZER_KEY}`));
 
   // Assert
-  await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。")).toBeVisible();
+  await expect(page.getByText("まだ回答がありません。回答用リンクをグループに送りましょう", { exact: true })).toBeVisible();
+  await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。", { exact: true })).toHaveCount(0);
   await shoot(page, "results-empty-ja");
 });
 

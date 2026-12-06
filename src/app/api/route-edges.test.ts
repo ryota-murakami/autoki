@@ -154,6 +154,7 @@ describe("event and analytics routes that reject a bad request", () => {
     assert.equal(ok.status, 200);
     assert.equal(body.title, "定例");
     assert.ok(Array.isArray(body.bestSlots));
+    assert.ok(Array.isArray(body.untouchedSlotKeys));
   });
 
   it("counts answers and reloads one saved answer", async () => {

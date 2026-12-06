@@ -62,19 +62,6 @@ export function FixedAttendanceResults({
                 </p>
               ) : null}
             </CardHeader>
-            {eventUrl && title ? (
-              <div className="px-6 pb-2">
-                <CalendarAddActions
-                  eventId={eventId ?? null}
-                  eventUrl={eventUrl}
-                  title={title}
-                  slotKey={block.slotKey}
-                  organizerTimezone={organizerTimezone}
-                  viewerTimezone={viewerTimezone}
-                  durationMinutes={Math.max(0, block.endMinutes - block.startMinutes)}
-                />
-              </div>
-            ) : null}
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {columns.map((column) => (
                 <div key={column.label} className="rounded-xl bg-slate-50 px-3 py-3 dark:bg-slate-900">
@@ -96,6 +83,20 @@ export function FixedAttendanceResults({
                 </div>
               ))}
             </CardContent>
+            {eventUrl && title ? (
+              <div className="px-6 pb-6">
+                <CalendarAddActions
+                  compact
+                  eventId={eventId ?? null}
+                  eventUrl={eventUrl}
+                  title={title}
+                  slotKey={block.slotKey}
+                  organizerTimezone={organizerTimezone}
+                  viewerTimezone={viewerTimezone}
+                  durationMinutes={Math.max(0, block.endMinutes - block.startMinutes)}
+                />
+              </div>
+            ) : null}
           </Card>
         );
       })}

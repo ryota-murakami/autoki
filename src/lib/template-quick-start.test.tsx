@@ -57,6 +57,7 @@ describe("home use-case chips", () => {
     assert.match(hero, /href="\/create"/);
     assert.match(hero, /bg-emerald-600/);
     assert.equal(first.includes("bg-emerald-600"), false);
+    assert.match(first, /bg-emerald-50/);
     assert.match(first, /href="\/create\?template=bonenkai"/);
     assert.match(first, /data-template="bonenkai"/);
     assert.match(html, />忘年会</);
@@ -116,7 +117,12 @@ describe("create form use-case chips", () => {
 
     // Assert
     assert.match(html, /用途から始める/);
-    assert.match(html, /選ぶと、候補日と時間が入ります。/);
+    assert.match(html, /選ぶと、日程調整の候補日と時間が入ります。/);
+    assert.equal(
+      linkOpeningTag(html, "template_chip_create").includes("border-emerald-300 bg-emerald-50"),
+      false,
+    );
+    assert.match(linkOpeningTag(html, "template_chip_create"), /bg-white/);
     assert.match(html, /data-template-quick-start="template_chip_create"/);
     assert.match(
       linkOpeningTag(html, "template_chip_create"),

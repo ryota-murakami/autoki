@@ -13,7 +13,7 @@ import { isCreateValidationReason } from "@/lib/analytics-shared";
 import { SettingSwitch } from "@/components/setting-switch";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateField, DateRangeField } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -559,6 +559,8 @@ function CreateEventFormBody({
   };
 
   const locked = (edit?.answerCount ?? 0) > 0;
+  // Answers lock the date controls. The candidate editor is then the only list, and it reloads itself.
+  const slotEditorOnly = edit != null && locked && intent === "schedule";
 
   useEffect(() => {
     if (!maybeConfirmOpen) return;
@@ -949,26 +951,19 @@ function CreateEventFormBody({
     <Card>
       <CardHeader>
         <CardTitle>{edit ? t.create.edit.title : t.create.title}</CardTitle>
-        <CardDescription>
-          {edit
-            ? `${t.create.edit.subtitle} ${
-                locked
-                  ? edit.dateMode === "fixed"
-                    ? t.create.edit.lockedFixed
-                    : t.create.edit.locked
-                  : t.create.edit.unlocked
-              }`
-            : intent === "fixed"
-              ? t.create.subtitleFixed
-              : t.create.subtitle}
-        </CardDescription>
       </CardHeader>
       <CardContent>
         <form
           id="create-event-form"
           noValidate
           onSubmit={handleSubmit}
-          className={`flex flex-col gap-6 ${submitOffscreen && !datesUnderBar ? "pb-28" : ""}`}
+          className={`flex flex-col gap-6 ${
+            edit && !datesUnderBar
+              ? "pb-24 sm:pb-0"
+              : !edit && submitOffscreen && !datesUnderBar
+                ? "pb-28"
+                : ""
+          }`}
         >
           {!edit && !copiedSeed && !prefill.template ? (
             <TemplateQuickStart
@@ -1054,6 +1049,23 @@ function CreateEventFormBody({
             ) : null}
           </div>
 
+          {slotEditorOnly && edit ? (
+            <div
+              onKeyDown={(event) => {
+                // Enter in a date field must add a time, not save the title.
+                if (event.key !== "Enter") return;
+                if (event.target instanceof HTMLButtonElement) return;
+                event.preventDefault();
+              }}
+            >
+              <EditCandidates
+                eventId={edit.eventId}
+                organizerKey={edit.organizerKey}
+                embedded
+              />
+            </div>
+          ) : (
+          <>
           <fieldset
             disabled={locked}
             className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
@@ -1097,8 +1109,8 @@ function CreateEventFormBody({
                 ) : null}
               </>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-                <p>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                <p className="min-w-0 flex-1">
                   {fmt(t.create.form.timezoneSummary, {
                     zone: labelForZone(timezone, locale),
                   })}
@@ -1106,7 +1118,7 @@ function CreateEventFormBody({
                 <button
                   type="button"
                   onClick={() => setTimezoneForcedOpen(true)}
-                  className="font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                  className="shrink-0 font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
                   aria-expanded={false}
                 >
                   {t.create.form.timezoneChange}
@@ -1554,6 +1566,8 @@ function CreateEventFormBody({
             }
             durationMinutes={intent === "fixed" ? undefined : slotDuration}
           />
+          </>
+          )}
 
           {intent === "schedule" ? (
             <>
@@ -1613,14 +1627,39 @@ function CreateEventFormBody({
                 {error}
               </p>
             ) : null}
-            <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+            <Button
+              type="submit"
+              className={edit && !datesUnderBar ? "hidden w-full sm:inline-flex" : "w-full"}
+              disabled={loading}
+              aria-busy={loading}
+            >
               {submitLabel}
             </Button>
           </div>
         </form>
       </CardContent>
     </Card>
-    {submitOffscreen && !datesUnderBar ? (
+    {edit && !datesUnderBar ? (
+      <div
+        data-edit-save-bar=""
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95"
+      >
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
+          {error ? (
+            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          ) : null}
+          <Button
+            type="submit"
+            form="create-event-form"
+            className="w-full"
+            disabled={loading}
+            aria-busy={loading}
+          >
+            {submitLabel}
+          </Button>
+        </div>
+      </div>
+    ) : submitOffscreen && !datesUnderBar ? (
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (
@@ -1646,9 +1685,6 @@ function CreateEventFormBody({
         >
           {t.create.edit.backToResults}
         </InternalLink>
-        {edit.dateMode === "fixed" ? null : (
-          <EditCandidates eventId={edit.eventId} organizerKey={edit.organizerKey} />
-        )}
       </div>
     ) : null}
     </>

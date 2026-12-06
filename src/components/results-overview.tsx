@@ -8,7 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { SlotAnswers } from "@/lib/availability";
 import { formatSlotRange } from "@/lib/calendar";
 import {
+  attendanceTotals,
   bestTimeLabel,
+  bestWindowsAreTied,
   formatScore,
   mergeConsecutiveBestSlots,
   overlapAttendanceLabel,
@@ -79,6 +81,8 @@ export function ResultsOverview({
   const windows = mergeConsecutiveBestSlots(bestSlots, duration);
   // The hero owns window 0. An empty remainder means there is no second time to list.
   const shown = hideLead ? windows.slice(1) : windows;
+  // Same score and yes count stay equal. Key order does not pick a winner.
+  const tied = bestWindowsAreTied(shown);
 
   return (
     <>
@@ -102,13 +106,15 @@ export function ResultsOverview({
             shown.map((slot, index) => {
               const isConfirmed = confirm?.confirmedSlot === slot.slotKey;
               const isPending = confirm?.pendingSlot === slot.slotKey;
-              // The top row matches the hero. Other rows stay available, but quieter.
+              // A unique top row matches the hero. A tie keeps every row the same size.
               const isPrimaryChoice =
-                Boolean(confirm) && !confirm?.confirmedSlot && !hideLead && index === 0;
+                Boolean(confirm) && !confirm?.confirmedSlot && !hideLead && !tied && index === 0;
               const attendance = overlapAttendanceLabel(slot, {
                 allYes: t.results.everyoneCanAttend,
                 includingMaybe: t.results.everyoneMaybe,
               });
+              const totals = attendance ? attendanceTotals(slot) : null;
+              const headcount = totals ? fmt(t.results.headcount, totals) : "";
               return (
                 <div
                   key={slot.slotKey}
@@ -150,7 +156,7 @@ export function ResultsOverview({
                               count: formatScore(slot.score),
                               yes: slot.yesCount,
                             })}
-                        {attendance ? ` · ${attendance}` : ""}
+                        {attendance ? ` · ${attendance}${headcount}` : ""}
                         {slot.unansweredCount > 0
                           ? ` · ${fmt(t.results.candidates.unansweredCount, { count: slot.unansweredCount })}`
                           : ""}

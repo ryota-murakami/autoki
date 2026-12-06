@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { ensureDb } from "@/lib/db";
 import { events } from "@/lib/db/schema";
 import { loadEventResult, toPublicBestSlot } from "@/lib/event-results";
-import { confirmedWindowSpan } from "@/lib/slots";
+import { confirmedWindowSpan, untouchedSlotKeys } from "@/lib/slots";
 import { isPublicId } from "@/lib/public-id";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -41,6 +41,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       organizerTimezone: event.organizerTimezone,
       title: event.title,
       bestSlots: result.bestSlots.map(toPublicBestSlot),
+      // Score 0 slots never enter bestSlots. The answer page still names them.
+      untouchedSlotKeys: untouchedSlotKeys(result.overlaps),
     });
   } catch (error) {
     console.error("get highlights failed", error);

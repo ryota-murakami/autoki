@@ -278,6 +278,10 @@ export type Messages = {
     everyoneCanAttend: string;
     everyoneMaybe: string;
     everyoneYes: string;
+    /** Appended to a full-attendance label. `{count}` can attend, `{total}` answered. */
+    headcount: string;
+    /** Candidates with no marks yet. `{times}` is a joined list. */
+    untouchedCandidates: string;
     scrollHint: string;
     yesCount: string;
     maybeCount: string;
@@ -503,7 +507,7 @@ export const ja: Messages = {
       steps: [
         "表示名を入れる。タイムゾーンはそのままで大丈夫",
         "灰色のマスをタップ（行ける → たぶん → 不可）。灰色のままでも送れます",
-        "画面下に残る緑のボタンで送信",
+        "緑のボタンで送信",
       ],
     },
     answerNoMaybe: {
@@ -608,7 +612,7 @@ export const ja: Messages = {
       confirmedCleared: "確定していた時間は新しい候補に含まれないため、解除しました。",
     },
     quickStart: "用途から始める",
-    quickStartHint: "選ぶと、候補日と時間が入ります。",
+    quickStartHint: "選ぶと、日程調整の候補日と時間が入ります。",
     prefill: "{zone} を主催者のタイムゾーンに設定しました。",
     prefillWith:
       "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
@@ -753,6 +757,8 @@ export const ja: Messages = {
     everyoneCanAttend: "全員参加可",
     everyoneMaybe: "たぶん含む",
     everyoneYes: "全員○",
+    headcount: "（{count}人中{total}人）",
+    untouchedCandidates: "まだ誰も答えていない候補: {times}",
     scrollHint: "横にスクロール",
     yesCount: "行ける",
     maybeCount: "たぶん",
@@ -963,7 +969,7 @@ export const en = {
       steps: [
         "Enter your name. The timezone can stay",
         "Tap grey slots: Yes → Maybe → No. Grey ones can stay",
-        "Send with the green button that stays at the bottom",
+        "Send it with the green button",
       ],
     },
     answerNoMaybe: {
@@ -1068,7 +1074,7 @@ export const en = {
       confirmedCleared: "The confirmed time is no longer a candidate, so it was cleared.",
     },
     quickStart: "Start from a use case",
-    quickStartHint: "Choosing one fills in the dates and hours.",
+    quickStartHint: "Choosing one fills in dates and hours on the find-a-time form.",
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
       "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",
@@ -1210,6 +1216,8 @@ export const en = {
     everyoneCanAttend: "Everyone can attend",
     everyoneMaybe: "Includes maybe",
     everyoneYes: "Everyone yes",
+    headcount: " ({count} of {total})",
+    untouchedCandidates: "No one has answered yet: {times}",
     scrollHint: "Scroll sideways",
     yesCount: "Yes",
     maybeCount: "Maybe",

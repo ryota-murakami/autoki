@@ -28,6 +28,8 @@ type CalendarAddActionsProps = {
   durationMinutes: number;
   /** Participant confirmed page. The organizer card keeps the quieter outline buttons. */
   prominent?: boolean;
+  /** Attendance results. Sits under the yes / no / maybe columns, not beside them. */
+  compact?: boolean;
 };
 
 /**
@@ -54,6 +56,7 @@ export function CalendarAddActions({
   viewerTimezone,
   durationMinutes,
   prominent = false,
+  compact = false,
 }: CalendarAddActionsProps) {
   const { t, locale } = useI18n();
   const range = useMemo(
@@ -72,6 +75,9 @@ export function CalendarAddActions({
     ? icsDownloadPath(eventId, range.start, range.end, locale)
     : null;
 
+  const sizing = compact
+    ? "h-11 w-auto shrink-0 px-3 sm:w-auto sm:min-w-0 sm:flex-none"
+    : actionClass;
   const track = (kind: "google" | "ics") => {
     trackClientEvent(
       "calendar_add",
@@ -81,7 +87,10 @@ export function CalendarAddActions({
 
   return (
     <div
-      className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap"
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap",
+        compact && "sm:w-auto",
+      )}
       data-calendar-emphasis={prominent ? "primary" : "quiet"}
     >
       <a
@@ -95,7 +104,7 @@ export function CalendarAddActions({
             variant: prominent ? "default" : "outline",
             size: prominent ? "lg" : "sm",
           }),
-          actionClass,
+          sizing,
         )}
         onClick={() => track("google")}
       >
@@ -109,7 +118,7 @@ export function CalendarAddActions({
           data-slot-key={slotKey}
           className={cn(
             buttonVariants({ variant: "outline", size: prominent ? "lg" : "sm" }),
-            actionClass,
+            sizing,
           )}
         >
           {t.calendar.downloadIcs}
@@ -121,7 +130,7 @@ export function CalendarAddActions({
           data-slot-key={slotKey}
           className={cn(
             buttonVariants({ variant: "outline", size: prominent ? "lg" : "sm" }),
-            actionClass,
+            sizing,
           )}
           onClick={() => {
             track("ics");

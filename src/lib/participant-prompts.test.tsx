@@ -219,10 +219,11 @@ describe("saved answer confirmation", () => {
       />,
     );
 
-    // Assert — the send bar is on the page before any host invitation
+    // Assert — phones pin a short send bar; desktop leaves the button in the page
     assert.match(html, /回答を送信/);
-    assert.match(html, /sticky bottom-2/);
-    assert.equal(html.includes("sm:sticky"), false);
+    assert.match(html, /fixed inset-x-0 bottom-0/);
+    assert.match(html, /sm:static/);
+    assert.equal(html.includes("sticky bottom-2"), false);
     assert.match(html, /マスをタップして、名前を入れて送信/);
     assert.match(html, /noValidate/);
     assert.equal(html.includes("required"), false);
@@ -299,7 +300,7 @@ describe("saved answer confirmation", () => {
     assert.equal(empty.includes("1 件回答中"), false);
     const emptyNameAt = empty.indexOf('id="displayName"');
     const emptyBarAt = empty.indexOf("data-answer-submit-bar");
-    assert.ok(emptyBarAt >= 0 && emptyNameAt > emptyBarAt);
+    assert.ok(emptyNameAt >= 0 && emptyBarAt > emptyNameAt);
     assert.match(picked, /1 件回答中/);
     assert.match(picked, /行ける 1/);
     assert.equal(picked.includes("マスをタップして、名前を入れて送信"), false);
@@ -315,7 +316,7 @@ describe("saved answer confirmation", () => {
     const barAt = missingName.indexOf("data-answer-submit-bar");
     const nameAt = missingName.indexOf('id="displayName"');
     const alertAt = missingName.indexOf('id="answer-form-error"');
-    assert.ok(barAt >= 0 && nameAt > barAt && alertAt > nameAt);
+    assert.ok(nameAt >= 0 && barAt > nameAt && alertAt > barAt);
     assert.match(missingSlots, /data-answer-grid="" data-slots-missing=""/);
     assert.match(missingSlots, /ring-red-400/);
     assert.match(missingSlots, /text-red-600/);

@@ -154,7 +154,13 @@ export function koreanSuggestionHref(pathname: string, search = ""): string {
   const path = normalizePathname(pathname);
   const route = parseRoute(path);
   // A guide or diary post with no Korean article opens the Korean home.
-  const target = hasKoreanDocument(route) ? pathForLocale(path, "ko") : "/ko";
+  // The calculator has no Korean page. The English tool is the landing, not /ko.
+  const target =
+    route.kind === "planner"
+      ? meetingPlannerPath("en")
+      : hasKoreanDocument(route)
+        ? pathForLocale(path, "ko")
+        : "/ko";
   return withSearch(target, search);
 }
 
@@ -469,7 +475,7 @@ export function timeDiffIndexPath(locale: Locale): string {
  * ```
  */
 export function meetingPlannerPath(locale: Locale): string {
-  // Korean UI links here in English. The switcher opens `/ko` instead.
+  // Korean has no calculator page. Callers that ask for `ko` still get the English tool.
   return locale === "ja" ? "/jisa/keisan" : "/en/meeting-planner";
 }
 
@@ -976,6 +982,8 @@ function parseRoute(path: string): Route {
 }
 
 function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions): string {
+  // The calculator has no Korean page. Land on the English tool, query included by the caller.
+  if (locale === "ko" && route.kind === "planner") return meetingPlannerPath("en");
   // Diary, city pairs, and guides without a Korean article open the home screen.
   if (locale === "ko" && !hasKoreanDocument(route)) return "/ko";
   if (route.kind === "home") return corePath(locale, "/");

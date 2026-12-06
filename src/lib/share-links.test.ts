@@ -17,6 +17,7 @@ import {
   fieldsFromShareAlias,
   eventShareUrl,
   footerHref,
+  wrapInviteText,
   isParticipantCreateWelcome,
   lineShareHref,
   answerDoneCreateHref,
@@ -42,6 +43,26 @@ describe("invite copy", () => {
     assert.match(enInvite, /週次レビュー/);
     assert.match(enInvite, /going, not going, or undecided/);
     assert.equal(enInvite.includes("free"), false);
+  });
+
+  it("keeps ?s=copy together and drops leading space from the invite", () => {
+    // Arrange
+    const url = "https://autoki.app/e/abc?s=copy&x=1";
+    const invite = `  空き時間を教えてください。\n${url}  `;
+
+    // Act
+    const wrapped = wrapInviteText(invite, url);
+    const untouched = wrapInviteText("リンクはありません", url);
+    const blankUrl = wrapInviteText(invite, "");
+
+    // Assert
+    assert.equal(wrapped.startsWith("空き時間"), true);
+    assert.equal(wrapped.includes("\u200b?s=copy"), true);
+    assert.equal(wrapped.includes("\u200b&x=1"), true);
+    assert.equal(wrapped.includes(" /e/"), false);
+    assert.equal(untouched, "リンクはありません");
+    assert.equal(blankUrl.startsWith("空き時間"), true);
+    assert.equal(blankUrl.includes("\u200b"), false);
   });
 });
 

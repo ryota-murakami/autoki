@@ -740,6 +740,7 @@ describe("answers and analytics", () => {
       maybeCount: 0,
       everyoneCanAttend: true,
       everyoneYes: true,
+      responseCount: 2,
     });
   });
 });

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSlotRange } from "@/lib/calendar";
 import { useI18n } from "@/lib/i18n/provider";
 import {
+  attendanceTotals,
   formatScore,
   overlapAttendanceLabel,
   recommendationSurface,
@@ -19,6 +20,8 @@ type BestSlotCalendarListProps = {
   allowMaybe?: boolean;
   /** True until the organizer confirms a time. Calendar buttons stay on that card. */
   awaitingConfirm?: boolean;
+  /** Score-0 slots the highlights route kept out of `slots`. */
+  untouchedSlotKeys?: string[];
 };
 
 /**
@@ -40,18 +43,33 @@ export function BestSlotCalendarList({
   durationMinutes,
   allowMaybe = true,
   awaitingConfirm = false,
+  untouchedSlotKeys = [],
 }: BestSlotCalendarListProps) {
   const { t, locale, format: fmt } = useI18n();
-  if (slots.length === 0 && !awaitingConfirm) return null;
+  const untouched = untouchedSlotKeys.map((key) =>
+    formatSlotRange(key, organizerTimezone, viewerTimezone, durationMinutes, locale),
+  );
+  const untouchedNote =
+    untouched.length > 0 ? (
+      <p className="text-sm leading-6 text-slate-600 dark:text-slate-300" data-untouched-candidates>
+        {fmt(t.results.untouchedCandidates, { times: untouched.join(" · ") })}
+      </p>
+    ) : null;
+  if (slots.length === 0 && !awaitingConfirm && !untouchedNote) return null;
 
   if (slots.length === 0) {
     return (
-      <p
-        className="mt-4 text-sm text-slate-600 dark:text-slate-300"
-        data-awaiting-confirm
-      >
-        {t.calendar.awaitingOrganizer}
-      </p>
+      <>
+        {awaitingConfirm ? (
+          <p
+            className="mt-4 text-sm text-slate-600 dark:text-slate-300"
+            data-awaiting-confirm
+          >
+            {t.calendar.awaitingOrganizer}
+          </p>
+        ) : null}
+        {untouchedNote}
+      </>
     );
   }
 
@@ -66,6 +84,8 @@ export function BestSlotCalendarList({
             allYes: t.results.everyoneCanAttend,
             includingMaybe: t.results.everyoneMaybe,
           });
+          const totals = attendance ? attendanceTotals(slot) : null;
+          const headcount = totals ? fmt(t.results.headcount, totals) : "";
           return (
             <div
               key={slot.slotKey}
@@ -93,7 +113,7 @@ export function BestSlotCalendarList({
                         count: formatScore(slot.score),
                         yes: slot.yesCount,
                       })}
-                  {attendance ? ` · ${attendance}` : ""}
+                  {attendance ? ` · ${attendance}${headcount}` : ""}
                 </p>
               </div>
             </div>
@@ -104,6 +124,7 @@ export function BestSlotCalendarList({
             {t.calendar.awaitingOrganizer}
           </p>
         ) : null}
+        {untouchedNote}
       </CardContent>
     </Card>
   );

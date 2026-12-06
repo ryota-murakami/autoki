@@ -43,7 +43,11 @@ export async function shoot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.webp`, {
     fullPage: true,
-    mask: [page.getByTestId("live-clocks"), page.locator("input[readonly]")],
+    mask: [
+      page.getByTestId("live-clocks"),
+      page.locator("input[readonly]"),
+      page.locator("[data-results-url]"),
+    ],
     maskColor: "#808080",
   });
 }

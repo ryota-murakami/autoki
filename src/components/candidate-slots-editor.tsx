@@ -61,6 +61,7 @@ export function CandidateSlotsEditor({
   overlaps,
   onChanged,
   expanded = false,
+  embedded = false,
 }: {
   eventId: string;
   organizerKey: string;
@@ -77,6 +78,8 @@ export function CandidateSlotsEditor({
   onChanged: () => Promise<void>;
   /** Edit page keeps the controls open. The results page no longer mounts this. */
   expanded?: boolean;
+  /** Settings card already frames the block. Skip the second card chrome. */
+  embedded?: boolean;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.candidates;
@@ -173,7 +176,11 @@ export function CandidateSlotsEditor({
   };
 
   return (
-    <Card id="candidates" className="mb-6 scroll-mt-24" data-candidates-open={open ? "" : undefined}>
+    <Card
+      id="candidates"
+      className={embedded ? "scroll-mt-24 border-0 bg-transparent shadow-none" : "mb-6 scroll-mt-24"}
+      data-candidates-open={open ? "" : undefined}
+    >
       <CardHeader>
         <CardTitle>
           {expanded ? (
@@ -349,9 +356,9 @@ type EditResultsPayload = {
 /**
  * Candidate add and remove on the settings page.
  *
- * {@link CreateEventForm} renders this under the save button for a schedule
- * event. It loads the same results payload the old accordion used, so a
- * locked event can still change times without a second entry on the results page.
+ * {@link CreateEventForm} renders this inside the settings card when answers
+ * already exist. It loads the results payload, so the list matches the live
+ * slots. An unlocked event edits times in the form instead.
  *
  * @param eventId - Public event id.
  * @param organizerKey - Secret from the edit URL.
@@ -363,9 +370,12 @@ type EditResultsPayload = {
 export function EditCandidates({
   eventId,
   organizerKey,
+  embedded = false,
 }: {
   eventId: string;
   organizerKey: string;
+  /** Inside the settings card. Drops the extra card chrome. */
+  embedded?: boolean;
 }) {
   const [payload, setPayload] = useState<EditResultsPayload | null>(null);
   const [token, setToken] = useState(0);
@@ -397,6 +407,7 @@ export function EditCandidates({
   return (
     <CandidateSlotsEditor
       expanded
+      embedded={embedded}
       eventId={eventId}
       organizerKey={organizerKey}
       organizerTimezone={organizerTimezone}

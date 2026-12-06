@@ -34,9 +34,12 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
   const pathname = publicPathname(usePathname());
   // The button's only job is to open this page, so it stays off while we are here.
   const onCreatePage = pathname === createPath(locale);
-  // Answering and confirming outrank creating. Other pages keep the solid button.
+  // Answering and confirming outrank creating. The demo is a sample, so its button stays solid.
+  const demoPath = /^\/(?:(?:en|ko)\/)?demo\/?$/.test(pathname);
   const createVariant =
-    isInviteeAnswerPath(pathname) || isOrganizerResultsPath(pathname) ? "outline" : "default";
+    !demoPath && (isInviteeAnswerPath(pathname) || isOrganizerResultsPath(pathname))
+      ? "outline"
+      : "default";
   const timeDiffHref = locale === "ja" ? timeDiffIndexPath("ja") : timeDiffIndexPath("en");
 
   return (

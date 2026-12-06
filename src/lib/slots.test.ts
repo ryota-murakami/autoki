@@ -3,7 +3,9 @@ import { describe, it } from "vitest";
 import {
   addCalendarDays,
   addedAtForSlots,
+  attendanceTotals,
   bestTimeLabel,
+  bestWindowsAreTied,
   buildSlotKey,
   buildViewerSlotGrid,
   calendarDateInTimeZone,
@@ -36,6 +38,7 @@ import {
   listCalendarDays,
   listHalfHourMinutes,
   overlapAttendanceLabel,
+  untouchedSlotKeys,
   parseAddedSlots,
   parseRemovedSlots,
   recommendationSurface,
@@ -1398,6 +1401,98 @@ describe("heatmap colors", () => {
     assert.equal(
       heatmapFillClass(0, 1, null),
       "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+    );
+  });
+
+  it("treats equal scores as a tie and names slots nobody marked", () => {
+    // Arrange
+    const tied = [
+      { score: 1, yesCount: 1 },
+      { score: 1, yesCount: 1 },
+    ];
+    const unique = [
+      { score: 2, yesCount: 2 },
+      { score: 1, yesCount: 1 },
+    ];
+    const sameScoreFewerYes = [
+      { score: 1, yesCount: 1 },
+      { score: 1, yesCount: 0 },
+    ];
+    const overlaps = [
+      {
+        slotKey: "2026-12-14T10:00",
+        yesCount: 0,
+        maybeCount: 0,
+        noCount: 0,
+        unansweredCount: 1,
+      },
+      {
+        slotKey: "2026-12-08T10:00",
+        yesCount: 1,
+        maybeCount: 0,
+        noCount: 0,
+        unansweredCount: 0,
+      },
+      {
+        slotKey: "2026-12-09T10:00",
+        yesCount: 0,
+        maybeCount: 1,
+        noCount: 0,
+        unansweredCount: 0,
+      },
+      {
+        slotKey: "2026-12-10T10:00",
+        yesCount: 0,
+        maybeCount: 0,
+        noCount: 1,
+        unansweredCount: 0,
+      },
+      {
+        slotKey: "2026-12-11T10:00",
+        yesCount: 0,
+        maybeCount: 0,
+        noCount: 0,
+        unansweredCount: 0,
+      },
+    ];
+
+    // Act / Assert
+    assert.equal(bestWindowsAreTied(tied), true);
+    assert.equal(bestWindowsAreTied(unique), false);
+    assert.equal(bestWindowsAreTied(sameScoreFewerYes), false);
+    assert.equal(bestWindowsAreTied([]), false);
+    assert.equal(bestWindowsAreTied([{ score: 1, yesCount: 1 }]), false);
+    assert.deepEqual(untouchedSlotKeys(overlaps), ["2026-12-14T10:00"]);
+    assert.deepEqual(untouchedSlotKeys([]), []);
+    assert.deepEqual(
+      attendanceTotals({
+        yesCount: 1,
+        maybeCount: 0,
+        noCount: 0,
+        unansweredCount: 0,
+        responseCount: 1,
+        everyoneYes: true,
+      }),
+      { count: 1, total: 1 },
+    );
+    assert.deepEqual(
+      attendanceTotals({
+        yesCount: 1,
+        maybeCount: 1,
+        everyoneYes: false,
+      }),
+      { count: 2, total: 2 },
+    );
+    assert.equal(
+      attendanceTotals({
+        yesCount: 0,
+        maybeCount: 0,
+        noCount: 0,
+        unansweredCount: 0,
+        responseCount: 0,
+        everyoneYes: false,
+      }),
+      null,
     );
   });
 

@@ -257,6 +257,38 @@ describe("results best times", () => {
     assert.match(html, /id="best-slots"/);
   });
 
+  it("keeps two days with the same score as equal confirm buttons", () => {
+    // Arrange
+    const dec8 = slot("2026-12-08T10:00", 1);
+    const dec10 = slot("2026-12-10T10:00", 1);
+
+    // Act
+    const html = render(
+      <ResultsOverview
+        organizerTimezone="Asia/Tokyo"
+        displaySlots={[display(dec8.slotKey), display(dec10.slotKey)]}
+        overlaps={[dec8, dec10]}
+        bestSlots={[dec8, dec10]}
+        responses={[{ displayName: "田中", answers: { [dec8.slotKey]: "yes", [dec10.slotKey]: "yes" } }]}
+        timezone="Asia/Tokyo"
+        calendar={{ durationMinutes: 60 }}
+        confirm={{
+          confirmedSlot: null,
+          pendingSlot: null,
+          error: null,
+          onConfirm: () => undefined,
+        }}
+      />,
+    );
+
+    // Assert — neither day is promoted, and the label says 1 of 1
+    assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 0);
+    assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 2);
+    assert.match(html, /data-confirm-slot="2026-12-08T10:00"/);
+    assert.match(html, /data-confirm-slot="2026-12-10T10:00"/);
+    assert.match(html, /全員参加可（1人中1人）/);
+  });
+
   it("shows one 18:00–20:00 row when the same people can make both hours", () => {
     // Arrange
     const ten = slot("2026-10-28T18:00", 2);
@@ -363,6 +395,36 @@ describe("participant best times", () => {
     assert.equal(html.includes("data-confirm-slot"), false);
     assert.equal(html.includes("data-calendar"), false);
     assert.equal(html.includes("この時間で確定"), false);
+  });
+
+  it("names a candidate nobody has answered and counts one yes out of one person", () => {
+    // Arrange / Act
+    const html = render(
+      <BestSlotCalendarList
+        slots={[
+          {
+            slotKey: "2026-12-08T10:00",
+            score: 1,
+            yesCount: 1,
+            maybeCount: 0,
+            everyoneCanAttend: true,
+            everyoneYes: true,
+            responseCount: 1,
+          },
+        ]}
+        untouchedSlotKeys={["2026-12-14T10:00"]}
+        organizerTimezone="Asia/Tokyo"
+        viewerTimezone="Asia/Tokyo"
+        durationMinutes={60}
+        awaitingConfirm
+      />,
+    );
+
+    // Assert
+    assert.match(html, /全員参加可（1人中1人）/);
+    assert.match(html, /data-untouched-candidates/);
+    assert.match(html, /まだ誰も答えていない候補:/);
+    assert.match(html, /12月14日/);
   });
 });
 

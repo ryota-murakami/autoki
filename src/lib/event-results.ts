@@ -103,5 +103,6 @@ export function toPublicBestSlot(slot: SlotOverlap): PublicBestSlot {
     maybeCount: slot.maybeCount,
     everyoneCanAttend: slot.everyoneCanAttend,
     everyoneYes: slot.everyoneYes,
+    responseCount: slot.yesCount + slot.maybeCount + slot.noCount + slot.unansweredCount,
   };
 }

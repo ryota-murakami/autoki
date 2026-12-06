@@ -358,6 +358,31 @@ export function footerHref(locale: Locale): string {
   return trackedCreateHref(locale, "footer");
 }
 
+/**
+ * Invite text with break points inside the URL.
+ *
+ * {@link EventShareActions} renders this. A phone was splitting `?s=copy`
+ * in the middle. The clipboard still copies the raw invite.
+ *
+ * @param invite - Full message, including the URL.
+ * @param url - URL substring to soften. An empty URL only trims the text.
+ * @returns Trimmed text. The URL gains a zero-width space after `/` and before `?` and `&`.
+ * @example
+ * ```ts
+ * wrapInviteText("来てね\nhttps://autoki.app/e/abc?s=copy", "https://autoki.app/e/abc?s=copy");
+ * ```
+ */
+export function wrapInviteText(invite: string, url: string): string {
+  const text = invite.trim();
+  // No URL to split, or the message does not contain it.
+  if (url.length === 0 || !text.includes(url)) return text;
+  const wrapped = url
+    .replaceAll("/", "/\u200b")
+    .replaceAll("?", "\u200b?")
+    .replaceAll("&", "\u200b&");
+  return text.replace(url, wrapped);
+}
+
 function trackedCreateHref(
   locale: Locale,
   medium: "participant_cta" | "answer_done" | "footer" | "organizer_copy",

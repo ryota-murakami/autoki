@@ -76,6 +76,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bestSlots, setBestSlots] = useState<PublicBestSlot[]>([]);
+  const [untouchedSlotKeys, setUntouchedSlotKeys] = useState<string[]>([]);
   // Null until highlights return. The banner then uses one slot.
   const [confirmedSpan, setConfirmedSpan] = useState<number | null>(null);
   const origin = useWindowOrigin();
@@ -169,12 +170,14 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           confirmedSlot: string | null;
           confirmedSpanMinutes?: number;
           bestSlots: PublicBestSlot[];
+          untouchedSlotKeys?: string[];
         };
         if (cancelled) return;
         if (typeof payload.confirmedSpanMinutes === "number") {
           setConfirmedSpan(payload.confirmedSpanMinutes);
         }
         setBestSlots(payload.bestSlots ?? []);
+        setUntouchedSlotKeys(payload.untouchedSlotKeys ?? []);
         setEvent((current) =>
           current
             ? { ...current, confirmedSlot: payload.confirmedSlot ?? null }
@@ -419,6 +422,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
               durationMinutes={event.slotDurationMinutes}
               allowMaybe={event.allowMaybe !== false}
               awaitingConfirm
+              untouchedSlotKeys={untouchedSlotKeys}
             />
           )}
         </ParticipantSavedScreen>

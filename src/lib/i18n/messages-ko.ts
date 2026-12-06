@@ -134,7 +134,7 @@ export const ko = {
       steps: [
         "이름을 입력합니다. 시간대는 그대로 두어도 됩니다",
         "회색 칸을 누르면 가능 → 미정 → 불가로 바뀝니다. 회색은 비워 두어도 됩니다",
-        "화면 아래에 있는 초록 버튼으로 보냅니다",
+        "초록 버튼으로 보냅니다",
       ],
     },
     answerNoMaybe: {
@@ -237,7 +237,7 @@ export const ko = {
       confirmedCleared: "확정했던 시간이 후보에서 빠져서, 확정을 해제했습니다.",
     },
     quickStart: "용도부터 시작",
-    quickStartHint: "고르면 날짜와 시간이 들어갑니다.",
+    quickStartHint: "고르면 일정 조정의 날짜와 시간이 들어갑니다.",
     prefill: "주최자 시간대는 {zone}입니다.",
     prefillWith:
       "주최자 시간대는 {zone}입니다. {guest}에 있는 사람은 공유 링크를 열고 자기 현지 시간으로 답합니다.",
@@ -372,6 +372,8 @@ export const ko = {
     everyoneCanAttend: "모두 가능",
     everyoneMaybe: "미정 포함",
     everyoneYes: "모두 가능",
+    headcount: " ({total}명 중 {count}명)",
+    untouchedCandidates: "아직 아무도 답하지 않은 시간: {times}",
     scrollHint: "가로로 스크롤",
     yesCount: "가능",
     maybeCount: "미정",

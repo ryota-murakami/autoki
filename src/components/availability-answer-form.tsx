@@ -40,9 +40,9 @@ function revealAnswerGrid(grid: HTMLElement | null) {
 /**
  * The invitee answer form: timezone, the yes / maybe / no grid, and a name.
  *
- * The name sits in the sticky send bar. People mark cells and then press the
- * green button; a name left at the top of the page was the usual miss.
- * Untapped cells start grey (未回答). 不可 is only what someone taps to.
+ * The name sits under the grid. Phones keep a short fixed button so the bar
+ * does not cover the legend or the second row. Desktop leaves that button
+ * in the page. Untapped cells start grey (未回答). 不可 is only what someone taps to.
  *
  * {@link SharePageClient} posts this to the API. {@link DemoExperience} uses
  * the same form and keeps the submission in memory, so the demo cannot drift
@@ -128,7 +128,7 @@ export function AvailabilityAnswerForm({
       </div>
 
       {/* Native required blocked onSubmit, so a missing name never showed our error. */}
-      <form onSubmit={submit} noValidate className="space-y-6 pb-64 sm:pb-40">
+      <form id="answer-form" onSubmit={submit} noValidate className="space-y-6 pb-24 sm:pb-0">
         <Card>
           <CardContent className="p-4 pt-6 sm:max-w-sm sm:p-6 sm:pt-6">
             <div className="space-y-2">
@@ -142,6 +142,51 @@ export function AvailabilityAnswerForm({
             </div>
           </CardContent>
         </Card>
+
+        <div className="space-y-3">
+          <div className="max-w-sm space-y-1">
+            <Label htmlFor="displayName">{t.share.nameLabel}</Label>
+            <Input
+              ref={nameRef}
+              id="displayName"
+              value={displayName}
+              onChange={(event) => onDisplayNameChange(event.target.value)}
+              placeholder={t.share.namePlaceholder}
+              autoComplete="nickname"
+              aria-invalid={nameMissing}
+              aria-describedby={error ? "answer-form-error" : undefined}
+              className={cn(
+                "scroll-mt-24",
+                nameMissing && "border-red-500 focus-visible:ring-red-500",
+              )}
+            />
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
+            {tally.answered === 0 ? (
+              t.share.idleHint
+            ) : (
+              <>
+                <span className="whitespace-nowrap">
+                  {fmt(t.share.selectedCount, { count: tally.answered })}
+                </span>
+                <span className="whitespace-nowrap">
+                  {t.share.yes} {tally.yes}
+                </span>
+                {allowMaybe ? (
+                  <span className="whitespace-nowrap">
+                    {t.share.maybe} {tally.maybe}
+                  </span>
+                ) : null}
+                <span className="whitespace-nowrap">
+                  {t.share.no} {tally.no}
+                </span>
+                <span className="whitespace-nowrap">
+                  {t.share.unanswered} {tally.unanswered}
+                </span>
+              </>
+            )}
+          </p>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <span className="font-medium">{t.share.legend}:</span>
@@ -197,65 +242,21 @@ export function AvailabilityAnswerForm({
           />
         </div>
 
-        {/* Sticky at every width. Phones used to leave this bar under the grid, so a chosen slot had no send button on screen. */}
+        {/* Phones: one short button. Desktop: the same button, in the page. The error stays here so a failed send is on screen. */}
         <div
           data-answer-submit-bar=""
-          className="sticky bottom-2 z-30 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:bottom-4 sm:p-4 dark:border-slate-700 dark:bg-slate-950/95"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent"
         >
-          <div className="flex flex-col gap-3">
-            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-slate-600 sm:justify-start sm:text-left dark:text-slate-300">
-              {tally.answered === 0 ? (
-                t.share.idleHint
-              ) : (
-                <>
-                  <span className="whitespace-nowrap">
-                    {fmt(t.share.selectedCount, { count: tally.answered })}
-                  </span>
-                  <span className="whitespace-nowrap">
-                    {t.share.yes} {tally.yes}
-                  </span>
-                  {allowMaybe ? (
-                    <span className="whitespace-nowrap">
-                      {t.share.maybe} {tally.maybe}
-                    </span>
-                  ) : null}
-                  <span className="whitespace-nowrap">
-                    {t.share.no} {tally.no}
-                  </span>
-                  <span className="whitespace-nowrap">
-                    {t.share.unanswered} {tally.unanswered}
-                  </span>
-                </>
-              )}
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="min-w-0 flex-1 space-y-1">
-                <Label htmlFor="displayName">{t.share.nameLabel}</Label>
-                <Input
-                  ref={nameRef}
-                  id="displayName"
-                  value={displayName}
-                  onChange={(event) => onDisplayNameChange(event.target.value)}
-                  placeholder={t.share.namePlaceholder}
-                  autoComplete="nickname"
-                  aria-invalid={nameMissing}
-                  aria-describedby={error ? "answer-form-error" : undefined}
-                  className={cn(
-                    "scroll-mt-24",
-                    nameMissing && "border-red-500 focus-visible:ring-red-500",
-                  )}
-                />
-              </div>
-              <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-                {submitting ? t.share.submitting : submitLabel}
-              </Button>
-            </div>
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 sm:max-w-none sm:items-start">
+            {error ? (
+              <p id="answer-form-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+              {submitting ? t.share.submitting : submitLabel}
+            </Button>
           </div>
-          {error ? (
-            <p id="answer-form-error" role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
-          ) : null}
         </div>
       </form>
     </>

@@ -80,7 +80,7 @@ export function ConfirmedSchedule({
       id="confirmed-schedule"
       tabIndex={-1}
       data-confirmed-banner
-      className="mb-6 scroll-mt-20 border-emerald-300 bg-emerald-50 outline-none dark:border-emerald-800 dark:bg-emerald-950/40"
+      className={`${onClear ? "mb-12" : "mb-6"} scroll-mt-20 border-emerald-300 bg-emerald-50 outline-none dark:border-emerald-800 dark:bg-emerald-950/40`}
     >
       <CardHeader>
         <CardTitle className="text-lg">{t.calendar.confirmedTitle}</CardTitle>
@@ -132,15 +132,17 @@ export function ConfirmedSchedule({
           />
         </div>
         {onClear ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full border-slate-300 text-slate-700 sm:w-auto dark:text-slate-200"
-            disabled={clearDisabled}
-            onClick={onClear}
-          >
-            {t.calendar.clear}
-          </Button>
+          <div className="mt-1 border-t border-emerald-200 pt-4 dark:border-emerald-900">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 text-slate-600 dark:text-slate-300"
+              disabled={clearDisabled}
+              onClick={onClear}
+            >
+              {t.calendar.clear}
+            </Button>
+          </div>
         ) : null}
       </CardContent>
     </Card>

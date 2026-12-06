@@ -163,11 +163,6 @@ export function CreatedPageClient({
 
           {editPath ? (
             <div className="space-y-2">
-              {savedNotice ? null : (
-                <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-                  {t.create.success.editCandidates}
-                </p>
-              )}
               <Link
                 href={editPath}
                 className={buttonVariants({ variant: "outline", className: "w-full" })}
@@ -184,7 +179,10 @@ export function CreatedPageClient({
                 <KeepPhrases text={t.create.success.saveResultsWarning} />
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                <Input readOnly value={resultsUrl ?? ""} />
+                <p
+                  data-results-url=""
+                  className="min-w-0 flex-1 break-all rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                >{resultsUrl ?? ""}</p>
                 <Button
                   type="button"
                   variant="secondary"

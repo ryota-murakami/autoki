@@ -13,7 +13,6 @@ import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
@@ -25,6 +24,8 @@ import { analyticsRequestHeaders, trackShareClick } from "@/lib/analytics-client
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
+  attendanceTotals,
+  bestWindowsAreTied,
   confirmedWindowSpan,
   detectTimezone,
   formatScore,
@@ -182,17 +183,24 @@ export function ResultsPageClient({
     ? mergeConsecutiveBestSlots(data.bestSlots, data.event.slotDurationMinutes)
     : [];
   const recommended = windows[0] ?? null;
+  // A tie stays in the list. Promoting windows[0] would hide the other equal time.
+  const tiedForBest = bestWindowsAreTied(windows);
   const next = confirmNext({
     dateMode: data?.event.dateMode ?? "range",
     responseCount: data?.responseCount ?? 0,
     confirmedSlot: data?.event.confirmedSlot ?? null,
-    bestSlotKey: recommended?.slotKey ?? null,
+    bestSlotKey: tiedForBest ? null : (recommended?.slotKey ?? null),
   });
   const recommendedAttendance = recommended
     ? overlapAttendanceLabel(recommended, {
         allYes: t.results.everyoneCanAttend,
         includingMaybe: t.results.everyoneMaybe,
       })
+    : "";
+  const recommendedTotals =
+    recommended && recommendedAttendance ? attendanceTotals(recommended) : null;
+  const recommendedHeadcount = recommendedTotals
+    ? fmt(t.results.headcount, recommendedTotals)
     : "";
   const allowMaybe = data?.event.allowMaybe !== false;
   const recommendedDetail = recommended
@@ -207,7 +215,7 @@ export function ResultsPageClient({
               count: formatScore(recommended.score),
               yes: recommended.yesCount,
             })
-      }${recommendedAttendance ? ` · ${recommendedAttendance}` : ""}`
+      }${recommendedAttendance ? ` · ${recommendedAttendance}${recommendedHeadcount}` : ""}`
     : "";
   const recommendedLabel =
     data && recommended
@@ -412,13 +420,7 @@ export function ResultsPageClient({
           eventUrl={eventUrl}
           title={data.event.title}
         />
-      ) : data.responseCount === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-slate-500">
-            {t.results.noResponses}
-          </CardContent>
-        </Card>
-      ) : (
+      ) : data.responseCount === 0 ? null : (
         <ResultsOverview
           organizerTimezone={data.event.organizerTimezone}
           displaySlots={displaySlots}

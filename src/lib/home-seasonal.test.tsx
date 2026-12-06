@@ -123,6 +123,20 @@ describe("Japanese use-case label", () => {
     assert.equal(index.includes("集まり別"), false);
     assert.match(article, /場面ごとの使い方/);
     assert.equal(article.includes(">使い方<"), false);
+    assert.match(article, /近い集まり/);
+    assert.equal(article.split("template=bonenkai").length - 1, 1);
+  });
+
+  it("drops an empty Related heading and keeps one template button", () => {
+    // Arrange / Act
+    const html = renderToStaticMarkup(
+      <OccasionPageView slug="holiday-party" locale="en" />,
+    );
+
+    // Assert
+    assert.equal(html.includes(">Related<"), false);
+    assert.equal(html.split("Start with this template").length - 1, 1);
+    assert.match(html, /href="\/en\/create\?template=bonenkai"/);
   });
 });
 

@@ -98,11 +98,11 @@ export async function createAnswerAndOpenResults(
   await expect(page.getByRole("heading", { name: copy.createdHeading, exact: true })).toBeVisible();
 
   const share = page.locator("input[readonly]").first();
-  const results = page.locator("input[readonly]").nth(1);
+  const results = page.locator("[data-results-url]");
   await expect(share).toHaveValue(/^https?:\/\//);
-  await expect(results).toHaveValue(/\/results\?key=/);
+  await expect(results).toContainText(/\/results\?key=/);
   const shareUrl = await share.inputValue();
-  const resultsUrl = await results.inputValue();
+  const resultsUrl = ((await results.textContent()) ?? "").replace(/\s+/g, "");
 
   const guest = await browser.newContext({
     timezoneId: "Asia/Tokyo",

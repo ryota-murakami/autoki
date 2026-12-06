@@ -164,6 +164,16 @@ describe("locale routing", () => {
     // Diary, city pairs, comparisons, and guides without a Korean article open /ko.
     assert.equal(pathForLocale("/blog/2026-10-22-hello", "ko"), "/ko");
     assert.equal(pathForLocale("/jisa/tokyo-new-york", "ko"), "/ko");
+    assert.equal(pathForLocale("/jisa/keisan", "ko"), "/en/meeting-planner");
+    assert.equal(pathForLocale("/en/meeting-planner", "ko"), "/en/meeting-planner");
+    assert.equal(
+      switchLocaleHref("/jisa/keisan", "date=2026-12-08", "ko"),
+      "/en/meeting-planner?date=2026-12-08",
+    );
+    assert.equal(
+      koreanSuggestionHref("/jisa/keisan", "date=2026-12-08"),
+      "/en/meeting-planner?date=2026-12-08",
+    );
     assert.equal(pathForLocale("/tsukaikata/nomikai", "ko"), "/ko");
     assert.equal(pathForLocale("/hikaku/doodle", "ko"), "/ko");
     assert.equal(pathForLocale("/tsukaikata", "ko"), "/ko/use-cases");
