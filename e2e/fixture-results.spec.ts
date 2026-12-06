@@ -23,7 +23,9 @@ test("shows the seeded answers on the organizer results page", async ({ page }) 
 
   // Assert — both seeded people are on the organizer table
   await expect(page.getByRole("heading", { name: "集計結果", exact: true })).toBeVisible();
-  await expect(page.getByText("いちばん重なる時間", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "おすすめの時間帯", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "この時間で確定", exact: true })).toBeVisible();
+  await expect(page.getByText("いちばん重なる時間", { exact: true })).toHaveCount(0);
   const yesRow = page.getByRole("row").filter({
     has: page.getByText(BASELINE_YES_NAME, { exact: true }),
   });

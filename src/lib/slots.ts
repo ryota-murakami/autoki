@@ -1353,8 +1353,8 @@ export function getBestSlots(
 /**
  * True when the top two windows share a score and a yes count.
  *
- * {@link ResultsPageClient} calls this so a tie does not promote one slot
- * into the confirm hero. Slot-key order is not a reason to pick a winner.
+ * {@link RecommendationCard} calls this so a tie does not promote one slot
+ * into the primary confirm button. Slot-key order is not a reason to pick a winner.
  *
  * @param windows - Ranked windows, highest score first.
  * @returns False when the list is empty or the top score is unique.
@@ -1381,7 +1381,7 @@ export type RankedWindow = SlotOverlap & { spanMinutes: number };
  *
  * {@link ResultsPageClient} and {@link ResultsOverview} call this so
  * 10:00–11:00 and 11:00–12:00 with the same names become one 10:00–12:00
- * row. The hero and the list then share that row instead of repeating it.
+ * row, so the recommendation card does not list the same people twice.
  * A different score or a different roster stays its own row. Confirm still
  * stores the first slot key.
  *

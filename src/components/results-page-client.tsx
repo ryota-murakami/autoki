@@ -5,10 +5,9 @@ import { InternalLink as Link } from "@/components/internal-link";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { PageGuide } from "@/components/page-guide";
-import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
-import { ResultsOverview } from "@/components/results-overview";
+import { RecommendationCard, ResultsOverview } from "@/components/results-overview";
 import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -17,21 +16,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
 import type { FixedBlock } from "@/lib/fixed-attendance";
-import { absoluteEventUrl, formatSlotRange } from "@/lib/calendar";
-import { confirmNext } from "@/lib/confirm-next";
+import { absoluteEventUrl } from "@/lib/calendar";
 import { eventPath } from "@/lib/i18n/paths";
 import { analyticsRequestHeaders, trackShareClick } from "@/lib/analytics-client";
 import { eventShareUrl } from "@/lib/share-links";
 import { useWindowOrigin } from "@/lib/use-window-origin";
 import {
-  attendanceTotals,
-  bestWindowsAreTied,
   confirmedWindowSpan,
   detectTimezone,
-  formatScore,
   getDisplaySlots,
   mergeConsecutiveBestSlots,
-  overlapAttendanceLabel,
   type SlotOverlap,
 } from "@/lib/slots";
 import { cn } from "@/lib/utils";
@@ -64,7 +58,7 @@ type ResultsData = {
 };
 
 /**
- * Organizer results. The next step is confirming the best time, then telling people.
+ * Organizer results. Recommended times and confirm live on one card.
  *
  * Timezone, heatmap, and the per-person table stay on the page. A missing
  * secret key never reaches this view, so participants do not see confirm.
@@ -84,7 +78,7 @@ export function ResultsPageClient({
   /** Loaded results. Omitted on the page, which fetches them. */
   initialData?: ResultsData | null;
 }) {
-  const { t, locale, format: fmt } = useI18n();
+  const { t, locale } = useI18n();
   const [data, setData] = useState<ResultsData | null>(initialData);
   const [loading, setLoading] = useState(() => !initialData && Boolean(organizerKey));
   const [errorState, setErrorState] = useState<"unauthorized" | "not_found" | null>(
@@ -178,56 +172,10 @@ export function ResultsPageClient({
     : null;
   const shareUrl = eventShareUrl(origin, sharePath, "copy");
   const eventUrl = absoluteEventUrl(origin, eventPath(eventId, locale));
-  // Same windows the list uses, so the hero is not a second copy of row 1.
+  // One list for the card and for the confirmed span. A second hero repeated row 1.
   const windows = data
     ? mergeConsecutiveBestSlots(data.bestSlots, data.event.slotDurationMinutes)
     : [];
-  const recommended = windows[0] ?? null;
-  // A tie stays in the list. Promoting windows[0] would hide the other equal time.
-  const tiedForBest = bestWindowsAreTied(windows);
-  const next = confirmNext({
-    dateMode: data?.event.dateMode ?? "range",
-    responseCount: data?.responseCount ?? 0,
-    confirmedSlot: data?.event.confirmedSlot ?? null,
-    bestSlotKey: tiedForBest ? null : (recommended?.slotKey ?? null),
-  });
-  const recommendedAttendance = recommended
-    ? overlapAttendanceLabel(recommended, {
-        allYes: t.results.everyoneCanAttend,
-        includingMaybe: t.results.everyoneMaybe,
-      })
-    : "";
-  const recommendedTotals =
-    recommended && recommendedAttendance ? attendanceTotals(recommended) : null;
-  const recommendedHeadcount = recommendedTotals
-    ? fmt(t.results.headcount, recommendedTotals)
-    : "";
-  const allowMaybe = data?.event.allowMaybe !== false;
-  const recommendedDetail = recommended
-    ? `${
-        allowMaybe
-          ? fmt(t.results.slotCount, {
-              count: formatScore(recommended.score),
-              yes: recommended.yesCount,
-              maybe: recommended.maybeCount,
-            })
-          : fmt(t.results.slotCountYes, {
-              count: formatScore(recommended.score),
-              yes: recommended.yesCount,
-            })
-      }${recommendedAttendance ? ` · ${recommendedAttendance}${recommendedHeadcount}` : ""}`
-    : "";
-  const recommendedLabel =
-    data && recommended
-      ? formatSlotRange(
-          recommended.slotKey,
-          data.event.organizerTimezone,
-          timezone,
-          recommended.spanMinutes,
-          locale,
-        )
-      : "";
-
   const confirmSlot = async (slotKey: string | null) => {
     if (!organizerKey) return;
     setPendingSlot(slotKey ?? "");
@@ -334,33 +282,46 @@ export function ResultsPageClient({
         />
       ) : null}
 
-      {data.event.dateMode !== "fixed" && data.event.confirmedSlot ? (
-        <ConfirmedSchedule
-          title={data.event.title}
-          slotKey={data.event.confirmedSlot}
+      {data.event.dateMode !== "fixed" &&
+      (data.responseCount > 0 || data.event.confirmedSlot) ? (
+        <RecommendationCard
           organizerTimezone={data.event.organizerTimezone}
-          viewerTimezone={timezone}
-          durationMinutes={confirmedWindowSpan(
-            windows,
-            data.event.slotDurationMinutes,
-            data.event.confirmedSlot,
-          )}
-          eventId={eventId}
-          eventUrl={eventUrl}
-          clearDisabled={pendingSlot !== null}
-          onClear={() => confirmSlot(null)}
-          tellParticipants={organizerKey ? { path: sharePath } : undefined}
-        />
-      ) : null}
-      {next.kind === "confirm" && recommended ? (
-        <ConfirmNextStep
-          slotKey={recommended.slotKey}
-          label={recommendedLabel}
-          detail={recommendedDetail}
-          pendingSlot={pendingSlot}
-          error={confirmError}
-          showOtherTimes={windows.length > 1}
-          onConfirm={(slotKey) => confirmSlot(slotKey)}
+          displaySlots={displaySlots}
+          bestSlots={data.bestSlots}
+          timezone={timezone}
+          calendar={{ durationMinutes: data.event.slotDurationMinutes }}
+          allowMaybe={data.event.allowMaybe !== false}
+          confirm={
+            organizerKey
+              ? {
+                  confirmedSlot: data.event.confirmedSlot,
+                  pendingSlot,
+                  error: confirmError,
+                  onConfirm: (slotKey) => confirmSlot(slotKey),
+                }
+              : undefined
+          }
+          afterRows={
+            data.event.confirmedSlot ? (
+              <ConfirmedSchedule
+                embedded
+                title={data.event.title}
+                slotKey={data.event.confirmedSlot}
+                organizerTimezone={data.event.organizerTimezone}
+                viewerTimezone={timezone}
+                durationMinutes={confirmedWindowSpan(
+                  windows,
+                  data.event.slotDurationMinutes,
+                  data.event.confirmedSlot,
+                )}
+                eventId={eventId}
+                eventUrl={eventUrl}
+                clearDisabled={pendingSlot !== null}
+                onClear={() => confirmSlot(null)}
+                tellParticipants={organizerKey ? { path: sharePath } : undefined}
+              />
+            ) : null
+          }
         />
       ) : null}
       {data.event.dateMode === "fixed" || data.event.confirmedSlot ? null : (
@@ -425,8 +386,8 @@ export function ResultsPageClient({
           organizerTimezone={data.event.organizerTimezone}
           displaySlots={displaySlots}
           overlaps={data.overlaps}
-          bestSlots={windows}
-          hideLead={next.kind === "confirm"}
+          bestSlots={data.bestSlots}
+          omitRecommendations
           responses={data.responses}
           timezone={timezone}
           calendar={{

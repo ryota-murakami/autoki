@@ -3,9 +3,9 @@ import { describe, it } from "vitest";
 import { type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
-import { ConfirmNextStep } from "@/components/confirm-next-step";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { CreatedPageClient } from "@/components/created-page-client";
+import { ResultsPageClient } from "@/components/results-page-client";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { showsHorizontalScrollHint } from "@/components/horizontal-scroll";
 import { AvailabilityGrid } from "@/components/availability-grid";
@@ -56,29 +56,191 @@ function anchorContaining(html: string, text: string): string {
   return html.slice(start, end);
 }
 
-describe("confirm next step", () => {
-  it("shows a confirm button for the best time and hides the scroll bar until that card leaves the screen", () => {
-    // Arrange / Act — the first paint is the hero, not a second bar over it
+describe("one recommendation card", () => {
+  function data(input: {
+    bestSlots: SlotOverlap[];
+    confirmedSlot?: string | null;
+    dateMode?: string;
+    responseCount?: number;
+    allowMaybe?: boolean;
+    fixed?: boolean;
+  }) {
+    const keys = input.bestSlots.map((item) => item.slotKey);
+    return {
+      event: {
+        id: "abc",
+        title: "定例",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: input.fixed ? "fixed" : (input.dateMode ?? "datetimes"),
+        legacyHourly: false,
+        windowStart: null,
+        windowEnd: null,
+        slotKeys: keys,
+        slotDurationMinutes: 60,
+        confirmedSlot: input.confirmedSlot ?? null,
+        addedAtBySlot: {},
+        fixedBlocks: input.fixed
+          ? [{ date: "2026-12-05", startMinutes: 540, endMinutes: 660, slotKey: "2026-12-05T09:00" }]
+          : [],
+        allowMaybe: input.allowMaybe !== false,
+      },
+      responseCount: input.responseCount ?? input.bestSlots.length,
+      responses: [{ displayName: "田中", answers: { [keys[0] ?? "2026-12-05T09:00"]: "yes" as const }, createdAt: "2026-11-01T00:00:00.000Z" }],
+      overlaps: input.fixed
+        ? [{ ...slot("2026-12-05T09:00", 1), yesNames: ["出欠の佐藤"] }]
+        : input.bestSlots,
+      bestSlots: input.bestSlots,
+    };
+  }
+
+  it("puts the best time and confirm on one card, without a second heading", () => {
+    // Arrange
+    const first = slot("2026-10-28T18:00", 2);
+    const second = slot("2026-10-28T20:00", 1);
+
+    // Act
     const html = render(
-      <ConfirmNextStep
-        slotKey="2026-10-28T18:00"
-        label="10月28日(水) 18:00–19:00 (日本標準時)"
-        detail="スコア 2（○2 / たぶん0） · 全員参加可"
-        pendingSlot={null}
-        error={null}
-        showOtherTimes
-        onConfirm={() => undefined}
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={data({ bestSlots: [first, second] })} />,
+    );
+
+    // Assert — one list, the unique best is the primary confirm, the old hero is gone
+    assert.equal((html.match(/id="best-slots"/g) ?? []).length, 1);
+    assert.equal((html.match(/おすすめの時間帯/g) ?? []).length, 1);
+    assert.equal(html.includes("いちばん重なる時間"), false);
+    assert.equal(html.includes("ほかの時間を見る"), false);
+    assert.equal(html.includes("別の時間にするときは"), false);
+    assert.equal(html.includes("data-confirm-next"), false);
+    assert.match(html, /確定すると、LINEに貼れる文面が出ます/);
+    assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 1);
+    assert.match(html, /data-confirm-slot="2026-10-28T18:00"/);
+    assert.match(html, /data-confirm-slot="2026-10-28T20:00"/);
+    assert.match(html, /ヒートマップ/);
+    assert.equal(html.includes("data-confirm-sticky"), false);
+  });
+
+  it("keeps tied days as equal confirm buttons", () => {
+    // Arrange
+    const dec8 = slot("2026-12-08T10:00", 1);
+    const dec10 = slot("2026-12-10T10:00", 1);
+
+    // Act
+    const html = render(
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={data({ bestSlots: [dec8, dec10] })} />,
+    );
+
+    // Assert
+    assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 0);
+    assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 2);
+    assert.match(html, /data-confirm-slot="2026-12-08T10:00"/);
+    assert.match(html, /data-confirm-slot="2026-12-10T10:00"/);
+    assert.equal((html.match(/id="best-slots"/g) ?? []).length, 1);
+  });
+
+  it("keeps clear and calendar under the confirmed row, without a second time card", () => {
+    // Arrange
+    const chosen = slot("2026-10-28T18:00", 2);
+    const other = slot("2026-10-28T20:00", 1);
+
+    // Act
+    const html = render(
+      <ResultsPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialData={data({ bestSlots: [chosen, other], confirmedSlot: chosen.slotKey })}
       />,
     );
 
     // Assert
-    assert.match(html, /data-confirm-next/);
-    assert.match(html, /data-confirm-primary/);
-    assert.match(html, /この時間で確定/);
-    assert.match(html, /10月28日/);
-    assert.match(html, /href="#best-slots"/);
-    assert.equal(html.includes("data-confirm-sticky"), false);
-    assert.equal(html.includes("data-calendar"), false);
+    assert.equal((html.match(/id="best-slots"/g) ?? []).length, 1);
+    assert.match(html, /data-confirmed-banner/);
+    assert.match(html, /data-confirmed-state/);
+    assert.match(html, /確定済み/);
+    assert.match(html, /確定を解除/);
+    assert.match(html, /この時間に変更/);
+    assert.match(html, /data-calendar="google"/);
+    assert.match(html, /data-calendar="ics"/);
+    assert.match(html, /data-slot-key="2026-10-28T18:00"/);
+    assert.match(html, /参加者に知らせる/);
+    assert.equal(html.includes("確定した日程"), false);
+    assert.equal(html.includes("ページ上部"), false);
+    assert.equal(html.includes("確定すると、LINEに貼れる文面が出ます"), false);
+    assert.equal(html.includes("data-confirmed-label"), false);
+    const bannerAt = html.indexOf("data-confirmed-banner");
+    const cardAt = html.indexOf('id="best-slots"');
+    assert.ok(cardAt >= 0 && bannerAt > cardAt);
+  });
+
+  it("shows the nudge and no confirm card when nobody has answered", () => {
+    // Arrange / Act
+    const html = render(
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={data({ bestSlots: [], responseCount: 0 })} />,
+    );
+
+    // Assert
+    assert.match(html, /data-zero-answer-nudge/);
+    assert.equal(html.includes("id=\"best-slots\""), false);
+    assert.equal(html.includes("この時間で確定"), false);
+    assert.equal(html.includes("おすすめの時間帯"), false);
+  });
+
+  it("shows attendance counts and no confirm button for a decided time", () => {
+    // Arrange / Act
+    const html = render(
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={data({ bestSlots: [], fixed: true, responseCount: 1 })} />,
+    );
+
+    // Assert
+    assert.match(html, /出欠の佐藤/);
+    assert.match(html, /参加/);
+    assert.equal(html.includes("この時間で確定"), false);
+    assert.equal(html.includes("おすすめの時間帯"), false);
+    assert.equal(html.includes("id=\"best-slots\""), false);
+  });
+
+  it("labels yes-only results without a maybe score", () => {
+    // Arrange
+    const only = slot("2026-10-28T18:00", 1);
+
+    // Act
+    const html = render(
+      <ResultsPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialData={data({ bestSlots: [only], allowMaybe: false })}
+      />,
+    );
+
+    // Assert
+    assert.match(html, /○だけで重なりを集計しています/);
+    assert.match(html, /スコア 1（○1）/);
+    assert.equal(html.includes("たぶん0"), false);
+  });
+
+  it("names Best times once in English and once in Korean", () => {
+    // Arrange
+    const only = slot("2026-10-28T18:00", 2);
+    const initialData = data({ bestSlots: [only] });
+
+    // Act
+    const en = renderToStaticMarkup(
+      <I18nProvider locale="en">
+        <ResultsPageClient eventId="abc" organizerKey="secret" initialData={initialData} />
+      </I18nProvider>,
+    );
+    const ko = renderToStaticMarkup(
+      <I18nProvider locale="ko">
+        <ResultsPageClient eventId="abc" organizerKey="secret" initialData={initialData} />
+      </I18nProvider>,
+    );
+
+    // Assert
+    assert.equal((en.match(/Best times/g) ?? []).length, 1);
+    assert.equal(en.includes("Best overlap"), false);
+    assert.match(en, /Confirm this time/);
+    assert.equal(en.includes("See the other times"), false);
+    assert.equal((ko.match(/가장 많이 겹치는 시간/g) ?? []).length, 1);
+    assert.match(ko, /이 시간으로 확정/);
+    assert.equal(ko.includes("다른 시간 보기"), false);
   });
 });
 
@@ -119,6 +281,8 @@ describe("confirmed schedule", () => {
     assert.match(html, /data-calendar="google"/);
     assert.match(html, /data-calendar="ics"/);
     assert.match(html, /確定を解除/);
+    assert.match(html, /確定した日程/);
+    assert.match(html, /data-confirmed-label/);
     assert.equal(html.includes("s=copy"), false);
     assert.equal(html.includes("メールを送りました"), false);
     const copyAt = html.indexOf('data-track="confirm_share_copy"');
@@ -144,6 +308,34 @@ describe("confirmed schedule", () => {
     // Assert
     assert.match(html, /18:00–20:00/);
     assert.equal(html.includes("18:00–19:00"), false);
+  });
+
+  it("drops the repeated time when the recommendation card already shows it", () => {
+    // Arrange / Act
+    const html = render(
+      <ConfirmedSchedule
+        embedded
+        title="定例"
+        slotKey="2026-10-28T18:00"
+        organizerTimezone="Asia/Tokyo"
+        viewerTimezone="Asia/Tokyo"
+        durationMinutes={60}
+        eventId="evtConfirm1"
+        eventUrl="https://autoki.app/e/evtConfirm1"
+        onClear={() => undefined}
+        tellParticipants={{ path: "/e/evtConfirm1" }}
+      />,
+    );
+
+    // Assert — calendar and clear stay; the title and the standalone clock do not
+    assert.match(html, /data-confirmed-banner/);
+    assert.match(html, /確定を解除/);
+    assert.match(html, /data-calendar="google"/);
+    assert.match(html, /data-calendar="ics"/);
+    assert.match(html, /18:00/);
+    assert.equal(html.includes("確定した日程"), false);
+    assert.equal(html.includes("data-confirmed-label"), false);
+    assert.equal(html.includes("<h3"), false);
   });
 
   it("hides organizer actions from a participant who can still add the time", () => {
@@ -319,7 +511,7 @@ describe("results best times", () => {
     assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 1);
   });
 
-  it("hides the lead row when the hero already shows that time", () => {
+  it("keeps the lead time in the same card as the other time", () => {
     // Arrange / Act
     const html = render(
       <ResultsOverview
@@ -330,22 +522,24 @@ describe("results best times", () => {
         responses={[{ displayName: "田中", answers: { [first.slotKey]: "yes" } }]}
         timezone="Asia/Tokyo"
         calendar={{ durationMinutes: 60 }}
-        hideLead
         confirm={{
           confirmedSlot: null,
           pendingSlot: null,
-          error: null,
+          error: "確定できませんでした。もう一度お試しください。",
           onConfirm: () => undefined,
         }}
       />,
     );
 
-    // Assert — the score-2 hour is the hero, so only the quieter hour remains
-    assert.equal(html.includes("data-confirm-primary"), false);
-    assert.equal((html.match(/data-confirm-slot/g) ?? []).length, 1);
+    // Assert — both hours stay, and the hint that pointed at a second card is gone
+    assert.equal((html.match(/id="best-slots"/g) ?? []).length, 1);
+    assert.equal((html.match(/data-confirm-primary/g) ?? []).length, 1);
+    assert.match(html, /data-confirm-slot="2026-10-28T18:00"/);
     assert.match(html, /data-confirm-slot="2026-10-28T19:00"/);
-    assert.match(html, /この時間で確定/);
-    assert.match(html, /id="best-slots"/);
+    assert.match(html, /確定すると、LINEに貼れる文面が出ます/);
+    assert.match(html, /確定できませんでした。もう一度お試しください。/);
+    assert.equal(html.includes("別の時間にするときは"), false);
+    assert.equal(html.includes("いちばん重なる時間"), false);
   });
 
   it("does not offer confirm when the viewer is not the organizer", () => {
@@ -479,8 +673,9 @@ describe("recommendation colors", () => {
 
   it("labels a confirmed time 確定済み instead of a disabled button", () => {
     // Arrange
+    // 19:00 would merge into the 18:00 row, so the change button would vanish.
     const chosen = slot("2026-10-28T18:00", 1);
-    const other = slot("2026-10-28T19:00", 1);
+    const other = slot("2026-10-28T21:00", 1);
 
     // Act
     const html = render(
@@ -506,6 +701,8 @@ describe("recommendation colors", () => {
     assert.match(html, /確定済み/);
     assert.match(html, /この時間に変更/);
     assert.equal(html.includes("この時間で確定"), false);
+    assert.equal(html.includes("ページ上部"), false);
+    assert.equal((html.match(/id="best-slots"/g) ?? []).length, 1);
     // Tailwind's disabled: variant is not a disabled control.
     assert.equal(html.includes("disabled="), false);
   });

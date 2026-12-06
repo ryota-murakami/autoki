@@ -215,15 +215,25 @@ test("confirms a seeded time and then clears it", async ({ page }) => {
   await page.goto(internal(`/e/${CONFIRM_TARGET_ID}/results?key=${CONFIRM_TARGET_KEY}`));
 
   // Act
-  await page.getByRole("button", { name: "この時間で確定", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "おすすめの時間帯", exact: true })).toHaveCount(1);
+  await expect(page.getByText("いちばん重なる時間", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "この時間で確定", exact: true }).click();
 
-  // Assert
+  // Assert — one card keeps clear, Google, and the JST label
   await expect(page.getByRole("button", { name: "確定を解除", exact: true })).toBeVisible();
-  await expect(page.locator("[data-calendar='google']").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "確定した日程", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "おすすめの時間帯", exact: true })).toHaveCount(1);
+  const google = page.locator("[data-calendar='google']").first();
+  await expect(google).toBeVisible();
+  await expect(google).toHaveAttribute("href", /calendar\.google\.com/);
+  await expect(google).toHaveAttribute("href", /ctz=Asia%2FTokyo/);
+  await expect(page.locator("[data-calendar='ics']").first()).toBeVisible();
+  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("日本標準時");
 
   // Act / Assert
   await page.getByRole("button", { name: "確定を解除", exact: true }).click();
-  await expect(page.getByRole("button", { name: "この時間で確定", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "この時間で確定", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "おすすめの時間帯", exact: true })).toHaveCount(1);
 });
 
 test("saves a new title on the unlocked settings screen", async ({ page }) => {

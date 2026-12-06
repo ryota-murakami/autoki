@@ -8,10 +8,11 @@ export type ConfirmNext =
 /**
  * Decide the organizer's next step on the results page.
  *
- * {@link ResultsPageClient} calls this after results load. Fixed attendance
- * has no slot to confirm. A confirmed slot moves the page to telling
- * participants. Answers with a positive overlap ask for a confirmation.
- * Nobody answered, or every score is zero, stays on collecting replies.
+ * Fixed attendance has no slot to confirm. A confirmed slot moves the page
+ * to telling participants. Answers with a positive overlap ask for a
+ * confirmation. Nobody answered, or every score is zero, stays on
+ * collecting replies. The results page keeps confirm on the recommendation
+ * card instead of rendering a second hero from this value.
  *
  * @param dateMode - Event mode. `"fixed"` never confirms a poll slot.
  * @param responseCount - Stored answers, including a later edit.

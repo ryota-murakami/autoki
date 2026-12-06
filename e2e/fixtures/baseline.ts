@@ -62,6 +62,10 @@ export const ANSWER_ORGANIZER_KEY = "e2eFixKeyAnswr1";
 export const SLOT_EVENT_ID = "e2eFixSlot001";
 export const SLOT_ORGANIZER_KEY = "e2eFixKeySlot01";
 
+/** Two days with the same score. Neither row is the primary confirm button. */
+export const TIE_EVENT_ID = "e2eFixTie0001";
+export const TIE_ORGANIZER_KEY = "e2eFixKeyTie001";
+
 /**
  * Copy a one-hour range event onto another day.
  *
@@ -160,6 +164,19 @@ const slotEvent: NewEvent = {
   timeEndMinutes: 11 * 60,
 };
 
+const tieEvent: NewEvent = {
+  ...extraEvent({
+    id: TIE_EVENT_ID,
+    title: "[test] 同点",
+    organizerKey: TIE_ORGANIZER_KEY,
+    day: "2026-12-11",
+  }),
+  dateMode: "datetimes",
+  rangeStart: null,
+  rangeEnd: null,
+  specificDatetimes: JSON.stringify(["2026-12-08T10:00", "2026-12-10T10:00"]),
+};
+
 /**
  * Small prerequisite set loaded on every default E2E run.
  *
@@ -180,6 +197,7 @@ export const baseline: FixtureSet = {
     editEvent,
     answerEvent,
     slotEvent,
+    tieEvent,
   ],
   availabilities: [
     answerRow({
@@ -228,6 +246,13 @@ export const baseline: FixtureSet = {
       id: "e2eFixAns07",
       event: slotEvent,
       displayName: "候補の佐藤",
+      state: "yes",
+      createdAt: FIXTURE_CREATED_AT,
+    }),
+    answerRow({
+      id: "e2eFixAns08",
+      event: tieEvent,
+      displayName: "同点の佐藤",
       state: "yes",
       createdAt: FIXTURE_CREATED_AT,
     }),

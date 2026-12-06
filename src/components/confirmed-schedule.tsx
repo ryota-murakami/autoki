@@ -25,13 +25,19 @@ type ConfirmedScheduleProps = {
   tellParticipants?: {
     path: string;
   };
+  /**
+   * Render the share and calendar actions without a second card.
+   * The recommendation row already shows the time.
+   */
+  embedded?: boolean;
 };
 
 /**
  * Confirmed hold plus calendar buttons.
  *
  * Shown at the top of the participant page once the organizer picks a
- * time, and again on the organizer results page. `onClear` and
+ * time. The organizer results page passes `embedded` so these actions sit
+ * in the recommendation card instead of repeating the time. `onClear` and
  * `tellParticipants` are only passed for the organizer. Participants
  * still get the calendar buttons.
  *
@@ -51,6 +57,7 @@ export function ConfirmedSchedule({
   onClear,
   clearDisabled,
   tellParticipants,
+  embedded = false,
 }: ConfirmedScheduleProps) {
   const { t, locale } = useI18n();
   const origin = useWindowOrigin();
@@ -75,6 +82,77 @@ export function ConfirmedSchedule({
       })
     : "";
 
+  const actions = (
+    <>
+      {tellParticipants ? (
+        <div className="space-y-3" data-tell-participants>
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {t.calendar.tellTitle}
+            </p>
+            <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {t.calendar.tellHint}
+            </p>
+          </div>
+          <EventShareActions
+            path={tellParticipants.path}
+            title={title}
+            purpose="confirm"
+            placement="confirm"
+            messages={{
+              shareText,
+              invite,
+              inviteLabel: t.calendar.decidedInviteLabel,
+            }}
+          />
+        </div>
+      ) : null}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          {t.calendar.calendarTitle}
+        </p>
+        <CalendarAddActions
+          eventId={eventId}
+          eventUrl={eventUrl}
+          title={title}
+          slotKey={slotKey}
+          organizerTimezone={organizerTimezone}
+          viewerTimezone={viewerTimezone}
+          durationMinutes={durationMinutes}
+          // The organizer's primary action is the paste above. Participants land here to save the time.
+          prominent={!tellParticipants}
+        />
+      </div>
+      {onClear ? (
+        <div className="mt-1 border-t border-emerald-200 pt-4 dark:border-emerald-900">
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 text-slate-600 dark:text-slate-300"
+            disabled={clearDisabled}
+            onClick={onClear}
+          >
+            {t.calendar.clear}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+
+  // The recommendation row already shows the time. Keep clear and calendar under it.
+  if (embedded) {
+    return (
+      <div
+        id="confirmed-schedule"
+        tabIndex={-1}
+        data-confirmed-banner
+        className="flex min-w-0 scroll-mt-20 flex-col gap-5 pt-2 outline-none"
+      >
+        {actions}
+      </div>
+    );
+  }
+
   return (
     <Card
       id="confirmed-schedule"
@@ -91,60 +169,7 @@ export function ConfirmedSchedule({
           {label}
         </p>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-5">
-        {tellParticipants ? (
-          <div className="space-y-3" data-tell-participants>
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {t.calendar.tellTitle}
-              </p>
-              <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">
-                {t.calendar.tellHint}
-              </p>
-            </div>
-            <EventShareActions
-              path={tellParticipants.path}
-              title={title}
-              purpose="confirm"
-              placement="confirm"
-              messages={{
-                shareText,
-                invite,
-                inviteLabel: t.calendar.decidedInviteLabel,
-              }}
-            />
-          </div>
-        ) : null}
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {t.calendar.calendarTitle}
-          </p>
-          <CalendarAddActions
-            eventId={eventId}
-            eventUrl={eventUrl}
-            title={title}
-            slotKey={slotKey}
-            organizerTimezone={organizerTimezone}
-            viewerTimezone={viewerTimezone}
-            durationMinutes={durationMinutes}
-            // The organizer's primary action is the paste above. Participants land here to save the time.
-            prominent={!tellParticipants}
-          />
-        </div>
-        {onClear ? (
-          <div className="mt-1 border-t border-emerald-200 pt-4 dark:border-emerald-900">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11 text-slate-600 dark:text-slate-300"
-              disabled={clearDisabled}
-              onClick={onClear}
-            >
-              {t.calendar.clear}
-            </Button>
-          </div>
-        ) : null}
-      </CardContent>
+      <CardContent className="flex min-w-0 flex-col gap-5">{actions}</CardContent>
     </Card>
   );
 }
