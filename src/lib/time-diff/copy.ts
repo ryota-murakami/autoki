@@ -19,6 +19,8 @@ export type PairCopy = {
   htmlTitle: string;
   description: string;
   h1: string;
+  /** One or two sentences under the H1 that answer the query. */
+  answer: string;
   lead: string;
   offsetTitle: string;
   offsetBody: string;
@@ -63,13 +65,13 @@ export function pairCopy(facts: PairFacts, locale: Locale): PairCopy {
 function japaneseCopy(facts: PairFacts): PairCopy {
   const { a, b } = facts.pair;
   const gap = formatDuration(facts.diffMinutes, "ja");
-  const relation = relationJa(facts);
+  const places = `${placeJa(a)}と${placeJa(b)}`;
   return {
-    htmlTitle: `${a.nameJa}と${b.nameJa}の時差・今の時間`,
-    description: `${a.nameJa}（${a.countryJa}）と${b.nameJa}（${b.countryJa}）の時差はいま${relation}。サマータイムの切替日、24時間の対照、9–18時の会議が重なる時間。${a.nameEn} to ${b.nameEn} time difference.`,
-    h1: `${a.nameJa}と${b.nameJa}の時差`,
+    htmlTitle: `${places}の時差は${gapPhraseJa(facts)}・時差早見表`,
+    description: `${places}の時差は${currentDetailJa(facts)}。サマータイムの切替と時差早見表。${a.nameEn} to ${b.nameEn} time difference.`,
+    h1: `${places}の時差`,
+    answer: answerJa(facts),
     lead: [
-      `${a.nameJa}（${a.countryJa}）と${b.nameJa}（${b.countryJa}）の時差は、いま${relation}。`,
       `${a.nameJa}は ${formatUtcOffset(facts.offsetA)}、${b.nameJa}は ${formatUtcOffset(facts.offsetB)} です。`,
       a.sceneJa,
       b.sceneJa,
@@ -80,7 +82,7 @@ function japaneseCopy(facts: PairFacts): PairCopy {
     offsetBody: `${a.nameJa}の現地時間が正午のとき、${b.nameJa}は ${clockAt(facts, 12 * 60, "ja")} です。差は ${gap}（${b.nameJa} − ${a.nameJa}）です。`,
     dstTitle: "サマータイムで時差は変わるか",
     dstBody: dstBodyJa(facts),
-    tableTitle: "24時間の対照",
+    tableTitle: "時差早見表",
     tableCaption: `${a.nameJa}の日付を1日分たどったとき、${b.nameJa}が何時になるか。緑は両都市とも 9:00–18:00、黄は 7:00–22:00 の妥協枠です。`,
     meetingTitle: "会議しやすい時間",
     meetingBody: meetingBodyJa(facts),
@@ -100,13 +102,12 @@ function japaneseCopy(facts: PairFacts): PairCopy {
 
 function englishCopy(facts: PairFacts): PairCopy {
   const { a, b } = facts.pair;
-  const relation = relationEn(facts);
   return {
-    htmlTitle: `${a.nameEn} to ${b.nameEn} time difference`,
-    description: `${a.nameEn} to ${b.nameEn} time difference: ${gapSentenceEn(facts)} Daylight saving, a 24-hour comparison, and the best time for a meeting between ${a.nameEn} and ${b.nameEn}.`,
-    h1: `${a.nameEn} to ${b.nameEn} time difference`,
+    htmlTitle: `${a.nameEn} to ${b.nameEn} time difference: ${gapPhraseEn(facts)} | ${countryVsEn(a, b)}`,
+    description: `${a.nameEn} to ${b.nameEn} time difference: ${gapSentenceEn(facts)} Daylight saving, a 24-hour comparison, and the best time for a meeting between ${a.nameEn} and ${b.nameEn}. ${countryVsEn(a, b)}.`,
+    h1: h1En(a, b),
+    answer: answerEn(facts),
     lead: [
-      `${a.nameEn} (${a.countryEn}) and ${b.nameEn} (${b.countryEn}) are ${relation} right now. `,
       `${a.nameEn} is ${formatUtcOffset(facts.offsetA)}; ${b.nameEn} is ${formatUtcOffset(facts.offsetB)}. `,
       `${a.sceneEn} ${b.sceneEn} `,
       overlapAngleEn(facts),
@@ -132,6 +133,177 @@ function englishCopy(facts: PairFacts): PairCopy {
     coreNote: "Both cities 09:00–18:00",
     practicalNote: "07:00–22:00 compromise",
   };
+}
+
+/**
+ * How long a cached pair title may keep one hour count.
+ *
+ * `/jisa/[slug]` and `/en/time-difference/[slug]` set `revalidate` to 86400.
+ * A daylight-saving change inside this window is quoted as a range, so the
+ * cached title is not one hour the transition has already replaced.
+ * {@link pairCopy} reads it while building `htmlTitle`.
+ *
+ * @example
+ * ```ts
+ * TITLE_GAP_WINDOW_MS;
+ * ```
+ */
+export const TITLE_GAP_WINDOW_MS = 86_400 * 1000;
+
+const COUNTRY_SHORT_EN: Record<string, string> = {
+  "United Kingdom": "UK",
+  "United States": "US",
+  "United Arab Emirates": "UAE",
+};
+
+const COUNTRY_ARTICLE_EN = new Set(["UK", "US", "UAE"]);
+
+/**
+ * Country, with the city in parentheses when the two names differ.
+ *
+ * Singapore and Hong Kong stay a single name. US cities stay
+ * 「アメリカ（ロサンゼルス）」 so a country query still names the city.
+ * Titles, H1s, and the answer sentence share this.
+ *
+ * @param city - Catalog city.
+ * @returns The Japanese place label.
+ * @example
+ * ```ts
+ * placeJa(cityById("new-york")!);
+ * ```
+ */
+function placeJa(city: City): string {
+  if (city.nameJa === city.countryJa) return city.nameJa;
+  return `${city.countryJa}（${city.nameJa}）`;
+}
+
+function countryShortEn(city: City): string {
+  return COUNTRY_SHORT_EN[city.countryEn] ?? city.countryEn;
+}
+
+function placeEn(city: City): string {
+  const country = countryShortEn(city);
+  if (country === city.nameEn) return city.nameEn;
+  // "the UK" matches the way the query is written. Japan does not take "the".
+  const label = COUNTRY_ARTICLE_EN.has(country) ? `the ${country}` : country;
+  return `${label} (${city.nameEn})`;
+}
+
+function countryVsEn(a: City, b: City): string {
+  const left = countryShortEn(a);
+  const right = countryShortEn(b);
+  if (left === right) return `${left} time`;
+  return `${left} vs ${right} time`;
+}
+
+function h1En(a: City, b: City): string {
+  const left = countryShortEn(a);
+  const right = countryShortEn(b);
+  if (left === right) return `${a.nameEn} to ${b.nameEn} time difference (${left})`;
+  return `${cityWithCountryEn(a)} to ${cityWithCountryEn(b)} time difference`;
+}
+
+function cityWithCountryEn(city: City): string {
+  const country = countryShortEn(city);
+  if (country === city.nameEn) return city.nameEn;
+  return `${city.nameEn} (${country})`;
+}
+
+/**
+ * Differences the cached title must still describe after one revalidate.
+ *
+ * The current gap is always included. A transition after the window cannot
+ * change the title this generation will serve.
+ *
+ * @param facts - Pair at the page timestamp.
+ * @returns Signed minute gaps, current first.
+ * @example
+ * ```ts
+ * quotedDiffs(facts);
+ * ```
+ */
+function quotedDiffs(facts: PairFacts): number[] {
+  const horizon = facts.at.getTime() + TITLE_GAP_WINDOW_MS;
+  const values = [facts.diffMinutes];
+  for (const change of facts.changes) {
+    // Later transitions stay on the next regeneration, not this cached title.
+    if (change.at.getTime() > horizon) continue;
+    values.push(change.nextDiffMinutes);
+  }
+  return values;
+}
+
+function magnitudeSpan(values: number[]): { low: number; high: number } {
+  let low = Math.abs(values[0]);
+  let high = low;
+  for (const value of values) {
+    const magnitude = Math.abs(value);
+    if (magnitude < low) low = magnitude;
+    if (magnitude > high) high = magnitude;
+  }
+  return { low, high };
+}
+
+function gapPhraseJa(facts: PairFacts): string {
+  const { low, high } = magnitudeSpan(quotedDiffs(facts));
+  if (low === high) {
+    if (low === 0) return "今なし";
+    return `今${formatDuration(low, "ja")}`;
+  }
+  return `今${formatDuration(low, "ja")}〜${formatDuration(high, "ja")}`;
+}
+
+function gapPhraseEn(facts: PairFacts): string {
+  const values = quotedDiffs(facts);
+  const { low, high } = magnitudeSpan(values);
+  if (low === 0 && high === 0) return "same time";
+  const span = low === high ? shortDurationEn(low) : `${shortDurationEn(low)}–${shortDurationEn(high)}`;
+  // A sign change, or a gap that passes through zero, has no single ahead/behind.
+  if (values.every((value) => value < 0)) return `${span} behind`;
+  if (values.every((value) => value > 0)) return `${span} ahead`;
+  return span;
+}
+
+function shortDurationEn(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest}m`;
+  if (rest === 0) return `${hours}h`;
+  return `${hours}h ${rest}m`;
+}
+
+function currentDetailJa(facts: PairFacts): string {
+  if (facts.diffMinutes === 0) return "今なし（同じ時刻）";
+  const duration = formatDuration(Math.abs(facts.diffMinutes), "ja");
+  const { a, b } = facts.pair;
+  const direction = facts.diffMinutes < 0 ? "遅れ" : "進み";
+  return `今${duration}（${b.nameJa}が${a.nameJa}より${duration}${direction}）`;
+}
+
+function answerJa(facts: PairFacts): string {
+  const { a, b } = facts.pair;
+  const places = `${placeJa(a)}と${placeJa(b)}`;
+  if (facts.diffMinutes === 0) {
+    return `${places}の時差は今ありません。${a.nameJa}と${b.nameJa}は同じ時刻です。`;
+  }
+  const duration = formatDuration(Math.abs(facts.diffMinutes), "ja");
+  const direction = facts.diffMinutes < 0 ? "遅れています" : "進んでいます";
+  return `${places}の時差は今${duration}。${b.nameJa}が${a.nameJa}より${duration}${direction}。`;
+}
+
+function answerEn(facts: PairFacts): string {
+  const { a, b } = facts.pair;
+  const left = placeEn(a);
+  const right = placeEn(b);
+  if (facts.diffMinutes === 0) {
+    return `${left} and ${right} are on the same clock right now.`;
+  }
+  const duration = formatDuration(Math.abs(facts.diffMinutes), "en");
+  const relation =
+    facts.diffMinutes < 0
+      ? `${b.nameEn} is ${duration} behind ${a.nameEn}`
+      : `${b.nameEn} is ${duration} ahead of ${a.nameEn}`;
+  return `The time difference between ${left} and ${right} is ${duration} right now. ${relation}.`;
 }
 
 function relationJa(facts: PairFacts): string {

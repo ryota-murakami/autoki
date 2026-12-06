@@ -59,6 +59,7 @@ export function TimeDiffArticle({
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
         {copy.h1}
       </h1>
+      <p className="mt-4 text-lg leading-8 text-slate-800 dark:text-slate-100">{copy.answer}</p>
       <div className="mt-6">
         <TimeDiffClocks cityA={facts.pair.a} cityB={facts.pair.b} locale={locale} />
       </div>

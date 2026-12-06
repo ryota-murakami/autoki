@@ -1,3 +1,5 @@
+import { scrubTimeDiffGap } from "../src/lib/time-diff/snapshot-gap";
+
 /**
  * Fields compared for one public URL before and after the next-intl move.
  *
@@ -33,15 +35,11 @@ type Hop = {
 };
 
 const DATE_RE = /\d{4}-\d{2}-\d{2}|\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日/g;
-// City-pair descriptions quote the live gap. Daylight saving rewrites the hours.
-const GAP_RE = /時差はいま[^。]*。|(time difference: ).*?(?= Daylight saving)/g;
 
 function scrub(value: string | null): string | null {
   if (!value) return value;
-  return value.replace(DATE_RE, "DATE").replace(GAP_RE, (_match, prefix: string | undefined) => {
-    if (prefix) return `${prefix}GAP. `;
-    return "時差はいまGAP。";
-  });
+  // Hour counts move with daylight saving. The fixture stores the scrubbed form.
+  return scrubTimeDiffGap(value.replace(DATE_RE, "DATE"));
 }
 
 function decode(value: string): string {

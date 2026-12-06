@@ -4,6 +4,7 @@ import { timeDiffPairMetadata } from "@/lib/time-diff/metadata";
 import { PAIRS } from "@/lib/time-diff/pairs";
 
 export const dynamicParams = false;
+/** Daily ISR. `TITLE_GAP_WINDOW_MS` in pair copy uses this same window. */
 export const revalidate = 86_400;
 
 /**

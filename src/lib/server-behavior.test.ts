@@ -155,7 +155,14 @@ describe("social metadata", () => {
     // Assert
     assert.equal(planner.title, "Time zone meeting planner");
     assert.equal(typeof time.title, "string");
-    assert.equal(typeof pair.title, "string");
+    assert.match(String(pair.title), /日本（東京）とアメリカ（ニューヨーク）/);
+    assert.match(String(pair.title), /時差早見表/);
+    assert.equal(pair.openGraph?.title, pair.title);
+    assert.equal(pair.twitter?.title, pair.title);
+    const bangalore = timeDiffPairMetadata("london-bangalore", "en");
+    assert.match(String(bangalore.title), /London to Bangalore time difference:/);
+    assert.match(String(bangalore.title), /UK vs India time/);
+    assert.equal(bangalore.openGraph?.title, bangalore.title);
     assert.deepEqual(missingPair, {});
     assert.equal(typeof occasions.title, "object");
     assert.equal(typeof occasion.title, "object");
