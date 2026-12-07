@@ -394,7 +394,19 @@ describe("event and analytics routes that reject a bad request", () => {
       slots: JSON.stringify({ "2026-12-14T10:00": "yes" }),
       createdAt: "2026-12-01T00:00:00.000Z",
     });
-    const blocked = await patch({ ...nextGrid, title: "別の週", rangeEnd: "2026-12-17" });
+    const shifted = await patch({
+      ...nextGrid,
+      title: "1時間ずらす",
+      timeStartMinutes: 11 * 60,
+      timeEndMinutes: 13 * 60,
+      rangeEnd: "2026-12-15",
+    });
+    const wrongKey = await patch({ ...nextGrid, key: "nope", title: "だめ" });
+    const withAnswers = await call(
+      getEdit,
+      `http://localhost/api/events/${eventId}/edit?key=${key}`,
+      eventId,
+    );
 
     // Assert
     assert.equal(missingTitle.status, 400);
@@ -421,8 +433,83 @@ describe("event and analytics routes that reject a bad request", () => {
     assert.equal(sameGrid.status, 200, JSON.stringify(sameBody));
     assert.equal(sameBody.structural, false);
     assert.equal(sameBody.title, "冬の定例・名前だけ");
-    assert.equal(blocked.status, 409);
-    assert.equal((await blocked.json()).error, "answers_exist");
+    const shiftedBody = await shifted.json();
+    assert.equal(shifted.status, 200, JSON.stringify(shiftedBody));
+    assert.equal(shiftedBody.structural, true);
+    assert.equal(wrongKey.status, 403);
+    const [kept] = await db
+      .select()
+      .from(availabilities)
+      .where(eq(availabilities.eventId, eventId));
+    assert.equal(kept?.slots, JSON.stringify({ "2026-12-14T10:00": "yes" }));
+    const [savedEvent] = await db.select().from(events).where(eq(events.id, eventId));
+    assert.equal(savedEvent?.timeStartMinutes, 11 * 60);
+    assert.equal(savedEvent?.timeEndMinutes, 13 * 60);
+    assert.equal(savedEvent?.rangeEnd, "2026-12-15");
+    assert.match(savedEvent?.addedSlots ?? "", /2026-12-14T12:00/);
+    const answeredView = await withAnswers.json();
+    assert.equal(withAnswers.status, 200);
+    assert.deepEqual(answeredView.answerMarks, [["2026-12-14T10:00"]]);
+
+    // Act — datetime mode stores no daily window, so the minute columns are null
+    const clocks = await patch({
+      key,
+      title: "日時だけ",
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "datetimes",
+      specificDatetimes: ["2026-12-20T16:30"],
+      slotDurationMinutes: 60,
+    });
+
+    // Assert
+    assert.equal(clocks.status, 200);
+    const [clockEvent] = await db.select().from(events).where(eq(events.id, eventId));
+    assert.equal(clockEvent?.rangeStart, null);
+    assert.equal(clockEvent?.rangeEnd, null);
+    assert.equal(clockEvent?.timeStartMinutes, null);
+    assert.equal(clockEvent?.timeEndMinutes, null);
+
+    // Arrange — a pre-migration row whose new days are a subset, so nothing is added
+    await db
+      .update(events)
+      .set({
+        dateMode: "range",
+        rangeStart: "2026-12-14",
+        rangeEnd: "2026-12-15",
+        specificDays: null,
+        specificDatetimes: null,
+        timeStart: 11,
+        timeEnd: 13,
+        slotDurationMinutes: null,
+        timeStartMinutes: null,
+        timeEndMinutes: null,
+        addedSlots: null,
+        removedSlots: null,
+      })
+      .where(eq(events.id, eventId));
+    const narrowed = await patch({
+      key,
+      title: "日付だけ",
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "specific",
+      specificDays: ["2026-12-14"],
+      timeStartMinutes: 11 * 60,
+      timeEndMinutes: 13 * 60,
+      slotDurationMinutes: 60,
+    });
+
+    // Assert — the hour spelling stays, and a shorter day list adds no slots
+    assert.equal(narrowed.status, 200);
+    assert.equal((await narrowed.json()).structural, true);
+    const [legacySaved] = await db.select().from(events).where(eq(events.id, eventId));
+    assert.equal(legacySaved?.rangeStart, null);
+    assert.equal(legacySaved?.rangeEnd, null);
+    assert.equal(legacySaved?.slotDurationMinutes, null);
+    assert.equal(legacySaved?.timeStartMinutes, null);
+    assert.equal(legacySaved?.timeEndMinutes, null);
+    assert.equal(legacySaved?.timeStart, 11);
+    assert.equal(legacySaved?.addedSlots, null);
+    assert.equal(kept?.slots, JSON.stringify({ "2026-12-14T10:00": "yes" }));
   });
 
   it("returns 500 when a route cannot read the database", async () => {

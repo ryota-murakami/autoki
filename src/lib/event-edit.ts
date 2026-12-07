@@ -1,22 +1,18 @@
-import { eventAllowsMaybe } from "@/lib/availability";
+import { eventAllowsMaybe, parseAvailabilitySlots } from "@/lib/availability";
 import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import {
+  buildSlotKey,
   generateBaseSlotKeys,
   generateSlotKeys,
+  isLegacyHourlyEvent,
+  parseSlotKey,
   resolveSlotDuration,
   resolveTimeWindow,
+  type AddedSlotRecord,
   type DateMode,
   type EventSlotConfig,
 } from "@/lib/slots";
 import type { EventDraft } from "@/lib/event-draft";
-
-/**
- * Why a settings save cannot be applied.
- *
- * `answers_exist` means at least one availability row is stored and the new
- * grid would not be the same candidate list. Title-only saves never produce this.
- */
-export type EventEditError = "answers_exist";
 
 export type EventEditPlan = {
   title: string;
@@ -66,21 +62,193 @@ export function eventSettingsSignature(config: EventSlotConfig): string {
 }
 
 /**
- * Decide what an organizer save is allowed to write.
+ * Wall-clock identity shared by `T17` and `T17:00`.
  *
- * Called after {@link readEventDraft} accepts the body. Zero answers can
- * replace the whole grid and drop post-create slot edits, because nothing
- * has been answered yet. Any answer row blocks that replacement. A matching
- * grid, including a title change, never deletes answers.
+ * {@link hiddenAnswerImpact} and {@link planEventEdit} use this so a key
+ * format change is not treated as a different time.
+ *
+ * @param slotKey - Stored or generated candidate key.
+ * @returns `YYYY-MM-DDTHH:mm`, or the original text when it is not a clock.
+ */
+function clockId(slotKey: string): string {
+  const { date, hour, minute } = parseSlotKey(slotKey);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return slotKey;
+  return buildSlotKey(date, hour, minute);
+}
+
+/**
+ * Columns the structural save should store, including a legacy hourly grid.
+ *
+ * The edit route writes this. A pre-migration event stays on `THH` keys when
+ * the new window is still whole hours of 60 minutes, so existing answers
+ * match without a rewrite. A `:30` start or a different length stores minutes.
+ * Post-create adds and removals are cleared; the new settings are the grid.
+ *
+ * @param current - Row as stored.
+ * @param draft - Normalized edit body.
+ * @returns The config {@link generateSlotKeys} should read after the save.
+ * @example
+ * ```ts
+ * editedSlotConfig(event, draft);
+ * ```
+ */
+export function editedSlotConfig(current: EventSlotConfig, draft: EventDraft): EventSlotConfig {
+  const start = draft.timeStartMinutes ?? draft.timeStart * 60;
+  const end = draft.timeEndMinutes ?? draft.timeEnd * 60;
+  // Whole hours keep the legacy spelling. :30 or another length cannot.
+  const keepLegacy =
+    isLegacyHourlyEvent(current) &&
+    draft.dateMode !== "datetimes" &&
+    draft.dateMode !== "fixed" &&
+    draft.slotDurationMinutes === 60 &&
+    start % 60 === 0 &&
+    end % 60 === 0;
+
+  return {
+    organizerTimezone: draft.organizerTimezone,
+    dateMode: draft.dateMode,
+    rangeStart: draft.rangeStart,
+    rangeEnd: draft.rangeEnd,
+    specificDays: draft.specificDays,
+    specificDatetimes: draft.specificDatetimes,
+    timeStart: keepLegacy ? start / 60 : draft.timeStart,
+    timeEnd: keepLegacy ? end / 60 : draft.timeEnd,
+    slotDurationMinutes: keepLegacy ? null : draft.slotDurationMinutes,
+    timeStartMinutes: keepLegacy ? null : draft.timeStartMinutes,
+    timeEndMinutes: keepLegacy ? null : draft.timeEndMinutes,
+    addedSlots: null,
+    removedSlots: null,
+  };
+}
+
+/**
+ * Whether a save changes the candidate grid, and which keys it would show.
+ *
+ * The edit form and {@link planEventEdit} both call this so the preview, the
+ * hide-answers warning, and the write agree. An unchanged legacy event stays
+ * non-structural even though the form sends minute fields.
+ *
+ * @param current - Stored event, including later slot edits.
+ * @param draft - Normalized body.
+ * @returns `structural` and the keys people would see after the save.
+ * @example
+ * ```ts
+ * previewEditGrid(event, draft);
+ * ```
+ */
+export function previewEditGrid(
+  current: EventSlotConfig,
+  draft: EventDraft,
+): { structural: boolean; slotKeys: string[] } {
+  const stored = editedSlotConfig(current, draft);
+  const structural = eventSettingsSignature(current) !== eventSettingsSignature(stored);
+  return {
+    structural,
+    slotKeys: structural ? generateSlotKeys(stored) : generateSlotKeys(current),
+  };
+}
+
+/**
+ * Keys one person marked yes, maybe, or no.
+ *
+ * `GET /api/events/:id/edit` calls this for every availability row. Unanswered
+ * is not a mark, so a grey cell does not warn. The JSON is not modified.
+ *
+ * @param raw - `availabilities.slots`.
+ * @returns Slot keys that would disappear from the screen if the grid drops them.
+ * @example
+ * ```ts
+ * markedAnswerKeys('{"2026-11-02T17:00":"yes","2026-11-02T18:00":"unanswered"}');
+ * ```
+ */
+export function markedAnswerKeys(raw: string): string[] {
+  const answers = parseAvailabilitySlots(raw);
+  return Object.entries(answers)
+    .filter((entry) => entry[1] === "yes" || entry[1] === "maybe" || entry[1] === "no")
+    .map(([key]) => key);
+}
+
+/**
+ * How many people and slots would leave the visible grid.
+ *
+ * The edit form calls this before save. A mark already off the current grid
+ * does not count. `T17` and `T17:00` are one slot. Zero means save with no dialog.
+ *
+ * @param marks - {@link markedAnswerKeys} for each availability row.
+ * @param currentKeys - Slots people can see now.
+ * @param nextKeys - Slots the save would show.
+ * @returns People who lose at least one visible mark, and the distinct slots.
+ * @example
+ * ```ts
+ * hiddenAnswerImpact({ marks: [["2026-11-02T17:00"]], currentKeys: ["2026-11-02T17:00"], nextKeys: [] });
+ * ```
+ */
+export function hiddenAnswerImpact(input: {
+  marks: readonly (readonly string[])[];
+  currentKeys: readonly string[];
+  nextKeys: readonly string[];
+}): { people: number; slots: number } {
+  const current = new Set(input.currentKeys.map(clockId));
+  const next = new Set(input.nextKeys.map(clockId));
+  const hidden = new Set<string>();
+  let people = 0;
+  for (const keys of input.marks) {
+    let hit = false;
+    for (const key of keys) {
+      const id = clockId(key);
+      // Already hidden, or still on the next grid, stays out of the warning.
+      if (!current.has(id) || next.has(id)) continue;
+      hidden.add(id);
+      hit = true;
+    }
+    if (hit) people += 1;
+  }
+  return { people, slots: hidden.size };
+}
+
+/**
+ * Marks clocks the new grid introduces, so earlier answers stay unanswered there.
+ *
+ * The edit route stores the result in `added_slots`. A clock that was already
+ * visible, including `T17` and `T17:00`, is not listed. An empty list means
+ * the column stays null.
+ *
+ * @param previousKeys - Slots people can see before the save.
+ * @param nextKeys - Slots the save will show.
+ * @param nowIso - UTC instant stored on each new record.
+ * @returns Records for {@link addedAtForSlots}.
+ * @example
+ * ```ts
+ * slotsAddedByEdit(["2026-11-02T17:00"], ["2026-11-02T17:00", "2026-11-02T18:00"], "2026-12-07T00:00:00.000Z");
+ * ```
+ */
+export function slotsAddedByEdit(
+  previousKeys: readonly string[],
+  nextKeys: readonly string[],
+  nowIso: string,
+): AddedSlotRecord[] {
+  const previous = new Set(previousKeys.map(clockId));
+  return nextKeys
+    .filter((key) => !previous.has(clockId(key)))
+    .map((slotKey) => ({ slotKey, addedAt: nowIso }));
+}
+
+/**
+ * Decide what an organizer save writes.
+ *
+ * Called after {@link readEventDraft} accepts the body. Answers are never a
+ * reason to reject the save and are not deleted. A matching grid, including
+ * a title change, keeps post-create slot edits. A different grid replaces
+ * those edits and drops a confirmation whose clock left the new grid.
  *
  * @param current - Row as stored, including edit columns the signature ignores.
  * @param draft - Normalized body.
- * @param answerCount - Availability rows for this event. Zero unlocks the grid.
+ * @param answerCount - Availability rows. The plan does not branch on this.
  * @param confirmedSlot - Organizer confirmation, if any.
- * @returns The write plan, or `answers_exist` when the grid would change under answers.
+ * @returns The write plan. Availability rows stay as stored.
  * @example
  * ```ts
- * planEventEdit({ current, draft, answerCount: 0, confirmedSlot: null });
+ * planEventEdit({ current, draft, answerCount: 2, confirmedSlot: null });
  * ```
  */
 export function planEventEdit(input: {
@@ -88,33 +256,32 @@ export function planEventEdit(input: {
   draft: EventDraft;
   answerCount: number;
   confirmedSlot: string | null;
-}): { ok: true; plan: EventEditPlan } | { ok: false; error: EventEditError } {
-  const structural =
-    eventSettingsSignature(input.current) !== eventSettingsSignature(input.draft);
-
-  // Answers are stored against slot keys. A different grid would orphan them.
-  if (structural && input.answerCount > 0) {
-    return { ok: false, error: "answers_exist" };
-  }
-
-  const nextKeys = structural ? generateSlotKeys(input.draft) : generateSlotKeys(input.current);
+}): { ok: true; plan: EventEditPlan } {
+  // Rows stay in `availabilities` no matter how many there are.
+  void input.answerCount;
+  const preview = previewEditGrid(input.current, input.draft);
   let confirmedSlot = input.confirmedSlot;
   let confirmedCleared = false;
-  // A replaced grid no longer contains slots that were only added later.
-  if (structural && confirmedSlot && !nextKeys.includes(confirmedSlot)) {
-    confirmedSlot = null;
-    confirmedCleared = true;
+  // The stored spelling can change from T10 to T10:00 without leaving the grid.
+  if (preview.structural && confirmedSlot && !preview.slotKeys.includes(confirmedSlot)) {
+    const sameClock = preview.slotKeys.find((key) => clockId(key) === clockId(confirmedSlot!));
+    if (sameClock) {
+      confirmedSlot = sameClock;
+    } else {
+      confirmedSlot = null;
+      confirmedCleared = true;
+    }
   }
 
   return {
     ok: true,
     plan: {
       title: input.draft.title,
-      structural,
+      structural: preview.structural,
       draft: input.draft,
       confirmedSlot,
       confirmedCleared,
-      slotKeys: nextKeys,
+      slotKeys: preview.slotKeys,
     },
   };
 }
@@ -132,6 +299,11 @@ export type EventEditView = {
   timeEndMinutes: number | null;
   slotDurationMinutes: number | null;
   answerCount: number;
+  /**
+   * Keys each person marked yes, maybe, or no.
+   * The edit form uses this to warn before a save hides those slots.
+   */
+  answerMarks: string[][];
   confirmedSlot: string | null;
   /** Live candidates, including ones added or removed after creation. */
   slotKeys: string[];
@@ -156,8 +328,9 @@ type EditSource = EventSlotConfig & {
  * window null so switching modes starts from the form default, not midnight.
  *
  * @param event - Stored row.
- * @param answerCount - Availability rows. Above zero locks the grid, not the maybe switch.
+ * @param answerCount - Availability rows. The form still edits dates and hours.
  * @param hasMaybeAnswer - True when a stored mark is already たぶん. The form confirms before turning it off.
+ * @param answerMarks - One list of yes/maybe/no keys per availability row.
  * @returns Fields the create form can reopen.
  * @example
  * ```ts
@@ -168,6 +341,7 @@ export function buildEventEditView(
   event: EditSource,
   answerCount: number,
   hasMaybeAnswer = false,
+  answerMarks: readonly (readonly string[])[] = [],
 ): EventEditView {
   const dateMode = isDateMode(event.dateMode) ? event.dateMode : "range";
   const specificDays = parseStringList(event.specificDays);
@@ -198,6 +372,7 @@ export function buildEventEditView(
       dateMode === "datetimes" ? null : (event.timeEndMinutes ?? event.timeEnd * 60),
     slotDurationMinutes: event.slotDurationMinutes ?? null,
     answerCount,
+    answerMarks: answerMarks.map((keys) => [...keys]),
     confirmedSlot: event.confirmedSlot ?? null,
     slotKeys: generateSlotKeys(event),
     allowMaybe: eventAllowsMaybe(event.allowMaybe, dateMode),

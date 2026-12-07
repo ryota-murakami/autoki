@@ -1,6 +1,7 @@
 import { eachDayOfInterval, format, parseISO, startOfDay } from "date-fns";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import {
+  answerStateAt,
   MAYBE_SCORE,
   YES_SCORE,
   type SlotAnswers,
@@ -453,7 +454,8 @@ export function hydrateStoredAnswers(
 ): SlotAnswers {
   const next: SlotAnswers = {};
   for (const key of slotKeys) {
-    const value = stored[key];
+    // `T17` and `T17:00` are the same clock, so a format change keeps the mark.
+    const value = answerStateAt(stored, key);
     // Already stored, including an explicit 不可 or 未回答.
     if (value === "yes" || value === "maybe" || value === "no" || value === "unanswered") {
       next[key] = value;
@@ -1277,7 +1279,8 @@ export function computeOverlap(
 
     for (const response of responses) {
       const answers = answersOf(response);
-      const state = answers[slotKey];
+      // Legacy `T17` still counts on a minute key for the same hour.
+      const state = answerStateAt(answers, slotKey);
       if (state === "yes") {
         yesNames.push(response.displayName);
       } else if (state === "maybe") {

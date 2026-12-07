@@ -364,6 +364,19 @@ describe("computeOverlap", () => {
     assert.equal(formatScore(2.5), "2.5");
   });
 
+  it("counts a legacy hourly yes on the same minute slot", () => {
+    // Arrange / Act
+    const overlaps = computeOverlap(
+      ["2026-10-19T09:00"],
+      [{ displayName: "田中", slots: ["2026-10-19T09"] }],
+      "Asia/Tokyo",
+    );
+
+    // Assert
+    assert.equal(overlaps[0]?.yesCount, 1);
+    assert.equal(overlaps[0]?.noCount, 0);
+  });
+
   it("highlights a slot only when every respondent is yes or maybe", () => {
     // Arrange
     const overlaps = computeOverlap(
@@ -504,6 +517,25 @@ describe("hydrateStoredAnswers", () => {
       "2026-10-28T19:00": "no",
       "2026-11-02T19:00": "unanswered",
     });
+  });
+
+  it("shows a legacy hourly yes on the same minute slot", () => {
+    // Arrange / Act
+    const hydrated = hydrateStoredAnswers(
+      { "2026-10-28T18": "yes" },
+      ["2026-10-28T18:00", "2026-10-28T18:30"],
+      "2026-10-01T00:00:00.000Z",
+    );
+    const back = hydrateStoredAnswers(
+      { "2026-10-28T18:00": "maybe" },
+      ["2026-10-28T18"],
+      "2026-10-01T00:00:00.000Z",
+    );
+
+    // Assert — the hour is the same clock; :30 was never answered
+    assert.equal(hydrated["2026-10-28T18:00"], "yes");
+    assert.equal(hydrated["2026-10-28T18:30"], "no");
+    assert.equal(back["2026-10-28T18"], "maybe");
   });
 
   it("keeps explicit unanswered and no when that person edits", () => {

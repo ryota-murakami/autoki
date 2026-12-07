@@ -15,7 +15,14 @@ import {
   readEventDraft,
   type EventDraftInput,
 } from "@/lib/event-draft";
-import { buildEventEditView, planEventEdit } from "@/lib/event-edit";
+import {
+  buildEventEditView,
+  editedSlotConfig,
+  markedAnswerKeys,
+  planEventEdit,
+  slotsAddedByEdit,
+} from "@/lib/event-edit";
+import { generateSlotKeys } from "@/lib/slots";
 import { isPublicId } from "@/lib/public-id";
 import { revalidateEventShare } from "@/lib/revalidate-event-share";
 import { organizerKeyMatches } from "@/lib/secrets";
@@ -57,7 +64,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .where(eq(availabilities.eventId, id));
 
     return NextResponse.json(
-      buildEventEditView(event, rows.length, rows.some((row) => answerHasMaybe(row.slots))),
+      buildEventEditView(
+        event,
+        rows.length,
+        rows.some((row) => answerHasMaybe(row.slots)),
+        rows.map((row) => markedAnswerKeys(row.slots)),
+      ),
     );
   } catch (error) {
     console.error("load event edit failed", error);
@@ -68,10 +80,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
 /**
  * Save organizer changes onto the existing event id.
  *
- * A body with only `title` updates the name even after answers arrive.
- * A full settings body rewrites the grid only when nobody has answered.
- * Answers that would no longer match a slot are not deleted; the save is
- * rejected with `answers_exist` instead.
+ * A body with only `title` updates the name.
+ * A full settings body may change dates, hours, and slot length after answers
+ * exist. Availability rows are not updated or deleted. Marks whose slot leaves
+ * the grid stay stored and show again if that slot comes back.
  *
  * @example PATCH /api/events/[id]/edit { "key": "...", "title": "Dinner" }
  */
@@ -104,7 +116,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const answerCount = rows.length;
     const hadExistingMaybe = rows.some((row) => answerHasMaybe(row.slots));
 
-    // Title-only is the path once answers exist. The maybe switch still saves.
+    // A body with no dates still updates the title and the maybe switch.
     if (isTitleOnlyEdit(body)) {
       const title = body.title?.replace(/[\u0000-\u001f\u007f]/g, "").trim() ?? "";
       if (!title) {
@@ -147,26 +159,39 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: read.error }, { status: 400 });
     }
 
-    const planned = planEventEdit({
+    const { plan } = planEventEdit({
       current: event,
       draft: read.draft,
       answerCount,
       confirmedSlot: event.confirmedSlot ?? null,
     });
-    if (!planned.ok) {
-      return NextResponse.json({ error: planned.error }, { status: 409 });
-    }
-
-    const { plan } = planned;
-    const { allowMaybe, ...columns } = plan.draft;
+    const { allowMaybe } = plan.draft;
     if (plan.structural) {
-      // Post-create adds and removals belong to the old grid. The new settings replace them.
+      // New dates and hours replace the old grid. Answer rows stay.
+      // Clocks that were not visible before stay unanswered for earlier people.
+      const grid = editedSlotConfig(event, plan.draft);
+      const added = slotsAddedByEdit(
+        generateSlotKeys(event),
+        plan.slotKeys,
+        new Date().toISOString(),
+      );
       await db
         .update(events)
         .set({
-          ...columns,
+          title: plan.title,
+          organizerTimezone: grid.organizerTimezone,
+          dateMode: plan.draft.dateMode,
+          rangeStart: grid.rangeStart ?? null,
+          rangeEnd: grid.rangeEnd ?? null,
+          specificDays: grid.specificDays ?? null,
+          specificDatetimes: grid.specificDatetimes ?? null,
+          timeStart: grid.timeStart,
+          timeEnd: grid.timeEnd,
+          slotDurationMinutes: grid.slotDurationMinutes ?? null,
+          timeStartMinutes: grid.timeStartMinutes ?? null,
+          timeEndMinutes: grid.timeEndMinutes ?? null,
           allowMaybe: allowMaybe ? 1 : 0,
-          addedSlots: null,
+          addedSlots: added.length > 0 ? JSON.stringify(added) : null,
           removedSlots: null,
           confirmedSlot: plan.confirmedSlot,
         })

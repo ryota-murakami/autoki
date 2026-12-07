@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/coverage";
-import { BASELINE_EVENT_ID, BASELINE_ORGANIZER_KEY } from "./fixtures/baseline";
+import { BASELINE_EVENT_ID } from "./fixtures/baseline";
 
 const FUTURE = {
   title: "[test] API edges",
@@ -153,40 +153,119 @@ test("availability rejects a blank name and updates the same answer", async ({ r
   expect(await tooLong.json()).toMatchObject({ error: "name_too_long" });
 });
 
-test("edit refuses a grid change after someone has answered", async ({ request }) => {
-  // Arrange — the seeded event already has answers
-  const view = await request.get(
-    `/api/events/${BASELINE_EVENT_ID}/edit?key=${BASELINE_ORGANIZER_KEY}&internal=1`,
-  );
-  const wrong = await request.get(
-    `/api/events/${BASELINE_EVENT_ID}/edit?key=wrong-key&internal=1`,
-  );
-
-  // Act — a new range would drop the stored answers
-  const blocked = await request.patch(
-    `/api/events/${BASELINE_EVENT_ID}/edit?internal=1`,
+test("edit keeps stored answers when the hours change and still checks the organizer key", async ({
+  request,
+}) => {
+  // Arrange
+  const created = await request.post(
+    "/api/events?internal=1",
     post(
       {
-        key: BASELINE_ORGANIZER_KEY,
-        title: "[test] 前提の打ち合わせ",
+        title: "[test] 回答を残して時間をずらす",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "range",
         rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-21",
-        timeStartMinutes: 10 * 60,
-        timeEndMinutes: 12 * 60,
+        rangeEnd: "2026-12-20",
+        timeStartMinutes: 17 * 60,
+        timeEndMinutes: 18 * 60,
         slotDurationMinutes: 60,
-        allowMaybe: true,
       },
       "203.0.113.48",
     ),
   );
+  expect(created.status()).toBe(200);
+  const event = (await created.json()) as { id: string; organizerKey: string };
+  const yesKey = "2026-12-20T17:00";
+  const answered = await request.post(
+    `/api/events/${event.id}/availability?internal=1`,
+    post(
+      { displayName: "田中", answers: { [yesKey]: "yes" }, answersVersion: 3 },
+      "203.0.113.58",
+    ),
+  );
+  expect(answered.status()).toBe(200);
+  const saved = (await answered.json()) as { id: string };
 
-  // Assert
-  expect(view.status()).toBe(200);
+  // Act — 18:00 replaces 17:00. A wrong key must not write.
+  const wrong = await request.patch(
+    `/api/events/${event.id}/edit?internal=1`,
+    post(
+      {
+        key: "not-the-key",
+        title: "[test] 回答を残して時間をずらす",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        rangeStart: "2026-12-20",
+        rangeEnd: "2026-12-20",
+        timeStartMinutes: 18 * 60,
+        timeEndMinutes: 19 * 60,
+        slotDurationMinutes: 60,
+      },
+      "203.0.113.59",
+    ),
+  );
+  const shifted = await request.patch(
+    `/api/events/${event.id}/edit?internal=1`,
+    post(
+      {
+        key: event.organizerKey,
+        title: "[test] 回答を残して時間をずらす",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        rangeStart: "2026-12-20",
+        rangeEnd: "2026-12-21",
+        timeStartMinutes: 18 * 60,
+        timeEndMinutes: 19 * 60,
+        slotDurationMinutes: 60,
+      },
+      "203.0.113.60",
+    ),
+  );
+  const loaded = await request.get(
+    `/api/events/${event.id}/availability?answerId=${saved.id}&internal=1`,
+  );
+  const grid = await request.get(`/api/events/${event.id}?internal=1`);
+  const restored = await request.patch(
+    `/api/events/${event.id}/edit?internal=1`,
+    post(
+      {
+        key: event.organizerKey,
+        title: "[test] 回答を残して時間をずらす",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "range",
+        rangeStart: "2026-12-20",
+        rangeEnd: "2026-12-20",
+        timeStartMinutes: 17 * 60,
+        timeEndMinutes: 18 * 60,
+        slotDurationMinutes: 60,
+      },
+      "203.0.113.61",
+    ),
+  );
+  const back = await request.get(`/api/events/${event.id}?internal=1`);
+
+  // Assert — the yes stays in the database, leaves the grid, then comes back
   expect(wrong.status()).toBe(403);
-  expect(blocked.status()).toBe(409);
-  expect(await blocked.json()).toMatchObject({ error: "answers_exist" });
+  expect(shifted.status()).toBe(200);
+  expect(await shifted.json()).toMatchObject({ structural: true });
+  expect(loaded.status()).toBe(200);
+  const hidden = (await loaded.json()) as { displayName: string; answers: Record<string, string> };
+  expect(hidden.displayName).toBe("田中");
+  expect(hidden.answers[yesKey]).toBeUndefined();
+  expect(hidden.answers["2026-12-20T18:00"]).toBe("unanswered");
+  const shiftedGrid = (await grid.json()) as { slotKeys: string[] };
+  expect(shiftedGrid.slotKeys).not.toContain(yesKey);
+  expect(shiftedGrid.slotKeys).toContain("2026-12-20T18:00");
+  expect(shiftedGrid.slotKeys).toContain("2026-12-21T18:00");
+  expect(restored.status()).toBe(200);
+  const restoredGrid = (await back.json()) as { slotKeys: string[] };
+  expect(restoredGrid.slotKeys).toContain(yesKey);
+  const shown = await request.get(
+    `/api/events/${event.id}/availability?answerId=${saved.id}&internal=1`,
+  );
+  expect(await shown.json()).toMatchObject({
+    answers: { [yesKey]: "yes" },
+  });
 });
 
 test("ics download rejects a range the event does not have", async ({ request }) => {

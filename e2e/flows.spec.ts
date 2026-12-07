@@ -33,6 +33,25 @@ function internal(path: string): string {
   return `${path}${join}internal=1`;
 }
 
+/**
+ * JSON POST with a distinct client address.
+ *
+ * The edit and answer routes rate-limit per IP, so each spec uses its own.
+ *
+ * @param body - JSON body.
+ * @param ip - Client address for this call.
+ * @returns Playwright request options.
+ */
+function post(body: unknown, ip: string) {
+  return {
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": ip,
+    },
+    data: body,
+  };
+}
+
 test("shows a title error, then the timezone, date modes, and maybe switch", async ({ page }) => {
   // Arrange
   await page.goto(internal("/create"));
@@ -298,6 +317,95 @@ test("settings screen refuses a missing key and a wrong key", async ({ page }) =
   await page.goto(internal(`/e/${EDIT_EVENT_ID}/edit?key=not-the-key`));
   await expect(page.getByText("結果を表示する権限がありません", { exact: true })).toBeVisible();
   await expect(page.getByLabel("イベント名")).toHaveCount(0);
+});
+
+test("asks before a time change hides answers, then the yes returns when the hour comes back", async ({
+  page,
+  request,
+}) => {
+  // Arrange — one future hour, one yes, so shifting the window hides that mark
+  const created = await request.post(
+    "/api/events?internal=1",
+    post(
+      {
+        title: "[test] 回答のあとに時間をずらす",
+        dateMode: "range",
+        rangeStart: "2026-12-20",
+        rangeEnd: "2026-12-20",
+        timeStartMinutes: 17 * 60,
+        timeEndMinutes: 18 * 60,
+        slotDurationMinutes: 60,
+        organizerTimezone: "Asia/Tokyo",
+      },
+      "203.0.113.70",
+    ),
+  );
+  const event = (await created.json()) as { id: string; organizerKey: string };
+  const yesKey = "2026-12-20T17:00";
+  const answered = await request.post(
+    `/api/events/${event.id}/availability?internal=1`,
+    post(
+      { displayName: "田中", answers: { [yesKey]: "yes" }, answersVersion: 3 },
+      "203.0.113.71",
+    ),
+  );
+  const saved = (await answered.json()) as { id: string };
+
+  // Act — the hour select stays usable, and saving asks before anything is written
+  await page.goto(internal(`/e/${event.id}/edit?key=${event.organizerKey}`));
+  await expect(page.locator("#timeStart")).toBeEnabled();
+  await expect(page.locator("#timeStart option[value='1050']")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "30分", exact: true })).toBeEnabled();
+  await expect(
+    page.getByText("日付・時間帯・枠の長さを変えて保存すると、このページで足したり外したりした候補はいったん戻ります。"),
+  ).toHaveCount(0);
+  await page.locator("#timeStart").selectOption(String(18 * 60));
+  await expect(page.locator("#timeEnd")).toHaveValue(String(19 * 60));
+  await page.locator("#create-event-form").getByRole("button", { name: "この内容で保存", exact: true }).click();
+
+  // Assert — one person, one slot, and cancel leaves the yes on the page
+  const dialog = page.locator("[data-hide-answers-confirm]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("1人・1枠の回答は表示されなくなります")).toBeVisible();
+  await dialog.getByRole("button", { name: "キャンセル", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Act / Assert — the same warning exists in English and Korean
+  await page.goto(internal(`/en/e/${event.id}/edit?key=${event.organizerKey}`));
+  await expect(page.locator("#timeStart")).toBeEnabled();
+  await expect(page.getByText("People have already answered", { exact: false })).toBeVisible();
+  await page.locator("#timeStart").selectOption(String(18 * 60));
+  await page.locator("#create-event-form").getByRole("button", { name: "Save these settings", exact: true }).click();
+  await expect(page.getByText("1 people, 1 slots will be hidden")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await page.goto(internal(`/ko/e/${event.id}/edit?key=${event.organizerKey}`));
+  await expect(page.locator("#timeStart")).toBeEnabled();
+  await expect(page.getByText("이미 답이 있습니다", { exact: false })).toBeVisible();
+  await page.locator("#timeStart").selectOption(String(18 * 60));
+  await page.locator("#create-event-form").getByRole("button", { name: "이 설정 저장", exact: true }).click();
+  await expect(page.getByText("1명 · 1칸의 답이 보이지 않게 됩니다")).toBeVisible();
+  await page.getByRole("button", { name: "취소", exact: true }).click();
+
+  // Act — confirm the hide, then move the window back onto the stored yes
+  await page.goto(internal(`/e/${event.id}/edit?key=${event.organizerKey}`));
+  await page.locator("#timeStart").selectOption(String(18 * 60));
+  await page.locator("#create-event-form").getByRole("button", { name: "この内容で保存", exact: true }).click();
+  await page.getByRole("button", { name: "このまま保存", exact: true }).click();
+  await expect(page.getByText("保存しました。共有リンクはそのままです。")).toBeVisible();
+
+  await page.goto(internal(`/e/${event.id}/edit?key=${event.organizerKey}`));
+  await page.locator("#timeStart").selectOption(String(17 * 60));
+  await page.locator("#timeEnd").selectOption(String(18 * 60));
+  await page.locator("#create-event-form").getByRole("button", { name: "この内容で保存", exact: true }).click();
+  await expect(page.getByText("保存しました。共有リンクはそのままです。")).toBeVisible();
+
+  // Assert — the row was never deleted, so the original hour shows ○ again
+  const answer = await request.get(
+    `/api/events/${event.id}/availability?answerId=${saved.id}&internal=1`,
+  );
+  const body = (await answer.json()) as { answers: Record<string, string> };
+  expect(body.answers[yesKey]).toBe("yes");
 });
 
 test("copies the share link from the results page", async ({ page, context }) => {

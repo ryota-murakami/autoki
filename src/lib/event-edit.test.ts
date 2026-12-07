@@ -3,7 +3,15 @@ import { describe, it } from "vitest";
 import { buildCandidatePreview } from "./candidate-preview";
 import { slotIntervalUtc } from "./calendar";
 import { isTitleOnlyEdit, readEventDraft } from "./event-draft";
-import { buildEventEditView, eventSettingsSignature, planEventEdit } from "./event-edit";
+import {
+  buildEventEditView,
+  editedSlotConfig,
+  eventSettingsSignature,
+  hiddenAnswerImpact,
+  markedAnswerKeys,
+  planEventEdit,
+  slotsAddedByEdit,
+} from "./event-edit";
 import { planAddSlotKeys, slotKeysForDays } from "./slot-edits";
 import { addedAtForSlots, generateSlotKeys, hydrateStoredAnswers, type EventSlotConfig } from "./slots";
 
@@ -91,7 +99,7 @@ describe("organizer edit", () => {
     assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
   });
 
-  it("refuses a longer date range once someone has answered", () => {
+  it("keeps answered clocks when the date range grows after answers exist", () => {
     // Arrange
     const current = rangeEvent();
     const read = readEventDraft({ ...rangeBody, rangeEnd: "2026-11-13" }, NOW);
@@ -105,9 +113,53 @@ describe("organizer edit", () => {
       answerCount: 1,
       confirmedSlot: null,
     });
+    const impact = hiddenAnswerImpact({
+      marks: [["2026-11-02T10:00"]],
+      currentKeys: generateSlotKeys(current),
+      nextKeys: plan.ok ? plan.plan.slotKeys : [],
+    });
 
-    // Assert
-    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
+    // Assert — the original morning stays, and the new Friday is added
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-13T10:00"), true);
+    assert.deepEqual(impact, { people: 0, slots: 0 });
+  });
+
+  it("hides only the clocks that leave a shorter window and keeps the rest", () => {
+    // Arrange
+    const current = rangeEvent();
+    const read = readEventDraft({ ...rangeBody, timeStartMinutes: 11 * 60 }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 2,
+      confirmedSlot: "2026-11-02T10:00",
+    });
+    const impact = hiddenAnswerImpact({
+      marks: [
+        ["2026-11-02T10:00", "2026-11-02T11:00"],
+        ["2026-11-02T10:30"],
+      ],
+      currentKeys: generateSlotKeys(current),
+      nextKeys: plan.ok ? plan.plan.slotKeys : [],
+    });
+
+    // Assert — 10:00 and 10:30 leave; 11:00 stays, so the confirmation is cleared
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), false);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:30"), false);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T11:00"), true);
+    assert.equal(plan.plan.confirmedCleared, true);
+    assert.equal(plan.plan.confirmedSlot, null);
+    assert.deepEqual(impact, { people: 2, slots: 2 });
   });
 
   it("replaces the date range on the same event when nobody has answered", () => {
@@ -195,8 +247,43 @@ describe("organizer edit", () => {
     assert.equal(plan.plan.confirmedSlot, null);
   });
 
-  it("keeps a legacy hourly grid distinct from a minute rewrite when answers exist", () => {
-    // Arrange — pre-migration rows store T09 keys and null minute columns.
+  it("keeps a legacy hourly key when the window stays on the hour after answers exist", () => {
+    // Arrange — pre-migration rows store T10 keys and null minute columns.
+    const current = rangeEvent({
+      slotDurationMinutes: null,
+      timeStartMinutes: null,
+      timeEndMinutes: null,
+      timeStart: 10,
+      timeEnd: 12,
+    });
+    const read = readEventDraft(
+      { ...rangeBody, timeStartMinutes: 11 * 60, timeEndMinutes: 13 * 60, slotDurationMinutes: 60 },
+      NOW,
+    );
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 2,
+      confirmedSlot: "2026-11-02T11",
+    });
+
+    // Assert — 11:00 stays `T11`, so the stored yes still matches without a rewrite
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T11"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T12"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10"), false);
+    assert.equal(plan.plan.slotKeys.some((key) => key.includes(":")), false);
+    assert.equal(plan.plan.confirmedCleared, false);
+    assert.equal(plan.plan.confirmedSlot, "2026-11-02T11");
+  });
+
+  it("points a legacy confirmation at the minute key when the slot length changes", () => {
+    // Arrange
     const current = rangeEvent({
       slotDurationMinutes: null,
       timeStartMinutes: null,
@@ -215,9 +302,20 @@ describe("organizer edit", () => {
       answerCount: 2,
       confirmedSlot: "2026-11-02T10",
     });
+    const impact = hiddenAnswerImpact({
+      marks: [["2026-11-02T10"]],
+      currentKeys: generateSlotKeys(current),
+      nextKeys: plan.ok ? plan.plan.slotKeys : [],
+    });
 
-    // Assert — rewriting T10 into T10:00 would stop matching stored answers.
-    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
+    // Assert — 10:00 is still on the grid, so the yes is not a hidden answer
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.confirmedCleared, false);
+    assert.equal(plan.plan.confirmedSlot, "2026-11-02T10:00");
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:30"), true);
+    assert.deepEqual(impact, { people: 0, slots: 0 });
   });
 
   it("reopens a saved range as the same settings the form would send back", () => {
@@ -317,7 +415,7 @@ describe("organizer edit", () => {
     );
   });
 
-  it("refuses to add a day once someone has answered", () => {
+  it("adds a specific day after answers exist and keeps the original day", () => {
     // Arrange
     const current = rangeEvent({
       dateMode: "specific",
@@ -348,8 +446,112 @@ describe("organizer edit", () => {
       confirmedSlot: null,
     });
 
-    // Assert — stored answers stay on the original keys
-    assert.deepEqual(plan, { ok: false, error: "answers_exist" });
+    // Assert — stored answers stay on the original keys, and Wednesday is new
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-04T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-03T10:00"), false);
+  });
+});
+
+describe("answers that would leave the grid", () => {
+  it("counts people and slots that leave, and treats T17 and T17:00 as one clock", () => {
+    // Arrange / Act
+    const impact = hiddenAnswerImpact({
+      marks: [
+        ["2026-11-02T17:00", "2026-11-02T18:00"],
+        ["2026-11-02T17"],
+        ["2026-11-01T17:00"],
+        [],
+      ],
+      currentKeys: ["2026-11-02T17:00", "2026-11-02T18:00"],
+      nextKeys: ["2026-11-02T18:00"],
+    });
+    const odd = hiddenAnswerImpact({
+      marks: [["2026-11-02Tx"]],
+      currentKeys: ["2026-11-02Tx"],
+      nextKeys: [],
+    });
+    const marks = markedAnswerKeys(
+      '{"2026-11-02T10:00":"yes","2026-11-02T11:00":"unanswered","2026-11-02T12:00":"no"}',
+    );
+
+    // Assert — two people lose 17:00; the day that is already hidden does not count
+    assert.deepEqual(impact, { people: 2, slots: 1 });
+    assert.deepEqual(odd, { people: 1, slots: 1 });
+    assert.deepEqual(marks, ["2026-11-02T10:00", "2026-11-02T12:00"]);
+    assert.deepEqual(
+      slotsAddedByEdit(
+        ["2026-11-02T17", "2026-11-02T18:00"],
+        ["2026-11-02T17:00", "2026-11-02T19:00"],
+        "2026-12-07T00:00:00.000Z",
+      ),
+      [{ slotKey: "2026-11-02T19:00", addedAt: "2026-12-07T00:00:00.000Z" }],
+    );
+    assert.deepEqual(
+      slotsAddedByEdit(["2026-11-02T10:00"], ["2026-11-02T10:00"], "2026-12-07T00:00:00.000Z"),
+      [],
+    );
+  });
+
+  it("keeps a whole-hour legacy grid and reads hour columns when minutes are absent", () => {
+    // Arrange — a pre-migration row, a 60-minute hour window, and a datetime draft
+    const legacy = rangeEvent({
+      slotDurationMinutes: null,
+      timeStartMinutes: null,
+      timeEndMinutes: null,
+    });
+    const hourly = readEventDraft(
+      {
+        ...rangeBody,
+        slotDurationMinutes: 60,
+        timeStartMinutes: 10 * 60,
+        timeEndMinutes: 12 * 60,
+      },
+      NOW,
+    );
+    const clocks = readEventDraft(
+      {
+        title: "日時",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "datetimes",
+        specificDatetimes: ["2026-11-02T10:00"],
+        slotDurationMinutes: 60,
+      },
+      NOW,
+    );
+    assert.equal(hourly.ok, true);
+    assert.equal(clocks.ok, true);
+    if (!hourly.ok || !clocks.ok) return;
+
+    // Act
+    const kept = editedSlotConfig(legacy, hourly.draft);
+    const fromHours = editedSlotConfig(legacy, clocks.draft);
+
+    // Assert — hour-aligned 60 minutes stay on THH; a datetime draft has no minute columns
+    assert.equal(kept.slotDurationMinutes, null);
+    assert.equal(kept.timeStartMinutes, null);
+    assert.equal(kept.timeEndMinutes, null);
+    assert.equal(kept.timeStart, 10);
+    assert.equal(kept.timeEnd, 12);
+    assert.equal(fromHours.timeStartMinutes, null);
+    assert.equal(fromHours.timeEndMinutes, null);
+    assert.equal(fromHours.rangeStart, null);
+  });
+
+  it("reopens the edit form with the marks the warning needs", () => {
+    // Arrange / Act
+    const view = buildEventEditView(
+      { ...rangeEvent(), title: "火曜の打ち合わせ" },
+      1,
+      false,
+      [["2026-11-02T10:00"]],
+    );
+
+    // Assert
+    assert.deepEqual(view.answerMarks, [["2026-11-02T10:00"]]);
+    assert.equal(view.answerCount, 1);
   });
 });
 
@@ -491,7 +693,7 @@ describe("answers across a daylight-saving edit", () => {
     if (!read.ok) return;
 
     // Act — a full settings save must not rebuild answers, and adding the far day must not move them
-    const blocked = planEventEdit({
+    const planned = planEventEdit({
       current,
       draft: read.draft,
       answerCount: 2,
@@ -516,7 +718,10 @@ describe("answers across a daylight-saving edit", () => {
     );
 
     // Assert — the yes stays on its original instant, not the next hour or the new day
-    assert.deepEqual(blocked, { ok: false, error: "answers_exist" });
+    assert.equal(planned.ok, true);
+    if (!planned.ok) return;
+    assert.equal(planned.plan.slotKeys.includes(yesKey), true);
+    assert.equal(planned.plan.slotKeys.includes(`${input.afterDay}T09:00`), true);
     assert.equal(hydrated[yesKey], "yes");
     assert.equal(hydrated[maybeKey], "maybe");
     assert.equal(hydrated[`${input.afterDay}T09:00`], "unanswered");

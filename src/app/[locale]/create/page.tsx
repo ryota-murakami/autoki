@@ -33,7 +33,11 @@ import {
 } from "@/lib/create-prefill";
 import { isParticipantCreateWelcome } from "@/lib/share-links";
 import { readEventDraft } from "@/lib/event-draft";
-import { eventSettingsSignature, type EventEditView } from "@/lib/event-edit";
+import {
+  hiddenAnswerImpact,
+  previewEditGrid,
+  type EventEditView,
+} from "@/lib/event-edit";
 import { resolveOccasionTemplate } from "@/lib/occasions/dates";
 import { templateQuickStart } from "@/lib/template-chips";
 import {
@@ -441,6 +445,11 @@ function CreateEventFormBody({
     () => (edit ? edit.allowMaybe : copiedSeed?.allowMaybe !== false),
   );
   const [maybeConfirmOpen, setMaybeConfirmOpen] = useState(false);
+  const [hideConfirm, setHideConfirm] = useState<{
+    people: number;
+    slots: number;
+    body: Record<string, unknown>;
+  } | null>(null);
   const maybeTurnOffRef = useRef<HTMLButtonElement>(null);
   // State alone misses a second click before the button paints disabled.
   const inFlightRef = useRef(false);
@@ -558,9 +567,10 @@ function CreateEventFormBody({
     );
   };
 
-  const locked = (edit?.answerCount ?? 0) > 0;
-  // Answers lock the date controls. The candidate editor is then the only list, and it reloads itself.
-  const slotEditorOnly = edit != null && locked && intent === "schedule";
+  const answersPresent = (edit?.answerCount ?? 0) > 0;
+  // 出欠 with answers stays title-only. A schedule poll can still move dates and hours.
+  const fixedLocked = Boolean(edit) && answersPresent && intent === "fixed";
+  const showSlotEditor = Boolean(edit) && answersPresent && intent === "schedule";
 
   useEffect(() => {
     if (!maybeConfirmOpen) return;
@@ -742,8 +752,8 @@ function CreateEventFormBody({
       return;
     }
 
-    // Answers stay attached to the current slot keys. Title and the maybe switch stay writable.
-    if (edit && locked) {
+    // 出欠 keeps the blocks. Title and the maybe switch are the writable fields.
+    if (edit && fixedLocked) {
       await commit({ title, ...maybeField });
       return;
     }
@@ -828,7 +838,7 @@ function CreateEventFormBody({
       return;
     }
 
-    await commit({
+    const scheduleBody = {
       title,
       organizerTimezone: timezone,
       dateMode,
@@ -840,7 +850,30 @@ function CreateEventFormBody({
       timeEndMinutes: dateMode === "datetimes" ? undefined : timeEndMinutes,
       slotDurationMinutes: slotDuration,
       ...maybeField,
-    });
+    };
+
+    // Ask only when a visible yes, maybe, or no would leave the grid. The rows stay stored.
+    if (edit && answersPresent) {
+      const readForHide = readEventDraft(scheduleBody, new Date());
+      if (!readForHide.ok) {
+        rejectCreate(readForHide.error);
+        return;
+      }
+      const preview = previewEditGrid(edit.current, readForHide.draft);
+      if (preview.structural) {
+        const impact = hiddenAnswerImpact({
+          marks: edit.answerMarks,
+          currentKeys: edit.slotKeys,
+          nextKeys: preview.slotKeys,
+        });
+        if (impact.slots > 0) {
+          setHideConfirm({ people: impact.people, slots: impact.slots, body: scheduleBody });
+          return;
+        }
+      }
+    }
+
+    await commit(scheduleBody);
   };
 
   const previewModel = useMemo(() => {
@@ -882,13 +915,14 @@ function CreateEventFormBody({
       return { error: read.error, keys: [] as string[] };
     }
     // Unchanged settings keep candidates that were added or removed later.
-    const structural = edit
-      ? eventSettingsSignature(edit.current) !== eventSettingsSignature(read.draft)
-      : true;
+    if (!edit) {
+      return { error: null as string | null, keys: read.slotKeys, structural: true };
+    }
+    const preview = previewEditGrid(edit.current, read.draft);
     return {
       error: null as string | null,
-      keys: edit && !structural ? edit.slotKeys : read.slotKeys,
-      structural,
+      keys: preview.slotKeys,
+      structural: preview.structural,
     };
   }, [
     dateMode,
@@ -937,7 +971,7 @@ function CreateEventFormBody({
       ? t.create.edit.saving
       : t.create.form.submitting
     : edit
-      ? locked && intent === "fixed"
+      ? fixedLocked
         ? t.create.edit.saveTitle
         : t.create.edit.save
       : t.create.form.submit;
@@ -985,13 +1019,21 @@ function CreateEventFormBody({
               {copiedSeed ? t.growth.participantWelcomeCopied : t.growth.participantWelcome}
             </p>
           ) : null}
-          {edit && !locked && previewModel.structural ? (
+          {edit && answersPresent ? (
+            <p
+              data-edit-answers-note=""
+              className="text-sm leading-6 text-slate-600 dark:text-slate-300"
+            >
+              {fixedLocked ? t.create.edit.lockedFixed : t.create.edit.locked}
+            </p>
+          ) : null}
+          {edit && previewModel.structural && !fixedLocked ? (
             <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
               {t.create.edit.resetHint}
             </p>
           ) : null}
           <fieldset
-            disabled={locked}
+            disabled={answersPresent}
             className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
           >
           <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2">
@@ -1049,28 +1091,15 @@ function CreateEventFormBody({
             ) : null}
           </div>
 
-          {slotEditorOnly && edit ? (
-            <div
-              onKeyDown={(event) => {
-                // Enter in a date field must add a time, not save the title.
-                if (event.key !== "Enter") return;
-                if (event.target instanceof HTMLButtonElement) return;
-                event.preventDefault();
-              }}
-            >
-              <EditCandidates
-                eventId={edit.eventId}
-                organizerKey={edit.organizerKey}
-                embedded
-              />
-            </div>
-          ) : (
           <>
           <fieldset
-            disabled={locked}
+            disabled={fixedLocked}
             className="m-0 min-w-0 space-y-6 border-0 p-0 disabled:opacity-60"
           >
-          <div className="space-y-2">
+          <fieldset
+            disabled={answersPresent}
+            className="m-0 min-w-0 space-y-2 border-0 p-0 disabled:opacity-60"
+          >
             {timezoneOpen ? (
               <>
                 <div className="flex items-center justify-between gap-3">
@@ -1125,7 +1154,7 @@ function CreateEventFormBody({
                 </button>
               </div>
             )}
-          </div>
+          </fieldset>
 
           {intent === "schedule" ? (
           <>
@@ -1540,9 +1569,9 @@ function CreateEventFormBody({
           <CandidateGridPreview
             lead={
               edit
-                ? locked
-                  ? t.create.edit.previewCurrent
-                  : t.create.edit.previewLead
+                ? previewModel.structural
+                  ? t.create.edit.previewLead
+                  : t.create.edit.previewCurrent
                 : t.create.form.previewLead
             }
             error={
@@ -1566,8 +1595,23 @@ function CreateEventFormBody({
             }
             durationMinutes={intent === "fixed" ? undefined : slotDuration}
           />
+          {showSlotEditor && edit ? (
+            <div
+              onKeyDown={(event) => {
+                // Enter in a date field must add a time, not save the title.
+                if (event.key !== "Enter") return;
+                if (event.target instanceof HTMLButtonElement) return;
+                event.preventDefault();
+              }}
+            >
+              <EditCandidates
+                eventId={edit.eventId}
+                organizerKey={edit.organizerKey}
+                embedded
+              />
+            </div>
+          ) : null}
           </>
-          )}
 
           {intent === "schedule" ? (
             <>
@@ -1616,6 +1660,58 @@ function CreateEventFormBody({
                 onCheckedChange={requestAllowMaybe}
               />
             </>
+          ) : null}
+
+          {hideConfirm ? (
+            <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-4 sm:items-center">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="hide-answers-title"
+                data-hide-answers-confirm=""
+                className="w-full max-w-md rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 shadow-lg dark:border-amber-800 dark:bg-amber-950"
+              >
+                <p
+                  id="hide-answers-title"
+                  className="text-sm leading-6 text-amber-950 dark:text-amber-50"
+                >
+                  {fmt(t.create.edit.hideAnswersConfirm, {
+                    people: hideConfirm.people,
+                    slots: hideConfirm.slots,
+                  })}
+                </p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    autoFocus
+                    onClick={() => setHideConfirm(null)}
+                  >
+                    {t.create.edit.hideAnswersCancel}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const pending = hideConfirm.body;
+                      setHideConfirm(null);
+                      void (async () => {
+                        try {
+                          const saved = await saveEvent(pending);
+                          // Failure re-enables. Success stays pending until the next page opens.
+                          if (!saved) setLoading(false);
+                        } catch {
+                          inFlightRef.current = false;
+                          setLoading(false);
+                          setError(t.create.errors.generic);
+                        }
+                      })();
+                    }}
+                  >
+                    {t.create.edit.hideAnswersSave}
+                  </Button>
+                </div>
+              </div>
+            </div>
           ) : null}
 
           <div ref={submitAnchorRef} className="space-y-3">

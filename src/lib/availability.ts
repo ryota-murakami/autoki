@@ -274,8 +274,35 @@ export function normalizeSubmitAnswers(body: {
  * @param slotKey - Organizer slot key.
  * @returns `1` yes, `0.5` maybe, `0` no / unanswered / absent.
  */
+/**
+ * Read one person's mark, treating `T17` and `T17:00` as the same clock.
+ *
+ * Results and the answer form call this so a legacy hourly yes still shows
+ * after the grid is rewritten with minutes. A `:30` key has no hourly alias.
+ * The stored JSON is not rewritten.
+ *
+ * @param answers - One response, already parsed.
+ * @param slotKey - Candidate key, legacy `THH` or `THH:mm`.
+ * @returns The stored mark, or undefined when this clock was not stored.
+ * @example
+ * ```ts
+ * answerStateAt({ "2026-11-02T17": "yes" }, "2026-11-02T17:00");
+ * ```
+ */
+export function answerStateAt(answers: SlotAnswers, slotKey: string): AnswerState | undefined {
+  const direct = answers[slotKey];
+  if (direct) return direct;
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2})(?::(\d{2}))?$/.exec(slotKey);
+  if (!match) return undefined;
+  const minute = match[3] == null ? 0 : Number(match[3]);
+  // :30 is its own slot. Only a whole hour has two stored spellings.
+  if (minute !== 0) return undefined;
+  const other = match[3] == null ? `${match[1]}T${match[2]}:00` : `${match[1]}T${match[2]}`;
+  return answers[other];
+}
+
 export function scoreAnswer(answers: SlotAnswers, slotKey: string): number {
-  const state = answers[slotKey];
+  const state = answerStateAt(answers, slotKey);
   if (state === "yes") return YES_SCORE;
   if (state === "maybe") return MAYBE_SCORE;
   return 0;

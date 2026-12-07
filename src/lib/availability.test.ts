@@ -47,6 +47,10 @@ describe("parseAvailabilitySlots", () => {
       "2026-10-19T10": "yes",
     });
     assert.equal(scoreAnswer(answers, "2026-10-19T09"), 1);
+    assert.equal(scoreAnswer(answers, "2026-10-19T09:00"), 1);
+    assert.equal(scoreAnswer(answers, "2026-10-19T09:30"), 0);
+    assert.equal(scoreAnswer(answers, "not-a-slot"), 0);
+    assert.equal(scoreAnswer({ "2026-10-19T09:00": "yes" }, "2026-10-19T09"), 1);
   });
 
   it("keeps yes, maybe, no, and unanswered, and drops a value that is not a mark", () => {

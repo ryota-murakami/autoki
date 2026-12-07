@@ -348,6 +348,7 @@ describe("recent copy on the create form", () => {
       timeEndMinutes: 21 * 60,
       slotDurationMinutes: 60,
       answerCount: 0,
+      answerMarks: [] as string[][],
       confirmedSlot: null,
       slotKeys: [] as string[],
       allowMaybe: true,

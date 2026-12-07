@@ -152,6 +152,10 @@ export type Messages = {
       previewLead: string;
       previewCurrent: string;
       confirmedCleared: string;
+      /** Warns before a save hides answered slots. `{people}` and `{slots}`. */
+      hideAnswersConfirm: string;
+      hideAnswersSave: string;
+      hideAnswersCancel: string;
     };
     /** Label above the use-case chips on a blank create form. */
     quickStart: string;
@@ -531,7 +535,7 @@ export const ja: Messages = {
       steps: [
         "まだ回答がなければ、日付も時間も枠の長さも直せます",
         "保存しても、参加者に送ったURLはそのままです",
-        "回答が来たあとは、タイトルと「たぶん」のオンオフ、候補の追加・削除だけです",
+        "回答が来たあとも、日付・時間帯・枠の長さを直せます。外れる回答は確認してから隠れ、データは残ります",
       ],
     },
   },
@@ -598,7 +602,7 @@ export const ja: Messages = {
       subtitle: "共有リンクはそのままです。新しいイベントは作りません。",
       unlocked: "まだ回答がないので、作成したときの設定をすべて直せます。",
       locked:
-        "回答が届いているので、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は直せます。時間の追加と削除は、このページの下でできます。",
+        "回答が届いています。日付・時間帯・枠の長さも直せます。表示が外れる回答は、保存前に確認します。",
       lockedFixed: "回答が届いているので、タイトル以外は変えられません。",
       resetHint:
         "日付・時間帯・枠の長さを変えて保存すると、このページで足したり外したりした候補はいったん戻ります。",
@@ -610,6 +614,10 @@ export const ja: Messages = {
       previewLead: "保存すると、この候補になります",
       previewCurrent: "いま参加者に見えている候補",
       confirmedCleared: "確定していた時間は新しい候補に含まれないため、解除しました。",
+      hideAnswersConfirm:
+        "{people}人・{slots}枠の回答は表示されなくなります。データは残るので、時間を戻せばまた出ます。",
+      hideAnswersSave: "このまま保存",
+      hideAnswersCancel: "キャンセル",
     },
     quickStart: "用途から始める",
     quickStartHint: "選ぶと、日程調整の候補日と時間が入ります。",
@@ -661,8 +669,7 @@ export const ja: Messages = {
       timeInvalid: "終了時間は開始時間より後にしてください",
       windowTooShort: "時間帯が1枠の長さより短いです",
       timesPassed: "今日の時間はすでに過ぎています",
-      answersExist:
-        "回答が届いているため、日付・時間帯・枠の長さは変えられません。タイトルと「たぶん」の設定は保存できます。",
+      answersExist: "日付や時間帯を保存できませんでした。もう一度お試しください。",
       titleTooLong: "イベント名は200文字以内にしてください",
       tooMany: "候補が多すぎます。日付か時間帯を短くしてください。",
       rateLimited: "送信が多すぎます。少し待ってからもう一度お試しください。",
@@ -769,7 +776,7 @@ export const ja: Messages = {
     jumpToCandidates: "候補を追加・削除",
     candidates: {
       title: "候補日時を追加・削除",
-      hint: "同じリンクのまま、候補を足せます。あとから足した時間は、まだ更新していない人には未回答と出ます。枠の長さや期間そのものを変えるのは、回答が来る前なら「設定を直す」です。",
+      hint: "同じリンクのまま、候補を足せます。あとから足した時間は、まだ更新していない人には未回答と出ます。期間や時間帯をまとめて変えるのは上の設定です。",
       date: "日付",
       time: "時刻",
       addSlot: "この時間を追加",
@@ -993,7 +1000,7 @@ export const en = {
       steps: [
         "With no answers yet, you can change dates, hours, and slot length",
         "Saving keeps the URL you already shared",
-        "After someone answers, only the title, the Maybe switch, and add/remove stay open",
+        "After someone answers, dates, hours, and slot length can still change. Hidden answers stay saved",
       ],
     },
   },
@@ -1060,7 +1067,7 @@ export const en = {
       subtitle: "The share link stays the same. This does not create a new event.",
       unlocked: "Nobody has answered yet, so every setting from creation can change.",
       locked:
-        "People have already answered, so dates, hours, and slot length stay as they are. You can still change the title and whether Maybe is allowed. Add or remove times below on this page.",
+        "People have already answered. Dates, hours, and slot length can still change. You'll be asked before an answered time is hidden.",
       lockedFixed: "People have already answered, so only the title can change.",
       resetHint:
         "Saving a new date range, time window, or slot length clears times you added or removed on this page.",
@@ -1072,6 +1079,10 @@ export const en = {
       previewLead: "Saving will use this grid",
       previewCurrent: "Candidates people see now",
       confirmedCleared: "The confirmed time is no longer a candidate, so it was cleared.",
+      hideAnswersConfirm:
+        "{people} people, {slots} slots will be hidden. The answers stay saved and show again if you restore those times.",
+      hideAnswersSave: "Save anyway",
+      hideAnswersCancel: "Cancel",
     },
     quickStart: "Start from a use case",
     quickStartHint: "Choosing one fills in dates and hours on the find-a-time form.",
@@ -1120,8 +1131,7 @@ export const en = {
       timeInvalid: "End time must be after start time",
       windowTooShort: "The time range is shorter than the slot length",
       timesPassed: "Today's times have already passed",
-      answersExist:
-        "People have already answered, so dates, hours, and slot length stay as they are. You can still save the title and the Maybe setting.",
+      answersExist: "Could not save the dates and hours. Please try again.",
       titleTooLong: "Event title must be 200 characters or fewer",
       tooMany: "Too many time slots. Shorten the dates or the time range.",
       rateLimited: "Too many requests. Please wait a moment and try again.",
@@ -1228,7 +1238,7 @@ export const en = {
     jumpToCandidates: "Add or remove times",
     candidates: {
       title: "Add or remove times",
-      hint: "Add times on this same link. People who already answered see a new time as unanswered until they update. Slot length and the date range change from Edit settings, before anyone answers.",
+      hint: "Add times on this same link. People who already answered see a new time as unanswered until they update. Change the date range or hours in the settings above.",
       date: "Date",
       time: "Time",
       addSlot: "Add this time",

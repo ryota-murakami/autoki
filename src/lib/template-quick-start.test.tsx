@@ -194,6 +194,7 @@ describe("create form use-case chips", () => {
       timeEndMinutes: 1080,
       slotDurationMinutes: 60,
       answerCount: 0,
+      answerMarks: [] as string[][],
       confirmedSlot: null,
       slotKeys: [] as string[],
       allowMaybe: true,
