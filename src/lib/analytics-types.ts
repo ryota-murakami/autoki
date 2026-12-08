@@ -23,6 +23,11 @@ export const ANALYTICS_TYPES = [
   "demo_view",
   "demo_complete",
   "cta_click",
+  /**
+   * A click on a language control (header, suggestion banner, or the root 404).
+   * Metadata is `from`, `to`, and `path`. The arrival redirect does not emit this.
+   */
+  "language_switch",
   "calendar_add",
   /** Organizer saved settings on an existing event. Not a new event. */
   "event_edit",

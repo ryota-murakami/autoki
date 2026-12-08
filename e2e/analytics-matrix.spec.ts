@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/coverage";
-import { ANALYTICS_TYPES } from "../src/lib/analytics-types";
+import { ANALYTICS_TYPES, type AnalyticsType } from "../src/lib/analytics-types";
 
 const HUMAN_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -43,7 +43,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     "accept-language": "ja-JP,ja;q=0.9",
     "x-vercel-ip-country": "JP",
   };
-  const metadataByType: Record<string, Record<string, unknown>> = {
+  const metadataByType: Record<AnalyticsType, Record<string, unknown>> = {
     page_view: {
       path: "/blog/e2e-landing",
       ref: "newsletter",
@@ -67,6 +67,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     demo_view: { path: "/demo" },
     demo_complete: { path: "/demo" },
     cta_click: { placement: "answer", path: "/e/e2ePublic01" },
+    language_switch: { from: "ja", to: "ko", path: "/" },
     calendar_add: { type: "google", path: "/e/e2ePublic01/results" },
     event_edit: { path: "/e/e2ePublic01/edit" },
     settings_maybe_toggled: { from: true, to: false, had_existing_maybe: false },

@@ -1,4 +1,5 @@
 import { InternalLink as Link } from "@/components/internal-link";
+import { LocaleJumpLink } from "@/components/locale-jump-link";
 import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
 
@@ -21,18 +22,18 @@ export default function RootNotFound() {
           <Link href="/create" className="text-emerald-700 hover:underline">
             イベントを作成
           </Link>
-          <Link href="/en" hrefLang="en" className="text-emerald-700 hover:underline">
+          <LocaleJumpLink locale="en" href="/en" className="text-emerald-700 hover:underline">
             English
-          </Link>
-          <Link href="/en/create" hrefLang="en" className="text-emerald-700 hover:underline">
+          </LocaleJumpLink>
+          <LocaleJumpLink locale="en" href="/en/create" className="text-emerald-700 hover:underline">
             Create an event
-          </Link>
-          <Link href="/ko" hrefLang="ko" className="text-emerald-700 hover:underline">
+          </LocaleJumpLink>
+          <LocaleJumpLink locale="ko" href="/ko" className="text-emerald-700 hover:underline">
             한국어
-          </Link>
-          <Link href="/ko/create" hrefLang="ko" className="text-emerald-700 hover:underline">
+          </LocaleJumpLink>
+          <LocaleJumpLink locale="ko" href="/ko/create" className="text-emerald-700 hover:underline">
             이벤트 만들기
-          </Link>
+          </LocaleJumpLink>
         </div>
       </div>
     </SiteFrame>

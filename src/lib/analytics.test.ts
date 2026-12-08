@@ -56,6 +56,7 @@ import {
   resolveVisitRef,
   sanitizeAnalyticsMetadata,
   isUntrackedDocumentPath,
+  languageSwitchMetadata,
   sanitizePath,
   sanitizeRef,
   sanitizeUtm,
@@ -88,6 +89,20 @@ describe("sanitizePath", () => {
     assert.equal(path, "/e/abc/results");
     assert.equal(sanitizePath("https://evil.example/"), null);
     assert.equal(sanitizePath("/"), "/");
+  });
+});
+
+describe("language switch metadata", () => {
+  it("stores from, to, and the page path for a language switch", () => {
+    // Arrange / Act — the created URL's key must not be stored
+    const home = languageSwitchMetadata("ja", "ko", "/");
+    const created = languageSwitchMetadata("ko", "ja", "/ko/e/h1BBVoe69P/created?key=secret");
+    const dropped = languageSwitchMetadata("en", "ja", "https://evil.example/");
+
+    // Assert
+    assert.deepEqual(home, { from: "ja", to: "ko", path: "/" });
+    assert.deepEqual(created, { from: "ko", to: "ja", path: "/ko/e/h1BBVoe69P/created" });
+    assert.deepEqual(dropped, { from: "en", to: "ja", path: "/" });
   });
 });
 
@@ -999,6 +1014,40 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[1]?.date, "2026-11-17");
     assert.equal(summary.daily[1]?.shareClicks, 1);
     assert.equal(summary.daily[1]?.confirmShareCopies, 0);
+  });
+
+  it("counts a language switch and leaves an internal click out", () => {
+    // Arrange — the 12/7 trace would have been one of these if the header was clicked
+    const rows = [
+      {
+        type: "language_switch",
+        createdAt: "2026-12-07T07:39:24.000Z",
+        visitorId: "visitor-organizer0001",
+        path: "/",
+        metadata: '{"from":"ja","to":"ko","path":"/"}',
+        internal: 0,
+      },
+      {
+        type: "language_switch",
+        createdAt: "2026-12-07T07:45:08.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/ko/e/h1BBVoe69P/created",
+        metadata: '{"from":"ko","to":"ja","path":"/ko/e/h1BBVoe69P/created"}',
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(isAnalyticsType("language_switch"), true);
+    assert.equal(typeToSummaryKey("language_switch"), "languageSwitches");
+    assert.equal(summary.totals.languageSwitches, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 1);
+    assert.equal(summary.daily[0]?.date, "2026-12-07");
+    assert.equal(summary.daily[0]?.languageSwitches, 1);
   });
 
   it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {

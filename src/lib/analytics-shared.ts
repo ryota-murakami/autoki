@@ -94,6 +94,31 @@ export function sanitizePath(value: unknown): string | null {
 }
 
 /**
+ * Metadata for one language-control click.
+ *
+ * The header switcher, the suggestion banner, and the root 404 pass this to
+ * `trackClientEvent("language_switch")`. A query is stripped so an organizer
+ * key on the page cannot ride along. A path that is not a site path becomes
+ * `/`, which still records `from` and `to`.
+ *
+ * @param from - Locale of the page that held the control.
+ * @param to - Locale the control opens.
+ * @param path - Public path, query allowed.
+ * @returns `from`, `to`, and a stored path.
+ * @example
+ * ```ts
+ * languageSwitchMetadata("ja", "ko", "/");
+ * ```
+ */
+export function languageSwitchMetadata(
+  from: "ja" | "en" | "ko",
+  to: "ja" | "en" | "ko",
+  path: string,
+): { from: "ja" | "en" | "ko"; to: "ja" | "en" | "ko"; path: string } {
+  return { from, to, path: sanitizePath(path) ?? "/" };
+}
+
+/**
  * Documents that must not become page views.
  *
  * `/llms.txt` is the agent overview, not a screen. Event OG images are

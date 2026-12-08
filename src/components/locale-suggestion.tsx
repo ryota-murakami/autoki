@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { InternalLink as Link } from "@/components/internal-link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { languageSwitchMetadata } from "@/lib/analytics-shared";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { browserPrefersKorean, browserPrefersNonJapanese } from "@/lib/i18n/locale-preference";
 import {
   englishSuggestionHref,
@@ -93,6 +95,13 @@ export function LocaleSuggestion({
         <Link
           href={href}
           hrefLang={korean ? "ko" : "en"}
+          onClick={() => {
+            // The banner is a link. It does not write NEXT_LOCALE and it does not redirect on its own.
+            trackClientEvent(
+              "language_switch",
+              languageSwitchMetadata(locale, korean ? "ko" : "en", pathname),
+            );
+          }}
           className="min-w-0 flex-1 text-xs font-medium leading-5 text-emerald-900 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-700 sm:text-sm dark:text-emerald-100 dark:hover:text-white"
         >
           {korean ? "한국어로 보기" : "English version available"} <span aria-hidden="true">→</span>

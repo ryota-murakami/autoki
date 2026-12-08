@@ -19,7 +19,7 @@ import {
  * `ctaClicks`, `engagedVisitors`, `answerSlotPicks`, `answerNameInputs`,
  * `answerSubmitInvalids`, `createTitleInputs`, `createDatePicks`,
  * `createTimeChanges`, `createSubmitInvalids`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
- * `confirmShareCopies`, `shareClicks`,
+ * `confirmShareCopies`, `shareClicks`, `languageSwitches`,
  * `devices`, `languages`, `countries`, and `createsByTemplate` without removing
  * existing fields. `createsByTemplate` groups human `create_event` rows by
  * `metadata.template`. A create with no template is `(none)`.

@@ -84,6 +84,8 @@ export type DailySummary = {
   maybeDisabled: number;
   /** Organizer flipped the たぶん switch (`settings_maybe_toggled`). */
   maybeToggles: number;
+  /** Clicks on a language control (`language_switch`). Not an arrival redirect. */
+  languageSwitches: number;
   total: number;
   /**
    * Visitors whose whole day in the requested time zone was one direct
@@ -375,6 +377,8 @@ export function typeToSummaryKey(
       return "shareClicks";
     case "settings_maybe_toggled":
       return "maybeToggles";
+    case "language_switch":
+      return "languageSwitches";
   }
 }
 
@@ -406,6 +410,7 @@ function emptyDaily(date: string): DailySummary {
     maybeEnabled: 0,
     maybeDisabled: 0,
     maybeToggles: 0,
+    languageSwitches: 0,
     total: 0,
     suspectedCrawler: 0,
   };
@@ -615,6 +620,8 @@ function toBreakdown(
  * `confirmShareCopies` counts `confirm_share_copy` (the decided-time message was copied).
  * `shareClicks` counts `share_click` (the organizer pressed copy, LINE, X, or the
  * device share sheet for the answer link). A `confirm_share_copy` row is not a share click.
+ * `languageSwitches` counts `language_switch` (a click on the header, the
+ * suggestion banner, or a root-404 language link). An arrival redirect is not a row.
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
@@ -793,6 +800,7 @@ export function aggregateAnalytics(
       maybeEnabled: totals.maybeEnabled,
       maybeDisabled: totals.maybeDisabled,
       maybeToggles: totals.maybeToggles,
+      languageSwitches: totals.languageSwitches,
       total: totals.total,
       bots,
       internal,
