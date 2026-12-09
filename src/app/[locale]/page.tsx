@@ -3,8 +3,9 @@ import JapaneseHome from "@/app/_pages/ja/page";
 import KoreanHome from "@/app/_pages/ko/page";
 import { pickLocale } from "@/lib/i18n/locale-gate";
 
-// English flips its seasonal banner the morning after Thanksgiving.
-export const revalidate = 3_600;
+// Seasonal banner and the usage lines. Must match PUBLIC_USAGE_REVALIDATE_SECONDS.
+// Next reads this export statically, so it cannot be an imported binding.
+export const revalidate = 600;
 
 /** `/`, `/en`, and `/ko`. */
 export function generateStaticParams(): Array<{ locale: "ja" | "en" | "ko" }> {

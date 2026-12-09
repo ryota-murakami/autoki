@@ -84,8 +84,8 @@ export const ko = {
     },
   },
   usage: {
-    events: "지금까지 {count}건 이상의 일정 잡기에 사용되었습니다",
-    answers: "지금까지 {count}명 이상이 답변했습니다",
+    events: "지금까지 {count}건의 일정 잡기에 사용되었습니다",
+    answers: "지금까지 {count}명이 답변했습니다",
   },
   demo: {
     badge: "체험",

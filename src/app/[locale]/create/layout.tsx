@@ -7,6 +7,14 @@ import { guardLocale, pickLocale } from "@/lib/i18n/locale-gate";
 import type { Locale } from "@/lib/i18n/messages";
 import { usageProof } from "@/lib/usage-counts";
 
+/**
+ * Same window as {@link usageProof}, so the create line is not stuck at build time.
+ *
+ * A literal on purpose: Next.js only applies a segment config it can read
+ * statically. Keep it equal to `PUBLIC_USAGE_REVALIDATE_SECONDS`.
+ */
+export const revalidate = 600;
+
 /** `/create`, `/en/create`, and `/ko/create`. */
 export function generateStaticParams(): Array<{ locale: "ja" | "en" | "ko" }> {
   return [{ locale: "ja" }, { locale: "en" }, { locale: "ko" }];

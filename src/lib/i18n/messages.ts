@@ -58,8 +58,9 @@ export type Messages = {
     preview: { title: string; when: string; overlap: string };
   };
   /**
-   * Social proof from real rows. `{count}` is already floored to tens.
-   * Home shows both. Create shows events. The answer page shows answers.
+   * Social proof from real rows. `{count}` is the exact total, already
+   * grouped for the locale. Home shows both. Create shows events. The
+   * answer page shows answers.
    */
   usage: {
     events: string;
@@ -465,8 +466,8 @@ export const ja: Messages = {
     },
   },
   usage: {
-    events: "これまでに{count}件以上の予定づくりに使われています",
-    answers: "これまでに{count}人以上が回答しています",
+    events: "これまでに{count}件の予定づくりに使われています",
+    answers: "これまでに{count}人が回答しています",
   },
   demo: {
     badge: "デモ",
@@ -934,8 +935,8 @@ export const en = {
     },
   },
   usage: {
-    events: "Used to plan {count} or more events so far.",
-    answers: "{count} or more people have answered so far.",
+    events: "Used to plan {count} events so far.",
+    answers: "{count} people have answered so far.",
   },
   demo: {
     badge: "Demo",

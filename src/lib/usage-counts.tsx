@@ -3,17 +3,22 @@ import type { ReactNode } from "react";
 import { ensureDb } from "@/lib/db";
 import { formatMessage, getMessages, type Locale } from "@/lib/i18n/messages";
 
-/** Hide the line until the floored total is at least one step of ten. */
-const USAGE_FLOOR = 10;
-
 /**
  * How long a successful tally stays in the Next.js data cache.
  *
  * Home, create, and answer pages all call {@link getPublicUsageCounts}.
- * One hour keeps Turso off the hot path of `/e/[id]`, which revalidates
- * the HTML much sooner. A failed read is not cached: the next render tries again.
+ * Ten minutes keeps Turso off the hot path of `/e/[id]` and still lets the
+ * printed number move with new rows. A failed read is not cached: the next
+ * render tries again.
  */
-export const PUBLIC_USAGE_REVALIDATE_SECONDS = 60 * 60;
+export const PUBLIC_USAGE_REVALIDATE_SECONDS = 10 * 60;
+
+/** `Intl` locale for the grouping separators on each page language. */
+const USAGE_NUMBER_LOCALE: Record<Locale, string> = {
+  ja: "ja-JP",
+  en: "en-US",
+  ko: "ko-KR",
+};
 
 export type PublicUsageCounts = {
   events: number;
@@ -29,7 +34,7 @@ export type UsageKind = "events" | "answers";
  * `[test]` and words such as `latest`, plus `テスト`. An event created as internal traffic (cookie, header, or a
  * loopback referrer on `create_event`) is removed even when the title is
  * ordinary. Answers belong to those events, so they leave with them.
- * Counts are exact. Callers floor them for display.
+ * Counts are exact. The sentence prints that number.
  *
  * @returns Row totals after the exclusions. Throws when the database read fails.
  */
@@ -86,7 +91,7 @@ function isMissingUsageCache(error: unknown): boolean {
 }
 
 /**
- * Public totals, reused for about an hour inside a Next.js render.
+ * Public totals, reused for about ten minutes inside a Next.js render.
  *
  * Home, create, and the answer page call this. A database failure returns
  * null so the page still renders and simply omits the line.
@@ -112,34 +117,37 @@ export async function getPublicUsageCounts(): Promise<PublicUsageCounts | null> 
 }
 
 /**
- * Floor a raw total to the previous ten, or hide it.
+ * The exact total, with the locale's grouping separators.
  *
- * 198 becomes 190. 445 becomes 440. A total under 10
- * becomes null so the page does not say 「0件以上」.
+ * 198 stays `198`. 1234 becomes `1,234` in ja, en, and ko. Zero and a
+ * non-finite value stay hidden so the page does not say 「0件」.
  *
+ * @param locale - Page language. Picks `ja-JP`, `en-US`, or `ko-KR`.
  * @param count - Exact total from {@link readPublicUsageCounts}.
- * @returns The number to print, or null when the line should stay hidden.
+ * @returns The digits to print, or null when the line should stay hidden.
  * @example
  * ```ts
- * floorUsageCount(198);
+ * formatUsageCount("ja", 1234);
  * ```
  */
-export function floorUsageCount(count: number): number | null {
-  // NaN and a handful of rows are not social proof.
-  if (!Number.isFinite(count) || count < USAGE_FLOOR) return null;
-  return Math.floor(count / USAGE_FLOOR) * USAGE_FLOOR;
+export function formatUsageCount(locale: Locale, count: number): string | null {
+  // Zero is not social proof. NaN is not a row count.
+  if (!Number.isFinite(count) || count < 1) return null;
+  return new Intl.NumberFormat(USAGE_NUMBER_LOCALE[locale], {
+    maximumFractionDigits: 0,
+  }).format(count);
 }
 
 /**
- * One modest sentence for a locale, or null when the total is still small.
+ * One sentence for a locale, quoting the exact total.
  *
- * {@link usageProof} calls this after the cached read. The number is the
- * floored total, never the exact one.
+ * {@link usageProof} calls this after the cached read. The number is not
+ * floored. Grouping separators follow the page language.
  *
  * @param locale - Page language.
  * @param kind - Events on home and create. Answers on home and `/e/[id]`.
  * @param count - Exact total.
- * @returns The sentence, or null when there is nothing modest to say.
+ * @returns The sentence, or null when the total is empty or not a number.
  * @example
  * ```ts
  * publicUsageSentence("ja", "events", 198);
@@ -150,10 +158,10 @@ export function publicUsageSentence(
   kind: UsageKind,
   count: number,
 ): string | null {
-  const shown = floorUsageCount(count);
+  const shown = formatUsageCount(locale, count);
   if (shown == null) return null;
   const messages = getMessages(locale);
-  // Two sentences share one floor. The page picks which line to mount.
+  // Two sentences share one total. The page picks which line to mount.
   const template = kind === "events" ? messages.usage.events : messages.usage.answers;
   return formatMessage(template, { count: shown });
 }

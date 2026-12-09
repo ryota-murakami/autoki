@@ -8,14 +8,16 @@ const eventsClass = "mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400";
 const answersClass = "mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400";
 
 // Rebuild during the day so the banner flips the morning after Thanksgiving.
-export const revalidate = 3_600;
+// Same window as PUBLIC_USAGE_REVALIDATE_SECONDS. A literal, because Next reads it statically.
+export const revalidate = 600;
 
 /**
  * English landing page.
  *
  * {@link englishHomeSeason} runs here, on the server, and the choice is
- * passed into {@link HomePage}. Hourly revalidation is what makes the
- * day-after-Thanksgiving switch happen without a new deploy.
+ * passed into {@link HomePage}. Revalidation every ten minutes is what
+ * makes the day-after-Thanksgiving switch happen without a new deploy,
+ * and what lets the usage lines follow the database.
  *
  * @example GET /en
  */

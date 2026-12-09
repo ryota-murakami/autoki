@@ -48,13 +48,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { ensureDb, resetDbForTests, setDbClientForTests } from "@/lib/db";
 import { analyticsEvents, availabilities, events } from "@/lib/db/schema";
+import { revalidate as homeRevalidate } from "@/app/[locale]/page";
+import { revalidate as createRevalidate } from "@/app/[locale]/create/layout";
 import JapaneseHome from "@/app/_pages/ja/page";
-import EnglishHome from "@/app/_pages/en/page";
+import EnglishHome, { revalidate as englishRevalidate } from "@/app/_pages/en/page";
 import KoreanHome from "@/app/_pages/ko/page";
 import CreateLayout from "@/app/[locale]/create/layout";
 import JaShare from "@/app/_pages/ja/e/share";
 import {
-  floorUsageCount,
+  formatUsageCount,
   getPublicUsageCounts,
   PUBLIC_USAGE_REVALIDATE_SECONDS,
   publicUsageSentence,
@@ -103,41 +105,45 @@ describe("public usage counts", () => {
     resetDbForTests();
   });
 
-  it("floors 198 events to 190 and 445 answers to 440, and hides a total under 10", () => {
+  it("prints 198 and 445 exactly, groups thousands, and hides an empty total", () => {
     // Arrange / Act / Assert
-    assert.equal(PUBLIC_USAGE_REVALIDATE_SECONDS, 3600);
-    assert.equal(floorUsageCount(198), 190);
-    assert.equal(floorUsageCount(445), 440);
-    assert.equal(floorUsageCount(10), 10);
-    assert.equal(floorUsageCount(19), 10);
-    assert.equal(floorUsageCount(9), null);
-    assert.equal(floorUsageCount(0), null);
-    assert.equal(floorUsageCount(Number.NaN), null);
+    assert.equal(PUBLIC_USAGE_REVALIDATE_SECONDS, 600);
+    assert.equal(homeRevalidate, 600);
+    assert.equal(createRevalidate, 600);
+    assert.equal(englishRevalidate, 600);
+    assert.equal(formatUsageCount("ja", 198), "198");
+    assert.equal(formatUsageCount("ja", 1234), "1,234");
+    assert.equal(formatUsageCount("en", 1234), "1,234");
+    assert.equal(formatUsageCount("ko", 1234), "1,234");
+    assert.equal(formatUsageCount("ja", 9), "9");
+    assert.equal(formatUsageCount("ja", 0), null);
+    assert.equal(formatUsageCount("en", Number.NaN), null);
     assert.equal(
       publicUsageSentence("ja", "events", 198),
-      "これまでに190件以上の予定づくりに使われています",
+      "これまでに198件の予定づくりに使われています",
     );
     assert.equal(
       publicUsageSentence("ja", "answers", 445),
-      "これまでに440人以上が回答しています",
+      "これまでに445人が回答しています",
     );
     assert.equal(
-      publicUsageSentence("en", "events", 198),
-      "Used to plan 190 or more events so far.",
+      publicUsageSentence("ja", "events", 1234),
+      "これまでに1,234件の予定づくりに使われています",
     );
+    assert.equal(publicUsageSentence("en", "events", 198), "Used to plan 198 events so far.");
     assert.equal(
       publicUsageSentence("en", "answers", 445),
-      "440 or more people have answered so far.",
+      "445 people have answered so far.",
     );
     assert.equal(
       publicUsageSentence("ko", "events", 198),
-      "지금까지 190건 이상의 일정 잡기에 사용되었습니다",
+      "지금까지 198건의 일정 잡기에 사용되었습니다",
     );
+    assert.equal(publicUsageSentence("ko", "answers", 445), "지금까지 445명이 답변했습니다");
     assert.equal(
-      publicUsageSentence("ko", "answers", 445),
-      "지금까지 440명 이상이 답변했습니다",
+      publicUsageSentence("ja", "events", 9),
+      "これまでに9件の予定づくりに使われています",
     );
-    assert.equal(publicUsageSentence("ja", "events", 9), null);
     assert.equal(publicUsageSentence("en", "answers", 0), null);
   });
 
@@ -227,7 +233,7 @@ describe("public usage counts", () => {
     assert.deepEqual(counts, { events: 2, answers: 1 });
   });
 
-  it("shows 190件以上 and 440人以上 on the home, create, and answer pages", async () => {
+  it("shows 198件 and 445人 on the home, create, and answer pages", async () => {
     // Arrange
     const client = createClient({ url: ":memory:" });
     setDbClientForTests(client);
@@ -276,26 +282,26 @@ describe("public usage counts", () => {
 
     // Assert
     assert.deepEqual(counts, { events: 198, answers: 445 });
-    assert.match(ja, /これまでに190件以上の予定づくりに使われています/);
-    assert.match(ja, /これまでに440人以上が回答しています/);
+    assert.match(ja, /これまでに198件の予定づくりに使われています/);
+    assert.match(ja, /これまでに445人が回答しています/);
     assert.match(ja, /data-usage="events"/);
     assert.match(ja, /data-usage="answers"/);
-    assert.match(en, /Used to plan 190 or more events so far\./);
-    assert.match(en, /440 or more people have answered so far\./);
-    assert.match(ko, /지금까지 190건 이상의 일정 잡기에 사용되었습니다/);
-    assert.match(ko, /지금까지 440명 이상이 답변했습니다/);
-    assert.match(renderToStaticMarkup(create), /これまでに190件以上の予定づくりに使われています/);
+    assert.match(en, /Used to plan 198 events so far\./);
+    assert.match(en, /445 people have answered so far\./);
+    assert.match(ko, /지금까지 198건의 일정 잡기에 사용되었습니다/);
+    assert.match(ko, /지금까지 445명이 답변했습니다/);
+    assert.match(renderToStaticMarkup(create), /これまでに198件の予定づくりに使われています/);
     assert.match(renderToStaticMarkup(create), /form/);
-    assert.match(renderToStaticMarkup(createEn), /Used to plan 190 or more events so far\./);
-    assert.match(renderToStaticMarkup(createKo), /지금까지 190건 이상의 일정 잡기에 사용되었습니다/);
-    assert.match(renderToStaticMarkup(createBare), /これまでに190件以上の予定づくりに使われています/);
+    assert.match(renderToStaticMarkup(createEn), /Used to plan 198 events so far\./);
+    assert.match(renderToStaticMarkup(createKo), /지금까지 198건의 일정 잡기에 사용되었습니다/);
+    assert.match(renderToStaticMarkup(createBare), /これまでに198件の予定づくりに使われています/);
     assert.equal(share.props.eventId, "real0000");
     const shareHtml = renderToStaticMarkup(<I18nProvider locale="ja">{share}</I18nProvider>);
-    assert.match(shareHtml, /これまでに440人以上が回答しています/);
+    assert.match(shareHtml, /これまでに445人が回答しています/);
     assert.match(shareHtml, /読み込み中/);
   });
 
-  it("keeps the cached total when another event is created during the hour", async () => {
+  it("keeps the cached total when another event is created during the ten-minute window", async () => {
     // Arrange
     const client = createClient({ url: ":memory:" });
     setDbClientForTests(client);
