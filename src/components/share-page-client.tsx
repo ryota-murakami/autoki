@@ -407,6 +407,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
           eventTitle={event.title}
           displayName={displayName}
           eventPath={publicPath}
+          now={new Date()}
           hideReturnCta={lead.hideSavedReturnCta}
           leading={ownAttendance}
           onEdit={() => {

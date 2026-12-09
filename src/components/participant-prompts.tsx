@@ -1,14 +1,17 @@
 "use client";
 
 import { InternalLink as Link } from "@/components/internal-link";
+import { TemplateQuickStart } from "@/components/template-quick-start";
 import type { ReactNode } from "react";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { useI18n } from "@/lib/i18n/provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { templateQuickStart } from "@/lib/template-chips";
 import { cn } from "@/lib/utils";
 import {
   ANSWER_DONE_CREATE_PLACEMENT,
+  ANSWER_DONE_TEMPLATE_PLACEMENT,
   answerDoneCreateHref,
   eventIdFromEventPath,
   footerHref,
@@ -75,22 +78,33 @@ export function confirmedParticipantLead(input: {
  *
  * {@link ParticipantSavedScreen} renders this directly under the thank-you
  * card, above the person's own result, the best times, and calendar actions.
- * A 390×844 phone sees it without scrolling. It is not a dialog and it does
- * not replace the thank-you. The click is a `cta_click` with placement
- * {@link ANSWER_DONE_CREATE_PLACEMENT}. The href uses `utm_medium=answer_done`
- * and keeps the page locale. {@link InternalLink} carries `internal`. The
- * older `participant_cta` pill is a different visit and is not rendered here.
+ * A 390×844 phone sees the line, the seasonal chips, and the button without
+ * scrolling. It is not a dialog and it does not replace the thank-you.
+ * Chip clicks are `cta_click` with placement {@link ANSWER_DONE_TEMPLATE_PLACEMENT}
+ * and `template` set to the occasion id. The button stays
+ * {@link ANSWER_DONE_CREATE_PLACEMENT}. Its href uses `utm_medium=answer_done`
+ * and keeps the page locale. Chip hrefs use `?template=` on that same locale.
+ * {@link InternalLink} carries `internal`. The older `participant_cta` pill
+ * is a different visit and is not rendered here.
  *
  * @param eventPath - Locale event path, such as `/e/abc` or `/en/e/abc`.
+ * @param now - Instant that orders the chips. The page passes `new Date()`.
  * @example
  * ```tsx
- * <ParticipantAfterSubmitCard eventPath="/e/abc" />
+ * <ParticipantAfterSubmitCard eventPath="/e/abc" now={new Date("2026-12-15T03:00:00.000Z")} />
  * ```
  */
-export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string }) {
+export function ParticipantAfterSubmitCard({
+  eventPath,
+  now,
+}: {
+  eventPath: string;
+  now: Date;
+}) {
   const { t, locale } = useI18n();
   const eventId = eventIdFromEventPath(eventPath);
   const href = answerDoneCreateHref(locale, eventId);
+  const chips = templateQuickStart(locale, now);
 
   return (
     <section
@@ -100,6 +114,16 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
       <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50">
         {t.growth.afterSubmit.title}
       </p>
+      <div className="mt-3">
+        <TemplateQuickStart
+          chips={chips}
+          placement={ANSWER_DONE_TEMPLATE_PLACEMENT}
+          locale={locale}
+          title={t.landing.quickStart}
+          eventId={eventId}
+          align="start"
+        />
+      </div>
       <Link
         href={href}
         data-cta-placement={ANSWER_DONE_CREATE_PLACEMENT}
@@ -114,7 +138,7 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
         }}
         className={cn(
           buttonVariants({ variant: "outline" }),
-          "mt-2 h-auto min-h-11 w-full whitespace-normal border-slate-300 px-4 py-2 text-center text-sm font-medium leading-snug text-slate-700 hover:bg-slate-50 dark:text-slate-200",
+          "mt-3 h-auto min-h-11 w-full whitespace-normal border-slate-300 px-4 py-2 text-center text-sm font-medium leading-snug text-slate-700 hover:bg-slate-50 dark:text-slate-200",
         )}
       >
         {t.growth.afterSubmit.cta}
@@ -137,13 +161,14 @@ export function ParticipantAfterSubmitCard({ eventPath }: { eventPath: string })
  * @param eventTitle - Name of the gathering they answered.
  * @param displayName - Name shown on a later visit, in place of the thank-you line.
  * @param eventPath - Locale path recorded on the after-submit click.
+ * @param now - Instant for the seasonal chips. Ignored when this visit only reopened an answer.
  * @param onEdit - Opens the answer form again.
  * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
  * @param leading - Own attendance. Under the create link on a fresh save, inside the card on a reopen.
  * @param children - Best times and other results, under the create link on a fresh save.
  * @example
  * ```tsx
- * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" onEdit={() => undefined} />
+ * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" now={new Date("2026-12-15T03:00:00.000Z")} onEdit={() => undefined} />
  * ```
  */
 export function ParticipantSavedScreen({
@@ -151,6 +176,7 @@ export function ParticipantSavedScreen({
   eventTitle,
   displayName,
   eventPath,
+  now,
   onEdit,
   hideReturnCta = false,
   leading,
@@ -160,6 +186,7 @@ export function ParticipantSavedScreen({
   eventTitle: string;
   displayName: string;
   eventPath: string;
+  now: Date;
   onEdit: () => void;
   /** True when the confirmed-time card already rendered {@link ParticipantCreateCta}. */
   hideReturnCta?: boolean;
@@ -193,7 +220,7 @@ export function ParticipantSavedScreen({
       {/* Fresh save: under the thank-you, above own result, best times, and calendar. */}
       {createBeforeResults ? (
         <div className="mt-4">
-          <ParticipantAfterSubmitCard eventPath={eventPath} />
+          <ParticipantAfterSubmitCard eventPath={eventPath} now={now} />
         </div>
       ) : null}
       {/* Attendance calendar lives in this block. Keeping it below leaves the link on screen. */}

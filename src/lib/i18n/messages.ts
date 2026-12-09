@@ -360,7 +360,7 @@ export type Messages = {
     /** Heading above `/create` for events this device already made. Hidden when there are none. */
     recentCopy: string;
     afterSubmit: {
-      /** One line above the button, after the answer is saved. */
+      /** One line above the use-case chips, after the answer is saved. */
       title: string;
       /** Button. Free, no account, about a minute. */
       cta: string;
@@ -735,7 +735,7 @@ export const ja: Messages = {
     organizerCopy: "この予定をもとに新しく作る",
     recentCopy: "前に作った予定から作る",
     afterSubmit: {
-      title: "自分の日程調整も作れます",
+      title: "あなたが幹事のときも、登録なし・無料ですぐ作れます",
       cta: "無料で作る（登録不要・約1分）",
     },
   },
@@ -1197,7 +1197,7 @@ export const en = {
     organizerCopy: "Create a new one from this",
     recentCopy: "Create from a previous event",
     afterSubmit: {
-      title: "You can make your own poll",
+      title: "When you host, make one free — no sign-up.",
       cta: "Create one free — no sign-up, ~1 min",
     },
   },

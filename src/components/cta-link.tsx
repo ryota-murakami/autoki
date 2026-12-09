@@ -15,8 +15,9 @@ import { trackClientEvent } from "@/lib/analytics-client";
  * the event fires for pointer and keyboard activation.
  *
  * @param href - App path, or a home URL with a hash.
- * @param placement - Short name stored on the event (`hero_create`, `hero_demo`, `how_it_works`, `seasonal_bonenkai`, `seasonal_friendsgiving`, `seasonal_holiday_party`, `template_chip_home`, `template_chip_create`).
+ * @param placement - Short name stored on the event (`hero_create`, `hero_demo`, `how_it_works`, `seasonal_bonenkai`, `seasonal_friendsgiving`, `seasonal_holiday_party`, `template_chip_home`, `template_chip_create`, `answer_done_template`).
  * @param template - Occasion id for a use-case chip. Omitted on the hero buttons.
+ * @param eventId - Public id of the event they just answered. Omitted on home and create chips.
  * @param scroll - Pass false to keep the scroll position. Create-form chips do this.
  * @param className - Layout classes for the anchor. The child owns its own look.
  * @param children - Button or plain text.
@@ -29,6 +30,7 @@ export function CtaLink({
   href,
   placement,
   template,
+  eventId,
   scroll,
   className,
   children,
@@ -42,8 +44,11 @@ export function CtaLink({
     | "seasonal_friendsgiving"
     | "seasonal_holiday_party"
     | "template_chip_home"
-    | "template_chip_create";
+    | "template_chip_create"
+    | "answer_done_template";
   template?: string;
+  /** Set on the post-answer chips so a `[test]` event drops out of the human total. */
+  eventId?: string | null;
   scroll?: boolean;
   className?: string;
   children: ReactNode;
@@ -59,6 +64,8 @@ export function CtaLink({
         trackClientEvent("cta_click", {
           placement,
           ...(template ? { template } : {}),
+          // Home chips have no event. The post-answer card passes the one they answered.
+          ...(eventId ? { eventId } : {}),
         });
       }}
     >

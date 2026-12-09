@@ -254,6 +254,15 @@ export const PARTICIPANT_AFTER_SUBMIT_PLACEMENT = "participant_after_submit" as 
 export const ANSWER_DONE_CREATE_PLACEMENT = "answer_done_create" as const;
 
 /**
+ * `cta_click` placement for a use-case chip on that same card.
+ *
+ * {@link ParticipantAfterSubmitCard} renders the chips. The value is the
+ * occasion id (`bonenkai`), the same `template` metadata home chips store.
+ * The generic button stays {@link ANSWER_DONE_CREATE_PLACEMENT}.
+ */
+export const ANSWER_DONE_TEMPLATE_PLACEMENT = "answer_done_template" as const;
+
+/**
  * `utm_medium` on that link.
  *
  * Shorter than {@link ANSWER_DONE_CREATE_PLACEMENT}. The click event uses

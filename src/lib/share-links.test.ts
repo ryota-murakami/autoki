@@ -5,6 +5,7 @@ import { en, formatMessage, getMessages, ja } from "@/lib/i18n/messages";
 import { sanitizeUtm } from "@/lib/analytics-shared";
 import {
   ANSWER_DONE_CREATE_PLACEMENT,
+  ANSWER_DONE_TEMPLATE_PLACEMENT,
   ANSWER_DONE_UTM_MEDIUM,
   ORGANIZER_COPY_PLACEMENT,
   PARTICIPANT_AFTER_SUBMIT_PLACEMENT,
@@ -254,6 +255,7 @@ describe("participant create links", () => {
     assert.equal(bare, "/en/create?utm_source=event&utm_medium=answer_done");
     assert.equal(answerDoneCreateHref("ja", "has.dot"), answerDoneCreateHref("ja"));
     assert.equal(ANSWER_DONE_CREATE_PLACEMENT, "answer_done_create");
+    assert.equal(ANSWER_DONE_TEMPLATE_PLACEMENT, "answer_done_template");
     assert.equal(ANSWER_DONE_UTM_MEDIUM, "answer_done");
     assert.equal(jaHref.includes("answer_done_create"), false);
     assert.equal(prefill.template, null);

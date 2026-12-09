@@ -346,7 +346,7 @@ export const ko = {
     organizerCopy: "이 일정을 바탕으로 새로 만들기",
     recentCopy: "전에 만든 일정으로 만들기",
     afterSubmit: {
-      title: "내 일정 조정도 만들 수 있어요",
+      title: "주최할 때도 가입 없이 무료로 바로 만들 수 있어요",
       cta: "무료로 만들기 (가입 없음·약 1분)",
     },
   },

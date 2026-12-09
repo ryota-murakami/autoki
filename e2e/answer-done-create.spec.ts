@@ -12,6 +12,8 @@ type AnswerDoneCopy = {
   answerSubmitLabel: string;
   answerDoneLabel: string;
   createLinkLabel: string;
+  editLabel: string;
+  quickStart: string;
   resultsHeading: string;
   copiedWelcome: string;
   guestLocale: "ja-JP" | "en-US" | "ko-KR";
@@ -26,6 +28,8 @@ const japanese: AnswerDoneCopy = {
   answerSubmitLabel: "回答を送信",
   answerDoneLabel: "回答を送信しました",
   createLinkLabel: "無料で作る（登録不要・約1分）",
+  editLabel: "回答済み・変更する",
+  quickStart: "用途から始める",
   resultsHeading: "おすすめの時間帯",
   copiedWelcome: "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
   guestLocale: "ja-JP",
@@ -40,6 +44,8 @@ const english: AnswerDoneCopy = {
   answerSubmitLabel: "Submit availability",
   answerDoneLabel: "Availability submitted",
   createLinkLabel: "Create one free — no sign-up, ~1 min",
+  editLabel: "Answered · edit",
+  quickStart: "Start from a use case",
   resultsHeading: "Best times",
   copiedWelcome: "Settings were copied from the event you answered. Change anything you like.",
   guestLocale: "en-US",
@@ -54,23 +60,60 @@ const korean: AnswerDoneCopy = {
   answerSubmitLabel: "답변 보내기",
   answerDoneLabel: "답변을 보냈습니다",
   createLinkLabel: "무료로 만들기 (가입 없음·약 1분)",
+  editLabel: "답변함 · 수정",
+  quickStart: "용도부터 시작",
   resultsHeading: "가장 많이 겹치는 시간",
   copiedWelcome: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
   guestLocale: "ko-KR",
 };
 
 /**
- * Create an event, answer five times on a phone, and open the create link.
+ * The seasonal chips and the edit button are on screen at 390×844.
  *
- * Regression for the post-answer host prompt: at 390×844 the create link is
- * fully inside the viewport the moment the answer is saved, above the
- * recommended times. Scrolling must not be required.
+ * Called the moment an answer is saved, before anyone scrolls. Every chip
+ * uses the page locale's `/create` path and `?template=`. The edit button
+ * stays above the chips.
+ */
+async function expectChipsOnScreen(
+  guestPage: Page,
+  copy: { createPath: string; editLabel: string; quickStart: string },
+): Promise<void> {
+  const chips = guestPage.locator("[data-cta-placement='answer_done_template']");
+  const chipCount = await chips.count();
+  expect(chipCount).toBeGreaterThanOrEqual(4);
+  expect(chipCount).toBeLessThanOrEqual(6);
+  await expect(guestPage.getByText(copy.quickStart, { exact: true })).toBeVisible();
+  const edit = guestPage.getByRole("button", { name: copy.editLabel, exact: true });
+  await expect(edit).toBeInViewport({ ratio: 1 });
+  const editBox = await edit.boundingBox();
+  for (let index = 0; index < chipCount; index += 1) {
+    const chip = chips.nth(index);
+    await expect(chip).toBeInViewport({ ratio: 1 });
+    const href = await chip.getAttribute("href");
+    const template = await chip.getAttribute("data-template");
+    expect(template).toMatch(/^[a-z0-9-]+$/);
+    expect(href?.startsWith(`${copy.createPath}?`)).toBe(true);
+    expect(href).toContain(`template=${template}`);
+  }
+  const firstBox = await chips.first().boundingBox();
+  if (!editBox || !firstBox) throw new Error("edit button or chip has no box");
+  expect(editBox.y).toBeLessThan(firstBox.y);
+}
+
+/**
+ * Create an event, answer five times on a phone, and open a create link.
+ *
+ * Regression for the post-answer host prompt: at 390×844 the create link
+ * and every seasonal chip are fully inside the viewport, above the
+ * recommended times. `chip` records `answer_done_template` and opens
+ * `?template=` instead of the generic button.
  */
 async function answerAndOpenCreate(
   page: Page,
   browser: Browser,
   copy: AnswerDoneCopy,
   title: string,
+  follow: "create" | "chip" = "create",
 ): Promise<void> {
   await page.goto(`${copy.createPath}?internal=1`);
   await expect(page.locator("#title").locator("visible=true").first()).toBeVisible();
@@ -109,14 +152,56 @@ async function answerAndOpenCreate(
     await expect(createLink).toBeVisible();
     await expect(createLink).toBeInViewport({ ratio: 1 });
     await expect(guestPage.locator("[data-cta-placement='participant_cta']")).toHaveCount(0);
+    await expect(guestPage.locator("[data-cta-placement='answer_done_create']")).toHaveCount(1);
+    await expectChipsOnScreen(guestPage, copy);
 
     const results = guestPage.getByRole("heading", { name: copy.resultsHeading, exact: true });
     await expect(results).toBeVisible();
+    const chips = guestPage.locator("[data-cta-placement='answer_done_template']");
     const createBox = await createLink.boundingBox();
     const resultsBox = await results.boundingBox();
-    if (!createBox || !resultsBox) throw new Error("create link or results heading has no box");
+    const lastChipBox = await chips.last().boundingBox();
+    if (!createBox || !resultsBox || !lastChipBox) {
+      throw new Error("create link, chip, or results heading has no box");
+    }
+    expect(lastChipBox.y).toBeLessThan(createBox.y);
     expect(createBox.y + createBox.height).toBeLessThanOrEqual(844);
     expect(createBox.y).toBeLessThan(resultsBox.y);
+
+    // The generic button stays the default. A chip click is the seasonal path.
+    if (follow === "chip") {
+      const template = await chips.first().getAttribute("data-template");
+      const recorded = guestPage.waitForRequest((request) => {
+        if (request.method() !== "POST" || !request.url().includes("/api/analytics")) return false;
+        try {
+          const body = request.postDataJSON() as {
+            type?: string;
+            metadata?: { placement?: string };
+          };
+          return body.type === "cta_click" && body.metadata?.placement === "answer_done_template";
+        } catch {
+          return false;
+        }
+      });
+      await chips.first().click();
+      const request = await recorded;
+      const body = request.postDataJSON() as {
+        metadata?: { template?: string; eventId?: string; placement?: string };
+      };
+      expect(body.metadata?.placement).toBe("answer_done_template");
+      expect(body.metadata?.template).toBe(template);
+      expect(body.metadata?.eventId).toBe(eventId);
+      await expect(guestPage).toHaveURL((url) => {
+        return (
+          url.pathname === copy.createPath &&
+          url.searchParams.get("template") === template &&
+          url.searchParams.get("internal") === "1"
+        );
+      });
+      await expect(guestPage.locator("html")).toHaveAttribute("lang", copy.lang);
+      await expect(guestPage.locator("#title").locator("visible=true").first()).not.toHaveValue("");
+      return;
+    }
 
     await createLink.click();
     await expect(guestPage).toHaveURL((url) => {
@@ -168,6 +253,17 @@ test("shows a create link on screen after a Korean answer and opens /ko/create",
   await answerAndOpenCreate(page, browser, korean, title);
 });
 
+test("opens a prefilled Japanese create form from an answer-done use-case chip", async ({
+  page,
+  browser,
+}) => {
+  // Arrange
+  const title = `[test] 回答後チップ ${Date.now()}`;
+
+  // Act / Assert — placement answer_done_template, metadata.template is the occasion id
+  await answerAndOpenCreate(page, browser, japanese, title, "chip");
+});
+
 type AttendanceCopy = {
   createPath: string;
   submitLabel: string;
@@ -179,6 +275,8 @@ type AttendanceCopy = {
   answerSubmitLabel: string;
   answerDoneLabel: string;
   createLinkLabel: string;
+  editLabel: string;
+  quickStart: string;
   copiedWelcome: string;
   guestLocale: "ja-JP" | "en-US" | "ko-KR";
 };
@@ -194,6 +292,8 @@ const japaneseAttendance: AttendanceCopy = {
   answerSubmitLabel: "出欠を送る",
   answerDoneLabel: "回答を送信しました",
   createLinkLabel: "無料で作る（登録不要・約1分）",
+  editLabel: "回答済み・変更する",
+  quickStart: "用途から始める",
   copiedWelcome: "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
   guestLocale: "ja-JP",
 };
@@ -209,6 +309,8 @@ const englishAttendance: AttendanceCopy = {
   answerSubmitLabel: "Send attendance",
   answerDoneLabel: "Availability submitted",
   createLinkLabel: "Create one free — no sign-up, ~1 min",
+  editLabel: "Answered · edit",
+  quickStart: "Start from a use case",
   copiedWelcome: "Settings were copied from the event you answered. Change anything you like.",
   guestLocale: "en-US",
 };
@@ -224,6 +326,8 @@ const koreanAttendance: AttendanceCopy = {
   answerSubmitLabel: "참석 여부 보내기",
   answerDoneLabel: "답변을 보냈습니다",
   createLinkLabel: "무료로 만들기 (가입 없음·약 1분)",
+  editLabel: "답변함 · 수정",
+  quickStart: "용도부터 시작",
   copiedWelcome: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
   guestLocale: "ko-KR",
 };
@@ -278,8 +382,10 @@ async function answerAttendanceAndOpenCreate(
     await expect(createLink).toBeInViewport({ ratio: 1 });
     await expect(guestPage.locator("[data-cta-placement='participant_cta']")).toHaveCount(0);
     await expect(guestPage.locator("[data-cta-placement='answer_done_create']")).toHaveCount(1);
+    await expectChipsOnScreen(guestPage, copy);
 
     const thanks = guestPage.getByRole("heading", { name: copy.answerDoneLabel, exact: true });
+    const lastChip = guestPage.locator("[data-cta-placement='answer_done_template']").last();
     const own = guestPage.locator("[data-own-attendance]");
     const calendar = guestPage.locator("[data-calendar='google']");
     await expect(own).toBeVisible();
@@ -288,9 +394,11 @@ async function answerAttendanceAndOpenCreate(
     const thanksBox = await thanks.boundingBox();
     const ownBox = await own.boundingBox();
     const calendarBox = await calendar.boundingBox();
-    if (!createBox || !thanksBox || !ownBox || !calendarBox) {
-      throw new Error("create link, thank-you, attendance, or calendar has no box");
+    const lastChipBox = await lastChip.boundingBox();
+    if (!createBox || !thanksBox || !ownBox || !calendarBox || !lastChipBox) {
+      throw new Error("create link, thank-you, chip, attendance, or calendar has no box");
     }
+    expect(lastChipBox.y).toBeLessThan(createBox.y);
     expect(createBox.y).toBeGreaterThan(thanksBox.y);
     expect(createBox.y + createBox.height).toBeLessThanOrEqual(844);
     expect(createBox.y).toBeLessThan(ownBox.y);
