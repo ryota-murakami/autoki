@@ -113,7 +113,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {copy.h1}
         </h1>
-        <p className="mt-4 leading-7 text-slate-700 [word-break:auto-phrase] dark:text-slate-300">
+        <p className="mt-4 leading-7 text-slate-700 dark:text-slate-300">
           <KeepPhrases text={copy.lead} />
         </p>
         <div className="mt-6">
@@ -125,7 +125,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
         </div>
         <section className="mt-10">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{copy.pickHeading}</h2>
-          <p className="mt-3 leading-7 text-slate-700 [word-break:auto-phrase] dark:text-slate-300">
+          <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
             <KeepPhrases text={copy.pick} />
           </p>
         </section>
@@ -133,7 +133,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
             {copy.deadlineHeading}
           </h2>
-          <p className="mt-3 leading-7 text-slate-700 [word-break:auto-phrase] dark:text-slate-300">
+          <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
             <KeepPhrases text={copy.deadline} />
           </p>
         </section>
@@ -154,7 +154,7 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
             {copy.faqs.map((faq) => (
               <div key={faq.question}>
                 <dt className="font-medium text-slate-900 dark:text-white">{faq.question}</dt>
-                <dd className="mt-1 leading-7 text-slate-700 [word-break:auto-phrase] dark:text-slate-300">
+                <dd className="mt-1 leading-7 text-slate-700 dark:text-slate-300">
                   <KeepPhrases text={faq.answer} />
                 </dd>
               </div>

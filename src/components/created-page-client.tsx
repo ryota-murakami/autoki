@@ -175,13 +175,13 @@ export function CreatedPageClient({
           {resultsPath && !savedNotice ? (
             <div className="space-y-2">
               <Label>{t.create.success.resultsLabel}</Label>
-              <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 [word-break:auto-phrase] dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                 <KeepPhrases text={t.create.success.saveResultsWarning} />
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <p
                   data-results-url=""
-                  className="min-w-0 flex-1 break-all rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="min-w-0 flex-1 [overflow-wrap:anywhere] rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >{resultsUrl ?? ""}</p>
                 <Button
                   type="button"

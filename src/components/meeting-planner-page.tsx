@@ -117,7 +117,7 @@ export async function MeetingPlannerPage({
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {copy.h1}
         </h1>
-        <p className="mt-4 leading-7 text-slate-700 [word-break:auto-phrase] dark:text-slate-300">
+        <p className="mt-4 leading-7 text-slate-700 dark:text-slate-300">
           <KeepPhrases text={copy.lead} />
         </p>
         <MeetingPlannerTool locale={locale} initial={state} internal={current.get("internal")} />

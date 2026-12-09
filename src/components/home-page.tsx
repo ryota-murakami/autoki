@@ -136,7 +136,10 @@ export function HomePage({
               <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                 {seasonal.kicker}
               </span>
-              <span className="mt-2 block text-base font-semibold leading-snug text-slate-900 sm:text-lg dark:text-white">
+              <span
+                data-seasonal-title=""
+                className="mt-2 block text-base font-semibold leading-snug text-slate-900 sm:text-lg dark:text-white"
+              >
                 {seasonal.title}
               </span>
               <span className="mt-1 block text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -152,13 +155,7 @@ export function HomePage({
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {t.landing.badge}
           </div>
-          <h1
-            className={cn(
-              "text-[1.7rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl sm:leading-tight lg:text-5xl dark:text-white",
-              // Chrome breaks Japanese at phrase boundaries. The spans below cover other browsers.
-              locale === "ja" && "[word-break:auto-phrase]",
-            )}
-          >
+          <h1 className="text-[1.7rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl sm:leading-tight lg:text-5xl dark:text-white">
             <HeroTitle title={t.landing.title} />
             <span className="block text-emerald-600">{t.landing.titleHighlight}</span>
           </h1>
