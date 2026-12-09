@@ -167,6 +167,36 @@ export function publicUsageSentence(
 }
 
 /**
+ * The compact totals for the home hero, or null when either total is hidden.
+ *
+ * Home calls this once. Create and the answer page keep {@link usageProof},
+ * which is one full sentence. A failed read returns null so the trust line
+ * still renders and the page does not break.
+ *
+ * @param locale - Page language.
+ * @returns A span such as ` / これまでに165件・413人が利用`, or null.
+ * @example
+ * ```ts
+ * await homeUsageClause("ja");
+ * ```
+ */
+export async function homeUsageClause(locale: Locale): Promise<ReactNode> {
+  const counts = await getPublicUsageCounts();
+  if (!counts) return null;
+  const events = formatUsageCount(locale, counts.events);
+  const answers = formatUsageCount(locale, counts.answers);
+  // The combined line needs both totals. One empty side stays off the hero.
+  if (!events || !answers) return null;
+  const text = formatMessage(getMessages(locale).landing.heroUsage, { events, answers });
+  return (
+    <span data-usage="home">
+      {" / "}
+      {text}
+    </span>
+  );
+}
+
+/**
  * The one-line proof, or null when the count is hidden or the read failed.
  *
  * Server pages pass the node into client components. The client renders the

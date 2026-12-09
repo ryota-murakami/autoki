@@ -51,8 +51,10 @@ describe("home use-case chips", () => {
     const first = linkOpeningTag(html, "template_chip_home");
 
     // Assert — the large green button stays first and the chip is only a pill
-    assert.match(html, /用途から始める/);
-    assert.match(html, /候補日が入った作成画面が開きます。/);
+    assert.match(html, /用途から/);
+    assert.match(html, /候補日入り/);
+    assert.match(html, /flex-nowrap/);
+    assert.equal(html.includes("用途から始める"), false);
     assert.match(html, /無料で始める/);
     assert.match(hero, /href="\/create"/);
     assert.match(hero, /bg-emerald-600/);
@@ -76,7 +78,8 @@ describe("home use-case chips", () => {
 
     // Assert — the hero still goes to a blank form
     assert.match(html, /Start for free/);
-    assert.match(html, /Start from a use case/);
+    assert.match(html, /Use cases/);
+    assert.match(html, /Dates included/);
     assert.match(linkOpeningTag(html, "hero_create"), /href="\/en\/create"/);
     assert.match(linkOpeningTag(html, "template_chip_home"), /href="\/en\/create\?template=bonenkai"/);
     assert.match(html, /data-template="friendsgiving"/);
@@ -96,7 +99,9 @@ describe("home use-case chips", () => {
     const chipAt = html.indexOf('data-cta-placement="template_chip_home"');
 
     // Assert
-    assert.match(html, /용도부터 시작/);
+    assert.match(html, /용도/);
+    assert.match(html, /날짜 포함/);
+    assert.equal(html.includes("용도부터 시작"), false);
     assert.match(linkOpeningTag(html, "hero_create"), /href="\/ko\/create"/);
     assert.match(html, /무료로 시작/);
     assert.match(linkOpeningTag(html, "template_chip_home"), /href="\/ko\/create\?template=shinnenkai"/);

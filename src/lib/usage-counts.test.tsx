@@ -58,7 +58,9 @@ import JaShare from "@/app/_pages/ja/e/share";
 import {
   formatUsageCount,
   getPublicUsageCounts,
+  homeUsageClause,
   PUBLIC_USAGE_REVALIDATE_SECONDS,
+  usageProof,
   publicUsageSentence,
   readPublicUsageCounts,
 } from "@/lib/usage-counts";
@@ -282,14 +284,14 @@ describe("public usage counts", () => {
 
     // Assert
     assert.deepEqual(counts, { events: 198, answers: 445 });
-    assert.match(ja, /これまでに198件の予定づくりに使われています/);
-    assert.match(ja, /これまでに445人が回答しています/);
-    assert.match(ja, /data-usage="events"/);
-    assert.match(ja, /data-usage="answers"/);
-    assert.match(en, /Used to plan 198 events so far\./);
-    assert.match(en, /445 people have answered so far\./);
-    assert.match(ko, /지금까지 198건의 일정 잡기에 사용되었습니다/);
-    assert.match(ko, /지금까지 445명이 답변했습니다/);
+    assert.match(ja, /ログイン不要・無料・海外メンバーもOK/);
+    assert.match(ja, /これまでに198件・445人が利用/);
+    assert.match(ja, /data-usage="home"/);
+    assert.equal(ja.includes("これまでに198件の予定づくりに使われています"), false);
+    // The pathname mock is `/`, so the client catalog stays Japanese.
+    // The clause is built on the server for that page's locale.
+    assert.match(en, /198 events · 445 answers so far/);
+    assert.match(ko, /지금까지 198건 · 445명이 이용/);
     assert.match(renderToStaticMarkup(create), /これまでに198件の予定づくりに使われています/);
     assert.match(renderToStaticMarkup(create), /form/);
     assert.match(renderToStaticMarkup(createEn), /Used to plan 198 events so far\./);
@@ -317,8 +319,11 @@ describe("public usage counts", () => {
     const second = await getPublicUsageCounts();
     usageCache.store.clear();
     const third = await getPublicUsageCounts();
+    const clause = await homeUsageClause("ja");
 
     // Assert — a filled cache ignores the new row. Clearing it counts 13.
+    // Answers are still zero, so the home line stays off.
+    assert.equal(clause, null);
     assert.deepEqual(first, { events: 12, answers: 0 });
     assert.deepEqual(second, { events: 12, answers: 0 });
     assert.deepEqual(third, { events: 13, answers: 0 });
@@ -345,6 +350,7 @@ describe("public usage counts", () => {
       usageCache.mode = "error";
       const failedCacheError = await getPublicUsageCounts();
       assert.equal(failedCacheError, null);
+      assert.equal(await usageProof("ja", "events", "note"), null);
       usageCache.mode = "missing";
       client.close();
       failedQuery = await getPublicUsageCounts();

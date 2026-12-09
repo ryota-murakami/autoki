@@ -59,26 +59,23 @@ function HeroTitle({ title }: { title: string }) {
  * Friendsgiving guide through Thanksgiving, then the holiday-party guide.
  * The date is chosen by {@link EnglishHomePage} and passed in, so this
  * client component does not read the clock. Use-case chips sit under the
- * primary button and open `?template=` forms. The full use-case list stays
- * in {@link SiteFooter}.
+ * footnote and open `?template=` forms in one scrolling row. The full
+ * use-case list stays in {@link SiteFooter}.
  *
  * Rendered by the Japanese, English, and Korean home routes.
  *
  * @param englishSeason - Banner for `/en`. Omitted on the Japanese and Korean pages.
  * @param templateChips - Ordered chips from {@link templateQuickStart}. The server page passes them so the row matches the request clock. Omitted uses the current instant.
- * @param eventsNote - Floored event total from the server. Null adds no line.
- * @param answersNote - Floored answer total from the server. Null adds no line.
+ * @param usageNote - Exact event and answer totals. Null leaves the trust line alone.
  */
 export function HomePage({
   englishSeason,
   templateChips,
-  eventsNote,
-  answersNote,
+  usageNote,
 }: {
   englishSeason?: EnglishHomeSeason;
   templateChips?: TemplateChip[];
-  eventsNote?: ReactNode;
-  answersNote?: ReactNode;
+  usageNote?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const copy = t.landing.seasonal;
@@ -128,12 +125,12 @@ export function HomePage({
     <div className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-emerald-50 to-transparent dark:from-emerald-950/30" />
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
+      <section className="relative mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-10">
         <div className="mx-auto max-w-3xl text-center">
           <CtaLink
             href={seasonal.href}
             placement={seasonal.placement}
-            className="mb-8 flex w-full flex-col gap-4 rounded-2xl border border-emerald-200 bg-white p-4 text-left no-underline shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:mb-10 sm:flex-row sm:items-center sm:gap-6 sm:p-5 dark:border-emerald-900 dark:bg-slate-950/80"
+            className="mb-4 flex w-full flex-col gap-3 rounded-2xl border border-emerald-200 bg-white p-3 text-left no-underline shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:mb-10 sm:flex-row sm:items-center sm:gap-6 sm:p-5 dark:border-emerald-900 dark:bg-slate-950/80"
           >
             <span className="min-w-0 flex-1">
               <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
@@ -151,7 +148,7 @@ export function HomePage({
               <ArrowRight className="h-4 w-4" aria-hidden />
             </span>
           </CtaLink>
-          <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-left text-sm text-emerald-700 shadow-sm sm:mb-6 sm:px-4 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1 text-left text-sm text-emerald-700 shadow-sm sm:mb-6 sm:px-4 sm:py-1.5 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
             {t.landing.badge}
           </div>
@@ -165,15 +162,10 @@ export function HomePage({
             <HeroTitle title={t.landing.title} />
             <span className="block text-emerald-600">{t.landing.titleHighlight}</span>
           </h1>
-          <p className="mt-4 text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8 dark:text-slate-300">
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600 sm:mt-5 sm:text-base dark:text-slate-300">
             {t.landing.description}
           </p>
-          <p className="mt-3 text-sm font-medium leading-6 text-emerald-700 dark:text-emerald-300">
-            {t.landing.timezoneNote}
-          </p>
-          {eventsNote}
-          {answersNote}
-          <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
+          <div className="mx-auto mt-4 flex w-full max-w-sm flex-col items-center gap-2 sm:mt-6 sm:max-w-none sm:flex-row sm:justify-center">
             <CtaLink
               href={createPath(locale)}
               placement="hero_create"
@@ -185,21 +177,26 @@ export function HomePage({
             <CtaLink
               href={demoPath(locale)}
               placement="hero_demo"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "w-full sm:w-auto sm:min-w-44",
-              )}
+              className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-300"
             >
               {t.landing.tryAnswer}
             </CtaLink>
           </div>
-          <div className="mt-6 sm:mt-8">
+          <p
+            data-hero-note=""
+            className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-500 dark:text-slate-400"
+          >
+            {t.landing.heroNote}
+            {usageNote}
+          </p>
+          <div className="mt-4 sm:mt-6">
             <TemplateQuickStart
               chips={chips}
               placement="template_chip_home"
               locale={locale}
-              title={t.landing.quickStart}
-              hint={t.landing.quickStartHint}
+              title={t.landing.heroChips}
+              hint={t.landing.heroChipsHint}
+              nowrap
             />
           </div>
         </div>

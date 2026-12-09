@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
  * @param eventId - Public event id for `answer_done_template`. Home omits it.
  * @param search - Current query. Home passes nothing.
  * @param align - Center on the landing hero, start on the form and the post-answer card.
+ * @param nowrap - Home hero only. One scrolling row, with the right edge faded so the next chip shows.
  * @example
  * ```tsx
  * <TemplateQuickStart chips={chips} placement="template_chip_home" locale="ja" title="用途から始める" hint="候補日が入った作成画面が開きます。" />
@@ -38,6 +39,7 @@ export function TemplateQuickStart({
   eventId,
   search = "",
   align = "center",
+  nowrap = false,
 }: {
   chips: TemplateChip[];
   placement: "template_chip_home" | "template_chip_create" | "answer_done_template";
@@ -48,6 +50,8 @@ export function TemplateQuickStart({
   eventId?: string | null;
   search?: string;
   align?: "center" | "start";
+  /** One horizontal row. The create form and the post-answer card keep wrapping. */
+  nowrap?: boolean;
 }) {
   if (chips.length === 0) return null;
 
@@ -64,8 +68,11 @@ export function TemplateQuickStart({
       ) : null}
       <ul
         className={cn(
-          "mt-3 flex flex-wrap gap-2",
-          align === "center" ? "justify-center" : "justify-start",
+          "mt-3 flex gap-2",
+          // Home is one row. The fade shows that another chip is past the edge.
+          nowrap
+            ? "-mx-4 flex-nowrap overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+            : cn("flex-wrap", align === "center" ? "justify-center" : "justify-start"),
         )}
       >
         {chips.map((chip, index) => {
@@ -74,7 +81,7 @@ export function TemplateQuickStart({
             index === 0 &&
             (placement === "template_chip_home" || placement === "answer_done_template");
           return (
-            <li key={chip.id}>
+            <li key={chip.id} className={nowrap ? "shrink-0" : undefined}>
               <CtaLink
                 href={templateChipHref(locale, chip.id, search)}
                 placement={placement}

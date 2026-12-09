@@ -27,10 +27,12 @@ export const ko = {
     badge: "간단한 일정 조율",
     title: "모두의 빈 시간을 모아",
     titleHighlight: "바로 날짜를 정하세요",
-    description:
-      "날짜를 공유하면 각자 되는 시간을 표시합니다. 겹치는 시간이 한눈에 보입니다. 계정 없이 무료입니다.",
-      timezoneNote:
-      "시차가 있어도 쓸 수 있습니다. 해외에 있는 사람은 자기 현지 시간으로 답합니다.",
+    description: "날짜를 공유하면 겹치는 날이 보입니다.",
+    timezoneNote: "시차가 있어도 쓸 수 있습니다. 해외에 있는 사람은 자기 현지 시간으로 답합니다.",
+    heroNote: "계정 없이 · 무료 · 해외 멤버도 OK",
+    heroUsage: "지금까지 {events}건 · {answers}명이 이용",
+    heroChips: "용도",
+    heroChipsHint: "날짜 포함",
     cta: "무료로 시작",
     ctaSecondary: "사용 방법",
     tryAnswer: "답변 화면 체험",

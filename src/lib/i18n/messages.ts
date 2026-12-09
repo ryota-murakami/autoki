@@ -18,6 +18,14 @@ export type Messages = {
     titleHighlight: string;
     description: string;
     timezoneNote: string;
+    /** Short trust line under the primary button. */
+    heroNote: string;
+    /** Exact totals for the hero note. `{events}` and `{answers}` are grouped. */
+    heroUsage: string;
+    /** Short label for the home chip row. The answer card keeps {@link Messages.landing.quickStart}. */
+    heroChips: string;
+    /** One short line under {@link Messages.landing.heroChips}. */
+    heroChipsHint: string;
     cta: string;
     ctaSecondary: string;
     tryAnswer: string;
@@ -410,9 +418,12 @@ export const ja: Messages = {
     badge: "かんたんな日程調整",
     title: "みんなの空き時間を集めて、",
     titleHighlight: "すぐ日程を決める",
-    description:
-      "候補日を共有するだけ。参加者は空いている時間を選んで、重なる日がすぐにわかります。ログイン不要、無料。",
+    description: "候補日を共有するだけで、重なる日がわかります。",
     timezoneNote: "海外メンバーがいても大丈夫。現地時間のまま回答できます。",
+    heroNote: "ログイン不要・無料・海外メンバーもOK",
+    heroUsage: "これまでに{events}件・{answers}人が利用",
+    heroChips: "用途から",
+    heroChipsHint: "候補日入り",
     cta: "無料で始める",
     ctaSecondary: "使い方を見る",
     tryAnswer: "回答画面を試してみる",
@@ -879,9 +890,12 @@ export const en = {
     badge: "Simple group scheduling",
     title: "Collect everyone's free times",
     titleHighlight: "and pick a date fast",
-    description:
-      "Share a few dates. Everyone marks when they're free, and the best overlap is easy to see. No account, free.",
+    description: "Share a few dates and see when they overlap.",
     timezoneNote: "Works across time zones too. People abroad answer in their own local time.",
+    heroNote: "No account · Free · Works across time zones",
+    heroUsage: "{events} events · {answers} answers so far",
+    heroChips: "Use cases",
+    heroChipsHint: "Dates included",
     cta: "Start for free",
     ctaSecondary: "See how it works",
     tryAnswer: "Try the answer screen",
