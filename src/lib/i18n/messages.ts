@@ -57,6 +57,14 @@ export type Messages = {
     footer: string;
     preview: { title: string; when: string; overlap: string };
   };
+  /**
+   * Social proof from real rows. `{count}` is already floored to tens.
+   * Home shows both. Create shows events. The answer page shows answers.
+   */
+  usage: {
+    events: string;
+    answers: string;
+  };
   demo: {
     badge: string;
     lead: string;
@@ -455,6 +463,10 @@ export const ja: Messages = {
       when: "9/10–9/12 · 9:00–18:00",
       overlap: "3名が 9/11 14:00 に参加可能",
     },
+  },
+  usage: {
+    events: "これまでに{count}件以上の予定づくりに使われています",
+    answers: "これまでに{count}人以上が回答しています",
   },
   demo: {
     badge: "デモ",
@@ -920,6 +932,10 @@ export const en = {
       when: "Sep 10–12 · 9:00–18:00",
       overlap: "3 people can make Sep 11 at 2:00 p.m.",
     },
+  },
+  usage: {
+    events: "Used to plan {count} or more events so far.",
+    answers: "{count} or more people have answered so far.",
   },
   demo: {
     badge: "Demo",

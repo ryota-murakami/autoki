@@ -1,6 +1,10 @@
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
 import { templateQuickStart } from "@/lib/template-chips";
+import { usageProof } from "@/lib/usage-counts";
+
+const eventsClass = "mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400";
+const answersClass = "mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400";
 
 /**
  * Korean landing page.
@@ -10,11 +14,17 @@ import { templateQuickStart } from "@/lib/template-chips";
  *
  * @example GET /ko
  */
-export default function KoreanHomePage() {
+export default async function KoreanHomePage() {
+  const eventsNote = await usageProof("ko", "events", eventsClass);
+  const answersNote = await usageProof("ko", "answers", answersClass);
   return (
     <>
       <WebApplicationJsonLd locale="ko" />
-      <HomePage templateChips={templateQuickStart("ko", new Date())} />
+      <HomePage
+        templateChips={templateQuickStart("ko", new Date())}
+        eventsNote={eventsNote}
+        answersNote={answersNote}
+      />
     </>
   );
 }

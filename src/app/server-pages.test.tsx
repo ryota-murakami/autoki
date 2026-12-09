@@ -195,15 +195,27 @@ describe("document shell", () => {
 });
 
 describe("landing and static metadata", () => {
-  it("prints yen, dollar, and won prices on the three home pages", () => {
-    // Arrange / Act — the layout provides the locale; the page does not
-    const ja = html(<I18nProvider locale="ja">{JapaneseHome()}</I18nProvider>);
-    const en = html(<I18nProvider locale="en">{EnglishHome()}</I18nProvider>);
-    const ko = html(<I18nProvider locale="ko">{KoreanHome()}</I18nProvider>);
+  it("prints yen, dollar, and won prices on the three home pages", async () => {
+    // Arrange — an empty database hides the usage line
+    setDbClientForTests(createClient({ url: ":memory:" }));
+    await ensureDb();
+
+    // Act — the layout provides the locale; the page does not
+    let ja = "";
+    let en = "";
+    let ko = "";
+    try {
+      ja = html(<I18nProvider locale="ja">{await JapaneseHome()}</I18nProvider>);
+      en = html(<I18nProvider locale="en">{await EnglishHome()}</I18nProvider>);
+      ko = html(<I18nProvider locale="ko">{await KoreanHome()}</I18nProvider>);
+    } finally {
+      resetDbForTests();
+    }
 
     // Assert
     assert.match(ja, /JPY/);
     assert.match(ja, /みんなの空き時間を集める/);
+    assert.doesNotMatch(ja, /これまでに/);
     assert.match(en, /USD/);
     assert.match(en, /https:\/\/autoki\.app\/en/);
     assert.match(ko, /KRW/);

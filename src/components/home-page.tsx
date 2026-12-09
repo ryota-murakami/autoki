@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import type { EnglishHomeSeason } from "@/lib/home-season";
@@ -65,13 +66,19 @@ function HeroTitle({ title }: { title: string }) {
  *
  * @param englishSeason - Banner for `/en`. Omitted on the Japanese and Korean pages.
  * @param templateChips - Ordered chips from {@link templateQuickStart}. The server page passes them so the row matches the request clock. Omitted uses the current instant.
+ * @param eventsNote - Floored event total from the server. Null adds no line.
+ * @param answersNote - Floored answer total from the server. Null adds no line.
  */
 export function HomePage({
   englishSeason,
   templateChips,
+  eventsNote,
+  answersNote,
 }: {
   englishSeason?: EnglishHomeSeason;
   templateChips?: TemplateChip[];
+  eventsNote?: ReactNode;
+  answersNote?: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const copy = t.landing.seasonal;
@@ -164,6 +171,8 @@ export function HomePage({
           <p className="mt-3 text-sm font-medium leading-6 text-emerald-700 dark:text-emerald-300">
             {t.landing.timezoneNote}
           </p>
+          {eventsNote}
+          {answersNote}
           <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
             <CtaLink
               href={createPath(locale)}

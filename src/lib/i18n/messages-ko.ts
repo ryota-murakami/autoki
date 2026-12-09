@@ -83,6 +83,10 @@ export const ko = {
       overlap: "3명이 9월 11일 오후 2시에 됩니다",
     },
   },
+  usage: {
+    events: "지금까지 {count}건 이상의 일정 잡기에 사용되었습니다",
+    answers: "지금까지 {count}명 이상이 답변했습니다",
+  },
   demo: {
     badge: "체험",
     lead: "팀 회식 예시입니다. 참가자가 보는 화면과 같습니다.",

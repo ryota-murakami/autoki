@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SharePageClient } from "@/components/share-page-client";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { getEventById, requireEvent } from "@/lib/events";
+import { usageProof } from "@/lib/usage-counts";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -30,5 +31,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function EnglishEventSharePage({ params }: PageProps) {
   const { id } = await params;
   await requireEvent(id);
-  return <SharePageClient eventId={id} />;
+  const answersNote = await usageProof(
+    "en",
+    "answers",
+    "mb-3 text-center text-xs leading-5 text-slate-500 dark:text-slate-400",
+  );
+  return <SharePageClient eventId={id} answersNote={answersNote} />;
 }

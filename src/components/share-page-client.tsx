@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { analyticsRequestHeaders, trackAnswerStepOnce, trackClientEvent } from "@/lib/analytics-client";
 import { AvailabilityAnswerForm } from "@/components/availability-answer-form";
@@ -59,9 +59,18 @@ type EventData = {
  *
  * A stored answer id shows 「回答済み・変更する」 instead of a blank form.
  *
+ * `answersNote` is the server-rendered tally. Null adds no line.
+ *
  * @example <SharePageClient eventId="abc" />
  */
-export function SharePageClient({ eventId }: { eventId: string }) {
+export function SharePageClient({
+  eventId,
+  answersNote,
+}: {
+  eventId: string;
+  /** Floored answer total. Rendered as passed so this file adds no branch. */
+  answersNote?: ReactNode;
+}) {
   const { t, locale } = useI18n();
   const [event, setEvent] = useState<EventData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -312,6 +321,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   if (loading) {
     return (
       <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
+        {answersNote}
         {t.share.loading}
       </ParticipantShell>
     );
@@ -400,6 +410,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
     const answeredWidth = event.dateMode === "fixed" ? "max-w-lg" : "max-w-2xl";
     return (
       <ParticipantShell className={`mx-auto w-full ${answeredWidth} px-4 py-6 sm:px-6 sm:py-10`}>
+        {answersNote}
         {confirmed}
         {confirmedCreate}
         <ParticipantSavedScreen
@@ -434,6 +445,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
   if (event.dateMode === "fixed") {
     return (
       <ParticipantShell className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
+        {answersNote}
         <FixedAttendanceForm
           eventTitle={event.title}
           blocks={event.fixedBlocks}
@@ -460,6 +472,7 @@ export function SharePageClient({ eventId }: { eventId: string }) {
         title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
         steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}
       />
+      {answersNote}
       <AvailabilityAnswerForm
         eventTitle={event.title}
         organizerTimezone={event.organizerTimezone}

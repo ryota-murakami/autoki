@@ -15,5 +15,5 @@ export function generateStaticParams(): Array<{ locale: "ja" | "en" | "ko" }> {
 export default async function HomePage({ params }: { params: Promise<{ locale?: string }> }) {
   const { locale } = await params;
   const screen = pickLocale(locale, { ja: JapaneseHome, en: EnglishHome, ko: KoreanHome });
-  return screen();
+  return await screen();
 }
