@@ -58,15 +58,15 @@ export function ResultsPersonTable({
       .map((slot) => slot.slotKey),
   );
 
-  // Name column is 6rem. Each slot column is `--slot-col`: 5rem while the
-  // header is two lines, 9.25rem once date and clock share one line.
+  // Name column is 6rem. Each slot column is `--slot-col`: 7rem while the
+  // header stacks a 14px date over `20:00–21:00`, 14rem once they share one line.
   const columnCount = displaySlots.length;
 
   return (
     <HorizontalScroll hint={scrollHint} className={horizontalScrollClass()}>
       <table
         data-person-table=""
-        className="w-full table-fixed border-collapse text-xs [--slot-col:5rem] sm:[--slot-col:9.25rem]"
+        className="w-full table-fixed border-collapse text-sm [--slot-col:7rem] sm:[--slot-col:14rem]"
         style={{
           minWidth: `max(100%, calc(6rem + ${columnCount} * var(--slot-col)))`,
         }}
@@ -81,7 +81,7 @@ export function ResultsPersonTable({
                 key={slot.slotKey}
                 data-slot-column=""
                 className={cn(
-                  "px-1 py-2 text-center text-[10px] font-semibold leading-tight whitespace-nowrap text-slate-700 dark:text-slate-200",
+                  "whitespace-nowrap px-1 py-2 text-center text-sm font-semibold leading-5 text-slate-800 [overflow-wrap:normal] dark:text-slate-100",
                   yesKeys.has(slot.slotKey) && "bg-emerald-50 dark:bg-emerald-950/40",
                   maybeKeys.has(slot.slotKey) && "bg-amber-50 dark:bg-amber-950/40",
                 )}
@@ -160,7 +160,12 @@ function SlotColumnHeading({ date, clock }: { date: string; clock: string }) {
     >
       <span data-slot-date="">{date}</span>
       {/* An empty clock would paint a blank second line. `:empty` hides it. */}
-      <span data-slot-clock="" className="whitespace-nowrap empty:hidden">{clock}</span>
+      <span
+        data-slot-clock=""
+        className="whitespace-nowrap text-sm font-semibold leading-5 [overflow-wrap:normal] empty:hidden"
+      >
+        {clock}
+      </span>
     </span>
   );
 }

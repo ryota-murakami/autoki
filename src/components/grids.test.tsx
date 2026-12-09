@@ -260,13 +260,19 @@ describe("answer and results grids", () => {
 
     // Assert — heatmap and person headers keep the range intact
     assert.match(heatmap, /w-max/);
-    assert.match(heatmap, /w-20/);
+    assert.match(heatmap, /min-w-\[7rem\]/);
+    assert.match(heatmap, /min-w-\[6rem\]/);
+    assert.match(heatmap, /text-sm/);
+    assert.match(heatmap, /overflow-wrap:normal/);
     assert.match(heatmap, /朝/);
     assert.match(heatmap, /10:00–11:00/);
     assert.match(heatmap, /data-heatmap-clock/);
     assert.match(heatmap, /whitespace-nowrap/);
     assert.doesNotMatch(heatmap, />–11:00</);
     assert.match(grid, /朝/);
+    assert.match(grid, /data-answer-clock/);
+    assert.match(grid, /whitespace-nowrap/);
+    assert.doesNotMatch(grid, />–<\/span>/);
     assert.match(people, /朝/);
     assert.match(people, /10:00–11:00/);
     assert.match(people, /overflow-x-auto/);
@@ -274,5 +280,32 @@ describe("answer and results grids", () => {
     assert.doesNotMatch(people, />–11:00</);
     assert.match(undivided, /10:00/);
     assert.doesNotMatch(undivided, /–/);
+  });
+
+  it("keeps 20:00–21:00 on one 14px line under the dash", () => {
+    // Arrange — the phone cell used to paint 20:00 and –21:00 as two 10px lines
+    const markup = renderToStaticMarkup(
+      createElement(AvailabilityGrid, {
+        displaySlots: [slot("2026-12-20", "20:00")],
+        answers: {},
+        locale: "ja",
+        labels,
+        scrollHint: "横にスクロール",
+        durationMinutes: 60,
+        onChange: () => undefined,
+      }),
+    );
+
+    // Act — the unanswered cell is the dash plus one clock string
+    const clock = markup.match(/data-answer-clock=""[^>]*>([^<]*)</g) ?? [];
+
+    // Assert
+    assert.ok(clock.length >= 1);
+    for (const node of clock) assert.match(node, /20:00–21:00/);
+    assert.doesNotMatch(markup, />–21:00</);
+    assert.match(markup, /whitespace-nowrap/);
+    assert.match(markup, /text-sm/);
+    assert.match(markup, /\[overflow-wrap:normal\]/);
+    assert.match(markup, /—/);
   });
 });

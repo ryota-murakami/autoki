@@ -821,7 +821,7 @@ describe("created page actions", () => {
 });
 
 describe("answer grid width", () => {
-  it("stretches four columns across the card and lets five columns scroll", () => {
+  it("keeps every day column wide enough to scroll instead of squeezing the clock", () => {
     // Arrange
     const days = ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"];
     const slots = (count: number) =>
@@ -866,13 +866,13 @@ describe("answer grid width", () => {
       />,
     );
 
-    // Assert
-    assert.match(three, /table-fixed/);
-    assert.equal(three.includes("min-w-max"), false);
-    assert.match(four, /table-fixed/);
-    assert.equal(four.includes("min-w-max"), false);
-    assert.match(five, /min-w-max/);
-    assert.equal(five.includes("table-fixed"), false);
+    // Assert — 14px clocks stay one line, so even three days keep a floor and can scroll
+    for (const markup of [three, four, five]) {
+      assert.match(markup, /min-w-max/);
+      assert.match(markup, /min-w-\[7rem\]/);
+      assert.match(markup, /overflow-x-auto/);
+      assert.equal(markup.includes("table-fixed"), false);
+    }
   });
 });
 
