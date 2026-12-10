@@ -22,6 +22,11 @@ type BestSlotCalendarListProps = {
   awaitingConfirm?: boolean;
   /** Score-0 slots the highlights route kept out of `slots`. */
   untouchedSlotKeys?: string[];
+  /**
+   * True on a long poll with too many untouched clocks to list.
+   * A two-week event leaves this off and keeps the joined sentence.
+   */
+  summarizeUntouched?: boolean;
 };
 
 /**
@@ -44,17 +49,30 @@ export function BestSlotCalendarList({
   allowMaybe = true,
   awaitingConfirm = false,
   untouchedSlotKeys = [],
+  summarizeUntouched = false,
 }: BestSlotCalendarListProps) {
   const { t, locale, format: fmt } = useI18n();
-  const untouched = untouchedSlotKeys.map((key) =>
-    formatSlotRange(key, organizerTimezone, viewerTimezone, durationMinutes, locale),
-  );
+  // A 100-day poll would otherwise format every grey cell into one paragraph.
   const untouchedNote =
-    untouched.length > 0 ? (
-      <p className="text-sm leading-6 text-slate-600 dark:text-slate-300" data-untouched-candidates>
-        {fmt(t.results.untouchedCandidates, { times: untouched.join(" · ") })}
+    untouchedSlotKeys.length === 0 ? null : summarizeUntouched ? (
+      <p
+        className="text-sm leading-6 text-slate-600 dark:text-slate-300"
+        data-untouched-candidates
+        data-untouched-summary=""
+      >
+        {fmt(t.results.untouchedCandidatesCount, { count: untouchedSlotKeys.length })}
       </p>
-    ) : null;
+    ) : (
+      <p className="text-sm leading-6 text-slate-600 dark:text-slate-300" data-untouched-candidates>
+        {fmt(t.results.untouchedCandidates, {
+          times: untouchedSlotKeys
+            .map((key) =>
+              formatSlotRange(key, organizerTimezone, viewerTimezone, durationMinutes, locale),
+            )
+            .join(" · "),
+        })}
+      </p>
+    );
   if (slots.length === 0 && !awaitingConfirm && !untouchedNote) return null;
 
   if (slots.length === 0) {

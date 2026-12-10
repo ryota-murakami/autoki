@@ -9,6 +9,7 @@ import { FixedAttendanceResults } from "@/components/fixed-attendance-results";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { RecommendationCard, ResultsOverview } from "@/components/results-overview";
 import { OrganizerCopyLink } from "@/components/organizer-copy-link";
+import { SlotWeekPager } from "@/components/slot-week-pager";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,13 @@ import {
   mergeConsecutiveBestSlots,
   type SlotOverlap,
 } from "@/lib/slots";
+import {
+  buildSlotWeekPages,
+  countOrganizerDays,
+  shouldPageByWeek,
+  visibleWeekSlots,
+  weekIdForViewerDate,
+} from "@/lib/slot-weeks";
 import { cn } from "@/lib/utils";
 
 type ResultsData = {
@@ -165,6 +173,21 @@ export function ResultsPageClient({
       timezone,
     );
   }, [data, timezone]);
+  // Paging follows organizer days, not viewer columns, so a 14-day event
+  // does not gain a week control when the timezone spills one day.
+  const pageByWeek = data ? shouldPageByWeek(countOrganizerDays(data.event.slotKeys)) : false;
+  const weekPages = useMemo(
+    () => (pageByWeek ? buildSlotWeekPages(displaySlots.map((slot) => slot.viewerDate)) : []),
+    [pageByWeek, displaySlots],
+  );
+  const [weekId, setWeekId] = useState<string | null>(null);
+  const week = visibleWeekSlots(displaySlots, weekPages, weekId);
+  const showWeek = (slotKey: string) => {
+    const match = displaySlots.find((slot) => slot.slotKey === slotKey);
+    const next = match ? weekIdForViewerDate(weekPages, match.viewerDate) : null;
+    if (next) setWeekId(next);
+    document.querySelector("[data-slot-week-pager]")?.scrollIntoView({ block: "start" });
+  };
 
   const sharePath = eventPath(eventId, locale);
   const editPath = organizerKey
@@ -291,6 +314,7 @@ export function ResultsPageClient({
           timezone={timezone}
           calendar={{ durationMinutes: data.event.slotDurationMinutes }}
           allowMaybe={data.event.allowMaybe !== false}
+          onShowWeek={week.active ? showWeek : undefined}
           confirm={
             organizerKey
               ? {
@@ -382,9 +406,25 @@ export function ResultsPageClient({
           title={data.event.title}
         />
       ) : data.responseCount === 0 ? null : (
+        <>
+          {week.active ? (
+            <SlotWeekPager
+              pages={weekPages}
+              activeId={week.active.id}
+              locale={locale}
+              labels={{
+                prev: t.weeks.prev,
+                next: t.weeks.next,
+                jump: t.weeks.jump,
+                position: t.weeks.position,
+                hint: t.weeks.hint,
+              }}
+              onSelect={setWeekId}
+            />
+          ) : null}
         <ResultsOverview
           organizerTimezone={data.event.organizerTimezone}
-          displaySlots={displaySlots}
+          displaySlots={week.slots}
           overlaps={data.overlaps}
           bestSlots={data.bestSlots}
           omitRecommendations
@@ -406,6 +446,7 @@ export function ResultsPageClient({
           addedAtBySlot={data.event.addedAtBySlot}
           allowMaybe={data.event.allowMaybe !== false}
         />
+        </>
       )}
 
       {/* Below the answers. Share and edit stay the actions above. */}

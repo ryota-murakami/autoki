@@ -34,7 +34,7 @@ export function ResultsHeatmap({
   everyoneMaybeLabel,
   scrollHint,
 }: {
-  displaySlots: DisplaySlot[];
+  displaySlots: readonly DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
   durationMinutes?: number;

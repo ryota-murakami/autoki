@@ -183,6 +183,66 @@ describe("one recommendation card", () => {
     assert.equal(html.includes("おすすめの時間帯"), false);
   });
 
+  it("keeps 14 days on one heatmap and pages the 15th day by week", () => {
+    // Arrange — one clock per day, from Friday 2026-12-11
+    const keysFor = (count: number) =>
+      Array.from({ length: count }, (_, index) => {
+        const date = new Date(Date.UTC(2026, 11, 11 + index));
+        const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(date.getUTCDate()).padStart(2, "0");
+        return `${date.getUTCFullYear()}-${month}-${day}T10:00`;
+      });
+    const payload = (count: number) => {
+      const slotKeys = keysFor(count);
+      const best = slot(slotKeys[0] ?? "2026-12-11T10:00", 1);
+      return {
+        event: {
+          id: "abc",
+          title: "[test] long",
+          organizerTimezone: "Asia/Tokyo",
+          dateMode: "range",
+          legacyHourly: false,
+          windowStart: 420,
+          windowEnd: 1440,
+          slotKeys,
+          slotDurationMinutes: 60,
+          confirmedSlot: null,
+          addedAtBySlot: {},
+          fixedBlocks: [],
+          allowMaybe: true,
+        },
+        responseCount: 1,
+        responses: [
+          {
+            displayName: "田中",
+            answers: { [best.slotKey]: "yes" as const },
+            createdAt: "2026-12-01T00:00:00.000Z",
+          },
+        ],
+        overlaps: [best],
+        bestSlots: [best],
+      };
+    };
+
+    // Act
+    const twoWeeks = render(
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={payload(14)} />,
+    );
+    const longer = render(
+      <ResultsPageClient eventId="abc" organizerKey="secret" initialData={payload(15)} />,
+    );
+
+    // Assert — 14 columns stay, and day 15 does not mount the whole range
+    assert.equal(twoWeeks.includes("data-slot-week-pager"), false);
+    assert.equal(twoWeeks.includes("data-show-week"), false);
+    assert.equal((twoWeeks.match(/data-slot-column/g) ?? []).length, 14);
+    assert.match(longer, /data-slot-week-pager/);
+    assert.match(longer, /data-show-week="2026-12-11T10:00"/);
+    assert.match(longer, /この週を表示/);
+    const pagedColumns = (longer.match(/data-slot-column/g) ?? []).length;
+    assert.ok(pagedColumns > 0 && pagedColumns < 15, String(pagedColumns));
+  });
+
   it("shows attendance counts and no confirm button for a decided time", () => {
     // Arrange / Act
     const html = render(
@@ -618,7 +678,28 @@ describe("participant best times", () => {
     assert.match(html, /全員参加可（1人中1人）/);
     assert.match(html, /data-untouched-candidates/);
     assert.match(html, /まだ誰も答えていない候補:/);
+    assert.equal(html.includes("data-untouched-summary"), false);
     assert.match(html, /12月14日/);
+  });
+
+  it("counts untouched times instead of listing them on a long poll", () => {
+    // Arrange / Act
+    const html = render(
+      <BestSlotCalendarList
+        slots={[]}
+        untouchedSlotKeys={["2026-12-11T10:00", "2026-12-18T15:00"]}
+        organizerTimezone="Asia/Tokyo"
+        viewerTimezone="Asia/Tokyo"
+        durationMinutes={60}
+        summarizeUntouched
+        awaitingConfirm
+      />,
+    );
+
+    // Assert
+    assert.match(html, /data-untouched-summary/);
+    assert.match(html, /まだ誰も答えていない候補が 2 件あります/);
+    assert.equal(html.includes("12月11日"), false);
   });
 });
 

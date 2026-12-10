@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/provider";
 import { AvailabilityGrid } from "@/components/availability-grid";
+import { SlotWeekPager } from "@/components/slot-week-pager";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { summarizeAnswerGrid, type SlotAnswers } from "@/lib/availability";
 import { timezoneOptionLabel, type DisplaySlot } from "@/lib/slots";
+import { buildSlotWeekPages, visibleWeekSlots } from "@/lib/slot-weeks";
 import { cn } from "@/lib/utils";
 
 /**
@@ -72,6 +74,8 @@ export function AvailabilityAnswerForm({
   submitLabel,
   allowMaybe = true,
   durationMinutes,
+  /** True for 15 or more organizer days. Two weeks stays one table. */
+  pageByWeek = false,
   onSubmit,
 }: {
   eventTitle: string;
@@ -90,11 +94,20 @@ export function AvailabilityAnswerForm({
   allowMaybe?: boolean;
   /** Slot length shown on each cell, such as `10:00–12:00`. */
   durationMinutes?: number;
+  /** Mount one Monday week at a time. Off leaves the full grid. */
+  pageByWeek?: boolean;
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const nameRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  // A short event passes an empty page list, so the grid array stays the one the parent built.
+  const weekPages = useMemo(
+    () => (pageByWeek ? buildSlotWeekPages(displaySlots.map((slot) => slot.viewerDate)) : []),
+    [pageByWeek, displaySlots],
+  );
+  const [weekId, setWeekId] = useState<string | null>(null);
+  const week = visibleWeekSlots(displaySlots, weekPages, weekId);
   const tally = summarizeAnswerGrid(
     displaySlots.map((slot) => slot.slotKey),
     answers,
@@ -225,8 +238,23 @@ export function AvailabilityAnswerForm({
               {t.share.gridHint}
             </p>
           ) : null}
+          {week.active ? (
+            <SlotWeekPager
+              pages={weekPages}
+              activeId={week.active.id}
+              locale={locale}
+              labels={{
+                prev: t.weeks.prev,
+                next: t.weeks.next,
+                jump: t.weeks.jump,
+                position: t.weeks.position,
+                hint: t.weeks.hint,
+              }}
+              onSelect={setWeekId}
+            />
+          ) : null}
           <AvailabilityGrid
-            displaySlots={displaySlots}
+            displaySlots={week.slots}
             answers={answers}
             locale={locale}
             labels={{

@@ -42,7 +42,7 @@ export function ResultsPersonTable({
   scrollHint,
 }: {
   people: PersonRow[];
-  displaySlots: DisplaySlot[];
+  displaySlots: readonly DisplaySlot[];
   overlaps: SlotOverlap[];
   locale: Locale;
   durationMinutes?: number;

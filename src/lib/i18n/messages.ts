@@ -303,6 +303,8 @@ export type Messages = {
     headcount: string;
     /** Candidates with no marks yet. `{times}` is a joined list. */
     untouchedCandidates: string;
+    /** Count, when listing every untouched clock would fill the screen. `{count}`. */
+    untouchedCandidatesCount: string;
     scrollHint: string;
     yesCount: string;
     maybeCount: string;
@@ -394,6 +396,16 @@ export type Messages = {
     done: string;
     close: string;
     today: string;
+  };
+  /** Week controls for a range longer than two weeks. */
+  weeks: {
+    prev: string;
+    next: string;
+    jump: string;
+    /** `{current}` and `{total}`. */
+    position: string;
+    hint: string;
+    show: string;
   };
   common: {
     language: string;
@@ -790,6 +802,7 @@ export const ja: Messages = {
     everyoneYes: "全員○",
     headcount: "（{count}人中{total}人）",
     untouchedCandidates: "まだ誰も答えていない候補: {times}",
+    untouchedCandidatesCount: "まだ誰も答えていない候補が {count} 件あります",
     scrollHint: "横にスクロール",
     yesCount: "行ける",
     maybeCount: "たぶん",
@@ -866,6 +879,14 @@ export const ja: Messages = {
     done: "決定",
     close: "閉じる",
     today: "今日",
+  },
+  weeks: {
+    prev: "前の週",
+    next: "次の週",
+    jump: "週を選ぶ",
+    position: "{current} / {total}",
+    hint: "1週間ずつ表示しています。前後の週か日付で移動できます",
+    show: "この週を表示",
   },
   common: {
     language: "言語",
@@ -1259,6 +1280,7 @@ export const en = {
     everyoneYes: "Everyone yes",
     headcount: " ({count} of {total})",
     untouchedCandidates: "No one has answered yet: {times}",
+    untouchedCandidatesCount: "{count} times still have no yes, maybe, or no",
     scrollHint: "Scroll sideways",
     yesCount: "Yes",
     maybeCount: "Maybe",
@@ -1337,6 +1359,14 @@ export const en = {
     done: "Done",
     close: "Close",
     today: "Today",
+  },
+  weeks: {
+    prev: "Previous week",
+    next: "Next week",
+    jump: "Choose a week",
+    position: "{current} / {total}",
+    hint: "Showing one week. Move with the buttons or the date list.",
+    show: "Show this week",
   },
   common: {
     language: "Language",

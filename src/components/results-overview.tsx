@@ -61,9 +61,10 @@ export function RecommendationCard({
   confirm,
   allowMaybe = true,
   afterRows = null,
+  onShowWeek,
 }: {
   organizerTimezone: string;
-  displaySlots: DisplaySlot[];
+  displaySlots: readonly DisplaySlot[];
   bestSlots: SlotOverlap[];
   timezone: string;
   calendar?: {
@@ -74,6 +75,11 @@ export function RecommendationCard({
   allowMaybe?: boolean;
   /** Confirmed share and calendar. Null until a time is chosen. */
   afterRows?: ReactNode;
+  /**
+   * Jump the heatmap to the week of this slot. Omitted on events of two
+   * weeks or less, so those rows stay the current markup.
+   */
+  onShowWeek?: (slotKey: string) => void;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const duration = calendar?.durationMinutes ?? 60;
@@ -155,6 +161,16 @@ export function RecommendationCard({
                         : ""}
                       {isConfirmed ? ` · ${t.calendar.confirmed}` : ""}
                     </p>
+                    {onShowWeek ? (
+                      <button
+                        type="button"
+                        data-show-week={slot.slotKey}
+                        className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                        onClick={() => onShowWeek(slot.slotKey)}
+                      >
+                        {t.weeks.show}
+                      </button>
+                    ) : null}
                   </div>
                   <p className="min-w-0 break-words text-sm text-slate-600 dark:text-slate-300">
                     ○ {slot.yesNames.join(" · ") || "—"}
@@ -232,7 +248,7 @@ export function ResultsOverview({
   omitRecommendations = false,
 }: {
   organizerTimezone: string;
-  displaySlots: DisplaySlot[];
+  displaySlots: readonly DisplaySlot[];
   overlaps: SlotOverlap[];
   bestSlots: SlotOverlap[];
   responses: ResultsPerson[];

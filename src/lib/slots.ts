@@ -779,7 +779,7 @@ export function formatSlotInTimezone(
  * ```
  */
 export function bestTimeLabel(
-  displaySlots: DisplaySlot[],
+  displaySlots: readonly DisplaySlot[],
   slotKey: string,
   organizerTimezone: string,
   viewerTimezone: string,
@@ -853,7 +853,7 @@ export type ViewerSlotGrid = {
  *
  * @param slots - {@link getDisplaySlots} output.
  */
-export function buildViewerSlotGrid(slots: DisplaySlot[]): ViewerSlotGrid {
+export function buildViewerSlotGrid(slots: readonly DisplaySlot[]): ViewerSlotGrid {
   const daySet = new Set<string>();
   const timeSet = new Set<string>();
   const cells = new Map<string, DisplaySlot>();

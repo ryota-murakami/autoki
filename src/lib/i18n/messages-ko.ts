@@ -383,6 +383,7 @@ export const ko = {
     everyoneYes: "모두 가능",
     headcount: " ({total}명 중 {count}명)",
     untouchedCandidates: "아직 아무도 답하지 않은 시간: {times}",
+    untouchedCandidatesCount: "아직 아무도 답하지 않은 시간이 {count}개 있습니다",
     scrollHint: "가로로 스크롤",
     yesCount: "가능",
     maybeCount: "미정",
@@ -457,6 +458,14 @@ export const ko = {
     done: "완료",
     close: "닫기",
     today: "오늘",
+  },
+  weeks: {
+    prev: "이전 주",
+    next: "다음 주",
+    jump: "주 선택",
+    position: "{current} / {total}",
+    hint: "한 주씩 표시합니다. 버튼이나 날짜 목록으로 이동합니다.",
+    show: "이 주 보기",
   },
   common: {
     language: "언어",

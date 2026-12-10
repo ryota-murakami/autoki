@@ -65,7 +65,7 @@ export function AvailabilityGrid({
   durationMinutes,
   onChange,
 }: {
-  displaySlots: DisplaySlot[];
+  displaySlots: readonly DisplaySlot[];
   answers: SlotAnswers;
   locale: Locale;
   labels: { yes: string; maybe: string; no: string; unanswered: string };

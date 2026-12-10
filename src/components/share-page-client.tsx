@@ -40,6 +40,7 @@ import {
   getDisplaySlots,
   type PublicBestSlot,
 } from "@/lib/slots";
+import { countOrganizerDays, shouldPageByWeek, shouldSummarizeUntouched } from "@/lib/slot-weeks";
 
 type EventData = {
   id: string;
@@ -207,6 +208,9 @@ export function SharePageClient({
     if (!event) return [];
     return getDisplaySlots(event.slotKeys, event.organizerTimezone, timezone);
   }, [event, timezone]);
+  // Fourteen organizer days stay one grid even if the viewer timezone adds a column.
+  const organizerDays = event ? countOrganizerDays(event.slotKeys) : 0;
+  const pageByWeek = shouldPageByWeek(organizerDays);
 
   const trackNewAnswerStep = (
     type: "answer_slot_pick" | "answer_name_input" | "answer_submit_invalid",
@@ -435,6 +439,7 @@ export function SharePageClient({
               allowMaybe={event.allowMaybe !== false}
               awaitingConfirm
               untouchedSlotKeys={untouchedSlotKeys}
+              summarizeUntouched={shouldSummarizeUntouched(organizerDays, untouchedSlotKeys.length)}
             />
           )}
         </ParticipantSavedScreen>
@@ -464,14 +469,19 @@ export function SharePageClient({
     );
   }
 
+  const answerGuide = (
+    <PageGuide
+      title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
+      steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}
+    />
+  );
+
   return (
     <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       {confirmed}
       {confirmedCreate}
-      <PageGuide
-        title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
-        steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}
-      />
+      {/* On a phone, week controls plus this guide hide the first clock under the submit bar. */}
+      {pageByWeek ? <div className="hidden sm:block">{answerGuide}</div> : answerGuide}
       {answersNote}
       <AvailabilityAnswerForm
         eventTitle={event.title}
@@ -488,6 +498,7 @@ export function SharePageClient({
         submitLabel={answerId ? t.share.updateSubmit : t.share.submit}
         allowMaybe={event.allowMaybe !== false}
         durationMinutes={event.slotDurationMinutes}
+        pageByWeek={pageByWeek}
         onSubmit={handleSubmit}
       />
     </ParticipantShell>
