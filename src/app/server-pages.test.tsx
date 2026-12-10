@@ -77,6 +77,7 @@ import EnBlogArticle, {
 } from "@/app/_pages/en/blog-slug/page";
 import { GET as jaFeed } from "@/app/blog/feed.xml/route";
 import { GET as enFeed } from "@/app/en/blog/feed.xml/route";
+import { listPosts } from "@/lib/blog/posts";
 import { GET as llmsGet, HEAD as llmsHead } from "@/app/llms.txt/route";
 import JaCompare, {
   generateMetadata as jaCompareMetadata,
@@ -388,10 +389,18 @@ describe("diary pages", () => {
     const head = llmsHead();
     const get = llmsGet();
 
-    // Assert
+    // Assert — the feed keeps the newest 50 posts. Hello is older than that window.
+    const jaNewest = listPosts("ja")[0];
+    const enNewest = listPosts("en")[0];
+    const jaXml = await ja.text();
+    const enXml = await en.text();
+    assert.ok(jaNewest);
+    assert.ok(enNewest);
     assert.equal(ja.headers.get("content-type"), "application/rss+xml; charset=utf-8");
-    assert.match(await ja.text(), /\/blog\/2026-10-22-hello/);
-    assert.match(await en.text(), /\/en\/blog\/2026-10-22-hello/);
+    assert.match(jaXml, new RegExp(`/blog/${jaNewest.slug}`));
+    assert.match(enXml, new RegExp(`/en/blog/${enNewest.slug}`));
+    assert.equal(jaXml.includes("/blog/2026-10-22-hello"), false);
+    assert.equal(enXml.includes("/en/blog/2026-10-22-hello"), false);
     assert.equal(head.status, 200);
     assert.equal(await head.text(), "");
     assert.equal(head.headers.get("content-type"), get.headers.get("content-type"));
