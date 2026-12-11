@@ -99,5 +99,18 @@ export function registerRegressionAllowlist(): void {
     expect(regressionReason(wrongCanonical)).toBe("unexpected");
     expect(regressionReason(stoppedJa)).toBe("unexpected");
     expect(regressionReason(createMoved)).toBe("unexpected");
+
+    const event = regressionRows.find((row) => row.variant === "cookie-ja" && row.path.startsWith("/ko/e/"));
+    if (!event) throw new Error("snapshot is missing the Korean event cookie row");
+    const wrongEvent = structuredClone(event);
+    wrongEvent.after = {
+      ...wrongEvent.after,
+      finalPath: "/en/e/e2eFixEvt01",
+      lang: "en",
+      canonical: "/en/e/e2eFixEvt01",
+    };
+    // A saved ja cookie on /ko/e must land on /e, not on English and not on the Korean URL.
+    expect(regressionReason(event)).toBe("event page follows the saved language");
+    expect(regressionReason(wrongEvent)).toBe("unexpected");
   });
 }

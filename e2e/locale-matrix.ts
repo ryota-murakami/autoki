@@ -1,3 +1,4 @@
+import { eventLocaleAction } from "../src/lib/i18n/locale-decision";
 import { BASELINE_EVENT_ID, BASELINE_ORGANIZER_KEY } from "./fixtures/baseline";
 
 /**
@@ -92,8 +93,9 @@ function eventPages(prefix: "" | "/en" | "/ko"): StayPage[] {
  *
  * City pairs, use-case articles, comparisons, and diary posts repeat one
  * template. Korean-only `hanil` is the use-case that has no ja/en twin.
- * Event URLs are not in the sitemap. They are here because a shared link
- * must not change language.
+ * Event URLs are not in the sitemap. With no switcher cookie they stay in
+ * the URL language. A saved `NEXT_LOCALE` moves the event page to that
+ * language. Blog, time-difference, and `/create` stay on the typed URL.
  */
 export const pages: readonly StayPage[] = [
   { kind: "home", pathname: "/" },
@@ -135,14 +137,27 @@ export const pages: readonly StayPage[] = [
  * Where an arrival should still be after the proxy runs.
  *
  * Exact `/` follows the saved cookie, then the top Accept-Language.
- * Every other path is the URL the visitor typed. `ja` stays on `/`.
- * `en` and `ko` go to their prefix. `fr` and `zh` fall back to `/en`.
+ * An event page follows `NEXT_LOCALE` when one is saved. Every other path
+ * is the URL the visitor typed. `ja` stays on `/`. `en` and `ko` go to
+ * their prefix. `fr` and `zh` fall back to `/en`.
  *
  * @param pathname - Public path the visitor opened.
  * @param visitor - Browser locale, Accept-Language, and saved cookie.
  * @returns The path and `<html lang>` that must hold for 3 seconds.
  */
 export function settled(pathname: string, visitor: Visitor): { pathname: string; lang: StayLang } {
+  const event = eventLocaleAction({
+    pathname,
+    cookieHeader: visitor.cookie ? `NEXT_LOCALE=${visitor.cookie}` : null,
+    method: "GET",
+    // page.goto is a document arrival. In-app clicks are not this helper.
+    secFetchDest: "document",
+    secFetchSite: "none",
+    purpose: null,
+    secPurpose: null,
+  });
+  // A saved language replaces the event URL. The query stays on the request.
+  if (event.type === "redirect") return { pathname: event.pathname, lang: langOf(event.pathname) };
   if (pathname !== "/") return { pathname, lang: langOf(pathname) };
   if (visitor.cookie === "en") return { pathname: "/en", lang: "en" };
   if (visitor.cookie === "ko") return { pathname: "/ko", lang: "ko" };

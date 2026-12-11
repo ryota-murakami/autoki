@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
+  eventLocaleAction,
   homeEntryAction,
   isSearchCrawler,
   isSiteArrival,
@@ -168,5 +169,196 @@ describe("home language decision", () => {
     assert.equal(skipIntlRewrite("/apple-icon/more"), true);
     assert.equal(skipIntlRewrite("/create"), false);
     assert.equal(skipIntlRewrite("/"), false);
+  });
+});
+
+const documentGet = {
+  method: "GET",
+  secFetchDest: "document",
+  secFetchSite: "none",
+  purpose: null,
+  secPurpose: null,
+} as const;
+
+describe("saved language on event pages", () => {
+  it("307s a saved Korean event URL to Japanese and keeps each tail", () => {
+    // Arrange — the repeater's bookmark is /ko, and the switcher cookie is ja
+    const results = eventLocaleAction({
+      ...documentGet,
+      pathname: "/ko/e/ZfdO1XKZob/results",
+      cookieHeader: "NEXT_LOCALE=ja",
+    });
+    const share = eventLocaleAction({
+      ...documentGet,
+      pathname: "/ko/e/ZfdO1XKZob",
+      cookieHeader: "theme=dark; NEXT_LOCALE=ja",
+    });
+    const created = eventLocaleAction({
+      ...documentGet,
+      pathname: "/en/e/ZfdO1XKZob/created/",
+      cookieHeader: "NEXT_LOCALE=ja",
+    });
+    const edit = eventLocaleAction({
+      ...documentGet,
+      pathname: "/e/ZfdO1XKZob/edit?key=secret#grid",
+      cookieHeader: "NEXT_LOCALE=ko",
+    });
+
+    // Assert — ja has no prefix. The second hop of each target stays.
+    assert.deepEqual(results, { type: "redirect", pathname: "/e/ZfdO1XKZob/results" });
+    assert.deepEqual(share, { type: "redirect", pathname: "/e/ZfdO1XKZob" });
+    assert.deepEqual(created, { type: "redirect", pathname: "/e/ZfdO1XKZob/created" });
+    assert.deepEqual(edit, { type: "redirect", pathname: "/ko/e/ZfdO1XKZob/edit" });
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/e/ZfdO1XKZob/results", cookieHeader: "NEXT_LOCALE=ja" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/e/ZfdO1XKZob/edit", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+  });
+
+  it("sends an unprefixed event to en or ko, and a prefixed one across those two", () => {
+    // Act / Assert
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/e/abc", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "redirect", pathname: "/en/e/abc" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/e/abc/results", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "redirect", pathname: "/ko/e/abc/results" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/e/abc/edit", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "redirect", pathname: "/en/e/abc/edit" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/en/e/abc", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "redirect", pathname: "/ko/e/abc" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ja/e/abc/results", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "redirect", pathname: "/en/e/abc/results" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({
+        ...documentGet,
+        pathname: "ko/e/abc",
+        cookieHeader: "NEXT_LOCALE=ja",
+        method: "HEAD",
+      }),
+      { type: "redirect", pathname: "/e/abc" },
+    );
+  });
+
+  it("stays when the cookie is absent, matches, or the page is not an event", () => {
+    // Act / Assert — crawlers and first visits have no NEXT_LOCALE
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/e/abc", cookieHeader: null }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/e/abc/results", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/en/e/abc/created", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/e/abc", cookieHeader: "NEXT_LOCALE=ja" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/e/abc", cookieHeader: "NEXT_LOCALE=fr" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/create", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ko/create", cookieHeader: "NEXT_LOCALE=ja" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/blog/2026-10-22-hello", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/jisa/tokyo-seoul", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ja", cookieHeader: "NEXT_LOCALE=en" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "", cookieHeader: "NEXT_LOCALE=ko" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...documentGet, pathname: "/ja/e/abc", cookieHeader: "NEXT_LOCALE=ja" }),
+      { type: "stay" },
+    );
+    // The form POST is not a navigation.
+    assert.deepEqual(
+      eventLocaleAction({
+        ...documentGet,
+        pathname: "/ko/e/abc/created",
+        cookieHeader: "NEXT_LOCALE=ja",
+        method: "POST",
+      }),
+      { type: "stay" },
+    );
+  });
+
+  it("does not move an in-app click or a prefetch, and curl with no fetch metadata does move", () => {
+    // Arrange — Next strips `rsc` before the proxy, so Sec-Fetch is the signal
+    const savedJapanese = {
+      ...documentGet,
+      pathname: "/ko/e/abc",
+      cookieHeader: "NEXT_LOCALE=ja",
+    };
+
+    // Act / Assert
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, secFetchDest: "empty", secFetchSite: "same-origin" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, secFetchSite: "same-origin" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, secFetchSite: "same-site" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, purpose: "prefetch" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, purpose: "navigate", secPurpose: "prefetch" }),
+      { type: "stay" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({
+        ...savedJapanese,
+        secFetchDest: null,
+        secFetchSite: null,
+        purpose: null,
+      }),
+      { type: "redirect", pathname: "/e/abc" },
+    );
+    assert.deepEqual(
+      eventLocaleAction({ ...savedJapanese, secFetchSite: "cross-site" }),
+      { type: "redirect", pathname: "/e/abc" },
+    );
   });
 });

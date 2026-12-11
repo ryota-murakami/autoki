@@ -1,3 +1,4 @@
+import { eventLocaleAction } from "../src/lib/i18n/locale-decision";
 import { scrubTimeDiffGap } from "../src/lib/time-diff/snapshot-gap";
 
 /**
@@ -159,9 +160,9 @@ function headOf(pathname: "/en" | "/ko" | "/" | "/create"): { lang: "ja" | "en" 
  *
  * An arrival at `/` may 307 to `/en` or `/ko`, and the document there must be
  * that language. `/ja` must finish on that same home, or on `/` when the
- * arrival would stay Japanese. `/ja/create` finishes on `/create`. Stopping
- * `/ja` on `/` while English or Korean was requested is not allowed.
- * Returns null when the pair matches.
+ * arrival would stay Japanese. `/ja/create` finishes on `/create`. An event
+ * URL may 307 to the saved `NEXT_LOCALE`. Stopping `/ja` on `/` while English
+ * or Korean was requested is not allowed. Returns null when the pair matches.
  *
  * @param row - One path and header variant, captured on both servers.
  * @returns A short reason, or null when there is no difference.
@@ -198,6 +199,38 @@ export function regressionReason(row: Pick<RegressionRow, "path" | "variant" | "
       && row.after.canonical === landed
     ) {
       return "/ja redirects to the unprefixed URL";
+    }
+  }
+  const saved =
+    row.variant === "cookie-ja" ? "ja" : row.variant === "cookie-en" ? "en" : row.variant === "cookie-ko" ? "ko" : null;
+  if (saved) {
+    const event = eventLocaleAction({
+      pathname,
+      cookieHeader: `NEXT_LOCALE=${saved}`,
+      method: "GET",
+      // The snapshot client sends no Sec-Fetch headers, same as curl.
+      secFetchDest: null,
+      secFetchSite: null,
+      purpose: null,
+      secPurpose: null,
+    });
+    if (event.type === "redirect") {
+      const lang = event.pathname.startsWith("/en/") ? "en" : event.pathname.startsWith("/ko/") ? "ko" : "ja";
+      const urlLang = pathname.startsWith("/en/") ? "en" : pathname.startsWith("/ko/") ? "ko" : "ja";
+      if (
+        row.after.firstStatus === 307
+        && row.after.finalStatus === 200
+        && row.after.finalPath === event.pathname
+        && row.after.lang === lang
+        && row.after.canonical === event.pathname
+        && row.before.firstStatus === 200
+        && row.before.finalPath === pathname
+        && row.before.lang === urlLang
+        && row.before.canonical === pathname
+        && JSON.stringify(row.before.hreflang) === JSON.stringify(row.after.hreflang)
+      ) {
+        return "event page follows the saved language";
+      }
     }
   }
   return "unexpected";

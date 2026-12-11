@@ -184,8 +184,9 @@ export function rememberLocaleCookie(locale: Locale): string {
 /**
  * What to do with a request to `/`.
  *
- * Every other path stays. `/create` and `/e/...` are explicit Japanese even
- * when the cookie says ko, which is the 12/4 failure (`/create` → `/ko/create`).
+ * Every other path stays here. `/create` stays on the URL that was opened,
+ * which is the 12/4 failure (`/create` → `/ko/create`). Event URLs are not
+ * decided here; {@link eventLocaleAction} reads the same cookie for those.
  * `/` negotiates only on a fresh arrival: the saved switcher choice wins.
  * Otherwise the top `Accept-Language` tag: ja stays, en and ko redirect, and
  * any other language redirects to `/en`. A missing header and `*` stay.
@@ -212,7 +213,7 @@ export function homeEntryAction(input: {
   secFetchDest: string | null;
   secFetchSite: string | null;
 }): HomeEntryAction {
-  // Deep links and shared event URLs are the language in the path.
+  // `/create`, blog, and event URLs are not an arrival at `/`.
   if (input.pathname !== "/") return { type: "stay" };
   // Crawlers keep the URL they fetched.
   if (isSearchCrawler(input.userAgent)) return { type: "stay" };
@@ -224,6 +225,126 @@ export function homeEntryAction(input: {
   if (choice === "en") return { type: "redirect", pathname: "/en" };
   if (choice === "ko") return { type: "redirect", pathname: "/ko" };
   return { type: "stay" };
+}
+
+export type EventLocaleAction = { type: "stay" } | { type: "redirect"; pathname: string };
+
+const EVENT_PAGE_RE = /^\/(?:(en|ko)\/)?e\/([^/]+)(\/results|\/created|\/edit)?$/;
+
+/**
+ * True when this event request is someone opening the URL, not an in-app click.
+ *
+ * Next deletes `rsc` and `next-router-prefetch` before the proxy runs, so
+ * those headers cannot be the signal. A bookmark, a reload, and curl send
+ * no `Sec-Fetch-Site`, or `none` / `cross-site`. The language switcher is
+ * `same-origin`. Prefetch sends `Purpose: prefetch` or `Sec-Fetch-Dest: empty`.
+ *
+ * @param headers - Fetch metadata and purpose. Missing means curl or an old client.
+ * @returns True when a saved language may replace the event URL.
+ * @example
+ * ```ts
+ * isEventLocaleArrival({
+ *   secFetchDest: "document",
+ *   secFetchSite: "none",
+ *   purpose: null,
+ *   secPurpose: null,
+ * });
+ * ```
+ */
+function isEventLocaleArrival(headers: {
+  secFetchDest: string | null;
+  secFetchSite: string | null;
+  purpose: string | null;
+  secPurpose: string | null;
+}): boolean {
+  // Speculation and `<Link>` prefetch must not be cached as a redirect.
+  if (headers.purpose === "prefetch" || headers.secPurpose === "prefetch") return false;
+  return isSiteArrival(headers);
+}
+
+/**
+ * Pathname used to recognize an event page.
+ *
+ * Drops a hash and a query so a copied location still matches. Strips one
+ * trailing slash and next-intl's internal `/ja` prefix. Japanese public
+ * URLs have no prefix.
+ *
+ * @param pathname - `nextUrl.pathname`, sometimes with a query in tests.
+ * @returns A public path with no trailing slash.
+ * @example
+ * ```ts
+ * eventPagePathname("/ja/e/abc/results/");
+ * ```
+ */
+function eventPagePathname(pathname: string): string {
+  const hashAt = pathname.indexOf("#");
+  const beforeHash = hashAt >= 0 ? pathname.slice(0, hashAt) : pathname;
+  const queryAt = beforeHash.indexOf("?");
+  const raw = (queryAt >= 0 ? beforeHash.slice(0, queryAt) : beforeHash) || "/";
+  const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
+  const trimmed =
+    withSlash.length > 1 && withSlash.endsWith("/") ? withSlash.slice(0, -1) : withSlash;
+  // `/ja/create` is an internal rewrite. `/ja/e/...` is the same event page.
+  if (trimmed === "/ja") return "/";
+  if (trimmed.startsWith("/ja/")) return trimmed.slice(3);
+  return trimmed;
+}
+
+/**
+ * 307 an event page to the language the switcher saved.
+ *
+ * Runs for `/e/:id`, `/en/e/:id`, `/ko/e/:id`, and the `/results`,
+ * `/created`, and `/edit` tails. No cookie, a cookie that matches the URL,
+ * and every other path stay, so a crawler and a shared link keep the URL
+ * language. Blog, time-difference, home, and `/create` are not event pages.
+ * The query is not part of the returned path; the proxy copies it onto the
+ * `Location`. The browser keeps a hash because `Location` has none.
+ * Calling this again on the target path stays, so the hop cannot loop.
+ * An in-app click stays too: the switcher writes the cookie and the href is
+ * already the language they picked.
+ *
+ * @param input - Public path, `Cookie`, method, and fetch metadata.
+ * @returns Stay, or the public path in the saved language.
+ * @example
+ * ```ts
+ * eventLocaleAction({
+ *   pathname: "/ko/e/ZfdO1XKZob/results",
+ *   cookieHeader: "NEXT_LOCALE=ja",
+ *   method: "GET",
+ *   secFetchDest: "document",
+ *   secFetchSite: "none",
+ *   purpose: null,
+ *   secPurpose: null,
+ * });
+ * ```
+ */
+export function eventLocaleAction(input: {
+  pathname: string;
+  cookieHeader: string | null;
+  method: string;
+  secFetchDest: string | null;
+  secFetchSite: string | null;
+  purpose: string | null;
+  secPurpose: string | null;
+}): EventLocaleAction {
+  // router.replace and the language switcher already chose a URL.
+  if (!isEventLocaleArrival(input)) return { type: "stay" };
+  // 307 would replay a POST against the other language's URL.
+  if (input.method !== "GET" && input.method !== "HEAD") return { type: "stay" };
+  const saved = localeFromCookieHeader(input.cookieHeader);
+  // A missing or junk cookie is the URL language, including a crawler.
+  if (!saved) return { type: "stay" };
+  const path = eventPagePathname(input.pathname);
+  const match = EVENT_PAGE_RE.exec(path);
+  // `/create`, `/blog`, and `/jisa` are explicit URLs.
+  if (!match) return { type: "stay" };
+  const urlLocale: Locale = match[1] === "en" || match[1] === "ko" ? match[1] : "ja";
+  // Same language is the second hop. Redirecting it would loop.
+  if (urlLocale === saved) return { type: "stay" };
+  const id = match[2];
+  const tail = match[3] ?? "";
+  const prefix = saved === "ja" ? "" : `/${saved}`;
+  return { type: "redirect", pathname: `${prefix}/e/${id}${tail}` };
 }
 
 /**

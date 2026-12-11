@@ -53,23 +53,43 @@ test("opens / in the saved language and leaves /create in Japanese", async ({ pa
   await expectLocaleSteady(page, "/create", "ja", origin);
 });
 
-test("stays on /create when the Japanese edit page links there and Korean was saved", async ({
+test("opens the Japanese edit URL in saved Korean, and a typed /create stays Japanese", async ({
   page,
   baseURL,
 }) => {
-  // Arrange — the edit URL is unprefixed, so it is Japanese
+  // Arrange — NEXT_LOCALE is ko. The bookmark is the unprefixed edit URL.
   await installStayClock(page);
   await storeKoreanLocale(page, baseURL);
+
+  // Act
   await page.goto(`/e/${EDIT_EVENT_ID}/edit?internal=1`);
+
+  // Assert — the event follows the cookie. /create still does not.
+  const origin = workerOrigin(baseURL);
+  await expectLocaleSteady(page, `/ko/e/${EDIT_EVENT_ID}/edit`, "ko", origin);
+  await page.goto("/create?internal=1");
+  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
+  await expectLocaleSteady(page, "/create", "ja", origin);
+});
+
+test("stays on /ko/e after 한국어 is clicked on a Japanese event", async ({ page, baseURL }) => {
+  // Arrange — the saved choice is Japanese, so the Korean URL would otherwise hop back
+  await installStayClock(page);
+  const origin = workerOrigin(baseURL);
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "ja", url: origin }]);
+  await page.goto(`/e/${EDIT_EVENT_ID}?internal=1`);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 
   // Act
-  await page.locator("header").getByRole("link", { name: "イベントを作成", exact: true }).click();
+  await page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "한국어" }).click();
 
-  // Assert
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
-  await expectLocaleSteady(page, "/create", "ja", workerOrigin(baseURL));
-  await expect(page.getByText("作成の流れ", { exact: true })).toBeVisible();
+  // Assert — the click writes ko, and a reload is not sent back to Japanese
+  await expect(page).toHaveURL((url) => url.pathname === `/ko/e/${EDIT_EVENT_ID}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  const cookies = await page.context().cookies();
+  expect(cookies.some((cookie) => cookie.name === "NEXT_LOCALE" && cookie.value === "ko")).toBe(true);
+  await page.reload();
+  await expectLocaleSteady(page, `/ko/e/${EDIT_EVENT_ID}`, "ko", origin);
 });
 
 test("still opens /ko/create when 한국어 is clicked, and Back returns to Japanese", async ({

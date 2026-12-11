@@ -7,7 +7,7 @@ import {
   internalCookieAction,
 } from "@/lib/analytics-shared";
 import { gluedPathRedirectUrl } from "@/lib/glued-path";
-import { homeEntryAction, skipIntlRewrite } from "@/lib/i18n/locale-decision";
+import { eventLocaleAction, homeEntryAction, skipIntlRewrite } from "@/lib/i18n/locale-decision";
 import { routing } from "@/lib/i18n/routing";
 import { canonicalRedirectUrl } from "@/lib/www-redirect";
 
@@ -17,13 +17,15 @@ const intlMiddleware = createMiddleware(routing);
  * Canonicalize hosts, strip glued URL junk, then resolve the locale.
  *
  * Host and glued-path 308s run first. A fresh arrival at `/` may 307 to
- * `/en` or `/ko` ({@link homeEntryAction}). Every other path is explicit:
- * next-intl rewrites unprefixed Japanese to the internal `/ja` segment and
- * does not redirect, because `localeDetection` is off. `?internal=1` still
- * sets its cookie on the response that leaves this function.
+ * `/en` or `/ko` ({@link homeEntryAction}). An event document whose
+ * `NEXT_LOCALE` differs from the URL 307s to that language
+ * ({@link eventLocaleAction}). Blog, time-difference, and `/create` stay
+ * on the URL. next-intl then rewrites unprefixed Japanese to the internal
+ * `/ja` segment and does not redirect, because `localeDetection` is off.
+ * `?internal=1` still sets its cookie on the response that leaves this function.
  *
  * @param request - Incoming request (Host + nextUrl path/query).
- * @returns 308, a 307 home-language redirect, or the next response.
+ * @returns 308, a 307 locale redirect, or the next response.
  * @example
  * ```ts
  * // Host: autoki-alpha.vercel.app  →  Location: https://autoki.app/same?query
@@ -32,6 +34,8 @@ const intlMiddleware = createMiddleware(routing);
  * // GET /  Accept-Language: fr      →  307 /en
  * // GET /  (no Accept-Language)     →  no redirect
  * // GET /create  Cookie: NEXT_LOCALE=ko  →  no redirect
+ * // GET /ko/e/abc  Cookie: NEXT_LOCALE=ja  →  307 /e/abc
+ * // GET /ko/e/abc  (no cookie)      →  no redirect
  * ```
  */
 export function proxy(request: NextRequest) {
@@ -53,7 +57,40 @@ export function proxy(request: NextRequest) {
     return applyInternalCookie(NextResponse.next(), request.nextUrl.searchParams);
   }
 
+  const event = eventLanguageRedirect(request);
+  if (event) return applyInternalCookie(event, request.nextUrl.searchParams);
+
   return applyInternalCookie(intlMiddleware(request), request.nextUrl.searchParams);
+}
+
+/**
+ * 307 an event document to the saved switcher language.
+ *
+ * Query string stays on `nextUrl`. The response is `private, no-store` so a
+ * CDN or the browser cannot reuse the hop after the person picks another
+ * language. In-app requests and non-event paths return null.
+ *
+ * @param request - The request after host, glued-path, and home checks.
+ * @returns The redirect, or null when the URL should not change.
+ */
+function eventLanguageRedirect(request: NextRequest): NextResponse | null {
+  const action = eventLocaleAction({
+    pathname: request.nextUrl.pathname,
+    cookieHeader: request.headers.get("cookie"),
+    method: request.method,
+    secFetchDest: request.headers.get("sec-fetch-dest"),
+    secFetchSite: request.headers.get("sec-fetch-site"),
+    purpose: request.headers.get("purpose"),
+    secPurpose: request.headers.get("sec-purpose"),
+  });
+  if (action.type !== "redirect") return null;
+  const url = request.nextUrl.clone();
+  url.pathname = action.pathname;
+  const response = NextResponse.redirect(url, 307);
+  // Cookie-dependent. A stored 307 would ignore the next language switch.
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Cookie");
+  return response;
 }
 
 /**

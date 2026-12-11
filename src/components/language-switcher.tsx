@@ -68,7 +68,8 @@ function SwitcherChrome({
               hrefLang={code}
               aria-current={active ? "page" : undefined}
               onClick={() => {
-                // The proxy reads this on the next arrival at `/`. The click's href is the language.
+                // The proxy reads this on the next outside open of `/` or an event URL.
+                // This click's href is already that language, so the hop does not undo it.
                 document.cookie = rememberLocaleCookie(code);
                 // A beacon, not a redirect. Arrival at `/` does not emit this event.
                 trackClientEvent("language_switch", languageSwitchMetadata(locale, code, pathname));

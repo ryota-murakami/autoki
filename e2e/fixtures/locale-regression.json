@@ -90479,13 +90479,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/e/e2eFixEvt01",
-      "lang": "ja",
-      "title": "[test] 前提の打ち合わせ | あうとき",
-      "description": "[test] 前提の打ち合わせ — あうとき (Autoki) で空き時間を回答。",
-      "canonical": "/e/e2eFixEvt01",
+      "finalPath": "/en/e/e2eFixEvt01",
+      "lang": "en",
+      "title": "[test] 前提の打ち合わせ | Autoki",
+      "description": "[test] 前提の打ち合わせ — Mark when you're free on Autoki.",
+      "canonical": "/en/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
@@ -90518,13 +90518,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/e/e2eFixEvt01",
-      "lang": "ja",
-      "title": "[test] 前提の打ち合わせ | あうとき",
-      "description": "[test] 前提の打ち合わせ — あうとき (Autoki) で空き時間を回答。",
-      "canonical": "/e/e2eFixEvt01",
+      "finalPath": "/ko/e/e2eFixEvt01",
+      "lang": "ko",
+      "title": "[test] 前提の打ち合わせ | Autoki",
+      "description": "[test] 前提の打ち合わせ — Autoki에서 되는 시간을 표시해 주세요.",
+      "canonical": "/ko/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
@@ -90821,13 +90821,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/en/e/e2eFixEvt01",
-      "lang": "en",
-      "title": "[test] 前提の打ち合わせ | Autoki",
-      "description": "[test] 前提の打ち合わせ — Mark when you're free on Autoki.",
-      "canonical": "/en/e/e2eFixEvt01",
+      "finalPath": "/e/e2eFixEvt01",
+      "lang": "ja",
+      "title": "[test] 前提の打ち合わせ | あうとき",
+      "description": "[test] 前提の打ち合わせ — あうとき (Autoki) で空き時間を回答。",
+      "canonical": "/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
@@ -90899,13 +90899,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/en/e/e2eFixEvt01",
-      "lang": "en",
+      "finalPath": "/ko/e/e2eFixEvt01",
+      "lang": "ko",
       "title": "[test] 前提の打ち合わせ | Autoki",
-      "description": "[test] 前提の打ち合わせ — Mark when you're free on Autoki.",
-      "canonical": "/en/e/e2eFixEvt01",
+      "description": "[test] 前提の打ち合わせ — Autoki에서 되는 시간을 표시해 주세요.",
+      "canonical": "/ko/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
@@ -91202,13 +91202,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/ko/e/e2eFixEvt01",
-      "lang": "ko",
-      "title": "[test] 前提の打ち合わせ | Autoki",
-      "description": "[test] 前提の打ち合わせ — Autoki에서 되는 시간을 표시해 주세요.",
-      "canonical": "/ko/e/e2eFixEvt01",
+      "finalPath": "/e/e2eFixEvt01",
+      "lang": "ja",
+      "title": "[test] 前提の打ち合わせ | あうとき",
+      "description": "[test] 前提の打ち合わせ — あうとき (Autoki) で空き時間を回答。",
+      "canonical": "/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
@@ -91241,13 +91241,13 @@
       }
     },
     "after": {
-      "firstStatus": 200,
+      "firstStatus": 307,
       "finalStatus": 200,
-      "finalPath": "/ko/e/e2eFixEvt01",
-      "lang": "ko",
+      "finalPath": "/en/e/e2eFixEvt01",
+      "lang": "en",
       "title": "[test] 前提の打ち合わせ | Autoki",
-      "description": "[test] 前提の打ち合わせ — Autoki에서 되는 시간을 표시해 주세요.",
-      "canonical": "/ko/e/e2eFixEvt01",
+      "description": "[test] 前提の打ち合わせ — Mark when you're free on Autoki.",
+      "canonical": "/en/e/e2eFixEvt01",
       "hreflang": {
         "en": "/en/e/e2eFixEvt01",
         "ja": "/e/e2eFixEvt01",
