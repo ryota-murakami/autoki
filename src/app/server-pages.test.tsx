@@ -126,6 +126,17 @@ function html(node: ReactNode): string {
   return renderToStaticMarkup(node as ReactElement);
 }
 
+/** JSON-LD nodes in the order the page printed the script tags. */
+function jsonLdNodes(markup: string): Array<Record<string, unknown>> {
+  const nodes: Array<Record<string, unknown>> = [];
+  for (const match of markup.matchAll(
+    /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+  )) {
+    nodes.push(JSON.parse(match[1]) as Record<string, unknown>);
+  }
+  return nodes;
+}
+
 /** Read text the server already put on elements, without rendering a client child. */
 function textOf(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";
@@ -230,6 +241,109 @@ describe("landing and static metadata", () => {
     // Assert
     assert.match(card, /JPY/);
     assert.doesNotMatch(card, /https:\/\/autoki\.app\/en/);
+  });
+
+  it("publishes WebSite and Organization JSON-LD on the Japanese, English, and Korean homes", async () => {
+    // Arrange — an empty database hides the usage line
+    setDbClientForTests(createClient({ url: ":memory:" }));
+    await ensureDb();
+
+    // Act
+    let ja = "";
+    let en = "";
+    let ko = "";
+    try {
+      ja = html(<I18nProvider locale="ja">{await JapaneseHome()}</I18nProvider>);
+      en = html(<I18nProvider locale="en">{await EnglishHome()}</I18nProvider>);
+      ko = html(<I18nProvider locale="ko">{await KoreanHome()}</I18nProvider>);
+    } finally {
+      resetDbForTests();
+    }
+    const jaNodes = jsonLdNodes(ja);
+    const enNodes = jsonLdNodes(en);
+    const koNodes = jsonLdNodes(ko);
+
+    // Assert — WebApplication stays. The brand nodes use the domain root on every language.
+    assert.deepEqual(
+      jaNodes.map((node) => node["@type"]),
+      ["WebApplication", "WebSite", "Organization"],
+    );
+    assert.equal(jaNodes[0]?.url, "https://autoki.app");
+    assert.equal(jaNodes[0]?.inLanguage, "ja");
+    assert.deepEqual(jaNodes[1], {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Autoki",
+      alternateName: ["あうとき", "Autoki"],
+      url: "https://autoki.app",
+      inLanguage: "ja",
+    });
+    assert.deepEqual(jaNodes[2], {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Autoki",
+      alternateName: "あうとき",
+      url: "https://autoki.app",
+      logo: "https://autoki.app/icon-512.png",
+      sameAs: [
+        "https://x.com/autoki_app",
+        "https://bsky.app/profile/autoki-app.bsky.social",
+      ],
+    });
+
+    assert.deepEqual(
+      enNodes.map((node) => node["@type"]),
+      ["WebApplication", "WebSite", "Organization"],
+    );
+    assert.equal(enNodes[0]?.url, "https://autoki.app/en");
+    assert.equal(enNodes[0]?.inLanguage, "en");
+    assert.deepEqual(enNodes[1], {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Autoki",
+      alternateName: ["あうとき", "Autoki"],
+      url: "https://autoki.app",
+      inLanguage: "en",
+    });
+    assert.deepEqual(enNodes[2], {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Autoki",
+      alternateName: "あうとき",
+      url: "https://autoki.app",
+      logo: "https://autoki.app/icon-512.png",
+      sameAs: [
+        "https://x.com/autoki_app",
+        "https://bsky.app/profile/autoki-app.bsky.social",
+      ],
+    });
+
+    assert.deepEqual(
+      koNodes.map((node) => node["@type"]),
+      ["WebApplication", "WebSite", "Organization"],
+    );
+    assert.equal(koNodes[0]?.url, "https://autoki.app/ko");
+    assert.equal(koNodes[0]?.inLanguage, "ko");
+    assert.deepEqual(koNodes[1], {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Autoki",
+      alternateName: ["あうとき", "Autoki"],
+      url: "https://autoki.app",
+      inLanguage: "ko",
+    });
+    assert.deepEqual(koNodes[2], {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Autoki",
+      alternateName: "あうとき",
+      url: "https://autoki.app",
+      logo: "https://autoki.app/icon-512.png",
+      sameAs: [
+        "https://x.com/autoki_app",
+        "https://bsky.app/profile/autoki-app.bsky.social",
+      ],
+    });
   });
 
   it("serves the home-screen manifest and a sitemap that includes the hello post", () => {

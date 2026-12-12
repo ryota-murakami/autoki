@@ -1,3 +1,4 @@
+import { HomeBrandJsonLd } from "@/components/home-brand-json-ld";
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
 import { templateQuickStart } from "@/lib/template-chips";
@@ -16,6 +17,7 @@ export default async function KoreanHomePage() {
   return (
     <>
       <WebApplicationJsonLd locale="ko" />
+      <HomeBrandJsonLd locale="ko" />
       <HomePage templateChips={templateQuickStart("ko", new Date())} usageNote={usageNote} />
     </>
   );

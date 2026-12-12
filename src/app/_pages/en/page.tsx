@@ -1,3 +1,4 @@
+import { HomeBrandJsonLd } from "@/components/home-brand-json-ld";
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
 import { englishHomeSeason } from "@/lib/home-season";
@@ -25,6 +26,7 @@ export default async function EnglishHomePage() {
   return (
     <>
       <WebApplicationJsonLd locale="en" />
+      <HomeBrandJsonLd locale="en" />
       <HomePage
         englishSeason={englishSeason}
         templateChips={templateQuickStart("en", now)}

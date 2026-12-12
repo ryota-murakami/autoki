@@ -177,6 +177,7 @@ export function exclusionReason(file) {
  */
 function isServerView(file) {
   return (
+    file === "src/components/home-brand-json-ld.tsx" ||
     file === "src/components/site-frame.tsx" ||
     file === "src/components/web-application-json-ld.tsx" ||
     file === "src/components/time-diff-article.tsx" ||
