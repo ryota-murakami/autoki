@@ -189,7 +189,7 @@ export async function homeUsageClause(locale: Locale): Promise<ReactNode> {
   if (!events || !answers) return null;
   const text = formatMessage(getMessages(locale).landing.heroUsage, { events, answers });
   return (
-    <span data-usage="home">
+    <span data-usage="home" className="whitespace-nowrap">
       {" / "}
       {text}
     </span>

@@ -135,9 +135,6 @@ export function AvailabilityAnswerForm({
         <h1 className="mt-1 text-xl font-bold text-slate-900 sm:mt-2 sm:text-3xl dark:text-white">
           {t.share.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 sm:mt-2 sm:text-base dark:text-slate-400">
-          {allowMaybe ? t.share.subtitle : t.share.subtitleNoMaybe}
-        </p>
       </div>
 
       {/* Native required blocked onSubmit, so a missing name never showed our error. */}
@@ -174,31 +171,27 @@ export function AvailabilityAnswerForm({
               )}
             />
           </div>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
-            {tally.answered === 0 ? (
-              t.share.idleHint
-            ) : (
-              <>
+          {tally.answered === 0 ? null : (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
+              <span className="whitespace-nowrap">
+                {fmt(t.share.selectedCount, { count: tally.answered })}
+              </span>
+              <span className="whitespace-nowrap">
+                {t.share.yes} {tally.yes}
+              </span>
+              {allowMaybe ? (
                 <span className="whitespace-nowrap">
-                  {fmt(t.share.selectedCount, { count: tally.answered })}
+                  {t.share.maybe} {tally.maybe}
                 </span>
-                <span className="whitespace-nowrap">
-                  {t.share.yes} {tally.yes}
-                </span>
-                {allowMaybe ? (
-                  <span className="whitespace-nowrap">
-                    {t.share.maybe} {tally.maybe}
-                  </span>
-                ) : null}
-                <span className="whitespace-nowrap">
-                  {t.share.no} {tally.no}
-                </span>
-                <span className="whitespace-nowrap">
-                  {t.share.unanswered} {tally.unanswered}
-                </span>
-              </>
-            )}
-          </p>
+              ) : null}
+              <span className="whitespace-nowrap">
+                {t.share.no} {tally.no}
+              </span>
+              <span className="whitespace-nowrap">
+                {t.share.unanswered} {tally.unanswered}
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
@@ -210,8 +203,8 @@ export function AvailabilityAnswerForm({
           {allowMaybe ? (
             <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
           ) : null}
-          <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-slate-800 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100">
-            {t.share.no}
+          <span className="rounded-md border border-rose-700 bg-rose-100 px-2 py-0.5 font-semibold text-rose-950 dark:border-rose-300 dark:bg-rose-950 dark:text-rose-50">
+            {t.share.no} ×
           </span>
           <span className="ml-auto text-slate-500">
             {t.share.organizerTime}: {timezoneOptionLabel(organizerTimezone, locale)}
@@ -235,7 +228,18 @@ export function AvailabilityAnswerForm({
                   : "text-slate-600 dark:text-slate-300",
               )}
             >
-              {t.share.gridHint}
+              <span className="sm:hidden" data-answer-hint="tap">
+                {fmt(t.share.gridHint, {
+                  verb: t.share.verbTap,
+                  cycle: allowMaybe ? t.share.answerCycle : t.share.answerCycleNoMaybe,
+                })}
+              </span>
+              <span className="hidden sm:inline" data-answer-hint="click">
+                {fmt(t.share.gridHint, {
+                  verb: t.share.verbClick,
+                  cycle: allowMaybe ? t.share.answerCycle : t.share.answerCycleNoMaybe,
+                })}
+              </span>
             </p>
           ) : null}
           {week.active ? (

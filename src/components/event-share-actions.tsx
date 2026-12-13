@@ -14,7 +14,6 @@ import {
   eventIdFromEventPath,
   eventShareUrl,
   lineShareHref,
-  wrapInviteText,
   xShareHref,
   type ShareChannel,
 } from "@/lib/share-links";
@@ -191,10 +190,19 @@ export function EventShareActions({
       ) : null}
     </div>
   );
+  const inviteBody = invite.split(copyUrl).join("").trim();
   const paste = (
     <div className="space-y-2">
       <Label>{inviteLabel}</Label>
-      <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 break-words whitespace-pre-wrap text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{wrapInviteText(invite, copyUrl)}</p>
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+        <p className="whitespace-pre-wrap break-words">{inviteBody}</p>
+        <p
+          data-invite-url=""
+          className="mt-2 truncate font-mono text-xs leading-5 whitespace-nowrap [overflow-wrap:normal]"
+        >
+          {copyUrl}
+        </p>
+      </div>
       <CopyTextButton
         text={invite}
         label={t.create.success.copyInvite}

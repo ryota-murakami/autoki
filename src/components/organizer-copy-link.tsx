@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
  *
  * @param eventId - Public event id. The organizer secret is not a prop.
  * @param className - Extra layout classes. Width stays full unless overridden.
+ * @param quiet - Text link. The created page uses this. Results keeps the outline button.
  * @example
  * ```tsx
  * <OrganizerCopyLink eventId="abc" />
@@ -28,9 +29,12 @@ import { cn } from "@/lib/utils";
 export function OrganizerCopyLink({
   eventId,
   className,
+  quiet = false,
 }: {
   eventId: string;
   className?: string;
+  /** Underlined text link, same weight as “設定を直す” on the created page. */
+  quiet?: boolean;
 }) {
   const { t, locale } = useI18n();
   const href = organizerCopyHref(locale, eventId);
@@ -48,8 +52,12 @@ export function OrganizerCopyLink({
         });
       }}
       className={cn(
-        buttonVariants({ variant: "outline" }),
-        "h-auto min-h-12 w-full whitespace-normal border-slate-200 px-4 py-3 text-center text-sm font-medium leading-snug text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-slate-100",
+        quiet
+          ? buttonVariants({ variant: "quiet", size: "inline" })
+          : buttonVariants({ variant: "outline" }),
+        quiet
+          ? "w-auto text-left"
+          : "h-auto min-h-12 w-full whitespace-normal border-slate-200 px-4 py-3 text-center text-sm font-medium leading-snug text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-slate-100",
         className,
       )}
     >

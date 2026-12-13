@@ -333,6 +333,43 @@ describe("recent copy on the create form", () => {
     );
   });
 
+  it("drops the event named by the hour-old notice and keeps the next three", async () => {
+    // Arrange — the newest open event is the one the notice already shows
+    const records = [
+      row("ok1", "一つ目", "2026-11-26T03:00:00.000Z"),
+      row("ok2", "二つ目", "2026-11-26T02:00:00.000Z"),
+      row("ok3", "三つ目", "2026-11-26T01:00:00.000Z"),
+      row("ok4", "四つ目", "2026-11-25T03:00:00.000Z"),
+    ];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      return openEvent(url.split("/").pop() ?? "");
+    };
+
+    // Act
+    const listed = recentCopyEntries({
+      from: null,
+      records,
+      availableIds: new Set(records.map((event) => event.id)),
+      excludeId: "ok1",
+    });
+    const resolved = await resolveRecentCopyEvents(records, {
+      locale: "ja",
+      excludeId: "ok1",
+      fetchImpl,
+    });
+
+    // Assert — the notice's event is gone, and the fourth row fills the list
+    assert.deepEqual(
+      listed.map((event) => event.id),
+      ["ok2", "ok3", "ok4"],
+    );
+    assert.deepEqual(
+      resolved.map((event) => event.id),
+      ["ok2", "ok3", "ok4"],
+    );
+  });
+
   it("offers the three newest events above the form, with the day they were created", () => {
     // Arrange
     const edit = {

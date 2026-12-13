@@ -420,7 +420,8 @@ describe("recreate notice on the create form", () => {
     assert.match(hint, /href="\/e\/evtFresh1\/edit\?key=organizer-secret"/);
     assert.equal(hint.includes("古い方"), false);
     assert.equal(recent.includes("organizer-secret"), false);
-    assert.match(recent, /href="\/create\?from=evtFresh1"/);
+    assert.equal(recent.includes('href="/create?from=evtFresh1"'), false);
+    assert.match(recent, /href="\/create\?from=evtOlder1"/);
   });
 
   it("hides the notice after it was closed, and hides it while editing", () => {

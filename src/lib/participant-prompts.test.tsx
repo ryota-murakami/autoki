@@ -266,7 +266,8 @@ describe("saved answer confirmation", () => {
     assert.match(html, /fixed inset-x-0 bottom-0/);
     assert.match(html, /sm:static/);
     assert.equal(html.includes("sticky bottom-2"), false);
-    assert.match(html, /マスをタップして、名前を入れて送信/);
+    assert.equal(html.includes("マスをタップして、名前を入れて送信"), false);
+    assert.equal(html.includes("クリックして都合のいい時間を選ぶ"), false);
     assert.match(html, /noValidate/);
     assert.equal(html.includes("required"), false);
     assert.equal(html.includes("data-answer-done-create"), false);
@@ -333,9 +334,14 @@ describe("saved answer confirmation", () => {
     );
 
     // Assert — hint sits above the grid at every width, and a failed send points at the field
-    assert.match(empty, /マスをタップして、名前を入れて送信/);
+    assert.match(empty, /灰色は未回答です。タップで「行ける → たぶん → 不可」/);
+    assert.match(empty, /灰色は未回答です。クリックで「行ける → たぶん → 不可」/);
+    assert.match(empty, /data-answer-hint="tap"/);
+    assert.match(empty, /data-answer-hint="click"/);
     assert.match(empty, /data-answer-grid-hint=""/);
-    assert.match(empty, /クリックして都合のいい時間を選ぶ/);
+    assert.equal(empty.includes("マスをタップして、名前を入れて送信"), false);
+    assert.equal(empty.includes("クリックして都合のいい時間を選ぶ"), false);
+    assert.equal(empty.includes("と切り替わります"), false);
     assert.doesNotMatch(empty, /data-answer-grid-hint="" class="[^"]*\bhidden\b/);
     const hintAt = empty.indexOf("data-answer-grid-hint");
     const gridAt = empty.indexOf("<table");
@@ -348,9 +354,9 @@ describe("saved answer confirmation", () => {
     assert.match(picked, /行ける 1/);
     assert.equal(picked.includes("マスをタップして、名前を入れて送信"), false);
     assert.equal(picked.includes("data-answer-grid-hint"), false);
-    assert.equal(picked.includes("クリックして都合のいい時間を選ぶ"), false);
-    assert.match(missingName, /Tap a time, enter your name, then send/);
-    assert.match(missingName, /Click to choose times that work/);
+    assert.equal(picked.includes("灰色は未回答です"), false);
+    assert.match(missingName, /Grey means unanswered\. Tap for “Yes → Maybe → No”\./);
+    assert.match(missingName, /Grey means unanswered\. Click for “Yes → Maybe → No”\./);
     assert.match(missingName, /data-answer-grid-hint=""/);
     assert.match(missingName, /role="alert"/);
     assert.match(missingName, /Please enter your display name/);

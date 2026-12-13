@@ -94,7 +94,7 @@ export type Messages = {
     answer: { title: string; steps: [string, string, string] };
     answerNoMaybe: { title: string; steps: [string, string, string] };
     results: { title: string; steps: [string, string, string] };
-    edit: { title: string; steps: [string, string, string] };
+    edit: { title: string; steps: [string, string] };
   };
   create: {
     title: string;
@@ -234,10 +234,14 @@ export type Messages = {
     selectedCount: string;
     selectedSummary: string;
     selectedSummaryNoMaybe: string;
-    /** Shown in the answer bar until the first slot is marked. */
+    /** Kept for older copy. The answer form no longer shows this line. */
     idleHint: string;
-    /** Desktop line above the grid until the first slot is marked. */
+    /** One line above the grid. `{verb}` is tap on a phone and click on a desktop. `{cycle}` is the mark order. */
     gridHint: string;
+    verbTap: string;
+    verbClick: string;
+    answerCycle: string;
+    answerCycleNoMaybe: string;
     submit: string;
     submitting: string;
     updateSubmit: string;
@@ -581,9 +585,8 @@ export const ja: Messages = {
     edit: {
       title: "設定の直し方",
       steps: [
-        "まだ回答がなければ、日付も時間も枠の長さも直せます",
-        "保存しても、参加者に送ったURLはそのままです",
-        "回答が来たあとも、日付・時間帯・枠の長さを直せます。外れる回答は確認してから隠れ、データは残ります",
+        "日付・時間帯・枠の長さは、回答の前でも後でも直せます。送ったURLはそのままです。",
+        "外れる回答は、保存前に確認してから隠れます。データは残るので、時間を戻せばまた出ます。",
       ],
     },
   },
@@ -626,7 +629,7 @@ export const ja: Messages = {
       datetimeTime: "時刻",
       addDatetime: "追加",
       removeDatetime: "削除",
-      emptyDatetimes: "この日時で作成します。別の日時は「追加」で足せます。",
+      emptyDatetimes: "この日時で作成します。",
       slotDuration: "1枠の長さ",
       durationMinutes: "{count}分",
       timeWindow: "時間帯（{zone}）",
@@ -737,7 +740,11 @@ export const ja: Messages = {
     selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
     selectedSummaryNoMaybe: "行ける {yes} / 不可 {no} / 未回答 {unanswered}",
     idleHint: "マスをタップして、名前を入れて送信",
-    gridHint: "クリックして都合のいい時間を選ぶ",
+    gridHint: "灰色は未回答です。{verb}で「{cycle}」",
+    verbTap: "タップ",
+    verbClick: "クリック",
+    answerCycle: "行ける → たぶん → 不可",
+    answerCycleNoMaybe: "行ける → 不可",
     submit: "回答を送信",
     submitting: "送信中…",
     updateSubmit: "回答を更新",
@@ -1070,9 +1077,8 @@ export const en = {
     edit: {
       title: "How to fix settings",
       steps: [
-        "With no answers yet, you can change dates, hours, and slot length",
-        "Saving keeps the URL you already shared",
-        "After someone answers, dates, hours, and slot length can still change. Hidden answers stay saved",
+        "Dates, hours, and slot length can change before or after answers. The shared URL stays.",
+        "Answers that no longer fit are hidden after you confirm. The data stays, and it comes back if you restore that time.",
       ],
     },
   },
@@ -1115,7 +1121,7 @@ export const en = {
       datetimeTime: "Time",
       addDatetime: "Add",
       removeDatetime: "Remove",
-      emptyDatetimes: "This date and time will be created. Press Add for another.",
+      emptyDatetimes: "This date and time will be created.",
       slotDuration: "Slot length",
       durationMinutes: "{count} min",
       timeWindow: "Hours ({zone})",
@@ -1223,7 +1229,11 @@ export const en = {
     selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
     selectedSummaryNoMaybe: "Yes {yes} / No {no} / Unanswered {unanswered}",
     idleHint: "Tap a time, enter your name, then send",
-    gridHint: "Click to choose times that work",
+    gridHint: "Grey means unanswered. {verb} for “{cycle}”.",
+    verbTap: "Tap",
+    verbClick: "Click",
+    answerCycle: "Yes → Maybe → No",
+    answerCycleNoMaybe: "Yes → No",
     submit: "Submit availability",
     submitting: "Submitting…",
     updateSubmit: "Update availability",

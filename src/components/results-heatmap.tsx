@@ -87,7 +87,7 @@ export function ResultsHeatmap({
                   if (!display) {
                     return (
                       <td key={day} className="px-0.5 py-0.5">
-                        <div className="min-h-14 min-w-[6rem] rounded-lg bg-slate-50 dark:bg-slate-900/60" />
+                        <div className="min-h-[4.75rem] min-w-[6rem] rounded-lg bg-slate-50 dark:bg-slate-900/60" />
                       </td>
                     );
                   }
@@ -122,10 +122,16 @@ export function ResultsHeatmap({
                             : undefined
                         }
                         data-heatmap-outline={outlined ? "all-yes" : undefined}
+                        data-heatmap-unanswered={answered ? undefined : ""}
                         className={cn(
-                          "flex min-h-14 w-full min-w-[6rem] flex-col items-center justify-center rounded-lg border-2 border-transparent px-1 py-1 text-center text-sm sm:px-1.5",
-                          heatmapFillClass(score, maxScore, overlap ?? null),
-                          outlined && "border-emerald-950 dark:border-emerald-100",
+                          "flex min-h-[4.75rem] w-full min-w-[6rem] flex-col items-center justify-center rounded-lg border-2 px-1 py-1 text-center text-sm sm:px-1.5",
+                          answered
+                            ? cn(
+                                "border-transparent",
+                                heatmapFillClass(score, maxScore, overlap!),
+                                outlined && "border-emerald-950 dark:border-emerald-100",
+                              )
+                            : "border-dashed border-slate-400 text-slate-600 [background-image:repeating-linear-gradient(135deg,rgb(241_245_249)_0_6px,rgb(226_232_240)_6px_12px)] dark:border-slate-500 dark:text-slate-300 dark:[background-image:repeating-linear-gradient(135deg,rgb(15_23_42)_0_6px,rgb(30_41_59)_6px_12px)]",
                         )}
                       >
                         <div
@@ -143,7 +149,10 @@ export function ResultsHeatmap({
                           </div>
                         ) : null}
                         {attendance ? (
-                          <div className="mt-0.5 max-w-full whitespace-nowrap text-sm font-semibold leading-5 [overflow-wrap:normal]">
+                          <div
+                            data-heatmap-attendance=""
+                            className="mt-0.5 max-w-full shrink-0 whitespace-nowrap text-sm font-semibold leading-5 [overflow-wrap:normal]"
+                          >
                             {attendance}
                           </div>
                         ) : null}

@@ -86,10 +86,12 @@ test("pages a 100-day answer grid by week and leaves 14 days as one table", asyn
   await page.goto(`/ko/e/${long.id}?internal=1`);
   await expect(page.getByRole("button", { name: "이전 주" })).toBeVisible();
 
-  // Assert — two weeks does not gain the pager and still shows the how-to
+  // Assert — two weeks does not gain the pager, and the how-to is one line
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/e/${twoWeeks.id}?internal=1`);
-  await expect(page.getByRole("heading", { name: "回答のしかた" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "回答のしかた" })).toHaveCount(0);
+  await expect(page.locator("[data-answer-hint='tap']")).toBeVisible();
+  await expect(page.locator("[data-answer-hint='click']")).toBeHidden();
   await expect(page.locator("button[data-answer-state]")).toHaveCount(238);
   await expect(page.locator("[data-slot-week-pager]")).toHaveCount(0);
 });
@@ -157,6 +159,16 @@ test("pages the results heatmap with the recommended week and summarizes untouch
     `/e/${twoWeeks.id}/results?key=${encodeURIComponent(twoWeeks.organizerKey)}&internal=1`,
   );
   await expect(page.locator("[data-heatmap-time]").first()).toBeVisible();
+  const blank = page.locator("[data-heatmap-unanswered]").first();
+  await expect(blank).toBeVisible();
+  await expect(blank).toContainText("—");
+  await expect(blank).toHaveClass(/border-dashed/);
+  const full = page.locator("[data-heatmap-attendance]").first();
+  await expect(full).toBeVisible();
+  await expect(full).toContainText("全員参加可");
+  const fontSize = await full.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(12);
+  await expect(page.getByRole("link", { name: "設定を直す", exact: true })).toHaveClass(/underline/);
   await expect(page.locator("[data-slot-week-pager]")).toHaveCount(0);
   await expect(page.locator("[data-slot-column]")).toHaveCount(238);
   await expect(page.locator("[data-show-week]")).toHaveCount(0);

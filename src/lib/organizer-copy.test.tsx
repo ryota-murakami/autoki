@@ -63,7 +63,8 @@ describe("organizer copy link", () => {
       assert.match(link, /utm_medium=organizer_copy/);
       assert.match(link, /from=abc/);
       assert.match(link, new RegExp(`href="${item.href.replace("?", "\\?")}`));
-      assert.match(link, /min-h-12/);
+      assert.match(link, /underline/);
+      assert.equal(link.includes("min-h-12"), false);
       assert.equal(link.includes("bg-emerald-600"), false);
       assert.equal(link.includes(secret), false);
       assert.equal(link.includes("key="), false);
@@ -167,6 +168,8 @@ describe("organizer copy link", () => {
     assert.equal(link.includes("key="), false);
     assert.equal(link.includes("bg-emerald-600"), false);
     assert.match(html, /設定を直す/);
+    const edit = html.match(/<a[^>]*>設定を直す<\/a>/);
+    assert.match(edit?.[0] ?? "", /underline/);
     assert.equal(html.includes("候補を追加・削除"), false);
     assert.equal(html.includes("data-confirm-sticky"), false);
   });

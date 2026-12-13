@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InternalLink as Link } from "@/components/internal-link";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { eventPath } from "@/lib/i18n/paths";
 import { KeepPhrases } from "@/components/keep-phrases";
@@ -16,6 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 /**
  * Post-create share screen at a durable URL so refresh keeps the links.
@@ -124,10 +125,21 @@ export function CreatedPageClient({
               {t.create.edit.confirmedCleared}
             </p>
           ) : null}
+          {savedNotice ? null : titleStatus === "loading" ? (
+            <p className="text-sm text-slate-500">{t.share.loading}</p>
+          ) : (
+            <EventShareActions
+              path={sharePath}
+              title={title}
+              intent={intent}
+              placement="created"
+            />
+          )}
+
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={shareUrl} />
+              <Input readOnly value={shareUrl} className="min-w-0 truncate" />
               <Button
                 type="button"
                 className="w-full shrink-0 sm:w-auto"
@@ -150,38 +162,16 @@ export function CreatedPageClient({
             </div>
           </div>
 
-          {savedNotice ? null : titleStatus === "loading" ? (
-            <p className="text-sm text-slate-500">{t.share.loading}</p>
-          ) : (
-            <EventShareActions
-              path={sharePath}
-              title={title}
-              intent={intent}
-              placement="created"
-            />
-          )}
-
-          {editPath ? (
-            <div className="space-y-2">
-              <Link
-                href={editPath}
-                className={buttonVariants({ variant: "outline", className: "w-full" })}
-              >
-                {t.create.success.editSettings}
-              </Link>
-            </div>
-          ) : null}
-
           {resultsPath && !savedNotice ? (
-            <div className="space-y-2">
-              <Label>{t.create.success.resultsLabel}</Label>
-              <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            <div className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+              <Label className="text-amber-950 dark:text-amber-100">{t.create.success.resultsLabel}</Label>
+              <p className="text-sm leading-6 text-amber-950 dark:text-amber-100">
                 <KeepPhrases text={t.create.success.saveResultsWarning} />
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <p
                   data-results-url=""
-                  className="min-w-0 flex-1 [overflow-wrap:anywhere] rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="min-w-0 flex-1 truncate rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >{resultsUrl ?? ""}</p>
                 <Button
                   type="button"
@@ -196,25 +186,33 @@ export function CreatedPageClient({
                   {copiedField === "results" ? t.create.success.copied : t.create.success.copy}
                 </Button>
               </div>
-            </div>
-          ) : null}
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {resultsPath ? (
               <Link href={resultsPath} className={resultsLinkClass}>
                 {t.create.success.openResults}
+              </Link>
+            </div>
+          ) : resultsPath ? (
+            <Link href={resultsPath} className={resultsLinkClass}>
+              {t.create.success.openResults}
+            </Link>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {editPath ? (
+              <Link
+                href={editPath}
+                className={cn(buttonVariants({ variant: "quiet", size: "inline" }))}
+              >
+                {t.create.success.editSettings}
               </Link>
             ) : null}
             <Link
               href={sharePath}
-              className={buttonVariants({ variant: "outline", className: "w-full flex-1" })}
+              className={cn(buttonVariants({ variant: "quiet", size: "inline" }))}
             >
-              <ExternalLink className="h-4 w-4" />
               {t.create.success.openShare}
             </Link>
+            {savedNotice ? null : <OrganizerCopyLink eventId={eventId} quiet />}
           </div>
-
-          {savedNotice ? null : <OrganizerCopyLink eventId={eventId} />}
         </CardContent>
       </Card>
     </div>

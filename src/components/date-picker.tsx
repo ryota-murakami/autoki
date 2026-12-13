@@ -68,6 +68,7 @@ function CalendarDialog(props: DialogProps) {
   const titleId = `${uid}-title`;
   const hintId = `${uid}-hint`;
   const [box, setBox] = useState<PopoverBox | null>(null);
+  const [bottomInset, setBottomInset] = useState(0);
   const pendingFocus = useRef<string | null>(props.focusIso);
 
   useEffect(() => {
@@ -77,23 +78,33 @@ function CalendarDialog(props: DialogProps) {
       // Device mode can leave innerWidth at the monitor size. The media query
       // follows the layout viewport, which is what the visitor actually sees.
       const narrow = window.matchMedia(`(max-width: ${DESKTOP_MIN_WIDTH_PX - 1}px)`).matches;
+      // The layout bottom sits under the mobile browser bar. Lift the sheet
+      // into the visual viewport so the last week is on screen without scrolling.
+      const viewport = window.visualViewport!;
+      const visualHeight = viewport.height;
+      setBottomInset(Math.max(0, window.innerHeight - viewport.offsetTop - visualHeight));
       setBox(
         popoverBox({
           anchorTop: rect.top,
           anchorBottom: rect.bottom,
           anchorLeft: rect.left,
           viewportWidth: narrow ? Math.min(layoutWidth, DESKTOP_MIN_WIDTH_PX - 1) : layoutWidth,
-          viewportHeight: window.innerHeight,
+          viewportHeight: narrow ? visualHeight : window.innerHeight,
           panelHeight: 480,
         }),
       );
     };
     measure();
+    const viewport = window.visualViewport!;
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
+    viewport.addEventListener("resize", measure);
+    viewport.addEventListener("scroll", measure);
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
+      viewport.removeEventListener("resize", measure);
+      viewport.removeEventListener("scroll", measure);
     };
   }, [props.anchor]);
 
@@ -129,11 +140,12 @@ function CalendarDialog(props: DialogProps) {
   // Horizontal padding is the same inset {@link dayCellWidth} divides by seven.
   const style: CSSProperties = sheet
     ? {
-        paddingTop: 8,
-        paddingBottom: "max(8px, env(safe-area-inset-bottom))",
+        paddingTop: 4,
+        paddingBottom: "max(12px, env(safe-area-inset-bottom))",
         paddingLeft: SHEET_PADDING_X_PX,
         paddingRight: SHEET_PADDING_X_PX,
         maxHeight: box.maxHeight,
+        bottom: bottomInset,
       }
     : {
         left: box.left,
@@ -188,7 +200,7 @@ function CalendarDialog(props: DialogProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-purpose ${titleId}`}
-        aria-describedby={hintId}
+        aria-describedby={props.hint ? hintId : undefined}
         onKeyDown={onDialogKeyDown}
         style={style}
         className={cn(
@@ -230,9 +242,11 @@ function CalendarDialog(props: DialogProps) {
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <p id={hintId} aria-live="polite" className="px-1 pb-2 text-sm leading-5 text-slate-500 dark:text-slate-400">
-          {props.hint}
-        </p>
+        {props.hint ? (
+          <p id={hintId} aria-live="polite" className="px-1 pb-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
+            {props.hint}
+          </p>
+        ) : null}
         <div
           role="grid"
           aria-labelledby={titleId}
@@ -281,17 +295,7 @@ function CalendarDialog(props: DialogProps) {
                       dayTone(cell, props.highlightStart, props.highlightEnd, props.previewing),
                     )}
                   >
-                    <span className="flex flex-col items-center leading-none">
-                      <span>{Number(cell.iso.slice(8))}</span>
-                      {/* Today keeps a dot even when the day is also a range endpoint. */}
-                      <span
-                        className={cn(
-                          "mt-0.5 h-1 w-1 rounded-full",
-                          cell.isToday ? "bg-current" : "bg-transparent",
-                        )}
-                        aria-hidden
-                      />
-                    </span>
+                    <span>{Number(cell.iso.slice(8))}</span>
                   </button>
                 );
               })}
@@ -328,7 +332,7 @@ function dayTone(
   }
   if (!inRange) {
     if (cell.isToday) {
-      return "font-semibold text-emerald-700 ring-2 ring-inset ring-emerald-500 dark:text-emerald-300";
+      return "rounded-full font-semibold text-emerald-700 ring-2 ring-inset ring-emerald-500 dark:text-emerald-300";
     }
     if (!cell.inMonth) {
       return "text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-900";
@@ -339,14 +343,14 @@ function dayTone(
   if (isEndpoint) {
     return cn(
       "bg-emerald-600 font-semibold text-white",
-      cell.isToday && "ring-2 ring-inset ring-white dark:ring-emerald-200",
+      cell.isToday && "rounded-full ring-2 ring-inset ring-white dark:ring-emerald-200",
     );
   }
   return cn(
     previewing
       ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
       : "bg-emerald-100 text-emerald-950 dark:bg-emerald-900/70 dark:text-emerald-50",
-    cell.isToday && "ring-2 ring-inset ring-emerald-600 dark:ring-emerald-300",
+    cell.isToday && "rounded-full ring-2 ring-inset ring-emerald-600 dark:ring-emerald-300",
   );
 }
 
@@ -450,7 +454,7 @@ export function DateField({
           onFocusDay={setFocusIso}
           today={today}
           minDate={minimum}
-          hint={t.datePicker.dialogLabel}
+          hint=""
           purpose={t.datePicker.dialogLabel}
           highlightStart={value}
           highlightEnd={value}

@@ -287,6 +287,7 @@ describe("public usage counts", () => {
     assert.match(ja, /ログイン不要・無料・海外メンバーもOK/);
     assert.match(ja, /これまでに198件・445人が利用/);
     assert.match(ja, /data-usage="home"/);
+    assert.match(ja, /<span data-usage="home" class="whitespace-nowrap">/);
     assert.equal(ja.includes("これまでに198件の予定づくりに使われています"), false);
     // The pathname mock is `/`, so the client catalog stays Japanese.
     // The clause is built on the server for that page's locale.

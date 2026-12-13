@@ -143,7 +143,8 @@ const editEvent = extraEvent({
   id: EDIT_EVENT_ID,
   title: "[test] 設定を直す",
   organizerKey: EDIT_ORGANIZER_KEY,
-  day: "2026-12-08",
+  // The settings spec saves this row. A day that has already passed is times_passed.
+  day: "2027-03-16",
 });
 
 const answerEvent = extraEvent({

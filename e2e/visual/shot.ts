@@ -41,7 +41,11 @@ export { expect };
  */
 export async function shoot(page: Page, name: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`${name}.webp`, {
+  // Chrome's WebP screenshot encoder rejects a bitmap taller than 16384px.
+  // The blog index on a phone is taller. PNG still captures that page.
+  const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  const extension = scrollHeight > 16384 ? "png" : "webp";
+  await expect(page).toHaveScreenshot(`${name}.${extension}`, {
     fullPage: true,
     mask: [
       page.getByTestId("live-clocks"),

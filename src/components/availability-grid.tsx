@@ -14,7 +14,7 @@ function cellClass(state: AnswerState | undefined): string {
     return "border-amber-400 bg-amber-400 text-amber-950";
   }
   if (state === "no") {
-    return "border-slate-300 bg-white text-slate-800 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100";
+    return "border-rose-700 bg-rose-100 text-rose-950 hover:bg-rose-200 dark:border-rose-300 dark:bg-rose-950 dark:text-rose-50";
   }
   // Untouched. Grey, with the dash and clock still dark enough to read.
   return "border-slate-200 bg-slate-100 text-slate-800 hover:border-slate-300 hover:bg-slate-200/70 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
@@ -30,14 +30,14 @@ function stateLabel(
   return labels.unanswered;
 }
 
-/** Glyph on the cell. Unanswered stays a dash so it has no yes/maybe/no icon. */
+/** Glyph on the cell. Unanswered stays a dash. 不可 is × so it is not only a color. */
 function stateGlyph(
   state: AnswerState | undefined,
   labels: { yes: string; maybe: string; no: string },
 ): string {
-  if (state === "yes" || state === "maybe" || state === "no") {
-    return stateLabel(state, { ...labels, unanswered: "—" });
-  }
+  if (state === "yes") return labels.yes;
+  if (state === "maybe") return labels.maybe;
+  if (state === "no") return "×";
   return "—";
 }
 

@@ -19,6 +19,9 @@ export const ORGANIZER_KEYS_STORAGE_KEY = "autoki-organizer-keys";
 /** sessionStorage key for the event id whose recreate hint was closed. */
 export const RECREATE_HINT_DISMISS_KEY = "autoki-recreate-hint-dismiss";
 
+/** The recent-event list reloads when the hour-old notice is closed. */
+export const RECREATE_HINT_CHANGE_EVENT = "autoki-recreate-hint";
+
 /** A stored blob larger than this is ignored. Ten keys fit in a few kilobytes. */
 const MAX_STORED_JSON = 20_000;
 

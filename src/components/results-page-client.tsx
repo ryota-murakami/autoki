@@ -12,7 +12,7 @@ import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { SlotWeekPager } from "@/components/slot-week-pager";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
@@ -354,10 +354,11 @@ export function ResultsPageClient({
 
       {editPath ? (
         <div className="mb-6">
-          <Link href={editPath} className="sm:inline-block">
-            <Button variant="outline" className="w-full sm:w-auto">
-              {t.results.editSettings}
-            </Button>
+          <Link
+            href={editPath}
+            className={cn(buttonVariants({ variant: "quiet", size: "inline" }), "w-fit")}
+          >
+            {t.results.editSettings}
           </Link>
         </div>
       ) : null}

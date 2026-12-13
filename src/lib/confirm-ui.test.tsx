@@ -879,9 +879,16 @@ describe("created page actions", () => {
     for (const html of [schedule, attendance]) {
       const edit = html.match(/<a[^>]*>設定を直す<\/a>/);
       assert.ok(edit);
-      assert.match(edit[0], /border-slate-200/);
+      assert.match(edit[0], /underline/);
       assert.equal(edit[0].includes("bg-emerald-600"), false);
+      assert.equal(edit[0].includes("border-slate-200"), false);
       assert.match(html, /s=copy/);
+      assert.match(html, /data-invite-url=""/);
+      assert.match(html, /truncate/);
+      const inviteAt = html.indexOf("data-invite-url");
+      const resultsAt = html.indexOf("data-results-url");
+      const editAt = html.indexOf(">設定を直す<");
+      assert.ok(inviteAt >= 0 && inviteAt < resultsAt && resultsAt < editAt);
       const copyFromThis = anchorContaining(html, "この予定をもとに新しく作る");
       assert.match(copyFromThis, /utm_source=event/);
       assert.match(copyFromThis, /utm_medium=organizer_copy/);
@@ -889,14 +896,13 @@ describe("created page actions", () => {
       assert.equal(copyFromThis.includes("secret"), false);
       assert.equal(copyFromThis.includes("key="), false);
       assert.equal(copyFromThis.includes("bg-emerald-600"), false);
-      assert.match(copyFromThis, /min-h-12/);
+      assert.match(copyFromThis, /underline/);
+      assert.equal(copyFromThis.includes("min-h-12"), false);
       const shareValue = html.match(/value="([^"]*s=copy[^"]*)"/);
       assert.ok(shareValue);
       assert.equal(shareValue[1].includes("utm_"), false);
-      const copyButtons = [...html.matchAll(/<button[^>]*>[\s\S]*?コピー<\/button>/g)];
-      assert.ok(copyButtons[0]);
-      assert.match(copyButtons[0][0], /bg-emerald-600/);
-      assert.match(copyButtons[1]?.[0] ?? "", /bg-slate-100/);
+      assert.match(html.slice(html.indexOf("<input"), resultsAt), /bg-emerald-600/);
+      assert.match(html.slice(resultsAt, editAt), /bg-slate-100/);
     }
   });
 });

@@ -14,6 +14,11 @@ import {
 } from "@/lib/created-events";
 import { parseCreatePrefill } from "@/lib/create-prefill";
 import { useI18n } from "@/lib/i18n/provider";
+import {
+  RECREATE_HINT_CHANGE_EVENT,
+  readDismissedRecreateId,
+  recreateHintEvent,
+} from "@/lib/recreate-hint";
 
 /**
  * Quiet list of events this device created, shown above the create form.
@@ -27,6 +32,7 @@ import { useI18n } from "@/lib/i18n/provider";
  * @param search - Create-page query without `?`. `from` hides the list.
  * @param events - Rows to show. Tests pass these. The page omits them and reads this device.
  * @param timeZone - Zone for the created-day label. Tests pass one. The page uses the device zone.
+ * @param excludeId - Event the hour-old notice already names. The device path computes this itself.
  * @example
  * ```tsx
  * <CreateRecentCopy search="" />
@@ -36,13 +42,22 @@ export function CreateRecentCopy({
   search,
   events,
   timeZone,
+  excludeId,
 }: {
   search: string;
   events?: readonly CreatedEventRecord[];
   timeZone?: string;
+  excludeId?: string | null;
 }) {
   if (events !== undefined) {
-    return <CreateRecentCopyList search={search} events={events} timeZone={timeZone} />;
+    return (
+      <CreateRecentCopyList
+        search={search}
+        events={events}
+        timeZone={timeZone}
+        excludeId={excludeId ?? null}
+      />
+    );
   }
   return <CreateRecentCopyFromDevice search={search} timeZone={timeZone} />;
 }
@@ -57,6 +72,13 @@ function CreateRecentCopyFromDevice({
   const { locale } = useI18n();
   const from = parseCreatePrefill(search).from;
   const [visible, setVisible] = useState<readonly CreatedEventRecord[] | null>(null);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const onChange = () => setRevision((value) => value + 1);
+    window.addEventListener(RECREATE_HINT_CHANGE_EVENT, onChange);
+    return () => window.removeEventListener(RECREATE_HINT_CHANGE_EVENT, onChange);
+  }, []);
 
   useEffect(() => {
     // The form is already filled from `?from=`. Do not fetch the history.
@@ -66,7 +88,12 @@ function CreateRecentCopyFromDevice({
 
     let active = true;
     const controller = new AbortController();
-    void resolveRecentCopyEvents(records, { locale, signal: controller.signal })
+    const hinted = recreateHintEvent(records, new Date(), readDismissedRecreateId());
+    void resolveRecentCopyEvents(records, {
+      locale,
+      signal: controller.signal,
+      excludeId: hinted?.id ?? null,
+    })
       .then((events) => {
         if (active) setVisible(events);
       })
@@ -78,20 +105,24 @@ function CreateRecentCopyFromDevice({
       active = false;
       controller.abort();
     };
-  }, [from, locale]);
+  }, [from, locale, revision]);
 
   if (from || !visible || visible.length === 0) return null;
-  return <CreateRecentCopyList search={search} events={visible} timeZone={timeZone} />;
+  return (
+    <CreateRecentCopyList search={search} events={visible} timeZone={timeZone} excludeId={null} />
+  );
 }
 
 function CreateRecentCopyList({
   search,
   events,
   timeZone,
+  excludeId,
 }: {
   search: string;
   events: readonly CreatedEventRecord[];
   timeZone?: string;
+  excludeId: string | null;
 }) {
   const { t, locale } = useI18n();
   const from = parseCreatePrefill(search).from;
@@ -99,6 +130,7 @@ function CreateRecentCopyList({
     from,
     records: events,
     availableIds: new Set(events.map((event) => event.id)),
+    excludeId,
   });
   const rows = shown.flatMap((event) => {
     const href = recentCopyHref(locale, event.id);

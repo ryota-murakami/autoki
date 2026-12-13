@@ -49,6 +49,7 @@ import { carryInternalFlag, createdRedirectFromPage, eventPath } from "@/lib/i18
 import {
   readOrganizerKey,
   recreateEditHref,
+  recreateHintEvent,
   recreateMatchByTitle,
   rememberOrganizerKey,
 } from "@/lib/recreate-hint";
@@ -1064,7 +1065,16 @@ function CreateEventFormBody({
       />
     ) : null}
     {edit ? null : (
-      <CreateRecentCopy search={search} events={recentEvents} timeZone={recentTimeZone} />
+      <CreateRecentCopy
+        search={search}
+        events={recentEvents}
+        timeZone={recentTimeZone}
+        excludeId={
+          recentEvents
+            ? (recreateHintEvent(recentEvents, now ?? new Date(), null)?.id ?? null)
+            : undefined
+        }
+      />
     )}
     {edit ? null : <PageGuide title={createGuide.title} steps={guideSteps} />}
     <Card>

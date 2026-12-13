@@ -8,6 +8,7 @@ import { readCreatedEvents, type CreatedEventRecord } from "@/lib/created-events
 import { useI18n } from "@/lib/i18n/provider";
 import {
   dismissRecreateHint,
+  RECREATE_HINT_CHANGE_EVENT,
   readDismissedRecreateId,
   readOrganizerKeys,
   recreateEditHref,
@@ -157,6 +158,8 @@ function RecreateHintList({
       onClose={() => {
         dismissRecreateHint(event.id);
         setClosedId(event.id);
+        // The list next to this notice excluded this event. Let it come back.
+        window.dispatchEvent(new Event(RECREATE_HINT_CHANGE_EVENT));
       }}
     />
   );

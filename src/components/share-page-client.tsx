@@ -8,7 +8,6 @@ import { FixedAttendanceForm } from "@/components/fixed-attendance-form";
 import { BestSlotCalendarList } from "@/components/best-slot-calendar-list";
 import { ConfirmedSchedule } from "@/components/confirmed-schedule";
 import { InternalLink } from "@/components/internal-link";
-import { PageGuide } from "@/components/page-guide";
 import {
   confirmedParticipantLead,
   ParticipantCreateCta,
@@ -469,19 +468,10 @@ export function SharePageClient({
     );
   }
 
-  const answerGuide = (
-    <PageGuide
-      title={event.allowMaybe === false ? t.guide.answerNoMaybe.title : t.guide.answer.title}
-      steps={event.allowMaybe === false ? t.guide.answerNoMaybe.steps : t.guide.answer.steps}
-    />
-  );
-
   return (
     <ParticipantShell className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       {confirmed}
       {confirmedCreate}
-      {/* On a phone, week controls plus this guide hide the first clock under the submit bar. */}
-      {pageByWeek ? <div className="hidden sm:block">{answerGuide}</div> : answerGuide}
       {answersNote}
       <AvailabilityAnswerForm
         eventTitle={event.title}

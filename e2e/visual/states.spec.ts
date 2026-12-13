@@ -409,9 +409,8 @@ test("create offers the event this browser just made", async ({ page }) => {
   await page.goto(internal("/create"));
 
   // Assert
-  await expect(page.getByRole("heading", { name: "前に作った予定から作る", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
   await expect(page.locator("[data-recreate-hint]")).toContainText("前回の予定");
+  await expect(page.locator("[data-create-recent-copy]")).toHaveCount(0);
   await shoot(page, "create-recent-ja");
 });
 

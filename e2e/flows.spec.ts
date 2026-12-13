@@ -75,11 +75,41 @@ test("shows a title error, then the timezone, date modes, and maybe switch", asy
   await page.getByRole("button", { name: "日付を個別に選択", exact: true }).click();
   await expect(page.getByText("出したい日をタップしてください。緑になった日が候補です。")).toBeVisible();
   await page.getByRole("button", { name: "日時を個別に追加", exact: true }).click();
-  await expect(page.getByText("上の日付と時刻が候補になります。別の日時は「追加」で足せます。")).toBeVisible();
+  await expect(page.getByText("上の日付と時刻が候補になります。別の日時は「追加」で足せます。")).toHaveCount(1);
+  await expect(page.getByText("この日時で作成します。", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const real = window.visualViewport;
+    if (!real) return;
+    const fake = new Proxy(real, {
+      get(target, prop, receiver) {
+        if (prop === "height") return 620;
+        if (prop === "offsetTop") return 0;
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    Object.defineProperty(window, "visualViewport", { configurable: true, get: () => fake });
+  });
+  await page.locator("#newDate").click();
+  const single = page.getByRole("dialog");
+  await expect(single).toBeVisible();
+  await expect(single.locator("p:not(.sr-only)")).toHaveCount(0);
+  await expect.poll(async () => single.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "期間で指定", exact: true }).click();
   await page.getByLabel("開始日").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const range = page.getByRole("dialog");
+  await expect(range).toBeVisible();
+  await expect(range.locator("[data-today=true]")).toHaveClass(/rounded-full/);
+  await expect(range.locator("[aria-selected=true]:not([data-today=true])").first()).not.toHaveClass(/rounded-full/);
+  await expect.poll(async () => range.evaluate((el) => Number.parseFloat(getComputedStyle(el).bottom))).toBeGreaterThan(100);
+  await expect.poll(async () => range.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  const lastRow = await range.locator("[role=row]").last().boundingBox();
+  expect(lastRow).not.toBeNull();
+  expect(lastRow!.y + lastRow!.height).toBeLessThanOrEqual(621);
   await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Act / Assert — たぶん turns off without a dialog when nobody has answered
   await page.getByRole("switch").click();
@@ -116,6 +146,10 @@ test("rejects a blank answer, then saves yes and an update", async ({ page }) =>
 
   // Act / Assert — a phone-width miss keeps the error and the grid above the bar
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("heading", { name: "回答のしかた" })).toHaveCount(0);
+  await expect(page.locator("[data-answer-hint='tap']")).toBeVisible();
+  await expect(page.locator("[data-answer-hint='click']")).toBeHidden();
+  await expect(page.getByText("灰色は未回答です。タップで「行ける → たぶん → 不可」")).toHaveCount(1);
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
   const nameError = page.getByText("表示名を入力してください", { exact: true });
   await expect(nameError).toBeVisible();
@@ -142,6 +176,8 @@ test("rejects a blank answer, then saves yes and an update", async ({ page }) =>
   expect(slotsErrorBox).not.toBeNull();
   expect(slotsErrorBox!.y + slotsErrorBox!.height).toBeLessThanOrEqual(844);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator("[data-answer-hint='click']")).toBeVisible();
+  await expect(page.locator("[data-answer-hint='tap']")).toBeHidden();
 
   // Act — yes, then たぶん, then send
   const cell = page.locator("[data-answer-state='unanswered']").first();
@@ -176,6 +212,7 @@ test("skips たぶん when the event turned it off", async ({ page }) => {
 
   // Assert
   await expect(page.locator("[data-answer-state='no']").first()).toBeVisible();
+  await expect(page.locator("[data-answer-state='no']").first()).toContainText("×");
   await expect(page.locator("[data-answer-state='maybe']")).toHaveCount(0);
 });
 

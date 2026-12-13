@@ -101,6 +101,16 @@ export async function createAnswerAndOpenResults(
   const results = page.locator("[data-results-url]");
   await expect(share).toHaveValue(/^https?:\/\//);
   await expect(results).toContainText(/\/results\?key=/);
+  await expect(results).toHaveClass(/truncate/);
+  await expect(page.locator("[data-invite-url]")).toHaveClass(/truncate/);
+  const inviteBox = await page.locator("[data-invite-url]").boundingBox();
+  const resultsBox = await results.boundingBox();
+  const editBox = await page.getByRole("link", { name: copy.editLinkLabel, exact: true }).boundingBox();
+  expect(inviteBox).not.toBeNull();
+  expect(resultsBox).not.toBeNull();
+  expect(editBox).not.toBeNull();
+  expect(inviteBox!.y).toBeLessThan(resultsBox!.y);
+  expect(resultsBox!.y).toBeLessThan(editBox!.y);
   const shareUrl = await share.inputValue();
   const resultsUrl = ((await results.textContent()) ?? "").replace(/\s+/g, "");
 
@@ -139,4 +149,15 @@ export async function createAnswerAndOpenResults(
   await expect(page).toHaveURL((url) => copy.editPathname.test(url.pathname));
   await expect(page.locator("html")).toHaveAttribute("lang", copy.lang);
   await expect(page.getByText(copy.editHeading, { exact: true })).toBeVisible();
+  const guide = page.locator("section").filter({
+    has: page.getByRole("heading", { name: copy.editHeading, exact: true }),
+  });
+  await expect(guide.locator("li")).toHaveCount(2);
+  const banned =
+    copy.lang === "ja"
+      ? "まだ回答がなければ"
+      : copy.lang === "en"
+        ? "With no answers yet"
+        : "아직 답이 없으면";
+  await expect(guide).not.toContainText(banned);
 }

@@ -154,6 +154,7 @@ export function parseCreatedEvents(raw: string | null): CreatedEventRecord[] {
  * @param input.records - Device history, newest first.
  * @param input.availableIds - Ids whose public event payload could be copied.
  * @param input.limit - Defaults to {@link RECENT_COPY_VISIBLE}.
+ * @param input.excludeId - Event the hour-old notice already names. Skipped so the same title is not listed twice. A later row fills the slot.
  * @returns The rows to render, or an empty list when the block should be absent.
  * @example
  * ```ts
@@ -165,6 +166,7 @@ export function recentCopyEntries(input: {
   records: readonly CreatedEventRecord[];
   availableIds: ReadonlySet<string>;
   limit?: number;
+  excludeId?: string | null;
 }): CreatedEventRecord[] {
   // Already copying one event. A second list would sit on a filled form.
   if (input.from) return [];
@@ -172,6 +174,8 @@ export function recentCopyEntries(input: {
   const visible: CreatedEventRecord[] = [];
   for (const record of input.records) {
     if (visible.length >= limit) break;
+    // The notice above the form already names this event.
+    if (input.excludeId && record.id === input.excludeId) continue;
     // Deleted and failed reads are simply not in the set.
     if (!input.availableIds.has(record.id)) continue;
     visible.push(record);
@@ -242,6 +246,7 @@ export function formatCreatedEventDate(
  * @param records - Device history, newest first.
  * @param options.locale - Language passed to {@link createSeedFromPublicEvent}.
  * @param options.limit - How many open events to keep.
+ * @param options.excludeId - Event the hour-old notice already names. Not counted toward the limit.
  * @param options.fetchImpl - Replaces `fetch` in tests.
  * @param options.signal - Aborts the batch when the create page moves on.
  * @returns The rows safe to show. An aborted read keeps successes from earlier batches only.
@@ -255,6 +260,7 @@ export async function resolveRecentCopyEvents(
   options: {
     locale: Locale;
     limit?: number;
+    excludeId?: string | null;
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
   },
@@ -281,11 +287,20 @@ export async function resolveRecentCopyEvents(
       throw error;
     }
     for (const record of checks) {
-      if (record) availableIds.add(record.id);
+      if (!record) continue;
+      // The notice already names this event. Keep fetching until the list is full.
+      if (options.excludeId && record.id === options.excludeId) continue;
+      availableIds.add(record.id);
     }
   }
 
-  return recentCopyEntries({ from: null, records, availableIds, limit });
+  return recentCopyEntries({
+    from: null,
+    records,
+    availableIds,
+    limit,
+    excludeId: options.excludeId,
+  });
 }
 
 async function copyRecordIfOpen(

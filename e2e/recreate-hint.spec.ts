@@ -79,6 +79,7 @@ test("shows the hour-old notice and opens edit without a new link", async ({ pag
   const key = new URL(href ?? "", "http://localhost").searchParams.get("key");
   expect(key).toBeTruthy();
   await expect(page.locator("#recreate-hint-text")).not.toContainText(key ?? "missing-key");
+  await expect(page.locator("[data-create-recent-copy]")).toHaveCount(0);
   await page.screenshot({ path: "/opt/cursor/artifacts/recreate-hint-ja.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
@@ -167,6 +168,7 @@ test("the close button hides the notice and leaves the form", async ({ page }) =
   await page.goto("/create?internal=1");
   const hint = page.locator("[data-recreate-hint]");
   await expect(hint).toBeVisible();
+  await expect(page.locator("[data-create-recent-copy]")).toHaveCount(0);
 
   // Act
   await hint.getByRole("button", { name: "閉じる", exact: true }).click();

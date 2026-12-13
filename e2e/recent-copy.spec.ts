@@ -12,7 +12,13 @@ test("offers the event this browser just created on a later create visit", async
   // Act — a blank create visit reads this browser's history
   await page.goto("/create?internal=1");
 
-  // Assert — the list sits above the form, without a scroll
+  // Assert — the notice names this event, so the list does not repeat it
+  const hint = page.locator("[data-recreate-hint]");
+  await expect(hint).toContainText(title);
+  await expect(page.locator("[data-create-recent-copy]")).toHaveCount(0);
+
+  // Act — closing the notice brings the same event back as a copy source
+  await hint.getByRole("button", { name: "閉じる", exact: true }).click();
   const recent = page.locator("[data-create-recent-copy]");
   await expect(recent.getByRole("heading", { name: "前に作った予定から作る", exact: true })).toBeVisible();
   const link = recent.getByRole("link", { name: title });
