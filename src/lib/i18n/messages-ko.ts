@@ -351,6 +351,14 @@ export const ko = {
     participantWelcomeCopied: "답했던 이벤트의 설정을 가져왔습니다. 원하는 대로 고치세요.",
     organizerCopy: "이 일정을 바탕으로 새로 만들기",
     recentCopy: "전에 만든 일정으로 만들기",
+    recreateHint:
+      "방금 만든 『{title}』은 다시 만들지 않아도 고칠 수 있어요. 공유한 URL은 그대로입니다.",
+    recreateHintEdit: "고치기",
+    recreateHintClose: "닫기",
+    recreateConfirm:
+      "『{title}』은 방금 만든 일정과 같은 이름입니다. 이전 일정을 고치면 공유한 URL은 그대로입니다.",
+    recreateConfirmEdit: "이전 이벤트 고치기",
+    recreateConfirmNew: "새로 만들기",
     afterSubmit: {
       title: "주최할 때도 가입 없이 무료로 바로 만들 수 있어요",
       cta: "무료로 만들기 (가입 없음·약 1분)",

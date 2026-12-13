@@ -1050,6 +1050,94 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[0]?.languageSwitches, 1);
   });
 
+  it("counts recreate notices in totals and keeps that visitor out of suspectedCrawler", () => {
+    // Arrange — a zh desktop landing on /create would be a crawler without the notice
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-12-12T10:28:00.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        language: "zh",
+        uaClass: "desktop",
+        country: "US",
+        referrerHost: null,
+        internal: 0,
+      },
+      {
+        type: "recreate_hint_view",
+        createdAt: "2026-12-12T10:28:01.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        metadata: '{"eventId":"evtYobi"}',
+        internal: 0,
+      },
+      {
+        type: "recreate_hint_edit",
+        createdAt: "2026-12-12T10:28:02.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        internal: 0,
+      },
+      {
+        type: "recreate_confirm_view",
+        createdAt: "2026-12-12T10:28:03.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        internal: 0,
+      },
+      {
+        type: "recreate_confirm_edit",
+        createdAt: "2026-12-12T10:28:04.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        internal: 0,
+      },
+      {
+        type: "recreate_confirm_new",
+        createdAt: "2026-12-12T10:28:05.000Z",
+        visitorId: "visitor-recreate0001",
+        path: "/create",
+        internal: 0,
+      },
+      {
+        type: "recreate_hint_view",
+        createdAt: "2026-12-12T10:29:00.000Z",
+        visitorId: "visitor-internalint1",
+        path: "/create",
+        internal: 1,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(isAnalyticsType("recreate_hint_view"), true);
+    assert.equal(isAnalyticsType("recreate_hint_edit"), true);
+    assert.equal(isAnalyticsType("recreate_confirm_view"), true);
+    assert.equal(isAnalyticsType("recreate_confirm_edit"), true);
+    assert.equal(isAnalyticsType("recreate_confirm_new"), true);
+    assert.equal(typeToSummaryKey("recreate_hint_view"), "recreateHintViews");
+    assert.equal(typeToSummaryKey("recreate_hint_edit"), "recreateHintEdits");
+    assert.equal(typeToSummaryKey("recreate_confirm_view"), "recreateConfirmViews");
+    assert.equal(typeToSummaryKey("recreate_confirm_edit"), "recreateConfirmEdits");
+    assert.equal(typeToSummaryKey("recreate_confirm_new"), "recreateConfirmNew");
+    assert.equal(summary.totals.recreateHintViews, 1);
+    assert.equal(summary.totals.recreateHintEdits, 1);
+    assert.equal(summary.totals.recreateConfirmViews, 1);
+    assert.equal(summary.totals.recreateConfirmEdits, 1);
+    assert.equal(summary.totals.recreateConfirmNew, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.internal, 1);
+    assert.equal(summary.totals.total, 6);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.daily[0]?.date, "2026-12-12");
+    assert.equal(summary.daily[0]?.recreateHintViews, 1);
+    assert.equal(summary.daily[0]?.recreateConfirmNew, 1);
+  });
+
   it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {
     // Arrange — one person reaches each step; a bot and an internal browser do the same
     const rows = [

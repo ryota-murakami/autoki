@@ -4,11 +4,12 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyn
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n/provider";
 import { CreateRecentCopy } from "@/components/create-recent-copy";
+import { RecreateConfirmDialog, RecreateHint } from "@/components/recreate-hint";
 import { EditCandidates } from "@/components/candidate-slots-editor";
 import { InternalLink } from "@/components/internal-link";
 import { PageGuide } from "@/components/page-guide";
 import { TemplateQuickStart } from "@/components/template-quick-start";
-import { analyticsRequestHeaders, trackCreateStepOnce } from "@/lib/analytics-client";
+import { analyticsRequestHeaders, trackClientEvent, trackCreateStepOnce } from "@/lib/analytics-client";
 import { isCreateValidationReason } from "@/lib/analytics-shared";
 import { SettingSwitch } from "@/components/setting-switch";
 import { TimezoneSelect } from "@/components/timezone-select";
@@ -24,7 +25,7 @@ import {
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
-import { rememberCreatedEvent, type CreatedEventRecord } from "@/lib/created-events";
+import { readCreatedEvents, rememberCreatedEvent, type CreatedEventRecord } from "@/lib/created-events";
 import {
   createSeedFromPublicEvent,
   parseCreatePrefill,
@@ -44,7 +45,13 @@ import {
   initialOrganizerTimezone,
   shouldRevealTimezone,
 } from "@/lib/create-timezone";
-import { createdRedirectFromPage, eventPath } from "@/lib/i18n/paths";
+import { carryInternalFlag, createdRedirectFromPage, eventPath } from "@/lib/i18n/paths";
+import {
+  readOrganizerKey,
+  recreateEditHref,
+  recreateMatchByTitle,
+  rememberOrganizerKey,
+} from "@/lib/recreate-hint";
 import { formatLocalizedDate } from "@/lib/dates";
 import {
   MAX_FIXED_BLOCKS,
@@ -215,7 +222,9 @@ function serverTimezoneSnapshot() {
  * `?template=` fills the form and hides the chips.
  * `recentEvents` is the on-device history for tests. The page omits it and
  * {@link CreateRecentCopy} reads this browser. `recentTimeZone` fixes the
- * created-day label in tests.
+ * created-day label in tests. `recentOrganizerKeys` is the edit-link secret
+ * map for tests. An event from the last hour shows {@link RecreateHint}
+ * above the form. A submit with the same title asks before it creates.
  *
  * @example <CreateEventForm />
  */
@@ -226,16 +235,19 @@ export function CreateEventForm({
   now,
   recentEvents,
   recentTimeZone,
+  recentOrganizerKeys,
 }: {
   edit?: EventEditForm;
   search?: string;
   seed?: CreateFormSeed | null;
-  /** Clock for the use-case chips. The page omits it. Tests pass a fixed instant. */
+  /** Clock for the use-case chips and the hour-old recreate notice. The page omits it. Tests pass a fixed instant. */
   now?: Date;
   /** Saved events for tests. Omit to read this device. */
   recentEvents?: readonly CreatedEventRecord[];
   /** Zone for the recent-event day label. Omit to use the device zone. */
   recentTimeZone?: string;
+  /** Edit-link secrets for tests. Omit to read this device. */
+  recentOrganizerKeys?: Readonly<Record<string, string>>;
 } = {}) {
   // The edit form is already seeded. Search params would suspend the page.
   if (edit) {
@@ -246,6 +258,7 @@ export function CreateEventForm({
         now={now}
         recentEvents={recentEvents}
         recentTimeZone={recentTimeZone}
+        recentOrganizerKeys={recentOrganizerKeys}
       />
     );
   }
@@ -260,6 +273,7 @@ export function CreateEventForm({
         now={now}
         recentEvents={recentEvents}
         recentTimeZone={recentTimeZone}
+        recentOrganizerKeys={recentOrganizerKeys}
       />
     );
   }
@@ -343,6 +357,7 @@ function CreateEventFormBody({
   now,
   recentEvents,
   recentTimeZone,
+  recentOrganizerKeys,
 }: {
   edit?: EventEditForm;
   search: string;
@@ -350,6 +365,7 @@ function CreateEventFormBody({
   now?: Date;
   recentEvents?: readonly CreatedEventRecord[];
   recentTimeZone?: string;
+  recentOrganizerKeys?: Readonly<Record<string, string>>;
 }) {
   const { t, locale, format: fmt } = useI18n();
   const router = useRouter();
@@ -450,6 +466,13 @@ function CreateEventFormBody({
     slots: number;
     body: Record<string, unknown>;
   } | null>(null);
+  const [recreateConfirm, setRecreateConfirm] = useState<{
+    event: CreatedEventRecord;
+    organizerKey: string | null;
+    body: Record<string, unknown>;
+  } | null>(null);
+  // Set before paint so a second submit cannot open the dialog twice.
+  const recreateConfirmRef = useRef(false);
   const maybeTurnOffRef = useRef<HTMLButtonElement>(null);
   // State alone misses a second click before the button paints disabled.
   const inFlightRef = useRef(false);
@@ -685,11 +708,12 @@ function CreateEventFormBody({
         rejectCreate(result.error);
         return false;
       }
-      // This device only. The organizer key stays on the created URL and is not stored.
+      // Public history stays free of the secret. The edit link reads the other map.
       rememberCreatedEvent({
         id: result.id,
         title: typeof body.title === "string" ? body.title : "",
       });
+      if (result.organizerKey) rememberOrganizerKey(result.id, result.organizerKey);
       // The API returns an unprefixed path. `/create` stays on `/e/.../created`.
       router.replace(createdRedirectFromPage(result.createdPath, pagePath, currentSearch));
       return true;
@@ -729,23 +753,52 @@ function CreateEventFormBody({
     }
   };
 
+  const commit = async (body: Record<string, unknown>) => {
+    try {
+      const saved = await saveEvent(body);
+      // Failure re-enables. Success stays pending until the next page opens.
+      if (!saved) setLoading(false);
+    } catch {
+      inFlightRef.current = false;
+      setLoading(false);
+      setError(t.create.errors.generic);
+    }
+  };
+
+  const organizerKeyFor = (id: string): string | null => {
+    if (recentOrganizerKeys) return recentOrganizerKeys[id] ?? null;
+    return readOrganizerKey(id);
+  };
+
+  const requestCommit = async (body: Record<string, unknown>) => {
+    // Editing already keeps the share URL. The confirm is only for a new event.
+    if (!edit && !recreateConfirmRef.current) {
+      const match = recreateMatchByTitle(
+        recentEvents ?? readCreatedEvents(),
+        typeof body.title === "string" ? body.title : "",
+        now ?? new Date(),
+      );
+      if (match) {
+        recreateConfirmRef.current = true;
+        setRecreateConfirm({
+          event: match,
+          organizerKey: organizerKeyFor(match.id),
+          body,
+        });
+        trackClientEvent("recreate_confirm_view", { eventId: match.id });
+        return;
+      }
+    }
+    await commit(body);
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     // Enter and a click can both submit before the disabled paint.
     if (inFlightRef.current) return;
+    // The confirm is already open. Enter must not start a second create.
+    if (recreateConfirmRef.current) return;
     setError(null);
-
-    const commit = async (body: Record<string, unknown>) => {
-      try {
-        const saved = await saveEvent(body);
-        // Failure re-enables. Success stays pending until the next page opens.
-        if (!saved) setLoading(false);
-      } catch {
-        inFlightRef.current = false;
-        setLoading(false);
-        setError(t.create.errors.generic);
-      }
-    };
 
     if (!title.trim()) {
       rejectCreate("title_required");
@@ -754,7 +807,7 @@ function CreateEventFormBody({
 
     // 出欠 keeps the blocks. Title and the maybe switch are the writable fields.
     if (edit && fixedLocked) {
-      await commit({ title, ...maybeField });
+      await requestCommit({ title, ...maybeField });
       return;
     }
 
@@ -780,7 +833,7 @@ function CreateEventFormBody({
         rejectCreate(fixedFailure);
         return;
       }
-      await commit({
+      await requestCommit({
         title,
         organizerTimezone: timezone,
         dateMode: "fixed",
@@ -873,7 +926,7 @@ function CreateEventFormBody({
       }
     }
 
-    await commit(scheduleBody);
+    await requestCommit(scheduleBody);
   };
 
   const previewModel = useMemo(() => {
@@ -978,6 +1031,38 @@ function CreateEventFormBody({
 
   return (
     <>
+    {edit ? null : (
+      <RecreateHint
+        records={recentEvents}
+        now={now}
+        organizerKeys={recentOrganizerKeys}
+      />
+    )}
+    {recreateConfirm ? (
+      <RecreateConfirmDialog
+        title={recreateConfirm.event.title}
+        onEdit={() => {
+          const pending = recreateConfirm;
+          const href = recreateEditHref(locale, pending.event.id, pending.organizerKey);
+          // A bad id cannot open edit. Leave the form usable.
+          if (!href) {
+            recreateConfirmRef.current = false;
+            setRecreateConfirm(null);
+            return;
+          }
+          trackClientEvent("recreate_confirm_edit", { eventId: pending.event.id });
+          const search = typeof window === "undefined" ? "" : window.location.search;
+          router.push(carryInternalFlag(href, new URLSearchParams(search.replace(/^\?/, ""))));
+        }}
+        onCreateNew={() => {
+          const pending = recreateConfirm;
+          recreateConfirmRef.current = false;
+          setRecreateConfirm(null);
+          trackClientEvent("recreate_confirm_new", { eventId: pending.event.id });
+          void commit(pending.body);
+        }}
+      />
+    ) : null}
     {edit ? null : (
       <CreateRecentCopy search={search} events={recentEvents} timeZone={recentTimeZone} />
     )}

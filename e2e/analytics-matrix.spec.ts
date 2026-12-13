@@ -74,6 +74,11 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     slot_confirm: { path: "/e/e2ePublic01/results" },
     confirm_share_copy: { path: "/e/e2ePublic01/results" },
     share_click: { eventId: "e2ePublic01", placement: "results", channel: "copy" },
+    recreate_hint_view: { path: "/create" },
+    recreate_hint_edit: { path: "/create" },
+    recreate_confirm_view: { path: "/create" },
+    recreate_confirm_edit: { path: "/create" },
+    recreate_confirm_new: { path: "/create" },
   };
 
   // Act

@@ -86,6 +86,16 @@ export type DailySummary = {
   maybeToggles: number;
   /** Clicks on a language control (`language_switch`). Not an arrival redirect. */
   languageSwitches: number;
+  /** Create form showed the hour-old edit notice (`recreate_hint_view`). */
+  recreateHintViews: number;
+  /** Edit opened from that notice (`recreate_hint_edit`). */
+  recreateHintEdits: number;
+  /** Same-title confirm opened before create (`recreate_confirm_view`). */
+  recreateConfirmViews: number;
+  /** Visitor chose edit on that confirm (`recreate_confirm_edit`). */
+  recreateConfirmEdits: number;
+  /** Visitor chose to create anyway (`recreate_confirm_new`). */
+  recreateConfirmNew: number;
   total: number;
   /**
    * Visitors whose whole day in the requested time zone was one direct
@@ -379,6 +389,16 @@ export function typeToSummaryKey(
       return "maybeToggles";
     case "language_switch":
       return "languageSwitches";
+    case "recreate_hint_view":
+      return "recreateHintViews";
+    case "recreate_hint_edit":
+      return "recreateHintEdits";
+    case "recreate_confirm_view":
+      return "recreateConfirmViews";
+    case "recreate_confirm_edit":
+      return "recreateConfirmEdits";
+    case "recreate_confirm_new":
+      return "recreateConfirmNew";
   }
 }
 
@@ -411,6 +431,11 @@ function emptyDaily(date: string): DailySummary {
     maybeDisabled: 0,
     maybeToggles: 0,
     languageSwitches: 0,
+    recreateHintViews: 0,
+    recreateHintEdits: 0,
+    recreateConfirmViews: 0,
+    recreateConfirmEdits: 0,
+    recreateConfirmNew: 0,
     total: 0,
     suspectedCrawler: 0,
   };
@@ -622,6 +647,10 @@ function toBreakdown(
  * device share sheet for the answer link). A `confirm_share_copy` row is not a share click.
  * `languageSwitches` counts `language_switch` (a click on the header, the
  * suggestion banner, or a root-404 language link). An arrival redirect is not a row.
+ * `recreateHintViews` and `recreateHintEdits` count the hour-old edit notice
+ * on `/create`. `recreateConfirmViews`, `recreateConfirmEdits`, and
+ * `recreateConfirmNew` count the same-title confirm. A new event is still
+ * `create_event`. These rows are a person, the same way a click is.
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
@@ -801,6 +830,11 @@ export function aggregateAnalytics(
       maybeDisabled: totals.maybeDisabled,
       maybeToggles: totals.maybeToggles,
       languageSwitches: totals.languageSwitches,
+      recreateHintViews: totals.recreateHintViews,
+      recreateHintEdits: totals.recreateHintEdits,
+      recreateConfirmViews: totals.recreateConfirmViews,
+      recreateConfirmEdits: totals.recreateConfirmEdits,
+      recreateConfirmNew: totals.recreateConfirmNew,
       total: totals.total,
       bots,
       internal,

@@ -378,6 +378,18 @@ export type Messages = {
     organizerCopy: string;
     /** Heading above `/create` for events this device already made. Hidden when there are none. */
     recentCopy: string;
+    /** Notice above `/create` when this device made an event in the last hour. `{title}` is the event name. */
+    recreateHint: string;
+    /** Button on {@link Messages.growth.recreateHint}. Opens the edit page. */
+    recreateHintEdit: string;
+    /** Hides {@link Messages.growth.recreateHint} for this tab. */
+    recreateHintClose: string;
+    /** Dialog before create when the title matches an event from the last hour. `{title}` is that name. */
+    recreateConfirm: string;
+    /** Opens the edit page and does not create another event. */
+    recreateConfirmEdit: string;
+    /** Continues the create. The earlier event stays. */
+    recreateConfirmNew: string;
     afterSubmit: {
       /** One line above the use-case chips, after the answer is saved. */
       title: string;
@@ -770,6 +782,14 @@ export const ja: Messages = {
       "回答した集まりの設定をコピーしました。タイトルも日時も、好きに変えられます。",
     organizerCopy: "この予定をもとに新しく作る",
     recentCopy: "前に作った予定から作る",
+    recreateHint:
+      "さっき作った『{title}』は、作り直さなくても直せます。共有したURLはそのままです。",
+    recreateHintEdit: "直す",
+    recreateHintClose: "閉じる",
+    recreateConfirm:
+      "『{title}』は、さっき作った予定と同じ名前です。前のを直せば、共有したURLはそのままです。",
+    recreateConfirmEdit: "前のイベントを直す",
+    recreateConfirmNew: "新しく作る",
     afterSubmit: {
       title: "あなたが幹事のときも、登録なし・無料ですぐ作れます",
       cta: "無料で作る（登録不要・約1分）",
@@ -1248,6 +1268,14 @@ export const en = {
       "Settings were copied from the event you answered. Change anything you like.",
     organizerCopy: "Create a new one from this",
     recentCopy: "Create from a previous event",
+    recreateHint:
+      "You made “{title}” a moment ago. You can fix it without starting over. The link you shared stays the same.",
+    recreateHintEdit: "Fix it",
+    recreateHintClose: "Close",
+    recreateConfirm:
+      "“{title}” matches an event you just made. Fixing that one keeps the shared link.",
+    recreateConfirmEdit: "Fix the previous event",
+    recreateConfirmNew: "Create a new one",
     afterSubmit: {
       title: "When you host, make one free — no sign-up.",
       cta: "Create one free — no sign-up, ~1 min",

@@ -44,6 +44,16 @@ export const ANALYTICS_TYPES = [
    * `confirm_share_copy` and is not also this event.
    */
   "share_click",
+  /** The create form showed the “fix the event you just made” notice. */
+  "recreate_hint_view",
+  /** The visitor opened the edit page from that notice. */
+  "recreate_hint_edit",
+  /** Create was about to repeat a title from the last hour, so the confirm opened. */
+  "recreate_confirm_view",
+  /** The visitor chose to edit the earlier event instead of creating another. */
+  "recreate_confirm_edit",
+  /** The visitor chose to create a new event after that confirm. */
+  "recreate_confirm_new",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];
