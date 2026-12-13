@@ -22,9 +22,9 @@ export type LocaleSwitchOptions = {
  * under `/en`, with time-difference pages at `/en/time-difference/...`
  * because that is the query people search for. Korean lives under `/ko`
  * for the scheduler and for use-case guides that have a Korean article.
- * A guide, city pair, or diary post with no Korean document opens `/ko`.
- * The language switcher, sitemap, and hreflang tags all call this so the
- * pairs cannot drift.
+ * A guide, city pair, diary post, or the meeting calculator with no Korean
+ * document opens `/ko`. The header omits 한국어 there. The sitemap and
+ * hreflang tags call this too, so the pairs cannot drift.
  *
  * @param pathname - Path only, with or without a query string.
  * @param locale - Locale the visitor should land in.
@@ -153,14 +153,9 @@ export function englishSuggestionHref(
 export function koreanSuggestionHref(pathname: string, search = ""): string {
   const path = normalizePathname(pathname);
   const route = parseRoute(path);
-  // A guide or diary post with no Korean article opens the Korean home.
-  // The calculator has no Korean page. The English tool is the landing, not /ko.
-  const target =
-    route.kind === "planner"
-      ? meetingPlannerPath("en")
-      : hasKoreanDocument(route)
-        ? pathForLocale(path, "ko")
-        : "/ko";
+  // A guide, diary post, or the calculator with no Korean article opens the Korean home.
+  // The English planner is not a Korean page, so this never points hreflang=ko at it.
+  const target = hasKoreanDocument(route) ? pathForLocale(path, "ko") : "/ko";
   return withSearch(target, search);
 }
 
@@ -899,6 +894,26 @@ function normalizePathname(pathname: string): string {
   return publicPathname(pathname);
 }
 
+/**
+ * Whether this path has a Korean document the header can link to.
+ *
+ * {@link LanguageSwitcher} calls this. Home, create, demo, an event, the
+ * use-case index, and a guide with a Korean article return true. The
+ * calculator, diary, city pairs, and comparisons return false, so the
+ * header omits 한국어 instead of opening `/en/meeting-planner` with
+ * `hrefLang="ko"`.
+ *
+ * @param pathname - Current path, with or without a query string.
+ * @returns True when `/ko` has this same screen.
+ * @example
+ * ```ts
+ * hasKoreanPage("/jisa/keisan");
+ * ```
+ */
+export function hasKoreanPage(pathname: string): boolean {
+  return hasKoreanDocument(parseRoute(normalizePathname(pathname)));
+}
+
 function hasKoreanDocument(route: Route): boolean {
   if (
     route.kind === "home" ||
@@ -982,9 +997,8 @@ function parseRoute(path: string): Route {
 }
 
 function formatRoute(route: Route, locale: Locale, options?: LocaleSwitchOptions): string {
-  // The calculator has no Korean page. Land on the English tool, query included by the caller.
-  if (locale === "ko" && route.kind === "planner") return meetingPlannerPath("en");
-  // Diary, city pairs, and guides without a Korean article open the home screen.
+  // Diary, city pairs, the calculator, and guides without a Korean article open /ko.
+  // That home is Korean. It is not the English planner.
   if (locale === "ko" && !hasKoreanDocument(route)) return "/ko";
   if (route.kind === "home") return corePath(locale, "/");
   if (route.kind === "create") return corePath(locale, "/create");

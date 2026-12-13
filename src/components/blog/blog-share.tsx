@@ -128,17 +128,17 @@ export function BlogShare({
             </button>
           </li>
         ) : null}
-        {copied ? (
-          <li className="col-span-4">
-            <span
-              role="status"
-              className="text-sm font-medium text-emerald-700 dark:text-emerald-300"
-            >
-              {copy.copied}
-            </span>
-          </li>
-        ) : null}
       </ul>
+      {/* The button name also changes. This chip is the part a person can see. */}
+      {copied ? (
+        <p
+          role="status"
+          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white"
+        >
+          <CheckIcon />
+          {copy.copied}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n/provider";
 import { languageSwitchMetadata } from "@/lib/analytics-shared";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { rememberLocaleCookie } from "@/lib/i18n/locale-decision";
-import { publicPathname, switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
+import { hasKoreanPage, publicPathname, switchLocaleHref, type BlogSwitchPost } from "@/lib/i18n/paths";
 import type { Locale } from "@/lib/i18n/messages";
 
 /**
@@ -16,7 +16,8 @@ import type { Locale } from "@/lib/i18n/messages";
  *
  * Navigation, not client state: `/`, `/en`, and `/ko` are real documents.
  * The query string is kept so an organizer `?key=` survives the switch.
- * A diary post, a city pair, or a guide with no Korean article opens `/ko`.
+ * A page with no Korean document omits 한국어, unless the visitor is already
+ * on a Korean URL. It does not open the English planner with `hrefLang="ko"`.
  *
  * @param blogPosts - Diary slugs and dates. A missing translation opens the index.
  * @example
@@ -61,10 +62,15 @@ function SwitcherChrome({
           const active = locale === code;
           const label = code === "ja" ? t.common.ja : code === "ko" ? t.common.ko : t.common.en;
           const short = code === "ja" ? "JA" : code === "ko" ? "KO" : "EN";
+          // Still resolve the href so the Korean fallback in pathForLocale runs.
+          // Hide 한국어 when this screen has no Korean document. A Korean URL
+          // keeps the label so the current language stays in the header.
+          const href = switchLocaleHref(pathname, search, code, { blogPosts });
+          if (code === "ko" && locale !== "ko" && !hasKoreanPage(pathname)) return null;
           return (
             <Link
               key={code}
-              href={switchLocaleHref(pathname, search, code, { blogPosts })}
+              href={href}
               hrefLang={code}
               aria-current={active ? "page" : undefined}
               onClick={() => {

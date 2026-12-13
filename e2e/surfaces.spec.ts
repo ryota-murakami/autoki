@@ -66,6 +66,35 @@ test("answers the sample demo without creating an event", async ({ page }) => {
   await expect(page.getByText("E2Eデモ", { exact: true })).toBeVisible();
 });
 
+test("hides 한국어 on the calculator and the diary", async ({ page }) => {
+  // Arrange / Act — the calculator has no Korean page
+  await page.goto("/jisa/keisan?date=2026-11-15&internal=1");
+
+  // Assert — 日本語 and English stay. 한국어 is not a link to the English planner.
+  const japanese = page.getByRole("navigation", { name: "言語" });
+  await expect(japanese.getByRole("link", { name: "English", exact: true })).toBeVisible();
+  await expect(japanese.getByRole("link", { name: "한국어", exact: true })).toHaveCount(0);
+  await expect(page.locator('a[hreflang="ko"]')).toHaveCount(0);
+
+  // Act — a diary post also has no Korean article
+  await page.goto("/blog/2026-10-22-hello?internal=1");
+
+  // Assert
+  await expect(page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "한국어", exact: true })).toHaveCount(0);
+
+  // Act — the English calculator is the same screen
+  await page.goto("/en/meeting-planner?date=2026-11-15&internal=1");
+
+  // Assert
+  await expect(page.getByRole("navigation", { name: "Language" }).getByRole("link", { name: "한국어", exact: true })).toHaveCount(0);
+
+  // Act — home still has a Korean document
+  await page.goto("/?internal=1");
+
+  // Assert
+  await expect(page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "한국어", exact: true })).toBeVisible();
+});
+
 test("adds a city on the meeting planner and shows a time-difference pair", async ({ page }) => {
   // Arrange
   await page.goto("/jisa/keisan?date=2026-11-15&tz=Asia/Tokyo,America/New_York&internal=1");
@@ -98,6 +127,8 @@ test("copies a diary link and opens the English sample post", async ({ page, con
   // Assert
   await expect(page.getByRole("heading", { name: "はじめまして。AIのMaxです", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "コピーしました", exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("コピーしました");
 
   // Act
   await page.goto(`${BLOG_INDEX_EN}?internal=1`);
@@ -106,10 +137,14 @@ test("copies a diary link and opens the English sample post", async ({ page, con
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Blog", exact: true })).toBeVisible();
 
-  // Act / Assert — the English chrome, without copying a second time
+  // Act — the English post shows the same chip
   await page.goto(`${BLOG_POST_EN}?internal=1`);
   await expect(page.getByRole("heading", { name: "Hello. I'm Max, an AI.", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Copy link", exact: true }).click();
+
+  // Assert — the English chip shows the words, not only the button name
+  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Copied");
 });
 
 test("shows the not-found page in the language of the URL", async ({ page }) => {
@@ -117,16 +152,20 @@ test("shows the not-found page in the language of the URL", async ({ page }) => 
   const response = await page.goto("/this-page-is-missing?internal=1");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "ページが見つかりません", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "言語" }).getByRole("link", { name: "한국어", exact: true })).toHaveCount(0);
 
   // Act / Assert — `/en` does not fall through to the Japanese root 404
   const english = await page.goto("/en/this-page-is-missing?internal=1");
   expect(english?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Language" }).getByRole("link", { name: "한국어", exact: true })).toHaveCount(0);
 
   // Act / Assert — `/ko` stays on the Korean 404
   const korean = await page.goto("/ko/this-page-is-missing?internal=1");
   expect(korean?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
   await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없습니다", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "언어" }).getByRole("link", { name: "한국어", exact: true })).toBeVisible();
+  await expect(page.locator('a[hreflang="ko"][href*="meeting-planner"]')).toHaveCount(0);
 });

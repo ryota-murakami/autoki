@@ -22,6 +22,7 @@ import {
   isOrganizerResultsPath,
   withEnglishMark,
   localizeReturnedPath,
+  hasKoreanPage,
   pathForLocale,
   showsEnglishSuggestion,
   switchLocaleHref,
@@ -161,19 +162,23 @@ describe("locale routing", () => {
     assert.equal(pathForLocale("/ko/e/abc/edit", "en"), "/en/e/abc/edit");
     assert.equal(localeFromPathname("/ko"), "ko");
     assert.equal(localeFromPathname("/ko/create"), "ko");
-    // Diary, city pairs, comparisons, and guides without a Korean article open /ko.
+    // Diary, city pairs, the calculator, comparisons, and guides without a Korean article open /ko.
     assert.equal(pathForLocale("/blog/2026-10-22-hello", "ko"), "/ko");
     assert.equal(pathForLocale("/jisa/tokyo-new-york", "ko"), "/ko");
-    assert.equal(pathForLocale("/jisa/keisan", "ko"), "/en/meeting-planner");
-    assert.equal(pathForLocale("/en/meeting-planner", "ko"), "/en/meeting-planner");
-    assert.equal(
-      switchLocaleHref("/jisa/keisan", "date=2026-12-08", "ko"),
-      "/en/meeting-planner?date=2026-12-08",
-    );
-    assert.equal(
-      koreanSuggestionHref("/jisa/keisan", "date=2026-12-08"),
-      "/en/meeting-planner?date=2026-12-08",
-    );
+    assert.equal(pathForLocale("/jisa/keisan", "ko"), "/ko");
+    assert.equal(pathForLocale("/en/meeting-planner", "ko"), "/ko");
+    assert.equal(switchLocaleHref("/jisa/keisan", "date=2026-12-08", "ko"), "/ko?date=2026-12-08");
+    assert.equal(koreanSuggestionHref("/jisa/keisan", "date=2026-12-08"), "/ko?date=2026-12-08");
+    assert.equal(hasKoreanPage("/jisa/keisan"), false);
+    assert.equal(hasKoreanPage("/en/meeting-planner"), false);
+    assert.equal(hasKoreanPage("/blog/2026-10-22-hello"), false);
+    assert.equal(hasKoreanPage("/jisa/tokyo-new-york"), false);
+    assert.equal(hasKoreanPage("/hikaku/doodle"), false);
+    assert.equal(hasKoreanPage("/tsukaikata/nomikai"), false);
+    assert.equal(hasKoreanPage("/"), true);
+    assert.equal(hasKoreanPage("/create"), true);
+    assert.equal(hasKoreanPage("/e/abc"), true);
+    assert.equal(hasKoreanPage("/tsukaikata/bonenkai"), true);
     assert.equal(pathForLocale("/tsukaikata/nomikai", "ko"), "/ko");
     assert.equal(pathForLocale("/hikaku/doodle", "ko"), "/ko");
     assert.equal(pathForLocale("/tsukaikata", "ko"), "/ko/use-cases");
