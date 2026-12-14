@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "vitest";
+import { afterEach, beforeEach, describe, it, vi } from "vitest";
 import { createClient, type Client } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -23,8 +23,36 @@ const eventId = "evtEdges01";
 const fixedId = "evtEdges02";
 const key = "organizer-secret";
 
+/**
+ * Instant before the December grids these cases save.
+ *
+ * `readEventDraft` uses `new Date()` and returns `times_passed` once every
+ * slot has ended. The cases below name `2026-12-14`. This instant keeps that
+ * day open whether the suite runs on that day or years later.
+ */
+const OPEN_GRID = new Date("2026-12-01T00:00:00.000Z");
+
+/**
+ * Hold `Date` on {@link OPEN_GRID}.
+ *
+ * The edit case and the create-race cases call this before a PATCH or POST
+ * that stores `2026-12-14`. `vi.useRealTimers()` in `afterEach` puts the
+ * clock back so later cases see the machine time. Only `Date` is faked, so
+ * timers the routes already use keep running.
+ *
+ * @example
+ * ```ts
+ * freezeBeforeDecemberGrid();
+ * ```
+ */
+function freezeBeforeDecemberGrid(): void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(OPEN_GRID);
+}
+
 describe("event and analytics routes that reject a bad request", () => {
   afterEach(() => {
+    vi.useRealTimers();
     resetDbForTests();
   });
 
@@ -342,7 +370,8 @@ describe("event and analytics routes that reject a bad request", () => {
 
 
   it("saves a title, replaces the grid, and keeps the grid when only the title moves", async () => {
-    // Arrange
+    // Arrange — 2026-12-14 must still be open, including the day-only edit at the end
+    freezeBeforeDecemberGrid();
     const db = await seed();
     const patch = (body: unknown, id = eventId) =>
       call(patchEdit, `http://localhost/api/events/${id}/edit`, id, {
@@ -717,7 +746,13 @@ describe("event and analytics routes that reject a bad request", () => {
 });
 
 describe("a raced create returns the row the unique index kept", () => {
+  beforeEach(() => {
+    // The shared draft is only 2026-12-14. A real clock on or after that day is times_passed.
+    freezeBeforeDecemberGrid();
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
     resetDbForTests();
   });
 
