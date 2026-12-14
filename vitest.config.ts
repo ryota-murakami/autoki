@@ -111,9 +111,9 @@ export default defineConfig({
     css: false,
     // Reading every diary file is slower once V8 coverage is on. node:test had no limit.
     testTimeout: 60_000,
-    // birpc drops onTaskUpdate after 60s. Several coverage workers on a
-    // GitHub runner miss that, and Vitest exits 1 after the tests passed.
-    // One worker leaves the main thread free to answer. Local runs stay parallel.
+    // One worker on CI. A 2-core runner stays responsive while V8 coverage
+    // writes each file. The onTaskUpdate exit 1 is the worker RPC timer,
+    // not the worker count: scripts/vitest-rpc-timeout.mjs turns that off.
     maxWorkers: process.env.CI ? 1 : undefined,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
