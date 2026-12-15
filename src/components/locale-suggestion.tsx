@@ -61,7 +61,6 @@ export function LocaleSuggestion({
       if (window.localStorage.getItem(DISMISS_KEY) === "1") return;
       const storedEnglish = window.localStorage.getItem(LEGACY_LOCALE_KEY) === "en";
       // Browser language exists only on the client. SSR stays banner-free.
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- show the hint after mount so SSR stays banner-free
       if (browserPrefersNonJapanese(languages) || storedEnglish) setKind("en");
     } catch {
       // Storage can throw in private mode; the page still works without the hint.
