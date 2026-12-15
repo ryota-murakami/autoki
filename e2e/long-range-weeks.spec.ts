@@ -1,3 +1,4 @@
+import { type Page } from "@playwright/test";
 import { expect, test } from "./fixtures/coverage";
 
 const LONG = {
@@ -34,6 +35,34 @@ function post(body: unknown, ip: string) {
   };
 }
 
+/**
+ * True when the closed week select clips its date at the current viewport.
+ *
+ * A native select's scrollWidth stays equal to the box, so this measures the
+ * option text itself and the room left after padding and the dropdown arrow.
+ *
+ * @param page - Page already showing `[data-week-jump]`.
+ * @returns Whether the selected date is wider than the control.
+ */
+async function weekJumpClips(page: Page): Promise<boolean> {
+  return page.locator("[data-week-jump]").evaluate((el: HTMLElement) => {
+    const select = el as HTMLSelectElement;
+    const text = select.selectedOptions[0]?.textContent ?? "";
+    const probe = document.createElement("span");
+    probe.textContent = text;
+    const style = getComputedStyle(select);
+    probe.style.font = style.font;
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.whiteSpace = "nowrap";
+    document.body.appendChild(probe);
+    const textWidth = probe.getBoundingClientRect().width;
+    probe.remove();
+    const pad = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    return textWidth + pad + 24 > select.clientWidth;
+  });
+}
+
 test("pages a 100-day answer grid by week and leaves 14 days as one table", async ({
   page,
   request,
@@ -65,6 +94,8 @@ test("pages a 100-day answer grid by week and leaves 14 days as one table", asyn
   await page.getByRole("button", { name: "次の週" }).click();
   await expect(page.locator("button[data-answer-state]")).toHaveCount(119);
   await expect(page.getByRole("columnheader", { name: /12月14日/ })).toBeVisible();
+  await expect(page.locator("[data-week-jump]")).toContainText("12/14");
+  expect(await weekJumpClips(page)).toBe(false);
 
   // Act — a tap on this week is still there after leaving and coming back
   await page.locator("button[data-answer-state]").first().click();
@@ -83,6 +114,9 @@ test("pages a 100-day answer grid by week and leaves 14 days as one table", asyn
   // Assert — English and Korean use the same control
   await page.goto(`/en/e/${long.id}?internal=1`);
   await expect(page.getByRole("button", { name: "Previous week" })).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.locator("[data-week-jump]")).toContainText("12/14");
+  expect(await weekJumpClips(page)).toBe(false);
   await page.goto(`/ko/e/${long.id}?internal=1`);
   await expect(page.getByRole("button", { name: "이전 주" })).toBeVisible();
 
@@ -144,6 +178,7 @@ test("pages the results heatmap with the recommended week and summarizes untouch
   expect(shortAnswer.status()).toBe(200);
 
   // Act — the heatmap opens on the first week, not all 100 days
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/e/${event.id}/results?key=${encodeURIComponent(event.organizerKey)}&internal=1`);
   await expect(page.locator("[data-slot-week-pager]")).toBeVisible();
   await expect(page.locator("[data-slot-column]")).toHaveCount(51);
@@ -153,6 +188,8 @@ test("pages the results heatmap with the recommended week and summarizes untouch
   await page.locator('[data-show-week="2026-12-18T15:00"]').click();
   await expect(page.locator("[data-week-page]")).toHaveAttribute("data-week-page", "2026-12-14");
   await expect(page.getByRole("columnheader", { name: "12/18 (金)", exact: true })).toBeVisible();
+  await expect(page.locator("[data-week-jump]")).toContainText("12/14");
+  expect(await weekJumpClips(page)).toBe(false);
 
   // Assert — a 14-day heatmap stays one table
   await page.goto(

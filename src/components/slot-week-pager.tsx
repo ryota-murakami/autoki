@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatLocalizedDateShort } from "@/lib/dates";
 import { formatMessage, type Locale } from "@/lib/i18n/messages";
@@ -58,24 +59,27 @@ export function SlotWeekPager({
     >
       {/* One line. A second row used to push the first clock under the submit bar on a 390×844 phone. */}
       <p className="mb-1 truncate text-xs text-slate-600 dark:text-slate-300">{labels.hint}</p>
-      <div className="flex items-center gap-1.5">
-        <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
             variant="outline"
             size="sm"
             data-week-prev=""
+            aria-label={labels.prev}
             disabled={!previous}
+            className="h-9 w-9 shrink-0 px-0 sm:w-auto sm:px-3"
             onClick={() => {
               if (previous) onSelect(previous.id);
             }}
           >
-            {labels.prev}
+            <ChevronLeft className="size-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">{labels.prev}</span>
           </Button>
           <p
             data-week-position=""
             aria-live="polite"
-            className="min-w-[4.5rem] text-center text-sm font-semibold text-slate-800 dark:text-slate-100"
+            className="hidden min-w-[4.5rem] text-center text-sm font-semibold text-slate-800 sm:block dark:text-slate-100"
           >
             {formatMessage(labels.position, { current: index + 1, total: pages.length })}
           </p>
@@ -84,12 +88,15 @@ export function SlotWeekPager({
             variant="outline"
             size="sm"
             data-week-next=""
+            aria-label={labels.next}
             disabled={!next}
+            className="h-9 w-9 shrink-0 px-0 sm:w-auto sm:px-3"
             onClick={() => {
               if (next) onSelect(next.id);
             }}
           >
-            {labels.next}
+            <ChevronRight className="size-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">{labels.next}</span>
           </Button>
         </div>
         <label className="min-w-0 flex-1">
@@ -103,7 +110,7 @@ export function SlotWeekPager({
               // Ignore a value that is not one of the built weeks.
               if (pages.some((page) => page.id === id)) onSelect(id);
             }}
-            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1.5 text-xs text-slate-900 sm:px-2 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           >
             {pages.map((page) => (
               <option key={page.id} value={page.id}>
