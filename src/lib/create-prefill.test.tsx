@@ -251,7 +251,29 @@ describe("source event prefill", () => {
     // Assert — the host is not greeted as a participant, and 11月1日 is gone
     assert.equal(finished.rangeStart, null);
     assert.equal(finished.rangeEnd, null);
+    assert.deepEqual(finished.excludedDays, []);
     assert.equal(finished.timeStartMinutes, 18 * 60);
+    assert.deepEqual(
+      seedKeepingUpcomingDays(
+        {
+          ...seed,
+          rangeStart: "2026-11-20",
+          rangeEnd: "2026-12-10",
+          excludedDays: ["2026-11-01", "2026-11-26", "2026-12-11", "nope"],
+        },
+        "2026-11-26",
+      ).excludedDays,
+      ["2026-11-26"],
+    );
+    const withoutExcluded = { ...seed };
+    delete withoutExcluded.excludedDays;
+    assert.deepEqual(
+      seedKeepingUpcomingDays(
+        { ...withoutExcluded, rangeStart: "2026-11-20", rangeEnd: "2026-12-10" },
+        "2026-11-26",
+      ).excludedDays,
+      [],
+    );
     assert.deepEqual(specific.specificDays, ["2026-12-24"]);
     assert.deepEqual(
       seedKeepingUpcomingDays(
@@ -299,6 +321,42 @@ describe("source event prefill", () => {
     assert.match(specificHtml, /data-day="2026-12-24"/);
     assert.equal(specificHtml.includes('data-day="2026-11-01"'), false);
     assert.equal(specificHtml.includes("data-participant-create-welcome"), false);
+  });
+
+  it("copies only the excluded days that sit inside the range", () => {
+    // Arrange
+    const zone = { title: "定例", organizerTimezone: "Asia/Tokyo" };
+
+    // Act
+    const range = createSeedFromPublicEvent(
+      {
+        ...zone,
+        dateMode: "range",
+        rangeStart: "2026-12-08",
+        rangeEnd: "2026-12-10",
+        timeStartMinutes: 600,
+        timeEndMinutes: 1080,
+        excludedDays: ["2026-12-01", "2026-12-08", "2026-12-20", "nope"],
+      },
+      "ja",
+    );
+    const specific = createSeedFromPublicEvent(
+      {
+        ...zone,
+        dateMode: "specific",
+        specificDays: ["2026-12-08"],
+        timeStartMinutes: 600,
+        timeEndMinutes: 1080,
+        excludedDays: ["2026-12-08"],
+      },
+      "ja",
+    );
+
+    // Assert
+    assert.ok(range);
+    assert.deepEqual(range.excludedDays, ["2026-12-08"]);
+    assert.ok(specific);
+    assert.deepEqual(specific.excludedDays, []);
   });
 
   it("leaves the form blank when the copied event has no usable days or clock", () => {

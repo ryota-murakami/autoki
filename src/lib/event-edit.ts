@@ -1,10 +1,12 @@
 import { eventAllowsMaybe, parseAvailabilitySlots } from "@/lib/availability";
 import { parseFixedBlocks } from "@/lib/fixed-attendance";
+import { daysInsideRange } from "@/lib/range-excludes";
 import {
   buildSlotKey,
   generateBaseSlotKeys,
   generateSlotKeys,
   isLegacyHourlyEvent,
+  parseExcludedDays,
   parseSlotKey,
   resolveSlotDuration,
   resolveTimeWindow,
@@ -118,6 +120,8 @@ export function editedSlotConfig(current: EventSlotConfig, draft: EventDraft): E
     timeEndMinutes: keepLegacy ? null : draft.timeEndMinutes,
     addedSlots: null,
     removedSlots: null,
+    // A range keeps the days the organizer left out. Other modes clear them.
+    excludedDays: draft.dateMode === "range" ? draft.excludedDays : null,
   };
 }
 
@@ -311,6 +315,11 @@ export type EventEditView = {
   current: EventSlotConfig;
   /** Schedule polls can turn たぶん off. Fixed attendance is always true. */
   allowMaybe: boolean;
+  /**
+   * Days left out of a range, already inside the stored start and end.
+   * Omitted or empty means every day in the range is a candidate.
+   */
+  excludedDays?: string[];
   /** True when a stored answer already contains たぶん or 未定. */
   hasMaybeAnswer: boolean;
 };
@@ -377,6 +386,10 @@ export function buildEventEditView(
     slotKeys: generateSlotKeys(event),
     allowMaybe: eventAllowsMaybe(event.allowMaybe, dateMode),
     hasMaybeAnswer,
+    excludedDays:
+      dateMode === "range" && event.rangeStart && event.rangeEnd
+        ? daysInsideRange(parseExcludedDays(event.excludedDays), event.rangeStart, event.rangeEnd)
+        : [],
     current: {
       organizerTimezone: event.organizerTimezone,
       dateMode: event.dateMode,
@@ -391,6 +404,7 @@ export function buildEventEditView(
       timeEndMinutes: event.timeEndMinutes,
       addedSlots: event.addedSlots,
       removedSlots: event.removedSlots,
+      excludedDays: event.excludedDays ?? null,
     },
   };
 }

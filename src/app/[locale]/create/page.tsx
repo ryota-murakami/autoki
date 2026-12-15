@@ -16,6 +16,7 @@ import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateField, DateRangeField } from "@/components/date-picker";
+import { RangeDayExcludes } from "@/components/range-day-excludes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildCandidatePreview } from "@/lib/candidate-preview";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/create-prefill";
 import { isParticipantCreateWelcome } from "@/lib/share-links";
 import { readEventDraft } from "@/lib/event-draft";
+import { daysInsideRange } from "@/lib/range-excludes";
 import {
   hiddenAnswerImpact,
   previewEditGrid,
@@ -510,6 +512,9 @@ function CreateEventFormBody({
   );
   const rangeStart = rangeStartOverride ?? rangeAnchor;
   const rangeEnd = rangeEndOverride ?? addCalendarDays(rangeAnchor, 6);
+  const [excludedDays, setExcludedDays] = useState<string[]>(
+    () => edit?.excludedDays ?? copiedSeed?.excludedDays ?? [],
+  );
   const [specificDaysOverride, setSpecificDaysOverride] = useState<string[] | null>(
     edit ? edit.specificDays : copiedSeed ? copiedSeed.specificDays : null,
   );
@@ -626,7 +631,7 @@ function CreateEventFormBody({
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
     };
-  }, [dateMode, error, fixedBlocks, intent, specificDatetimes, specificDays]);
+  }, [dateMode, error, excludedDays, fixedBlocks, intent, rangeEnd, rangeStart, specificDatetimes, specificDays]);
 
   useEffect(() => {
     if (datesErrorNonce === 0) return;
@@ -871,11 +876,16 @@ function CreateEventFormBody({
       return;
     }
 
+    const submittedExcluded =
+      submittedRange == null
+        ? []
+        : daysInsideRange(excludedDays, submittedRange.start, submittedRange.end);
     const draft: EventSlotConfig = {
       organizerTimezone: timezone,
       dateMode,
       rangeStart: submittedRange?.start ?? null,
       rangeEnd: submittedRange?.end ?? null,
+      excludedDays: dateMode === "range" && submittedExcluded.length > 0 ? submittedExcluded : null,
       specificDays: dateMode === "specific" ? JSON.stringify(specificDays) : null,
       specificDatetimes:
         dateMode === "datetimes" ? JSON.stringify(submittedDatetimes) : null,
@@ -898,6 +908,9 @@ function CreateEventFormBody({
       dateMode,
       rangeStart: submittedRange?.start,
       rangeEnd: submittedRange?.end,
+      ...(dateMode === "range" && submittedExcluded.length > 0
+        ? { excludedDays: submittedExcluded }
+        : {}),
       specificDays: dateMode === "specific" ? specificDays : undefined,
       specificDatetimes: dateMode === "datetimes" ? submittedDatetimes : undefined,
       timeStartMinutes: dateMode === "datetimes" ? undefined : timeStartMinutes,
@@ -951,6 +964,10 @@ function CreateEventFormBody({
               dateMode === "range" ? normalizeCreateRange(rangeStart, rangeEnd)?.start : undefined,
             rangeEnd:
               dateMode === "range" ? normalizeCreateRange(rangeStart, rangeEnd)?.end : undefined,
+            excludedDays:
+              dateMode === "range"
+                ? daysInsideRange(excludedDays, rangeStart, rangeEnd)
+                : undefined,
             specificDays: dateMode === "specific" ? specificDays : undefined,
             specificDatetimes:
               dateMode === "datetimes"
@@ -981,6 +998,7 @@ function CreateEventFormBody({
   }, [
     dateMode,
     edit,
+    excludedDays,
     fixedBlocks,
     intent,
     rangeEnd,
@@ -1305,6 +1323,32 @@ function CreateEventFormBody({
               onChange={(nextStart, nextEnd) => {
                 setRangeStartOverride(nextStart);
                 setRangeEndOverride(nextEnd);
+                setExcludedDays((current) => daysInsideRange(current, nextStart, nextEnd));
+                trackCreate("create_date_pick");
+              }}
+            />
+          ) : null}
+
+          {dateMode === "range" ? (
+            <RangeDayExcludes
+              start={rangeStart}
+              end={rangeEnd}
+              excluded={excludedDays}
+              locale={locale}
+              labels={{
+                group: t.create.form.rangeExcludeGroup,
+                hint: t.create.form.rangeExcludeHint,
+                count: t.create.form.rangeExcludeCount,
+                exclude: t.create.form.rangeExclude,
+                restore: t.create.form.rangeRestore,
+              }}
+              onToggle={(day) => {
+                setExcludedDays((current) => {
+                  const inside = daysInsideRange(current, rangeStart, rangeEnd);
+                  return inside.includes(day)
+                    ? inside.filter((item) => item !== day)
+                    : [...inside, day];
+                });
                 trackCreate("create_date_pick");
               }}
             />

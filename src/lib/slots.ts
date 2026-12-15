@@ -86,6 +86,11 @@ export type EventSlotConfig = {
   addedSlots?: string | AddedSlotRecord[] | null;
   /** JSON from `events.removed_slots`. Keys listed here drop out of the base grid. */
   removedSlots?: string | string[] | null;
+  /**
+   * Days inside a range that are not candidates. JSON text or a list.
+   * Null and omission keep every day, including rows from before the column.
+   */
+  excludedDays?: string | readonly unknown[] | null;
 };
 
 /**
@@ -378,6 +383,41 @@ export function parseRemovedSlots(
 }
 
 /**
+ * Read `excluded_days` into calendar days.
+ *
+ * {@link getEventDays} calls this for a range. Bad JSON, numbers, and
+ * impossible days are dropped so a broken column does not hide the range.
+ * Duplicate days collapse. Order is the stored order.
+ *
+ * @param raw - Column text, an already-parsed list, or null.
+ * @returns `yyyy-MM-dd` values that exist on the calendar.
+ * @example
+ * ```ts
+ * parseExcludedDays('["2026-01-17","nope"]');
+ * ```
+ */
+export function parseExcludedDays(
+  raw: string | readonly unknown[] | null | undefined,
+): string[] {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+
+  const days: string[] = [];
+  for (const item of list) {
+    if (typeof item !== "string" || !isCalendarDay(item)) continue;
+    if (!days.includes(item)) days.push(item);
+  }
+  return days;
+}
+
+/**
  * Map of slot key → when the organizer added it, limited to slots still shown.
  *
  * {@link loadEventResult} passes this into {@link computeOverlap} so a person
@@ -562,7 +602,11 @@ export function generateSlotKeys(config: EventSlotConfig): string[] {
 /**
  * Resolve calendar days included in the event.
  *
+ * A range drops {@link parseExcludedDays}. Specific days ignore that column.
+ * Bad exclusion text is ignored so the range still renders.
+ *
  * @param config - Range or specific-days event.
+ * @returns Local midnights for each candidate day, earliest first.
  * @example getEventDays(config)
  */
 export function getEventDays(config: EventSlotConfig): Date[] {
@@ -574,10 +618,11 @@ export function getEventDays(config: EventSlotConfig): Date[] {
   }
 
   if (config.rangeStart && config.rangeEnd) {
+    const excluded = new Set(parseExcludedDays(config.excludedDays));
     return eachDayOfInterval({
       start: parseISO(config.rangeStart),
       end: parseISO(config.rangeEnd),
-    });
+    }).filter((day) => !excluded.has(format(day, "yyyy-MM-dd")));
   }
 
   return [];

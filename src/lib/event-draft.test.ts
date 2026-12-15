@@ -517,5 +517,7 @@ describe("isTitleOnlyEdit", () => {
     assert.equal(isTitleOnlyEdit({ title: "Dinner", specificDatetimes: [] }), false);
     assert.equal(isTitleOnlyEdit({ title: "Dinner", rangeStart: "2026-11-02" }), false);
     assert.equal(isTitleOnlyEdit({ title: "Dinner", rangeEnd: "2026-11-02" }), false);
+    assert.equal(isTitleOnlyEdit({ title: "Dinner", excludedDays: ["2026-01-17"] }), false);
+    assert.equal(isTitleOnlyEdit({ title: "Dinner", excludedDays: null }), true);
   });
 });

@@ -12,6 +12,7 @@ import { events, type Event } from "@/lib/db/schema";
 import { serverAnalyticsFromRequest, trackAnalyticsSafe } from "@/lib/analytics";
 import { readCreateTemplate } from "@/lib/create-prefill";
 import { readEventDraft, type EventDraft, type EventDraftInput } from "@/lib/event-draft";
+import { excludedDayCount } from "@/lib/range-excludes";
 import { RATE_WINDOW_MS, takeRateLimit } from "@/lib/rate-limit";
 import { generateSlotKeys } from "@/lib/slots";
 
@@ -191,6 +192,19 @@ export async function POST(request: NextRequest) {
         },
       }),
     );
+
+    // A create that left a day out. Edits and replays do not count again.
+    const excludedCount = excludedDayCount(draft.excludedDays);
+    if (excludedCount > 0) {
+      await trackAnalyticsSafe(
+        serverAnalyticsFromRequest(request, {
+          type: "create_range_exclude",
+          path: "/create",
+          title: draft.title,
+          metadata: { eventId: outcome.id, excluded_days: excludedCount },
+        }),
+      );
+    }
 
     return createEventResponse(outcome.id, outcome.organizerKey, outcome.slotCount);
   } catch (error) {

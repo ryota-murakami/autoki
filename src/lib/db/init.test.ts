@@ -212,6 +212,7 @@ describe("initializeSchema events columns", () => {
       "removed_slots",
       "allow_maybe",
       "idempotency_key",
+      "excluded_days",
     ]) {
       assert.equal(names.includes(column), true, `missing ${column}`);
     }
@@ -251,6 +252,14 @@ describe("initializeSchema events columns", () => {
     );
     assert.equal(
       (idempotencyColumn.rows[0] as { idempotency_key?: unknown }).idempotency_key,
+      null,
+    );
+    const excludedColumn = await client.execute(
+      "SELECT excluded_days FROM events WHERE id = 'oldEvent01'",
+    );
+    // Null keeps the whole range. Rows from before the column stay included.
+    assert.equal(
+      (excludedColumn.rows[0] as { excluded_days?: unknown }).excluded_days,
       null,
     );
     const idempotencyIndex = await client.execute(
@@ -497,7 +506,7 @@ describe("schema version gate", () => {
     assert.equal(second, "current");
     assert.equal(
       Number((version.rows[0] as unknown as { user_version: number }).user_version),
-      1,
+      2,
     );
     client.close();
   });

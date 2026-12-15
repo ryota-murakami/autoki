@@ -16,7 +16,7 @@ type AppDatabase = LibSQLDatabase<typeof schema> & { $client: Client };
  * Stored in SQLite `user_version`. A cold instance that already sees this
  * value skips the CREATE / ALTER round trips.
  */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 let client: Client | null = null;
 let db: AppDatabase | null = null;
@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS events (
   removed_slots TEXT,
   allow_maybe INTEGER,
   idempotency_key TEXT,
+  excluded_days TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -165,6 +166,8 @@ const EVENTS_ADDITIVE_COLUMNS: Array<[string, string]> = [
   ["allow_maybe", "INTEGER"],
   // Null on older rows and on creates that did not send a key.
   ["idempotency_key", "TEXT"],
+  // Null means the whole range is included. Old rows stay that way.
+  ["excluded_days", "TEXT"],
 ];
 
 const EVENTS_ADDITIVE_INDEXES = [

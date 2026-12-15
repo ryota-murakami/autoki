@@ -358,6 +358,61 @@ describe("organizer edit", () => {
     assert.deepEqual(view.slotKeys, read.slotKeys);
   });
 
+  it("drops a left-out day from the grid and warns when that day was answered", () => {
+    // Arrange
+    const current = rangeEvent({ excludedDays: null });
+    const read = readEventDraft({ ...rangeBody, excludedDays: ["2026-11-04", "2026-11-04"] }, NOW);
+    assert.equal(read.ok, true);
+    if (!read.ok) return;
+    const stored = editedSlotConfig(current, read.draft);
+
+    // Act
+    const plan = planEventEdit({
+      current,
+      draft: read.draft,
+      answerCount: 1,
+      confirmedSlot: "2026-11-04T10:00",
+    });
+    const impact = hiddenAnswerImpact({
+      marks: [["2026-11-04T10:00", "2026-11-02T10:00"]],
+      currentKeys: generateSlotKeys(current),
+      nextKeys: plan.ok ? plan.plan.slotKeys : [],
+    });
+    const view = buildEventEditView(
+      {
+        ...rangeEvent({ excludedDays: '{"not json' }),
+        title: "火曜の打ち合わせ",
+      },
+      1,
+      false,
+      [["2026-11-04T10:00"]],
+    );
+    const parsed = buildEventEditView(
+      {
+        ...rangeEvent({ excludedDays: '["2026-11-04","2026-12-01"]' }),
+        title: "火曜の打ち合わせ",
+      },
+      0,
+    );
+
+    // Assert — 11/4 is gone, the Tuesday answer stays, and a broken column keeps the range
+    assert.equal(read.draft.excludedDays, '["2026-11-04"]');
+    assert.equal(stored.excludedDays, '["2026-11-04"]');
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.equal(plan.plan.structural, true);
+    assert.equal(plan.plan.confirmedCleared, true);
+    assert.equal(plan.plan.slotKeys.some((key) => key.startsWith("2026-11-04")), false);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-02T10:00"), true);
+    assert.equal(plan.plan.slotKeys.includes("2026-11-06T10:00"), true);
+    assert.deepEqual(impact, { people: 1, slots: 1 });
+    assert.deepEqual(view.excludedDays, []);
+    assert.equal(view.current.excludedDays, '{"not json');
+    assert.deepEqual(parsed.excludedDays, ["2026-11-04"]);
+    assert.equal(parsed.current.excludedDays, '["2026-11-04","2026-12-01"]');
+    assert.equal(parsed.slotKeys.some((key) => key.startsWith("2026-11-04")), false);
+  });
+
   it("keeps New York answers on the same UTC instant when a day is added across the fall-back", () => {
     // Arrange — 2026-11-01 is the US fall-back. Oct 30 is still EDT.
     const current = rangeEvent({

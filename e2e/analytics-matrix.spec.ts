@@ -63,6 +63,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     create_date_pick: { path: "/create" },
     create_time_change: { path: "/create" },
     create_submit_invalid: { reason: "title", path: "/create" },
+    create_range_exclude: { excluded_days: 2, path: "/create" },
     best_slot_view: { path: "/e/e2ePublic01/results" },
     demo_view: { path: "/demo" },
     demo_complete: { path: "/demo" },
@@ -162,6 +163,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     totals: {
       pageViews: number;
       eventsCreated: number;
+      createRangeExcludes: number;
       bots: number;
       suspectedAutomated: number;
       calendarAdds: number;
@@ -177,6 +179,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
   expect(body.totals.bots).toBeGreaterThanOrEqual(1);
   expect(body.totals.suspectedAutomated).toBeGreaterThanOrEqual(8);
   expect(body.totals.eventsCreated).toBeGreaterThanOrEqual(2);
+  expect(body.totals.createRangeExcludes).toBeGreaterThanOrEqual(1);
   expect(body.totals.calendarAdds).toBeGreaterThanOrEqual(2);
   expect(body.totals.ctaClicks).toBeGreaterThanOrEqual(1);
   expect(body.totals.shareClicks).toBeGreaterThanOrEqual(1);

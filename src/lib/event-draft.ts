@@ -1,5 +1,6 @@
 import { normalizeCreateRange } from "@/lib/create-dates";
 import { readFixedBlocks, serializeFixedBlocks } from "@/lib/fixed-attendance";
+import { excludedDaysColumn, normalizeExcludedDays } from "@/lib/range-excludes";
 import {
   createSlotFailure,
   generateSlotKeys,
@@ -51,6 +52,11 @@ export type EventDraftInput = {
   slotDurationMinutes?: number;
   /** Schedule polls only. Omitted means たぶん stays allowed. `0` is off. */
   allowMaybe?: boolean | number;
+  /**
+   * Days inside a range to leave out. Ignored unless `dateMode` is `range`.
+   * A missing field keeps every day.
+   */
+  excludedDays?: unknown;
 };
 
 export type EventDraftError =
@@ -84,6 +90,11 @@ export type EventDraft = {
   timeEndMinutes: number | null;
   /** False hides たぶん. Fixed attendance is always true so 未定 stays. */
   allowMaybe: boolean;
+  /**
+   * JSON array of days left out of a range, or null when every day stays.
+   * Other date modes always store null.
+   */
+  excludedDays: string | null;
 };
 
 /**
@@ -216,6 +227,17 @@ export function readEventDraft(
     rangeDays = span;
   }
 
+  const excluded =
+    dateMode === "range" && normalizedRange
+      ? normalizeExcludedDays(
+          body.excludedDays,
+          normalizedRange.start,
+          normalizedRange.end,
+          MAX_RANGE_DAYS,
+        )
+      : { ok: true as const, days: [] as string[] };
+  if (!excluded.ok) return { ok: false, error: excluded.error };
+
   if (dateMode === "specific") {
     if (!body.specificDays || body.specificDays.length === 0) {
       return { ok: false, error: "dates_required" };
@@ -299,6 +321,7 @@ export function readEventDraft(
     timeEndMinutes: dateMode === "datetimes" ? null : timeEndMinutes,
     // Missing means the current default: people can still answer たぶん.
     allowMaybe: dateMode === "fixed" ? true : body.allowMaybe !== false && body.allowMaybe !== 0,
+    excludedDays: dateMode === "range" ? excludedDaysColumn(excluded.days) : null,
   };
 
   const failure = createSlotFailure(draft, now);
@@ -321,5 +344,14 @@ export function readEventDraft(
  * ```
  */
 export function isTitleOnlyEdit(body: EventDraftInput): boolean {
-  return body.dateMode == null && body.fixedBlocks == null && body.specificDays == null && body.specificDatetimes == null && body.rangeStart == null && body.rangeEnd == null;
+  return (
+    body.dateMode == null &&
+    body.fixedBlocks == null &&
+    body.specificDays == null &&
+    body.specificDatetimes == null &&
+    body.rangeStart == null &&
+    body.rangeEnd == null &&
+    // A body that only names days to leave out is still a settings change.
+    body.excludedDays == null
+  );
 }

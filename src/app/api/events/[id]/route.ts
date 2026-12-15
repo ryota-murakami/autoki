@@ -5,7 +5,12 @@ import { events } from "@/lib/db/schema";
 import { eventAllowsMaybe } from "@/lib/availability";
 import { parseFixedBlocks } from "@/lib/fixed-attendance";
 import { isPublicId } from "@/lib/public-id";
-import { generateSlotKeys, parseSpecificDatetimes, resolveSlotDuration } from "@/lib/slots";
+import {
+  generateSlotKeys,
+  parseExcludedDays,
+  parseSpecificDatetimes,
+  resolveSlotDuration,
+} from "@/lib/slots";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -24,6 +29,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     }
 
     const slotKeys = generateSlotKeys(event);
+    const excludedDays = event.dateMode === "range" ? parseExcludedDays(event.excludedDays) : [];
 
     return NextResponse.json({
       id: event.id,
@@ -41,6 +47,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       timeStartMinutes: event.timeStartMinutes,
       timeEndMinutes: event.timeEndMinutes,
       slotKeys,
+      // Old events and a full range omit the key so their JSON stays the same.
+      ...(excludedDays.length > 0 ? { excludedDays } : {}),
       confirmedSlot: event.confirmedSlot ?? null,
       allowMaybe: eventAllowsMaybe(event.allowMaybe, event.dateMode),
     });

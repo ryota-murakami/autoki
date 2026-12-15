@@ -43,6 +43,11 @@ export type CreateFormSeed = {
   slotDurationMinutes: number | null;
   /** False copies a schedule poll that turned たぶん off. Omitted stays on. */
   allowMaybe?: boolean;
+  /**
+   * Days left out of a copied range. Empty or omitted keeps every day.
+   * Other modes leave this empty.
+   */
+  excludedDays?: string[];
 };
 
 /**
@@ -236,6 +241,10 @@ export function createSeedFromPublicEvent(body: unknown, locale: Locale): Create
   const rangeEnd =
     typeof body.rangeEnd === "string" && isCalendarDay(body.rangeEnd) ? body.rangeEnd : null;
   const specificDays = calendarDays(body.specificDays);
+  const excludedDays =
+    dateMode === "range" && rangeStart && rangeEnd
+      ? calendarDays(body.excludedDays).filter((day) => day >= rangeStart && day <= rangeEnd)
+      : [];
   const specificDatetimes = parseSpecificDatetimes(
     Array.isArray(body.specificDatetimes) || typeof body.specificDatetimes === "string"
       ? body.specificDatetimes
@@ -289,6 +298,7 @@ export function createSeedFromPublicEvent(body: unknown, locale: Locale): Create
           : null,
     // A copied schedule poll keeps the maybe switch. Attendance always allows 未定.
     allowMaybe: dateMode === "fixed" ? true : body.allowMaybe !== false,
+    excludedDays,
   };
 }
 
@@ -320,11 +330,14 @@ export function seedKeepingUpcomingDays(seed: CreateFormSeed, today: string): Cr
     const start = seed.rangeStart;
     // Nothing left to answer. The form's default week replaces the old range.
     if (!end || !isCalendarDay(end) || end < today) {
-      return { ...seed, rangeStart: null, rangeEnd: null };
+      return { ...seed, rangeStart: null, rangeEnd: null, excludedDays: [] };
     }
     // The start already passed, and the end has not. Begin today.
     const nextStart = start && isCalendarDay(start) && start >= today ? start : today;
-    return { ...seed, rangeStart: nextStart, rangeEnd: end };
+    const excluded = (seed.excludedDays ?? []).filter(
+      (day) => isCalendarDay(day) && day >= nextStart && day <= end,
+    );
+    return { ...seed, rangeStart: nextStart, rangeEnd: end, excludedDays: excluded };
   }
 
   if (seed.dateMode === "specific") {

@@ -19,6 +19,11 @@ export const ANALYTICS_TYPES = [
   "create_time_change",
   /** Create pressed, but the event failed validation. Once per reason per page load. */
   "create_submit_invalid",
+  /**
+   * A new event left days out of its range. Metadata `excluded_days` is the count.
+   * Edits do not emit this. A create that keeps every day does not either.
+   */
+  "create_range_exclude",
   "best_slot_view",
   "demo_view",
   "demo_complete",

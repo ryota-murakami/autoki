@@ -18,7 +18,7 @@ import {
  * `bots`, `internal`, `suspectedAutomated`, `suspectedCrawler`, `utm`, `refs`,
  * `ctaClicks`, `engagedVisitors`, `answerSlotPicks`, `answerNameInputs`,
  * `answerSubmitInvalids`, `createTitleInputs`, `createDatePicks`,
- * `createTimeChanges`, `createSubmitInvalids`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
+ * `createTimeChanges`, `createSubmitInvalids`, `createRangeExcludes`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
  * `confirmShareCopies`, `shareClicks`, `languageSwitches`,
  * `recreateHintViews`, `recreateHintEdits`, `recreateConfirmViews`,
  * `recreateConfirmEdits`, `recreateConfirmNew`,

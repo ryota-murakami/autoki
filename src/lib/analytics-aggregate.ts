@@ -60,6 +60,8 @@ export type DailySummary = {
   createTimeChanges: number;
   /** Create submits that failed validation (`create_submit_invalid`). */
   createSubmitInvalids: number;
+  /** New events that left days out of a range (`create_range_exclude`). */
+  createRangeExcludes: number;
   bestSlotViews: number;
   demoViews: number;
   demoCompletions: number;
@@ -367,6 +369,8 @@ export function typeToSummaryKey(
       return "createTimeChanges";
     case "create_submit_invalid":
       return "createSubmitInvalids";
+    case "create_range_exclude":
+      return "createRangeExcludes";
     case "best_slot_view":
       return "bestSlotViews";
     case "demo_view":
@@ -418,6 +422,7 @@ function emptyDaily(date: string): DailySummary {
     createDatePicks: 0,
     createTimeChanges: 0,
     createSubmitInvalids: 0,
+    createRangeExcludes: 0,
     bestSlotViews: 0,
     demoViews: 0,
     demoCompletions: 0,
@@ -817,6 +822,7 @@ export function aggregateAnalytics(
       createDatePicks: totals.createDatePicks,
       createTimeChanges: totals.createTimeChanges,
       createSubmitInvalids: totals.createSubmitInvalids,
+      createRangeExcludes: totals.createRangeExcludes,
       bestSlotViews: totals.bestSlotViews,
       demoViews: totals.demoViews,
       demoCompletions: totals.demoCompletions,

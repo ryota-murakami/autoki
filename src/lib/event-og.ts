@@ -34,6 +34,7 @@ export type EventOgSource = Partial<
     | "timeEndMinutes"
     | "addedSlots"
     | "removedSlots"
+    | "excludedDays"
   >
 > & { title?: string | null };
 
@@ -151,6 +152,7 @@ export function eventOgDates(event: EventOgSource): string[] {
       timeEndMinutes: event.timeEndMinutes,
       addedSlots: event.addedSlots,
       removedSlots: event.removedSlots,
+      excludedDays: event.excludedDays,
     });
   } catch {
     return [];

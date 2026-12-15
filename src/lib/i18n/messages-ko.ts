@@ -195,6 +195,11 @@ export const ko = {
       dateModeRangeNote:
         "{start}–{end} 기간이 선택되어 있습니다. 이대로 만들어도 됩니다. 바꿀 때만 날짜를 여세요.",
       dateModeRangeNoteEdit: "{start}–{end} 기간이 선택되어 있습니다. 바꿀 때만 날짜를 여세요.",
+      rangeExcludeGroup: "기간 안의 날",
+      rangeExcludeHint: "뺄 날을 누르세요. 다시 누르면 돌아옵니다.",
+      rangeExcludeCount: "{total}일 중 {kept}일",
+      rangeExclude: "{day} 빼기",
+      rangeRestore: "{day} 다시 넣기",
       dateModeSpecificNote: "원하는 날을 누르세요. 초록색이 포함됩니다.",
       dateModeDatetimesNote: "위의 날짜와 시각이 후보가 됩니다. 다른 일시는 추가로 넣으세요.",
       rangeStart: "시작일",

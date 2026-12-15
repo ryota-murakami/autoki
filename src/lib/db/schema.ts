@@ -42,6 +42,12 @@ export const events = sqliteTable(
      * and on rows from before the column existed.
      */
     idempotencyKey: text("idempotency_key"),
+    /**
+     * JSON array of `yyyy-MM-dd` days inside a range that are not candidates.
+     * Null means every day from `range_start` through `range_end` is included,
+     * which is every row from before this column existed.
+     */
+    excludedDays: text("excluded_days"),
     createdAt: text("created_at").notNull(),
   },
   (table) => [uniqueIndex("events_idempotency_key_idx").on(table.idempotencyKey)],

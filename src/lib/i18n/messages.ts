@@ -125,6 +125,16 @@ export type Messages = {
       dateModeRangeNote: string;
       /** Same note on the edit form, without telling the organizer to create a new event. */
       dateModeRangeNoteEdit: string;
+      /** Group label for the days inside a range. */
+      rangeExcludeGroup: string;
+      /** How to leave a day out and put it back. */
+      rangeExcludeHint: string;
+      /** `{kept}` days still included out of `{total}`. */
+      rangeExcludeCount: string;
+      /** Button name for a day that is still included. `{day}` is the long date. */
+      rangeExclude: string;
+      /** Button name for a day that was left out. `{day}` is the long date. */
+      rangeRestore: string;
       dateModeSpecificNote: string;
       dateModeDatetimesNote: string;
       rangeStart: string;
@@ -619,6 +629,11 @@ export const ja: Messages = {
         "{start}〜{end}が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。",
       dateModeRangeNoteEdit:
         "{start}〜{end}が選ばれています。変えるときだけ日付を開いてください。",
+      rangeExcludeGroup: "期間の中の日",
+      rangeExcludeHint: "外す日をタップします。もう一度タップすると戻ります。",
+      rangeExcludeCount: "{total}日中{kept}日",
+      rangeExclude: "{day}を外す",
+      rangeRestore: "{day}を戻す",
       dateModeSpecificNote: "出したい日をタップしてください。緑になった日が候補です。",
       dateModeDatetimesNote: "上の日付と時刻が候補になります。別の日時は「追加」で足せます。",
       rangeStart: "開始日",
@@ -1111,6 +1126,11 @@ export const en = {
         "{start}–{end} is already selected. You can create the event like this. Open a date only to change it.",
       dateModeRangeNoteEdit:
         "{start}–{end} is already selected. Open a date only to change it.",
+      rangeExcludeGroup: "Days in this range",
+      rangeExcludeHint: "Tap a day to leave it out. Tap it again to put it back.",
+      rangeExcludeCount: "{kept} of {total} days",
+      rangeExclude: "Leave out {day}",
+      rangeRestore: "Put {day} back",
       dateModeSpecificNote: "Tap the days you want. Green days are included.",
       dateModeDatetimesNote: "The date and time above are included. Press Add for another.",
       rangeStart: "Start date",

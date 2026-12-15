@@ -193,6 +193,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           allowMaybe: allowMaybe ? 1 : 0,
           addedSlots: added.length > 0 ? JSON.stringify(added) : null,
           removedSlots: null,
+          excludedDays: plan.draft.dateMode === "range" ? plan.draft.excludedDays : null,
           confirmedSlot: plan.confirmedSlot,
         })
         .where(eq(events.id, id));

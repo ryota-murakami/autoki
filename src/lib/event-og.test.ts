@@ -176,6 +176,18 @@ describe("event card edges", () => {
       }),
       ["2026-11-02"],
     );
+    assert.deepEqual(
+      eventOgDates({
+        dateMode: "range",
+        rangeStart: "2026-11-02",
+        rangeEnd: "2026-11-04",
+        organizerTimezone: "Asia/Tokyo",
+        timeStart: 9,
+        timeEnd: 10,
+        excludedDays: '["2026-11-03"]',
+      }),
+      ["2026-11-02", "2026-11-04"],
+    );
     assert.deepEqual(eventPageOgImage(null, "/en/e/abc"), {
       url: "/autoki-og-en-1200x630.png",
       width: 1200,
