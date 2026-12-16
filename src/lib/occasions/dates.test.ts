@@ -171,6 +171,39 @@ describe("resolveOccasionTemplate", () => {
     ]);
   });
 
+  it("fills four January Friday and Saturday nights for 新年会, and leaves 신년회 on Fridays", () => {
+    // Arrange
+    const december = new Date("2026-12-16T03:00:00Z");
+    const february = new Date("2027-02-10T03:00:00Z");
+
+    // Act
+    const japanese = resolveOccasionTemplate("shinnenkai", "ja", december, "Asia/Tokyo");
+    const korean = resolveOccasionTemplate("shinnenkai", "ko", december, "Asia/Seoul");
+    const later = resolveOccasionTemplate("shinnenkai", "ja", february, "Asia/Tokyo");
+
+    // Assert — 2027-01-15 is a Friday. Korean stays on the older Friday window.
+    assert.ok(japanese);
+    assert.equal(japanese.formTitle, "新年会");
+    assert.deepEqual(japanese.specificDays, [
+      "2027-01-15",
+      "2027-01-16",
+      "2027-01-22",
+      "2027-01-23",
+    ]);
+    assert.equal(japanese.timeStartMinutes, 19 * 60);
+    assert.equal(japanese.timeEndMinutes, 22 * 60);
+    assert.ok(korean);
+    assert.equal(korean.formTitle, "신년회");
+    assert.deepEqual(korean.specificDays, ["2027-01-08", "2027-01-15", "2027-01-22"]);
+    assert.ok(later);
+    assert.deepEqual(later.specificDays, [
+      "2027-02-12",
+      "2027-02-13",
+      "2027-02-19",
+      "2027-02-20",
+    ]);
+  });
+
   it("offers the weekend before Thanksgiving for Friendsgiving", () => {
     // Arrange / Act
     const template = resolveOccasionTemplate("friendsgiving", "en", noon, "America/New_York");

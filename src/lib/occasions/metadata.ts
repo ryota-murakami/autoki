@@ -3,6 +3,7 @@ import type { Locale } from "@/lib/i18n/messages";
 import { occasionIndexPath, occasionPath } from "@/lib/i18n/paths";
 import { occasionCopy, occasionIndexCopy } from "@/lib/occasions/copy";
 import { getOccasionBySlug } from "@/lib/occasions/meta";
+import { withShinnenkaiSeason } from "@/lib/occasions/shinnenkai-season";
 import { pageSocial } from "@/lib/seo";
 
 /**
@@ -40,24 +41,28 @@ export function occasionIndexMetadata(locale: Locale): Metadata {
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
+ * @param now - Clock for the 新年会 year. Other guides ignore it.
  * @returns Metadata, or `{}` when the slug is not in the catalog.
  * @example
  * ```ts
  * occasionPageMetadata("bonenkai", "ja");
  * ```
  */
-export function occasionPageMetadata(slug: string, locale: Locale): Metadata {
+export function occasionPageMetadata(slug: string, locale: Locale, now = new Date()): Metadata {
   const occasion = getOccasionBySlug(slug, locale);
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) return {};
 
+  // Only the Japanese 新年会 guide names a year. Korean 신년회 stays as written.
+  const shown =
+    occasion.id === "shinnenkai" && locale === "ja" ? withShinnenkaiSeason(copy, now).copy : copy;
   const path = occasionPath(slug, locale);
   return {
-    title: { absolute: copy.htmlTitle },
-    description: copy.description,
+    title: { absolute: shown.htmlTitle },
+    description: shown.description,
     ...pageSocial(locale, {
-      title: copy.htmlTitle,
-      description: copy.description,
+      title: shown.htmlTitle,
+      description: shown.description,
       path,
     }),
   };

@@ -357,6 +357,12 @@ describe("landing and static metadata", () => {
     assert.equal(app.icons?.[0]?.src, "/icon-192.png");
     assert.ok(entries.some((entry) => entry.url === "https://autoki.app/blog/2026-10-22-hello"));
     assert.ok(entries.some((entry) => entry.url === "https://autoki.app/en"));
+    const shinnenkai = entries.find(
+      (entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai",
+    );
+    const modified = shinnenkai?.lastModified;
+    if (!(modified instanceof Date)) assert.fail("shinnenkai lastModified");
+    assert.equal(Date.now() - modified.getTime() < 60_000, true);
   });
 
   it("names the create and demo screens in each language and passes the form through", () => {

@@ -15,6 +15,11 @@ import {
 } from "@/lib/i18n/paths";
 import { occasionCopy, occasionFrameLabels } from "@/lib/occasions/copy";
 import { getOccasion, getOccasionBySlug } from "@/lib/occasions/meta";
+import {
+  shinnenkaiCreateLabel,
+  shinnenkaiSeasonParagraphs,
+  withShinnenkaiSeason,
+} from "@/lib/occasions/shinnenkai-season";
 import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
@@ -26,16 +31,33 @@ import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
+ * @param now - Clock for the 新年会 year. Other guides ignore it.
  * @example
  * ```tsx
  * <OccasionPageView slug="bonenkai" locale="ja" />
  * ```
  */
-export function OccasionPageView({ slug, locale }: { slug: string; locale: Locale }) {
+export function OccasionPageView({
+  slug,
+  locale,
+  now,
+}: {
+  slug: string;
+  locale: Locale;
+  now?: Date;
+}) {
   const labels = occasionFrameLabels(locale);
   const occasion = getOccasionBySlug(slug, locale);
-  const copy = occasion ? occasionCopy(occasion.id, locale) : null;
-  if (!occasion || !copy) notFound();
+  const baseCopy = occasion ? occasionCopy(occasion.id, locale) : null;
+  if (!occasion || !baseCopy) notFound();
+
+  // Korean 신년회 shares the id and keeps its own copy.
+  const seasonal =
+    occasion.id === "shinnenkai" && locale === "ja"
+      ? withShinnenkaiSeason(baseCopy, now ?? new Date())
+      : null;
+  const copy = seasonal?.copy ?? baseCopy;
+  const season = seasonal?.season ?? null;
 
   const site = getSiteUrl();
   const url = absoluteUrl(site, occasionPath(slug, locale));
@@ -123,6 +145,25 @@ export function OccasionPageView({ slug, locale }: { slug: string; locale: Local
             </Button>
           </Link>
         </div>
+        {season ? (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+              {season.year}年の新年会はいつ？
+            </h2>
+            {shinnenkaiSeasonParagraphs(season).map((paragraph) => (
+              <p key={paragraph} className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
+                <KeepPhrases text={paragraph} />
+              </p>
+            ))}
+            <div className="mt-6">
+              <Link href={createTemplatePath(locale, occasion.id)}>
+                <Button size="lg" className="w-full sm:w-auto">
+                  {shinnenkaiCreateLabel(season, copy.cta)}
+                </Button>
+              </Link>
+            </div>
+          </section>
+        ) : null}
         <section className="mt-10">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{copy.pickHeading}</h2>
           <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
