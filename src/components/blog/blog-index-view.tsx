@@ -47,18 +47,18 @@ export function BlogIndexView({
           {copy.indexDescription}
         </p>
         {posts.length === 0 ? (
-          <p className="mt-10 text-slate-500">{copy.empty}</p>
+          <p className="mt-10 text-slate-500 dark:text-slate-400">{copy.empty}</p>
         ) : (
           <ol className="mt-8 divide-y divide-slate-200 dark:divide-slate-800">
             {posts.map((post) => (
               <li key={post.slug} className="py-8">
-                <time dateTime={post.date} className="text-sm text-slate-500">
+                <time dateTime={post.date} className="text-sm text-slate-500 dark:text-slate-400">
                   {formatBlogDate(post.date, locale)}
                 </time>
                 <h2 className="mt-2 text-2xl font-semibold leading-snug tracking-tight">
                   <Link
                     href={carryInternalFlag(blogPostPath(post.slug, locale), current)}
-                    className="text-slate-900 hover:text-emerald-700 dark:text-white"
+                    className="text-slate-900 hover:text-emerald-700 dark:hover:text-emerald-300 dark:text-white"
                   >
                     {post.title}
                   </Link>

@@ -9,10 +9,10 @@ export default function EnglishNotFound() {
         That link doesn&apos;t match a page. It may have moved, or the address has a typo.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-        <Link href="/en" className="text-emerald-700 hover:underline">
+        <Link href="/en" className="text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
           Back to home
         </Link>
-        <Link href="/en/create" className="text-emerald-700 hover:underline">
+        <Link href="/en/create" className="text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
           Create an event
         </Link>
       </div>

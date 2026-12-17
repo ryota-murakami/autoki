@@ -54,7 +54,7 @@ function SwitcherChrome({
       className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-0.5 sm:rounded-xl sm:p-1 dark:border-slate-700 dark:bg-slate-950"
     >
       <Globe2
-        className="ml-1.5 hidden h-4 w-4 shrink-0 text-slate-500 sm:block"
+        className="ml-1.5 hidden h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400 sm:block"
         aria-hidden
       />
       <div className="flex items-center">

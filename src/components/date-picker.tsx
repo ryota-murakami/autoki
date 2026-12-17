@@ -259,7 +259,7 @@ function CalendarDialog(props: DialogProps) {
               <div
                 key={label}
                 role="columnheader"
-                className="flex h-8 items-center justify-center text-xs font-medium text-slate-500"
+                className="flex h-8 items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400"
               >
                 {label}
               </div>
@@ -335,7 +335,7 @@ function dayTone(
       return "rounded-full font-semibold text-emerald-700 ring-2 ring-inset ring-emerald-500 dark:text-emerald-300";
     }
     if (!cell.inMonth) {
-      return "text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-900";
+      return "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900";
     }
     return "text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-900";
   }

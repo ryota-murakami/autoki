@@ -44,16 +44,16 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
         }}
       />
       <article className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
-        <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
+        <nav className="text-sm text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link href={homePath(locale)} className="hover:text-emerald-700">
+              <Link href={homePath(locale)} className="hover:text-emerald-700 dark:hover:text-emerald-300">
                 {home}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={blogIndexPath(locale)} className="hover:text-emerald-700">
+              <Link href={blogIndexPath(locale)} className="hover:text-emerald-700 dark:hover:text-emerald-300">
                 {copy.backToIndex}
               </Link>
             </li>
@@ -61,7 +61,7 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
             <li className="min-w-0 text-slate-700 dark:text-slate-300">{post.title}</li>
           </ol>
         </nav>
-        <time dateTime={post.date} className="mt-6 block text-sm text-slate-500">
+        <time dateTime={post.date} className="mt-6 block text-sm text-slate-500 dark:text-slate-400">
           {formatBlogDate(post.date, locale)}
         </time>
         <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl dark:text-white">
@@ -69,11 +69,11 @@ export function BlogArticleView({ slug, locale }: { slug: string; locale: Locale
         </h1>
         <TagList tags={post.tags} className="mt-4 flex flex-wrap gap-2" />
         <BlogProse blocks={post.blocks} />
-        <p className="mt-12 border-t border-slate-200 pt-6 text-sm leading-6 text-slate-500 dark:border-slate-800">
+        <p className="mt-12 border-t border-slate-200 pt-6 text-sm leading-6 text-slate-500 dark:text-slate-400 dark:border-slate-800">
           {copy.signature}
         </p>
         <p className="mt-4 text-sm">
-          <Link href={blogCtaHref(locale)} className="font-medium text-emerald-700 hover:underline">
+          <Link href={blogCtaHref(locale)} className="font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
             {copy.cta}
           </Link>
         </p>

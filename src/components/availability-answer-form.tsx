@@ -206,7 +206,7 @@ export function AvailabilityAnswerForm({
           <span className="rounded-md border border-rose-700 bg-rose-100 px-2 py-0.5 font-semibold text-rose-950 dark:border-rose-300 dark:bg-rose-950 dark:text-rose-50">
             {t.share.no} ×
           </span>
-          <span className="ml-auto text-slate-500">
+          <span className="ml-auto text-slate-500 dark:text-slate-400">
             {t.share.organizerTime}: {timezoneOptionLabel(organizerTimezone, locale)}
           </span>
         </div>

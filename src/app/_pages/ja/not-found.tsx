@@ -9,10 +9,10 @@ export default function JapaneseNotFound() {
         リンクが古いか、入力したアドレスが違うようです。
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-        <Link href="/" className="text-emerald-700 hover:underline">
+        <Link href="/" className="text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
           ホームへ戻る
         </Link>
-        <Link href="/create" className="text-emerald-700 hover:underline">
+        <Link href="/create" className="text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
           イベントを作成
         </Link>
       </div>

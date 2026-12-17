@@ -248,7 +248,7 @@ export function ResultsPageClient({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.loading}
       </div>
     );
@@ -256,7 +256,7 @@ export function ResultsPageClient({
 
   if (errorState === "unauthorized") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.unauthorized}
       </div>
     );
@@ -264,7 +264,7 @@ export function ResultsPageClient({
 
   if (errorState === "not_found" || !data) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.notFound}
       </div>
     );

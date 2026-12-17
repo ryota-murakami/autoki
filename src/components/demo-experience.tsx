@@ -134,7 +134,7 @@ export function DemoExperience() {
             {t.results.title}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">{t.results.subtitle}</p>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             {t.results.responses}:{" "}
             <span className="font-semibold text-slate-900 dark:text-white">
               {results.responses.length}

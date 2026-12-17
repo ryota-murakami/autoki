@@ -93,8 +93,8 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
         }}
       />
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <nav className="text-sm text-slate-500">
-          <Link href={homePath(locale)} className="hover:text-emerald-700">
+        <nav className="text-sm text-slate-500 dark:text-slate-400">
+          <Link href={homePath(locale)} className="hover:text-emerald-700 dark:hover:text-emerald-300">
             {homeLabel}
           </Link>
           <span aria-hidden="true"> / </span>
@@ -114,16 +114,16 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
             <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
-                  <th scope="col" className="px-3 py-3 font-medium text-slate-500">
+                  <th scope="col" className="px-3 py-3 font-medium text-slate-500 dark:text-slate-400">
                     {copy.columns.tool}
                   </th>
-                  <th scope="col" className="px-3 py-3 font-medium text-slate-500">
+                  <th scope="col" className="px-3 py-3 font-medium text-slate-500 dark:text-slate-400">
                     {copy.columns.create}
                   </th>
-                  <th scope="col" className="px-3 py-3 font-medium text-slate-500">
+                  <th scope="col" className="px-3 py-3 font-medium text-slate-500 dark:text-slate-400">
                     {copy.columns.price}
                   </th>
-                  <th scope="col" className="px-3 py-3 font-medium text-slate-500">
+                  <th scope="col" className="px-3 py-3 font-medium text-slate-500 dark:text-slate-400">
                     {copy.columns.answer}
                   </th>
                 </tr>

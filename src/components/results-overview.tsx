@@ -100,7 +100,7 @@ export function RecommendationCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {windows.length === 0 ? (
-          <p className="text-sm text-slate-500">{t.results.noResponses}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t.results.noResponses}</p>
         ) : (
           windows.map((slot, index) => {
             const isConfirmed = confirm?.confirmedSlot === slot.slotKey;

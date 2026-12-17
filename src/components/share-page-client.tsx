@@ -323,7 +323,7 @@ export function SharePageClient({
 
   if (loading) {
     return (
-      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
+      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {answersNote}
         {t.share.loading}
       </ParticipantShell>
@@ -332,9 +332,9 @@ export function SharePageClient({
 
   if (notFound || !event) {
     return (
-      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500">
+      <ParticipantShell className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         <p>{t.share.notFound}</p>
-        <InternalLink href={homePath(locale)} className="mt-4 inline-flex text-emerald-700 hover:underline">
+        <InternalLink href={homePath(locale)} className="mt-4 inline-flex text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline">
           {t.nav.home}
         </InternalLink>
       </ParticipantShell>

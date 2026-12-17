@@ -73,7 +73,7 @@ export function ResultsPersonTable({
       >
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 w-24 min-w-24 bg-white px-2 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
+            <th className="sticky left-0 z-20 w-24 min-w-24 bg-white px-2 py-2 text-left font-medium text-slate-500 dark:text-slate-400 dark:bg-slate-950">
               {"\u00a0"}
             </th>
             {displaySlots.map((slot) => (

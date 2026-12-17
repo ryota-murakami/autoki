@@ -283,7 +283,7 @@ export function CreateEventForm({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500">…</div>
+        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500 dark:text-slate-400">…</div>
       }
     >
       <CreateEventFormFromQuery />
@@ -348,7 +348,7 @@ function CreateEventFormFromEvent({ search, eventId }: { search: string; eventId
   }, [eventId, locale]);
 
   if (seed === undefined) {
-    return <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500">…</div>;
+    return <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500 dark:text-slate-400">…</div>;
   }
   return <CreateEventForm key={seed ? `${eventId}:${locale}` : `blank:${eventId}`} search={search} seed={seed} />;
 }
@@ -1222,7 +1222,7 @@ function CreateEventFormBody({
                     <button
                       type="button"
                       onClick={() => setTimezoneForcedOpen(false)}
-                      className="text-sm font-medium text-slate-500 underline-offset-2 hover:underline"
+                      className="text-sm font-medium text-slate-500 dark:text-slate-400 underline-offset-2 hover:underline"
                     >
                       {t.create.form.timezoneClose}
                     </button>
@@ -1455,7 +1455,7 @@ function CreateEventFormBody({
                 </div>
               </div>
               {specificDatetimes.length === 0 ? (
-                <p className="text-sm text-slate-500">{t.create.form.emptyDatetimes}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t.create.form.emptyDatetimes}</p>
               ) : (
                 <ul className="space-y-2">
                   {specificDatetimes.map((key) => {
@@ -1940,7 +1940,7 @@ export default function CreatePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500">…</div>
+        <div className="mx-auto max-w-2xl px-4 py-10 text-sm text-slate-500 dark:text-slate-400">…</div>
       }
     >
       <CreatePageContent />

@@ -33,7 +33,7 @@ export default async function EventEditPage({ params, searchParams }: PageProps)
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-slate-500">…</div>
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-slate-500 dark:text-slate-400">…</div>
       }
     >
       <EventEditClient eventId={id} organizerKey={key ?? null} />

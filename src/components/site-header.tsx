@@ -72,7 +72,7 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
           <Link
             href={timeDiffHref}
             title={withEnglishMark(locale, t.nav.timeDiff)}
-            className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300"
+            className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300"
           >
             <span className="sm:hidden">{t.nav.timeDiffShort}</span>
             <span className="hidden sm:inline">{withEnglishMark(locale, t.nav.timeDiff)}</span>

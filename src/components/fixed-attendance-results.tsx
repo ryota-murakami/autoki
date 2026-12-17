@@ -57,7 +57,7 @@ export function FixedAttendanceResults({
                 </span>
               </CardTitle>
               {clocks.viewerRange ? (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   {fmt(t.share.fixed.yourTime, { range: clocks.viewerRange })}
                 </p>
               ) : null}
@@ -70,7 +70,7 @@ export function FixedAttendanceResults({
                     <span className="ml-2 tabular-nums">{column.names.length}</span>
                   </p>
                   {column.names.length === 0 ? (
-                    <p className="mt-2 text-sm text-slate-500">{copy.empty}</p>
+                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{copy.empty}</p>
                   ) : (
                     <ul className="mt-2 space-y-1 text-sm text-slate-800 dark:text-slate-100">
                       {column.names.map((name, nameIndex) => (

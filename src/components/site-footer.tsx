@@ -67,7 +67,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const brand = locale === "ja" ? "あうとき" : "Autoki";
 
   return (
-    <footer className="border-t border-slate-200 py-8 text-sm text-slate-500 dark:border-slate-800">
+    <footer className="border-t border-slate-200 py-8 text-sm text-slate-500 dark:text-slate-400 dark:border-slate-800">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:grid-cols-2 sm:px-6">
         <nav aria-label={t.landing.useCasesTitle}>
           <p className="font-medium text-slate-700 dark:text-slate-200">{t.landing.useCasesTitle}</p>
@@ -84,7 +84,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               );
             })}
           </ul>
-          <Link href={occasionIndexPath(locale)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
+          <Link href={occasionIndexPath(locale)} className={`mt-2 inline-flex font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 ${linkClass}`}>
             {t.landing.useCasesAll}
           </Link>
         </nav>
@@ -99,7 +99,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               </li>
             ))}
           </ul>
-          <Link href={timeDiffIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 ${linkClass}`}>
+          <Link href={timeDiffIndexPath(articles)} className={`mt-2 inline-flex font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 ${linkClass}`}>
             {englishLabel(t.landing.timeDiffAll)}
           </Link>
         </nav>

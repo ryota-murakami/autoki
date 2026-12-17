@@ -22,12 +22,31 @@
     sans-serif;
 }
 
+/* Light copy names the pale rows. Dark copy names the same rows on a dark page. */
+.scheme-light-copy {
+  display: inline;
+}
+
+.scheme-dark-copy {
+  display: none;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Native <select> popups and scrollbars follow the dark page. */
+    color-scheme: dark;
     --background: #020617;
     --foreground: #f8fafc;
     --card: #0f172a;
     --muted: #94a3b8;
+  }
+
+  .scheme-light-copy {
+    display: none;
+  }
+
+  .scheme-dark-copy {
+    display: inline;
   }
 }
 

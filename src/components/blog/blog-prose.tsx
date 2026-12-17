@@ -124,7 +124,7 @@ function InlineView({ node }: { node: Inline }): ReactNode {
   return (
     <a
       href={node.href}
-      className="text-emerald-700 underline decoration-emerald-700/30 underline-offset-2 hover:decoration-emerald-700"
+      className="text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 underline decoration-emerald-700/30 dark:decoration-emerald-400/40 underline-offset-2 hover:decoration-emerald-700 dark:hover:decoration-emerald-300"
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       <Inlines nodes={node.children} />

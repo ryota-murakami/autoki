@@ -97,16 +97,22 @@ export async function MeetingPlannerPage({
         }}
       />
       <article className="mx-auto max-w-3xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12">
-        <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
+        <nav className="text-sm text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link href={carryInternalFlag(homePath(locale), current)} className="hover:text-emerald-700">
+              <Link
+                href={carryInternalFlag(homePath(locale), current)}
+                className="hover:text-emerald-700 dark:hover:text-emerald-300"
+              >
                 {copy.breadcrumbHome}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={carryInternalFlag(timeDiffIndexPath(locale), current)} className="hover:text-emerald-700">
+              <Link
+                href={carryInternalFlag(timeDiffIndexPath(locale), current)}
+                className="hover:text-emerald-700 dark:hover:text-emerald-300"
+              >
                 {copy.breadcrumbIndex}
               </Link>
             </li>

@@ -101,7 +101,7 @@ export function MeetingPlannerTool({
           today={todayInTimeZone(state.timeZones[0] ?? "Asia/Tokyo")}
           onChange={(date) => commit({ ...state, date })}
         />
-        <p className="mt-2 text-xs leading-5 text-slate-500">{copy.referenceHint}</p>
+        <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">{copy.referenceHint}</p>
         <ul className="mt-4 space-y-3">
           {state.timeZones.map((zone, index) => (
             <li key={index} className="flex items-end gap-2">
@@ -127,7 +127,7 @@ export function MeetingPlannerTool({
               </label>
               <button
                 type="button"
-                className="inline-flex h-11 min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl px-3 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="inline-flex h-11 min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl px-3 text-sm text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 disabled={state.timeZones.length <= MIN_CITIES}
                 onClick={() => commit({ ...state, timeZones: removeZone(state.timeZones, index) })}
               >
@@ -171,7 +171,7 @@ export function MeetingPlannerTool({
 
       <div className="mt-4 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-slate-200 dark:border-slate-800">
         <table className="w-max border-collapse text-xs">
-          <caption className="px-3 py-2 text-left text-xs leading-5 text-slate-500">
+          <caption className="px-3 py-2 text-left text-xs leading-5 text-slate-500 dark:text-slate-400">
             {copy.scrollHint}
             {lengthNote ? ` ${lengthNote}` : ""}
           </caption>
@@ -213,7 +213,7 @@ export function MeetingPlannerTool({
           </tbody>
         </table>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+      <ul className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
         <li className="flex items-center gap-2">
           <span className="inline-block h-3 w-3 rounded-sm bg-emerald-300" aria-hidden />
           {copy.legendOverlap}

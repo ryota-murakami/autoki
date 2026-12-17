@@ -69,4 +69,35 @@ describe("server views that only some locales reach", () => {
     assert.match(meeting, /ほかのツールと比べる/);
     assert.match(hanil, /한일 모임/);
   });
+
+  it("matches the time-difference legend to the dark highlight rows", () => {
+    // Arrange — Tokyo and New York have no 9:00–18:00 overlap on this date.
+    const pair = getPair("tokyo-new-york");
+    assert.ok(pair);
+    const facts = computePairFacts(pair, new Date("2026-11-15T00:00:00.000Z"));
+    const ja = pairCopy(facts, "ja");
+    const en = pairCopy(facts, "en");
+
+    // Act
+    const article = renderToStaticMarkup(
+      createElement(TimeDiffArticle, { copy: ja, facts, related: [], locale: "ja" }),
+    );
+    const english = renderToStaticMarkup(
+      createElement(TimeDiffArticle, { copy: en, facts, related: [], locale: "en" }),
+    );
+
+    // Assert — light swatches stay bright. Dark swatches use the row fill.
+    assert.match(article, /bg-emerald-50 dark:bg-emerald-950\/40|bg-emerald-200 dark:bg-emerald-950\/40/);
+    assert.match(article, /inline-block h-3 w-3 rounded-sm bg-emerald-200 dark:bg-emerald-950\/40/);
+    assert.match(article, /bg-amber-50 dark:bg-amber-950\/30/);
+    assert.match(article, /inline-block h-3 w-3 rounded-sm bg-amber-200 dark:bg-amber-950\/30/);
+    assert.match(article, /scheme-light-copy">[^<]*表の黄色い行が妥協枠です。/);
+    assert.match(article, /scheme-dark-copy">[^<]*表の暗い琥珀色の行が妥協枠です。/);
+    assert.match(article, /scheme-light-copy">[^<]*、黄は 7:00–22:00/);
+    assert.match(article, /scheme-dark-copy">[^<]*、暗い琥珀色は 7:00–22:00/);
+    assert.match(english, /scheme-light-copy">[^<]*Amber rows are the compromise\./);
+    assert.match(english, /scheme-dark-copy">[^<]*Dark amber rows are the compromise\./);
+    assert.match(english, /scheme-light-copy">[^<]*Amber is the 07:00–22:00 compromise\./);
+    assert.match(english, /scheme-dark-copy">[^<]*Dark amber is the 07:00–22:00 compromise\./);
+  });
 });

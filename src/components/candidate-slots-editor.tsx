@@ -194,7 +194,7 @@ export function CandidateSlotsEditor({
               onClick={() => setOpen((value) => !value)}
             >
               <span>{copy.title}</span>
-              <span aria-hidden className="text-lg leading-none text-slate-500">
+              <span aria-hidden className="text-lg leading-none text-slate-500 dark:text-slate-400">
                 {open ? "−" : "+"}
               </span>
             </button>
@@ -241,7 +241,7 @@ export function CandidateSlotsEditor({
 
         {canAddDay ? (
           <div className="space-y-2">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {fmt(copy.addDayHint, {
                 start: formatClockMinutes(windowStart),
                 end: formatClockMinutes(windowEnd),
@@ -284,12 +284,12 @@ export function CandidateSlotsEditor({
                   {formatLocalizedDate(slot.viewerDate, locale)}{" "}
                   {formatClockRange(slot.viewerTime, slotDurationMinutes)}
                   {viewerTimezone !== organizerTimezone ? (
-                    <span className="text-slate-500"> · {slot.organizerLabel}</span>
+                    <span className="text-slate-500 dark:text-slate-400"> · {slot.organizerLabel}</span>
                   ) : null}
                   {locked ? ` · ${t.calendar.confirmed}` : ""}
                 </span>
                 {locked ? (
-                  <p className="text-xs text-slate-500 sm:max-w-[16rem] sm:text-right">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 sm:max-w-[16rem] sm:text-right">
                     {copy.confirmedLocked}
                   </p>
                 ) : confirming ? (

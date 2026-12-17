@@ -174,7 +174,7 @@ export function HomePage({
             <CtaLink
               href={demoPath(locale)}
               placement="hero_demo"
-              className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-300"
+              className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-medium text-slate-600 underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline dark:text-slate-300"
             >
               {t.landing.tryAnswer}
             </CtaLink>
@@ -250,13 +250,13 @@ export function HomePage({
               <div className="space-y-3 text-sm">
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
                   <p className="font-medium text-slate-900 dark:text-white">🗓 {t.landing.preview.title}</p>
-                  <p className="mt-1 text-slate-500">{t.landing.preview.when}</p>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400">{t.landing.preview.when}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="font-medium text-emerald-700">✓ {t.landing.preview.overlap}</p>
+                  <p className="font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">✓ {t.landing.preview.overlap}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="text-slate-500">
+                  <p className="text-slate-500 dark:text-slate-400">
                     autoki.app{locale === "en" ? "/en" : locale === "ko" ? "/ko" : ""}/e/x7k2m9…
                   </p>
                 </div>

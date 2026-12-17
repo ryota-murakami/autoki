@@ -70,7 +70,7 @@ export function EventEditClient({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.loading}
       </div>
     );
@@ -78,7 +78,7 @@ export function EventEditClient({
 
   if (error === "unauthorized" || !organizerKey) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.unauthorized}
       </div>
     );
@@ -86,7 +86,7 @@ export function EventEditClient({
 
   if (error || !view) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500">
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-500 dark:text-slate-400">
         {t.results.notFound}
       </div>
     );

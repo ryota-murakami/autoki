@@ -126,7 +126,7 @@ export function CreatedPageClient({
             </p>
           ) : null}
           {savedNotice ? null : titleStatus === "loading" ? (
-            <p className="text-sm text-slate-500">{t.share.loading}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{t.share.loading}</p>
           ) : (
             <EventShareActions
               path={sharePath}

@@ -94,7 +94,7 @@ export function AvailabilityGrid({
       <table className="w-full min-w-max border-collapse text-sm">
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 min-w-[7rem] bg-white px-1 py-2 text-left font-medium text-slate-500 dark:bg-slate-950">
+            <th className="sticky left-0 z-20 min-w-[7rem] bg-white px-1 py-2 text-left font-medium text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               {"\u00a0"}
             </th>
             {grid.days.map((day) => (

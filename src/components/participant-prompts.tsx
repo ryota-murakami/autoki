@@ -301,7 +301,7 @@ export function ParticipantFooter() {
         onClick={() => {
           trackClientEvent("cta_click", { placement: "footer" });
         }}
-        className="text-xs text-slate-400 underline-offset-2 hover:text-emerald-700 hover:underline dark:text-slate-500 dark:hover:text-emerald-300"
+        className="text-xs text-slate-400 underline-offset-2 hover:text-emerald-700 hover:underline dark:hover:text-emerald-300"
       >
         {t.growth.footerBrand}
       </Link>

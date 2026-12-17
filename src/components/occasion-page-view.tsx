@@ -135,12 +135,12 @@ export function OccasionPageView({
         }}
       />
       <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <nav className="text-sm text-slate-500">
-          <Link href={homePath(locale)} className="hover:text-emerald-700">
+        <nav className="text-sm text-slate-500 dark:text-slate-400">
+          <Link href={homePath(locale)} className="hover:text-emerald-700 dark:hover:text-emerald-300">
             {labels.home}
           </Link>
           <span aria-hidden="true"> / </span>
-          <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700">
+          <Link href={occasionIndexPath(locale)} className="hover:text-emerald-700 dark:hover:text-emerald-300">
             {labels.guides}
           </Link>
           <span aria-hidden="true"> / </span>
