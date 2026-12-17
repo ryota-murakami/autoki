@@ -220,6 +220,7 @@ describe("create event template id", () => {
     assert.equal(readCreateTemplate("  meeting "), "meeting");
     assert.equal(readCreateTemplate("holiday-party"), null);
     assert.equal(readCreateTemplate("songnyeonhoe"), null);
+    assert.equal(readCreateTemplate("dosokai"), "reunion");
     assert.equal(readCreateTemplate("not-a-real-plan"), null);
     assert.equal(readCreateTemplate(""), null);
     assert.equal(readCreateTemplate("Bonenkai"), null);

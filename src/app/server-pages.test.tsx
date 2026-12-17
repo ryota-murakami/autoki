@@ -363,6 +363,10 @@ describe("landing and static metadata", () => {
     const modified = shinnenkai?.lastModified;
     if (!(modified instanceof Date)) assert.fail("shinnenkai lastModified");
     assert.equal(Date.now() - modified.getTime() < 60_000, true);
+    const dosokai = entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/dosokai");
+    const dosokaiModified = dosokai?.lastModified;
+    if (!(dosokaiModified instanceof Date)) assert.fail("dosokai lastModified");
+    assert.equal(Date.now() - dosokaiModified.getTime() < 60_000, true);
   });
 
   it("names the create and demo screens in each language and passes the form through", () => {

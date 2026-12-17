@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import type { Locale } from "@/lib/i18n/messages";
 import type { SlotDurationMinutes } from "@/lib/slots";
+import { dosokaiPresetIsos } from "@/lib/occasions/dosokai-dates";
 import { getOccasion } from "@/lib/occasions/meta";
 import type { DatePlan, Weekday } from "@/lib/occasions/types";
 
@@ -54,6 +55,8 @@ export function resolveOccasionTemplate(
   now: Date,
   timeZone: string,
 ): ResolvedOccasionTemplate | null {
+  // Japanese slug. Home chips stay on `reunion` (next Saturdays).
+  if (id === "dosokai") return resolveDosokaiTemplate(now, timeZone);
   const occasion = getOccasion(id);
   if (!occasion) return null;
 
@@ -95,6 +98,39 @@ export function datesForPlan(plan: DatePlan, today: Date): string[] {
   if (plan.kind === "next-dows") return nextDows(today, plan.dows, plan.count);
   if (plan.kind === "friendsgiving") return friendsgivingDays(today);
   return seasonDows(today, plan);
+}
+
+/**
+ * 同窓会 form for `template=dosokai`.
+ *
+ * {@link resolveOccasionTemplate} calls this. Hours stay the Japanese
+ * Saturday-afternoon defaults. The days are 1月2日、1月3日、and the
+ * Saturday and Sunday before 成人の日, or the next Saturdays once that
+ * 正月 is past or still far.
+ *
+ * @param now - Instant the create form is rendering.
+ * @param timeZone - Zone whose calendar the days belong to.
+ * @returns Prefill, or null if the catalog lost the Japanese side.
+ */
+function resolveDosokaiTemplate(now: Date, timeZone: string): ResolvedOccasionTemplate | null {
+  const reunion = getOccasion("reunion");
+  const side = reunion?.ja;
+  // Japanese 同窓会 is always in the catalog.
+  /* v8 ignore next */
+  if (!reunion || !side) return null;
+  const today = zonedCalendarDay(now, timeZone);
+  const preset = dosokaiPresetIsos(today);
+  // No January days in range: the year-round Saturday afternoons.
+  const specificDays = preset ?? datesForPlan(side.dates, today);
+  return {
+    id: reunion.id,
+    formTitle: side.formTitle,
+    dateMode: "specific",
+    specificDays,
+    timeStartMinutes: side.timeStartMinutes,
+    timeEndMinutes: side.timeEndMinutes,
+    slotDurationMinutes: side.slotDurationMinutes,
+  };
 }
 
 function nextDows(today: Date, dows: Weekday[], count: number): string[] {

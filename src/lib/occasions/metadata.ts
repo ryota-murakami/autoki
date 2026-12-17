@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/messages";
 import { occasionIndexPath, occasionPath } from "@/lib/i18n/paths";
 import { occasionCopy, occasionIndexCopy } from "@/lib/occasions/copy";
+import { withDosokaiSeason } from "@/lib/occasions/dosokai-season";
 import { getOccasionBySlug } from "@/lib/occasions/meta";
 import { withShinnenkaiSeason } from "@/lib/occasions/shinnenkai-season";
+import type { OccasionPageCopy } from "@/lib/occasions/types";
 import { pageSocial } from "@/lib/seo";
 
 /**
@@ -41,7 +43,7 @@ export function occasionIndexMetadata(locale: Locale): Metadata {
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
- * @param now - Clock for the 新年会 year. Other guides ignore it.
+ * @param now - Clock for the 新年会 year and the 同窓会 年末年始. Other guides ignore it.
  * @returns Metadata, or `{}` when the slug is not in the catalog.
  * @example
  * ```ts
@@ -53,9 +55,7 @@ export function occasionPageMetadata(slug: string, locale: Locale, now = new Dat
   const copy = occasion ? occasionCopy(occasion.id, locale) : null;
   if (!occasion || !copy) return {};
 
-  // Only the Japanese 新年会 guide names a year. Korean 신년회 stays as written.
-  const shown =
-    occasion.id === "shinnenkai" && locale === "ja" ? withShinnenkaiSeason(copy, now).copy : copy;
+  const shown = seasonalCopy(occasion.id, locale, copy, now);
   const path = occasionPath(slug, locale);
   return {
     title: { absolute: shown.htmlTitle },
@@ -66,4 +66,28 @@ export function occasionPageMetadata(slug: string, locale: Locale, now = new Dat
       path,
     }),
   };
+}
+
+/**
+ * Japanese guides whose title names a date that has to move with the calendar.
+ *
+ * {@link occasionPageMetadata} calls this. Korean and English pages keep the
+ * static copy, including 신년회 and the English reunion page.
+ *
+ * @param id - Catalog id.
+ * @param locale - Page language.
+ * @param copy - Static copy for that page.
+ * @param now - Instant used to pick the year.
+ * @returns Copy for the title and description.
+ */
+function seasonalCopy(
+  id: string,
+  locale: Locale,
+  copy: OccasionPageCopy,
+  now: Date,
+): OccasionPageCopy {
+  if (locale !== "ja") return copy;
+  if (id === "shinnenkai") return withShinnenkaiSeason(copy, now).copy;
+  if (id === "reunion") return withDosokaiSeason(copy, now).copy;
+  return copy;
 }

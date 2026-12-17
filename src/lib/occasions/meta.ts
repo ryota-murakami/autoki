@@ -236,6 +236,7 @@ export const OCCASIONS: OccasionMeta[] = [
       timeStartMinutes: 14 * 60,
       timeEndMinutes: 18 * 60,
       slotDurationMinutes: 60,
+      // Year-round Saturdays. The guide button uses `template=dosokai` for 帰省 and 成人の日.
       dates: { kind: "next-dows", dows: SAT, count: 4 },
     },
     en: {

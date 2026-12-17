@@ -14,6 +14,12 @@ import {
   occasionPath,
 } from "@/lib/i18n/paths";
 import { occasionCopy, occasionFrameLabels } from "@/lib/occasions/copy";
+import {
+  dosokaiCreateLabel,
+  dosokaiSeasonParagraphs,
+  dosokaiSectionHeading,
+  withDosokaiSeason,
+} from "@/lib/occasions/dosokai-season";
 import { getOccasion, getOccasionBySlug } from "@/lib/occasions/meta";
 import {
   shinnenkaiCreateLabel,
@@ -31,7 +37,7 @@ import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
- * @param now - Clock for the 新年会 year. Other guides ignore it.
+ * @param now - Clock for the 新年会 year and the 同窓会 年末年始. Other guides ignore it.
  * @example
  * ```tsx
  * <OccasionPageView slug="bonenkai" locale="ja" />
@@ -56,8 +62,16 @@ export function OccasionPageView({
     occasion.id === "shinnenkai" && locale === "ja"
       ? withShinnenkaiSeason(baseCopy, now ?? new Date())
       : null;
-  const copy = seasonal?.copy ?? baseCopy;
+  // English and Korean reunion pages keep the Saturday-afternoon copy.
+  const dosokai =
+    occasion.id === "reunion" && locale === "ja"
+      ? withDosokaiSeason(baseCopy, now ?? new Date())
+      : null;
+  const copy = seasonal?.copy ?? dosokai?.copy ?? baseCopy;
   const season = seasonal?.season ?? null;
+  const dosokaiSeason = dosokai?.season ?? null;
+  // Home chips stay on `reunion`. This guide's buttons use the seasonal alias.
+  const createTemplateId = dosokai ? "dosokai" : occasion.id;
 
   const site = getSiteUrl();
   const url = absoluteUrl(site, occasionPath(slug, locale));
@@ -139,7 +153,7 @@ export function OccasionPageView({
           <KeepPhrases text={copy.lead} />
         </p>
         <div className="mt-6">
-          <Link href={createTemplatePath(locale, occasion.id)}>
+          <Link href={createTemplatePath(locale, createTemplateId)}>
             <Button size="lg" className="w-full sm:w-auto">
               {copy.cta}
             </Button>
@@ -156,9 +170,28 @@ export function OccasionPageView({
               </p>
             ))}
             <div className="mt-6">
-              <Link href={createTemplatePath(locale, occasion.id)}>
+              <Link href={createTemplatePath(locale, createTemplateId)}>
                 <Button size="lg" className="w-full sm:w-auto">
                   {shinnenkaiCreateLabel(season, copy.cta)}
+                </Button>
+              </Link>
+            </div>
+          </section>
+        ) : null}
+        {dosokaiSeason ? (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+              {dosokaiSectionHeading()}
+            </h2>
+            {dosokaiSeasonParagraphs(dosokaiSeason).map((paragraph) => (
+              <p key={paragraph} className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
+                <KeepPhrases text={paragraph} />
+              </p>
+            ))}
+            <div className="mt-6">
+              <Link href={createTemplatePath(locale, createTemplateId)}>
+                <Button size="lg" className="w-full sm:w-auto">
+                  {dosokaiCreateLabel(dosokaiSeason, copy.cta)}
                 </Button>
               </Link>
             </div>

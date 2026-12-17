@@ -91,8 +91,24 @@ export function readCreateTemplate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
   // Same shape {@link parseCreatePrefill} accepts, and it must be a real occasion.
-  if (!TEMPLATE_PATTERN.test(id) || !isOccasionId(id)) return null;
+  if (!TEMPLATE_PATTERN.test(id) || !isAcceptedCreateTemplate(id)) return null;
+  // The seasonal button uses the slug. Analytics stays on the catalog id.
+  if (id === "dosokai") return "reunion";
   return id;
+}
+
+/**
+ * Whether `template` may fill the create form.
+ *
+ * {@link parseCreatePrefill} and {@link readCreateTemplate} call this.
+ * `dosokai` is the Japanese slug: the guide's button, not a second occasion.
+ *
+ * @param id - Trimmed query or JSON value.
+ * @returns True for a catalog id or the dosokai seasonal alias.
+ */
+function isAcceptedCreateTemplate(id: string): boolean {
+  if (isOccasionId(id)) return true;
+  return id === "dosokai";
 }
 
 /**
@@ -120,7 +136,7 @@ export function parseCreatePrefill(search: string): CreatePrefill {
     withTimezone: withTz && isSelectableTimeZone(withTz) ? withTz : null,
     title: title ? title.slice(0, 80) : null,
     // Unknown ids are ignored so `/create` without a real template is unchanged.
-    template: TEMPLATE_PATTERN.test(template) && isOccasionId(template) ? template : null,
+    template: TEMPLATE_PATTERN.test(template) && isAcceptedCreateTemplate(template) ? template : null,
     // Same shape as route ids. A path or a secret never becomes a fetch.
     from: isPublicId(from) ? from : null,
   };
