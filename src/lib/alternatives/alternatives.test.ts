@@ -59,6 +59,7 @@ describe("comparison pages", () => {
     const chouseisan = alternativeCopy("chouseisan", "ja");
     const rallly = alternativeCopy("rallly", "en");
     const crab = alternativeCopy("crab-fit", "en");
+    const lettuce = alternativeCopy("lettucemeet", "en");
     const densuke = alternativeCopy("densuke", "ja");
 
     // Act
@@ -68,6 +69,7 @@ describe("comparison pages", () => {
     const chouseiText = JSON.stringify(chouseisan);
     const ralllyText = JSON.stringify(rallly);
     const crabText = JSON.stringify(crab);
+    const lettuceText = JSON.stringify(lettuce);
     const densukeText = JSON.stringify(densuke);
 
     // Assert
@@ -85,9 +87,27 @@ describe("comparison pages", () => {
     assert.match(ralllyText, /calendar invite/);
     assert.match(crabText, /3 months/);
     assert.match(crabText, /229,907/);
+    assert.match(lettuceText, /Facts as of December 2026/);
+    assert.match(lettuceText, /100% free/);
+    assert.match(lettuceText, /https:\/\/lettucemeet\.com\/how-it-works/);
+    assert.match(lettuceText, /Google Calendar/);
+    assert.match(lettuceText, /Sign up/);
+    assert.match(lettuceText, /leave individual days out/);
+    const lettuceClaims = [
+      lettuce?.lead,
+      lettuce?.description,
+      ...(lettuce?.rows.map((row) => row.other.text) ?? []),
+      ...(lettuce?.pickOther ?? []),
+      ...(lettuce?.faqs.map((faq) => `${faq.question} ${faq.answer}`) ?? []),
+    ].join("\n");
+    // Autoki’s own cell says “not a drag-to-paint grid”. LettuceMeet’s sentences must not.
+    assert.equal(lettuceClaims.toLowerCase().includes("drag"), false);
+    assert.equal(lettuceText.includes("deleted"), false);
+    assert.equal(lettuceText.includes("manage your events"), false);
     assert.match(densukeText, /有料プラン/);
     assert.equal(alternativeCopy("rallly", "ja"), null);
     assert.equal(alternativeCopy("chouseisan", "en"), null);
+    assert.equal(alternativeCopy("lettucemeet", "ja"), null);
   });
 
   it("links meeting guides to the comparison that exists in that language", () => {
@@ -101,12 +121,16 @@ describe("comparison pages", () => {
 
     // Assert
     assert.deepEqual(ja, ["chouseisan", "densuke", "doodle", "when2meet"]);
-    assert.deepEqual(en, ["doodle", "when2meet", "rallly", "crab-fit"]);
+    assert.deepEqual(en, ["doodle", "when2meet", "rallly", "crab-fit", "lettucemeet"]);
     assert.deepEqual(party, ["doodle"]);
     assert.deepEqual(reunion, ["chouseisan"]);
     assert.deepEqual(korean, []);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "chouseisan"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
+    assert.equal(indexes[1]?.rows.some((row) => row.id === "lettucemeet"), true);
+    assert.equal(indexes[0]?.rows.some((row) => row.id === "lettucemeet"), false);
+    assert.match(indexes[1]?.htmlTitle ?? "", /LettuceMeet/);
+    assert.match(indexes[1]?.description ?? "", /December 2026/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "chouseisan"), false);
   });
 });

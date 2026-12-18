@@ -11,7 +11,8 @@ import type {
  * Honest comparison copy.
  *
  * Competitor sentences are limited to pages fetched in October 2026
- * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit).
+ * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit), plus
+ * LettuceMeet’s homepage and how-it-works page fetched in December 2026.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -40,6 +41,12 @@ const RALLLY = "https://rallly.co/";
 const RALLLY_GITHUB = "https://github.com/lukevella/rallly";
 const CRAB = "https://crab.fit/";
 const CRAB_GITHUB = "https://github.com/GRA0007/crab.fit";
+const LETTUCE = "https://lettucemeet.com/";
+const LETTUCE_HOW = "https://lettucemeet.com/how-it-works";
+
+/** LettuceMeet was checked later than the October 2026 set. */
+const AS_OF_LETTUCE_EN =
+  "Facts as of December 2026. Written from the LettuceMeet homepage and the how-it-works page. Numbers and plans change, so open the sources below before you decide. Anything we could not verify is left out.";
 
 const autokiRows = {
   ja: {
@@ -794,6 +801,82 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
       guidesHeading: "Start from a plan",
     },
   },
+  lettucemeet: {
+    en: {
+      htmlTitle: "Free LettuceMeet alternative — group scheduling | Autoki",
+      description:
+        "LettuceMeet’s homepage says it is 100% free, no account required, and integrated with Google Calendar. You pick dates, share a link, and it overlays availability. Autoki is a yes / maybe / no grid with no sign-up. Facts as of December 2026.",
+      h1: "LettuceMeet compared with Autoki",
+      lead: "LettuceMeet opens on a form that asks which days you want to meet. How it works says to select a range of dates, or a single day, then fill in availability and share a link. Autoki is a no-account poll: guests tap yes, maybe, or no.",
+      asOf: AS_OF_LETTUCE_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "The homepage is the create form: “What days would you like to meet on?” and a Let’s meet button. How it works says to select a range of dates, or a single day. The homepage description says no account is required. The header still links to Sign up and Log in.",
+          [
+            { href: LETTUCE, label: "LettuceMeet" },
+            { href: LETTUCE_HOW, label: "How it works" },
+          ],
+        ),
+        answer: fact(
+          "How it works says you share a link and people fill in their availability. Those steps do not mention an account. Sign up and Log in remain in the header.",
+          [{ href: LETTUCE_HOW, label: "How it works" }],
+        ),
+        how: fact(
+          "People fill in availability for the dates you selected. A note says you can connect Google Calendar to view your events underneath. LettuceMeet overlays everyone’s availabilities to find the best slot. The pages we checked do not describe the control used to mark times.",
+          [{ href: LETTUCE_HOW, label: "How it works" }],
+        ),
+        tz: seeSite("en", LETTUCE, "LettuceMeet"),
+        price: fact(
+          "The homepage description says “100% free, no account required, and integrated with Google calendar.” The pages we checked do not list a paid plan.",
+          [{ href: LETTUCE, label: "LettuceMeet" }],
+        ),
+        after: seeSite("en", LETTUCE_HOW, "How it works"),
+      }),
+      pickOtherHeading: "When to pick LettuceMeet",
+      pickOther: [
+        "You want Google Calendar events shown underneath while you fill in availability. The how-it-works page says to connect Google Calendar for that.",
+        "You want the optional Sign up and Log in pages linked in the header. Scheduling is described as needing no account. The pages we checked do not say what an account stores.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You do not want a sign-up, a login, or a calendar connection while people answer. Guests tap a cell through yes, maybe, and no. On create, a date range can leave individual days out.",
+        "You are mixing English, Japanese, and Korean screens, and each person should answer in their own time zone. After you confirm a time, you open it in Google Calendar or download an .ics file yourself. Autoki does not email anyone.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Does LettuceMeet require an account?",
+          answer:
+            "The homepage description says no account is required. How it works does not mention an account in the steps to create, answer, or share. The header still links to Sign up and Log in. Autoki has no sign-up and no login.",
+        },
+        {
+          question: "Is LettuceMeet free?",
+          answer:
+            "The homepage description says it is 100% free. The pages we checked in December 2026 do not list a paid plan. Autoki is free and has no paid plan.",
+        },
+        {
+          question: "Can I see my Google Calendar while I answer?",
+          answer:
+            "Yes, if you connect it. The how-it-works page says to connect Google Calendar to view your events underneath while you fill in availability. Autoki does not connect a calendar on the answer screen. After a time is confirmed, you can open that time in Google Calendar or download an .ics file.",
+        },
+        {
+          question: "What happens after a time is chosen?",
+          answer:
+            "The pages we checked say LettuceMeet overlays everyone’s availabilities so you can find the best slot. They do not say whether anyone is emailed, or whether a calendar file is created. On Autoki, confirming a time does not send email. You add it to Google Calendar or download an .ics file yourself.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [
+        { label: "LettuceMeet", href: LETTUCE },
+        { label: "LettuceMeet — How it works", href: LETTUCE_HOW },
+      ],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
 };
 
 const indexCopyJa: AlternativeIndexCopy = {
@@ -852,7 +935,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meetです。Rallly と Crab Fit の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meetです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -871,12 +954,13 @@ const indexCopyJa: AlternativeIndexCopy = {
 };
 
 const indexCopyEn: AlternativeIndexCopy = {
-  htmlTitle: "Free alternatives to Doodle, When2meet, Rallly, and Crab Fit | Autoki",
+  htmlTitle: "Free alternatives to Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet | Autoki",
   description:
-    "Short comparisons of Doodle, When2meet, Rallly, and Crab Fit with Autoki. Only what their public pages said in October 2026.",
+    "Short comparisons of Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet with Autoki. Doodle, When2meet, Rallly, and Crab Fit use public pages from October 2026. LettuceMeet uses public pages from December 2026.",
   h1: "Alternatives for group scheduling",
   lead: "Open the tool you use now. Each page lists accounts, how people answer, price, and what happens after you pick a time. This page is the summary.",
-  asOf: AS_OF_EN,
+  asOf:
+    "Doodle, When2meet, Rallly, and Crab Fit were checked in October 2026. LettuceMeet was checked in December 2026. Numbers and plans change, so open the sources on each article before you decide. Anything we could not verify is left out.",
   tableHeading: "At a glance",
   columns: {
     tool: "Tool",
@@ -920,13 +1004,20 @@ const indexCopyEn: AlternativeIndexCopy = {
       price: "Described as staying free, with donations",
       answer: "Live heatmap. Account for guests not stated",
     },
+    {
+      id: "lettucemeet",
+      name: "LettuceMeet",
+      create: "Homepage form. No account required",
+      price: "Described as 100% free",
+      answer: "Fill in availability. Google Calendar can show underneath",
+    },
   ],
   faqHeading: "Questions",
   faqs: [
     {
       question: "Which page should I read?",
       answer:
-        "Open the tool you already use. English pages cover Doodle, When2meet, Rallly, and Crab Fit. 調整さん and 伝助 are on the Japanese index.",
+        "Open the tool you already use. English pages cover Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet. 調整さん and 伝助 are on the Japanese index.",
     },
     {
       question: "Is Autoki free?",
@@ -936,7 +1027,7 @@ const indexCopyEn: AlternativeIndexCopy = {
     {
       question: "As of when?",
       answer:
-        "October 2026, from each product’s public pages. Open the sources on the article before you decide. Details change.",
+        "Doodle, When2meet, Rallly, and Crab Fit: October 2026. LettuceMeet: December 2026. Open the sources on each article before you decide. Details change.",
     },
   ],
   cta: "Create an event on Autoki",
