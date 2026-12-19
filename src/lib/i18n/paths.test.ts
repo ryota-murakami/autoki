@@ -413,7 +413,7 @@ describe("hreflang alternates", () => {
 
     // Assert
     assert.equal(altBoth, 2);
-    assert.equal(altJaOnly, 2);
+    assert.equal(altJaOnly, 3);
     assert.equal(altEnOnly, 3);
     assert.equal(indexableRoutes().length, pairedBasics + OCCASIONS.length + ALTERNATIVES.length);
     assert.equal(english.length, pairedBasics + both + enOnly + altBoth + altEnOnly);
@@ -632,6 +632,7 @@ describe("hreflang alternates", () => {
     assert.equal(rallly.languages.en, "/en/alternatives/rallly");
     assert.equal(pathForLocale("/hikaku/chouseisan", "en"), "/en/alternatives");
     assert.equal(pathForLocale("/hikaku/densuke", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/hikaku/tonton", "en"), "/en/alternatives");
     assert.equal(pathForLocale("/en/alternatives/rallly", "ja"), "/hikaku");
     assert.equal(pathForLocale("/en/alternatives/crab-fit", "ja"), "/hikaku");
     assert.equal(pathForLocale("/en/alternatives/lettucemeet", "ja"), "/hikaku");
@@ -647,6 +648,7 @@ describe("hreflang alternates", () => {
       "https://autoki.app/hikaku/doodle",
       "https://autoki.app/en/alternatives/doodle",
       "https://autoki.app/hikaku/when2meet",
+      "https://autoki.app/hikaku/tonton",
       "https://autoki.app/en/alternatives/when2meet",
       "https://autoki.app/en/alternatives/rallly",
       "https://autoki.app/en/alternatives/crab-fit",
@@ -655,6 +657,7 @@ describe("hreflang alternates", () => {
       assert.equal(urls.includes(url), true, url);
     }
     assert.equal(urls.includes("https://autoki.app/en/alternatives/chouseisan"), false);
+    assert.equal(urls.includes("https://autoki.app/en/alternatives/tonton"), false);
     assert.equal(urls.includes("https://autoki.app/hikaku/rallly"), false);
     assert.equal(urls.includes("https://autoki.app/hikaku/lettucemeet"), false);
     assert.equal(urls.includes("https://autoki.app/en/hikaku"), false);

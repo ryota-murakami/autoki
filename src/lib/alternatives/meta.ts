@@ -5,6 +5,7 @@ export type AlternativeId =
   | "densuke"
   | "doodle"
   | "when2meet"
+  | "tonton"
   | "rallly"
   | "crab-fit"
   | "lettucemeet";
@@ -27,7 +28,7 @@ export type AlternativeMeta = {
  * Comparison catalog: which languages exist, and the public URL.
  *
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
- * Japanese-only tools (調整さん, 伝助) and English-only tools (Rallly, Crab Fit,
+ * Japanese-only tools (調整さん, 伝助, トントン) and English-only tools (Rallly, Crab Fit,
  * LettuceMeet) stay unpaired so we do not advertise a translation that 404s.
  */
 export const ALTERNATIVES: AlternativeMeta[] = [
@@ -78,6 +79,16 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       label: "When2meet",
       blurb: "The homepage is the create form, with no account field on that form.",
     },
+  },
+  {
+    id: "tonton",
+    siteUrl: "https://tonton.amaneku.com/",
+    ja: {
+      slug: "tonton",
+      label: "トントン",
+      blurb: "公式お知らせでは、再開せずサービス終了とあります。有志の後継サービス Nextonton も案内されています。",
+    },
+    en: null,
   },
   {
     id: "rallly",

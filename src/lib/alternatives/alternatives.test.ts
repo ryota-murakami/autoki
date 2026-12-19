@@ -61,6 +61,7 @@ describe("comparison pages", () => {
     const crab = alternativeCopy("crab-fit", "en");
     const lettuce = alternativeCopy("lettucemeet", "en");
     const densuke = alternativeCopy("densuke", "ja");
+    const tonton = alternativeCopy("tonton", "ja");
 
     // Act
     const doodleText = JSON.stringify(doodle);
@@ -71,6 +72,7 @@ describe("comparison pages", () => {
     const crabText = JSON.stringify(crab);
     const lettuceText = JSON.stringify(lettuce);
     const densukeText = JSON.stringify(densuke);
+    const tontonText = JSON.stringify(tonton);
 
     // Assert
     assert.match(doodleText, /20/);
@@ -105,9 +107,21 @@ describe("comparison pages", () => {
     assert.equal(lettuceText.includes("deleted"), false);
     assert.equal(lettuceText.includes("manage your events"), false);
     assert.match(densukeText, /有料プラン/);
+    assert.match(tontonText, /再開せず終了/);
+    assert.match(tontonText, /セキュリティ対策が困難/);
+    assert.match(tontonText, /Nextonton/);
+    assert.match(tontonText, /https:\/\/nextonton\.inotai\.net\//);
+    assert.match(tontonText, /第三者が独立して運営/);
+    assert.match(tontonText, /運営・管理には関与していない/);
+    assert.match(tontonText, /2026年12月/);
+    assert.match(tontonText, /30分/);
+    assert.match(tontonText, /120分/);
+    assert.equal(tontonText.includes("2025年"), false);
+    assert.equal(tontonText.includes("★"), false);
     assert.equal(alternativeCopy("rallly", "ja"), null);
     assert.equal(alternativeCopy("chouseisan", "en"), null);
     assert.equal(alternativeCopy("lettucemeet", "ja"), null);
+    assert.equal(alternativeCopy("tonton", "en"), null);
   });
 
   it("links meeting guides to the comparison that exists in that language", () => {
@@ -126,11 +140,16 @@ describe("comparison pages", () => {
     assert.deepEqual(reunion, ["chouseisan"]);
     assert.deepEqual(korean, []);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "chouseisan"), true);
+    assert.equal(indexes[0]?.rows.some((row) => row.id === "tonton"), true);
+    assert.match(indexes[0]?.htmlTitle ?? "", /トントン/);
+    assert.match(indexes[0]?.description ?? "", /トントン/);
+    assert.match(indexes[0]?.description ?? "", /2026年12月/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "lettucemeet"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "lettucemeet"), false);
     assert.match(indexes[1]?.htmlTitle ?? "", /LettuceMeet/);
     assert.match(indexes[1]?.description ?? "", /December 2026/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "chouseisan"), false);
+    assert.equal(indexes[1]?.rows.some((row) => row.id === "tonton"), false);
   });
 });

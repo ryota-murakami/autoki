@@ -12,7 +12,8 @@ import type {
  *
  * Competitor sentences are limited to pages fetched in October 2026
  * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit), plus
- * LettuceMeet’s homepage and how-it-works page fetched in December 2026.
+ * LettuceMeet’s homepage and how-it-works page fetched in December 2026,
+ * and the Tonton shutdown notice fetched in December 2026.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -43,10 +44,20 @@ const CRAB = "https://crab.fit/";
 const CRAB_GITHUB = "https://github.com/GRA0007/crab.fit";
 const LETTUCE = "https://lettucemeet.com/";
 const LETTUCE_HOW = "https://lettucemeet.com/how-it-works";
+const TONTON = "https://tonton.amaneku.com/";
+const NEXTONTON = "https://nextonton.inotai.net/";
 
 /** LettuceMeet was checked later than the October 2026 set. */
 const AS_OF_LETTUCE_EN =
   "Facts as of December 2026. Written from the LettuceMeet homepage and the how-it-works page. Numbers and plans change, so open the sources below before you decide. Anything we could not verify is left out.";
+
+/** Tonton’s public page in December 2026 is the shutdown notice, not a product spec. */
+const AS_OF_TONTON_JA =
+  "2026年12月時点の公式お知らせを見て書いています。終了日や、終了前の画面の仕様は、このお知らせには書かれていません。確認できなかったことは書いていません。";
+
+function tontonNotice(text: string): ComparisonFact {
+  return fact(text, [{ href: TONTON, label: "トントンの公式お知らせ" }]);
+}
 
 const autokiRows = {
   ja: {
@@ -640,6 +651,72 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
       guidesHeading: "Start from a plan",
     },
   },
+  tonton: {
+    ja: {
+      htmlTitle: "トントン（日程調整）終了後の代替ツール — 時間帯で合わせるなら｜あうとき",
+      description:
+        "「スケジュール調整ツール トントン」は公式お知らせでサービス終了とあります。あうときは登録不要・無料で、時刻のマスに空きを集めます。2026年12月の公式お知らせだけを書いています。",
+      h1: "トントン終了後の日程調整",
+      lead: "公式お知らせでは、「スケジュール調整ツール トントン」は緊急メンテナンスのあと、プログラムのバージョンが古く必要なセキュリティ対策が困難なため、再開せず終了したとあります。あうときは、日付と時刻のマスに「行ける / たぶん / 不可」を集める日程調整です。公式お知らせは、有志の後継サービス「Nextonton」も案内しています。",
+      asOf: AS_OF_TONTON_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: tontonNotice(
+          "公式お知らせには、作成にアカウントが要るかは書かれていません。いまのページはサービス終了の案内です。",
+        ),
+        answer: tontonNotice("公式お知らせには、回答のしかたは書かれていません。"),
+        how: tontonNotice("公式お知らせには、答え方の画面は書かれていません。"),
+        tz: tontonNotice("公式お知らせには、タイムゾーンの扱いは書かれていません。"),
+        price: tontonNotice("公式お知らせには、料金は書かれていません。"),
+        after: tontonNotice(
+          "公式お知らせでは、スケジュール調整状況の確認を希望する人は、対象のスケジュールのURLを添えてメールで問い合わせるよう案内しています。問い合わせ先はお知らせにあります。",
+        ),
+      }),
+      pickOtherHeading: "トントンに近い使い方を選ぶとき",
+      pickOther: [
+        "トントンに近い操作感を求めるなら、公式お知らせが案内する有志の後継サービス「Nextonton」も選択肢です。お知らせでは、Nextonton はトントン運営とは異なる第三者が独立して運営し、運営・管理には関与していない、とあります。使い方やサービス内容の問い合わせは Nextonton の運営者へ、と書かれています。",
+        "公式お知らせには、終了日や、終了前の画面の仕様は書かれていません。使う前に、各サービスのいまのページを見てください。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "スマホで時刻のマスをタップして答えたいときです。最初は灰色の未回答で、「行ける」「たぶん」「不可」の順に切り替わります。枠の長さは 30分、60分、90分、120分から選べます。",
+        "参加者が自分のタイムゾーンの現地時間で答え、結果ページで表示するタイムゾーンを切り替えたいときです。",
+        "結果ページで時間を確定し、Google カレンダーで開くか .ics を保存したいときです。確定してもメールは送りません。",
+        "送ったURLを変えずに候補日時を直したいときです。設定の直し方では、日付・時間帯・枠の長さを回答の前でも後でも直せ、送ったURLはそのまま、とあります。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "トントンは使えなくなったのか？",
+          answer:
+            "公式お知らせでは、緊急メンテナンス中の本サービスは、プログラムのバージョンが古く必要なセキュリティ対策が困難なため、再開せず終了した、とあります。終了日は、確認したお知らせには書かれていません。",
+        },
+        {
+          question: "あうときは無料で、ログインは不要ですか？",
+          answer: "無料です。作る人も答える人もアカウントは不要で、有料プランはありません。",
+        },
+        {
+          question: "時間帯単位で調整できますか？",
+          answer:
+            "できます。候補の日付と時刻のマスに「行ける / たぶん / 不可」を集めます。枠は 30分、60分、90分、120分です。",
+        },
+        {
+          question: "進行中の調整を移行するにはどうすればいいですか？",
+          answer:
+            "公式お知らせでは、調整状況の確認を希望する場合、対象のスケジュールのURLを添えてメールで問い合わせるよう案内しています。あうときに、トントンの回答を取り込む機能はありません。新しくイベントを作り、リンクを送り直してください。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        { label: "トントン 公式お知らせ", href: TONTON },
+        { label: "Nextonton（公式お知らせが案内する後継サービス）", href: NEXTONTON },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
   rallly: {
     en: {
       htmlTitle: "Free Rallly alternative — group meeting poll | Autoki",
@@ -880,12 +957,13 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
 };
 
 const indexCopyJa: AlternativeIndexCopy = {
-  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet｜あうとき",
+  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン｜あうとき",
   description:
-    "調整さん、伝助、Doodle、When2meetと、あうときを比べるページです。2026年10月に公開ページで確認したことだけをまとめています。",
+    "調整さん、伝助、Doodle、When2meet、トントンと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に公開ページで確認したことだけをまとめています。",
   h1: "日程調整ツールの比較",
   lead: "いま使っているツールのページを開くと、アカウント、答え方、料金、決めたあとに何が起きるかが並びます。ここにあるのは、その要約です。",
-  asOf: AS_OF_JA,
+  asOf:
+    "調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
   tableHeading: "一覧",
   columns: {
     tool: "ツール",
@@ -929,13 +1007,20 @@ const indexCopyJa: AlternativeIndexCopy = {
       price: "トップに料金の記載なし",
       answer: "トップに説明なし",
     },
+    {
+      id: "tonton",
+      name: "トントン",
+      create: "公式お知らせはサービス終了",
+      price: "お知らせに料金の記載なし",
+      answer: "お知らせに説明なし",
+    },
   ],
   faqHeading: "よくある質問",
   faqs: [
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meetです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントンです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -945,7 +1030,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "この表はいつ時点ですか？",
       answer:
-        "2026年10月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
+        "調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
     },
   ],
   cta: "あうときでイベントを作る",
