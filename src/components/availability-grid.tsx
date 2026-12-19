@@ -14,7 +14,8 @@ function cellClass(state: AnswerState | undefined): string {
     return "border-amber-400 bg-amber-400 text-amber-950";
   }
   if (state === "no") {
-    return "border-rose-700 bg-rose-100 text-rose-950 hover:bg-rose-200 dark:border-rose-300 dark:bg-rose-950 dark:text-rose-50";
+    // Hover must stay dark. `hover:bg-rose-200` alone paints a light pink under rose-50 text.
+    return "border-rose-700 bg-rose-100 text-rose-950 hover:bg-rose-200 dark:border-rose-500/70 dark:bg-rose-950/90 dark:text-rose-100 dark:hover:bg-rose-900 dark:hover:text-rose-50";
   }
   // Untouched. Grey, with the dash and clock still dark enough to read.
   return "border-slate-200 bg-slate-100 text-slate-800 hover:border-slate-300 hover:bg-slate-200/70 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";

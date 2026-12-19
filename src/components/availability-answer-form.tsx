@@ -203,7 +203,7 @@ export function AvailabilityAnswerForm({
           {allowMaybe ? (
             <span className="rounded-md bg-amber-400 px-2 py-0.5 text-amber-950">{t.share.maybe}</span>
           ) : null}
-          <span className="rounded-md border border-rose-700 bg-rose-100 px-2 py-0.5 font-semibold text-rose-950 dark:border-rose-300 dark:bg-rose-950 dark:text-rose-50">
+          <span className="rounded-md border border-rose-700 bg-rose-100 px-2 py-0.5 font-semibold text-rose-950 dark:border-rose-500/70 dark:bg-rose-950/90 dark:text-rose-100">
             {t.share.no} ×
           </span>
           <span className="ml-auto text-slate-500 dark:text-slate-400">

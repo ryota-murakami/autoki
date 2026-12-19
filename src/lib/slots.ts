@@ -1542,8 +1542,13 @@ function sameNames(a: string[], b: string[]): boolean {
 /**
  * Heatmap color intensity from 0–1 score ratio.
  *
+ * Light mode keeps the pastel mint steps. Dark mode uses the same steps in
+ * deep emerald so a mid score does not flash as a pale square.
+ * {@link heatmapFillClass} and {@link ResultsHeatmap} call this.
+ *
  * @param count - Weighted score (yes + 0.5×maybe).
  * @param maxCount - Highest score in the grid.
+ * @returns Tailwind fill and text classes for one cell.
  * @example heatmapClass(3, 5)
  */
 export function heatmapClass(count: number, maxCount: number): string {
@@ -1552,11 +1557,13 @@ export function heatmapClass(count: number, maxCount: number): string {
   }
 
   const ratio = count / maxCount;
+  // Light keeps the pastel scale. Dark steps down from emerald-600 so a mid
+  // score does not sit as a pale mint square on the dark page.
   if (ratio >= 0.8) return "bg-emerald-600 text-white";
-  if (ratio >= 0.6) return "bg-emerald-500 text-white";
-  if (ratio >= 0.4) return "bg-emerald-400 text-emerald-950";
-  if (ratio >= 0.2) return "bg-emerald-200 text-emerald-900";
-  return "bg-emerald-100 text-emerald-800";
+  if (ratio >= 0.6) return "bg-emerald-500 text-white dark:bg-emerald-800 dark:text-white";
+  if (ratio >= 0.4) return "bg-emerald-400 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-50";
+  if (ratio >= 0.2) return "bg-emerald-200 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-50";
+  return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-50";
 }
 
 /**

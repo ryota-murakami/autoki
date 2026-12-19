@@ -215,11 +215,17 @@ export function MeetingPlannerTool({
       </div>
       <ul className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
         <li className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-emerald-300" aria-hidden />
+          <span
+            className="inline-block h-3 w-3 rounded-sm bg-emerald-300 dark:bg-emerald-700"
+            aria-hidden
+          />
           {copy.legendOverlap}
         </li>
         <li className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-emerald-100" aria-hidden />
+          <span
+            className="inline-block h-3 w-3 rounded-sm bg-emerald-100 dark:border dark:border-emerald-800 dark:bg-emerald-950/40"
+            aria-hidden
+          />
           {copy.legendWorking}
         </li>
       </ul>

@@ -61,6 +61,8 @@ type DialogProps = {
  * Phones get a bottom sheet so each day stays at least 44px wide.
  * Wider windows pin the panel to the field that opened it. {@link DateField}
  * and {@link DateRangeField} mount this after the trigger is pressed.
+ * The range 決定 button stays outside the scrolling month so a short
+ * desktop popover cannot clip it.
  */
 function CalendarDialog(props: DialogProps) {
   const { t, locale } = useI18n();
@@ -204,7 +206,9 @@ function CalendarDialog(props: DialogProps) {
         onKeyDown={onDialogKeyDown}
         style={style}
         className={cn(
-          "z-10 overflow-y-auto overscroll-contain bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-50 dark:ring-slate-700",
+          // Flex + a pinned 決定 row. A short desktop popover used to clip the
+          // button because the whole panel scrolled under maxHeight.
+          "z-10 flex flex-col overflow-hidden bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-50 dark:ring-slate-700",
           // Inset ring on the sheet so the 1px outline cannot widen the viewport.
           sheet ? "fixed inset-x-0 bottom-0 w-full min-w-0 max-w-full rounded-t-2xl ring-inset" : "fixed max-w-[calc(100vw-1rem)] rounded-2xl",
         )}
@@ -212,98 +216,100 @@ function CalendarDialog(props: DialogProps) {
         <p id={`${uid}-purpose`} className="sr-only">
           {props.purpose}
         </p>
-        <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem_2.75rem] items-center">
-          <button
-            type="button"
-            className={iconButtonClass}
-            aria-label={t.datePicker.prevMonth}
-            disabled={!canPrev}
-            onClick={() => props.onMonthChange(shiftMonth(props.month, -1))}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem_2.75rem] items-center">
+            <button
+              type="button"
+              className={iconButtonClass}
+              aria-label={t.datePicker.prevMonth}
+              disabled={!canPrev}
+              onClick={() => props.onMonthChange(shiftMonth(props.month, -1))}
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+            <h2 id={titleId} className="truncate text-center text-sm font-semibold">
+              {monthTitle(props.month, locale)}
+            </h2>
+            <button
+              type="button"
+              className={iconButtonClass}
+              aria-label={t.datePicker.nextMonth}
+              onClick={() => props.onMonthChange(shiftMonth(props.month, 1))}
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={cn(iconButtonClass, "text-slate-500 dark:text-slate-400")}
+              aria-label={t.datePicker.close}
+              onClick={props.onClose}
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          {props.hint ? (
+            <p id={hintId} aria-live="polite" className="px-1 pb-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
+              {props.hint}
+            </p>
+          ) : null}
+          <div
+            role="grid"
+            aria-labelledby={titleId}
+            className="w-full min-w-0"
+            onKeyDown={onGridKeyDown}
+            onMouseLeave={() => props.onHover(null)}
           >
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-          </button>
-          <h2 id={titleId} className="truncate text-center text-sm font-semibold">
-            {monthTitle(props.month, locale)}
-          </h2>
-          <button
-            type="button"
-            className={iconButtonClass}
-            aria-label={t.datePicker.nextMonth}
-            onClick={() => props.onMonthChange(shiftMonth(props.month, 1))}
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={cn(iconButtonClass, "text-slate-500 dark:text-slate-400")}
-            aria-label={t.datePicker.close}
-            onClick={props.onClose}
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-        {props.hint ? (
-          <p id={hintId} aria-live="polite" className="px-1 pb-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
-            {props.hint}
-          </p>
-        ) : null}
-        <div
-          role="grid"
-          aria-labelledby={titleId}
-          className="w-full min-w-0"
-          onKeyDown={onGridKeyDown}
-          onMouseLeave={() => props.onHover(null)}
-        >
-          <div role="row" className="grid w-full min-w-0 grid-cols-7">
-            {WEEKDAY_LABELS[locale].map((label) => (
-              <div
-                key={label}
-                role="columnheader"
-                className="flex h-8 items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400"
-              >
-                {label}
+            <div role="row" className="grid w-full min-w-0 grid-cols-7">
+              {WEEKDAY_LABELS[locale].map((label) => (
+                <div
+                  key={label}
+                  role="columnheader"
+                  className="flex h-8 items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400"
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+            {weeks.map((week) => (
+              <div role="row" key={week[0]?.iso} className="grid w-full min-w-0 grid-cols-7">
+                {week.map((cell) => {
+                  const inRange =
+                    props.highlightStart !== "" &&
+                    cell.iso >= props.highlightStart &&
+                    cell.iso <= props.highlightEnd;
+                  return (
+                    <button
+                      key={cell.iso}
+                      id={`${uid}-${cell.iso}`}
+                      type="button"
+                      role="gridcell"
+                      data-date={cell.iso}
+                      data-today={cell.isToday ? "true" : undefined}
+                      disabled={cell.disabled}
+                      tabIndex={cell.disabled ? undefined : cell.iso === props.focusIso ? 0 : -1}
+                      aria-selected={inRange}
+                      aria-current={cell.isToday ? "date" : undefined}
+                      aria-label={accessibleDayLabel(cell.iso, locale, props.today, t.datePicker.today)}
+                      onMouseEnter={() => {
+                        if (!cell.disabled) props.onHover(cell.iso);
+                      }}
+                      onClick={() => props.onSelect(cell.iso)}
+                      className={cn(
+                        "flex h-11 w-full min-w-0 touch-manipulation items-center justify-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500",
+                        dayRadius(cell.iso, props.highlightStart, props.highlightEnd),
+                        dayTone(cell, props.highlightStart, props.highlightEnd, props.previewing),
+                      )}
+                    >
+                      <span>{Number(cell.iso.slice(8))}</span>
+                    </button>
+                  );
+                })}
               </div>
             ))}
           </div>
-          {weeks.map((week) => (
-            <div role="row" key={week[0]?.iso} className="grid w-full min-w-0 grid-cols-7">
-              {week.map((cell) => {
-                const inRange =
-                  props.highlightStart !== "" &&
-                  cell.iso >= props.highlightStart &&
-                  cell.iso <= props.highlightEnd;
-                return (
-                  <button
-                    key={cell.iso}
-                    id={`${uid}-${cell.iso}`}
-                    type="button"
-                    role="gridcell"
-                    data-date={cell.iso}
-                    data-today={cell.isToday ? "true" : undefined}
-                    disabled={cell.disabled}
-                    tabIndex={cell.disabled ? undefined : cell.iso === props.focusIso ? 0 : -1}
-                    aria-selected={inRange}
-                    aria-current={cell.isToday ? "date" : undefined}
-                    aria-label={accessibleDayLabel(cell.iso, locale, props.today, t.datePicker.today)}
-                    onMouseEnter={() => {
-                      if (!cell.disabled) props.onHover(cell.iso);
-                    }}
-                    onClick={() => props.onSelect(cell.iso)}
-                    className={cn(
-                      "flex h-11 w-full min-w-0 touch-manipulation items-center justify-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500",
-                      dayRadius(cell.iso, props.highlightStart, props.highlightEnd),
-                      dayTone(cell, props.highlightStart, props.highlightEnd, props.previewing),
-                    )}
-                  >
-                    <span>{Number(cell.iso.slice(8))}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
         </div>
         {props.showDone ? (
-          <Button type="button" className="mt-2 w-full" onClick={props.onDone ?? props.onClose}>
+          <Button type="button" className="mt-2 w-full shrink-0" onClick={props.onDone ?? props.onClose}>
             {t.datePicker.done}
           </Button>
         ) : null}

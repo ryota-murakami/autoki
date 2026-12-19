@@ -361,7 +361,9 @@ export function dayCellWidth(viewportWidth: number): number {
  *
  * Narrow viewports get a full-width bottom sheet. Wider viewports get a
  * popover under the field, flipped above when the field is near the bottom,
- * and shifted left when the field is near the right edge.
+ * and shifted left when the field is near the right edge. Height is the
+ * viewport, not only the gap beside the field, so a 800px window can show
+ * the month and 決定 together.
  *
  * @param input - Anchor rectangle and viewport size.
  * @returns A box whose horizontal span is inside the viewport.
@@ -396,14 +398,16 @@ export function popoverBox(input: {
   const needed = Math.min(Math.max(panelHeight, 320), 480);
   const placement =
     spaceBelow >= needed ? "bottom" : spaceAbove > spaceBelow ? "top" : "bottom";
-  const maxHeight = Math.max(160, placement === "bottom" ? spaceBelow : spaceAbove);
+  // The gap beside the field can be shorter than the month. The viewport is the cap.
+  const maxHeight = Math.max(160, viewportHeight - VIEWPORT_MARGIN_PX * 2);
+  const height = Math.min(panelHeight, maxHeight);
   const preferredTop =
     placement === "bottom"
       ? anchorBottom + VIEWPORT_MARGIN_PX
-      : anchorTop - VIEWPORT_MARGIN_PX - Math.min(panelHeight, maxHeight);
+      : anchorTop - VIEWPORT_MARGIN_PX - height;
   const top = Math.min(
     Math.max(VIEWPORT_MARGIN_PX, preferredTop),
-    Math.max(VIEWPORT_MARGIN_PX, viewportHeight - VIEWPORT_MARGIN_PX),
+    Math.max(VIEWPORT_MARGIN_PX, viewportHeight - VIEWPORT_MARGIN_PX - height),
   );
   return { placement, left, top, width, maxHeight };
 }

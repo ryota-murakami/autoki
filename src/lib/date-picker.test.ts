@@ -145,7 +145,8 @@ describe("calendar placement", () => {
     assert.ok(desktop.left >= 8);
     assert.ok(desktop.left + desktop.width <= 1280 - 8);
     assert.ok(desktop.top >= 8);
-    assert.ok(desktop.top <= 800 - 8);
+    assert.ok(desktop.top + Math.min(460, desktop.maxHeight) <= 800 - 8);
+    assert.ok(desktop.maxHeight >= 460);
     // 300px below the field clips the month; the taller side above is used instead.
     const lowerField = popoverBox({
       anchorTop: 480,
@@ -236,8 +237,8 @@ describe("invalid dates and Korean labels", () => {
     });
 
     // Assert
-    assert.deepEqual(below, { placement: "bottom", left: 8, top: 88, width: 352, maxHeight: 812 });
-    assert.deepEqual(tight, { placement: "bottom", left: 8, top: 300, width: 352, maxHeight: 160 });
+    assert.deepEqual(below, { placement: "bottom", left: 8, top: 88, width: 352, maxHeight: 884 });
+    assert.deepEqual(tight, { placement: "bottom", left: 8, top: 292, width: 352, maxHeight: 384 });
     assert.deepEqual(sheet, { placement: "sheet", left: 0, top: 0, width: 320, maxHeight: 0 });
   });
 });

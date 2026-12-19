@@ -1402,9 +1402,22 @@ describe("heatmap colors", () => {
   it("steps the green from the busiest cell down to a faint cell", () => {
     // Arrange / Act / Assert
     assert.equal(heatmapClass(4, 5), "bg-emerald-600 text-white");
-    assert.equal(heatmapClass(3, 5), "bg-emerald-500 text-white");
-    assert.equal(heatmapClass(1, 5), "bg-emerald-200 text-emerald-900");
-    assert.equal(heatmapClass(1, 10), "bg-emerald-100 text-emerald-800");
+    assert.equal(
+      heatmapClass(3, 5),
+      "bg-emerald-500 text-white dark:bg-emerald-800 dark:text-white",
+    );
+    assert.equal(
+      heatmapClass(2, 5),
+      "bg-emerald-400 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-50",
+    );
+    assert.equal(
+      heatmapClass(1, 5),
+      "bg-emerald-200 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-50",
+    );
+    assert.equal(
+      heatmapClass(1, 10),
+      "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-50",
+    );
     assert.equal(formatScore(3), "3");
   });
 

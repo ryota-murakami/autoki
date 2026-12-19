@@ -99,6 +99,8 @@ describe("answer and results grids", () => {
     assert.match(markup, /不可/);
     assert.match(markup, /×/);
     assert.match(markup, /bg-rose-100/);
+    assert.match(markup, /dark:bg-rose-950\/90/);
+    assert.match(markup, /dark:hover:bg-rose-900/);
     assert.match(markup, /bg-slate-50/);
     assert.match(markup, /10:00/);
     assert.deepEqual(seen, ["yes"]);
@@ -111,6 +113,7 @@ describe("answer and results grids", () => {
       slot("2026-10-29", "11:00"),
       slot("2026-10-30", "12:00"),
       slot("2026-10-28", "13:00"),
+      slot("2026-10-29", "13:00"),
     ];
     const overlaps = [
       overlap({
@@ -141,6 +144,15 @@ describe("answer and results grids", () => {
         everyoneCanAttend: false,
         everyoneYes: false,
       }),
+      overlap({
+        slotKey: "2026-10-28T13:00",
+        score: 1,
+        count: 2,
+        yesCount: 1,
+        yesNames: ["田中"],
+        everyoneCanAttend: false,
+        everyoneYes: false,
+      }),
     ];
 
     // Act
@@ -167,6 +179,7 @@ describe("answer and results grids", () => {
     assert.match(markup, /min-h-\[4\.75rem\]/);
     assert.match(markup, />0</);
     assert.match(markup, /bg-slate-100/);
+    assert.match(markup, /dark:bg-emerald-900\/80/);
   });
 
   it("marks yes, maybe, no, and a slot added after the person answered", () => {
