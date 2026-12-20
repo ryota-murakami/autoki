@@ -68,13 +68,12 @@ const korean: AnswerDoneCopy = {
 };
 
 /**
- * The seasonal chips and the edit button are on screen at 390×844.
+ * The seasonal chips stay on the saved-answer page, under the person's result.
  *
- * Called the moment an answer is saved, before anyone scrolls. Every chip
- * uses the page locale's `/create` path and `?template=`. The edit button
- * stays above the chips.
+ * Called the moment an answer is saved. Every chip uses the page locale's
+ * `/create` path and `?template=`. The edit button stays above the chips.
  */
-async function expectChipsOnScreen(
+async function expectChipsBelowResults(
   guestPage: Page,
   copy: { createPath: string; editLabel: string; quickStart: string },
 ): Promise<void> {
@@ -84,11 +83,11 @@ async function expectChipsOnScreen(
   expect(chipCount).toBeLessThanOrEqual(6);
   await expect(guestPage.getByText(copy.quickStart, { exact: true })).toBeVisible();
   const edit = guestPage.getByRole("button", { name: copy.editLabel, exact: true });
-  await expect(edit).toBeInViewport({ ratio: 1 });
+  await expect(edit).toBeVisible();
   const editBox = await edit.boundingBox();
   for (let index = 0; index < chipCount; index += 1) {
     const chip = chips.nth(index);
-    await expect(chip).toBeInViewport({ ratio: 1 });
+    await expect(chip).toBeVisible();
     const href = await chip.getAttribute("href");
     const template = await chip.getAttribute("data-template");
     expect(template).toMatch(/^[a-z0-9-]+$/);
@@ -103,10 +102,9 @@ async function expectChipsOnScreen(
 /**
  * Create an event, answer five times on a phone, and open a create link.
  *
- * Regression for the post-answer host prompt: at 390×844 the create link
- * and every seasonal chip are fully inside the viewport, above the
- * recommended times. `chip` records `answer_done_template` and opens
- * `?template=` instead of the generic button.
+ * Regression for the post-answer host prompt: the create link and every
+ * seasonal chip sit under the recommended times. `chip` records
+ * `answer_done_template` and opens `?template=` instead of the generic button.
  */
 async function answerAndOpenCreate(
   page: Page,
@@ -121,7 +119,7 @@ async function answerAndOpenCreate(
   await submitCreateForm(page, copy.submitLabel);
   await expect(page).toHaveURL((url) => copy.createdPathname.test(url.pathname));
 
-  const shareUrl = await page.locator("input[readonly]").first().inputValue();
+  const shareUrl = ((await page.locator("[data-share-url]").first().textContent()) ?? "").replace(/\s+/g, "");
   const eventId = new URL(shareUrl).pathname.split("/").pop() ?? "";
   expect(eventId).toMatch(/^[A-Za-z0-9_-]+$/);
 
@@ -150,10 +148,9 @@ async function answerAndOpenCreate(
     ).toBeVisible();
     const createLink = guestPage.getByRole("link", { name: copy.createLinkLabel, exact: true });
     await expect(createLink).toBeVisible();
-    await expect(createLink).toBeInViewport({ ratio: 1 });
     await expect(guestPage.locator("[data-cta-placement='participant_cta']")).toHaveCount(0);
     await expect(guestPage.locator("[data-cta-placement='answer_done_create']")).toHaveCount(1);
-    await expectChipsOnScreen(guestPage, copy);
+    await expectChipsBelowResults(guestPage, copy);
 
     const results = guestPage.getByRole("heading", { name: copy.resultsHeading, exact: true });
     await expect(results).toBeVisible();
@@ -165,8 +162,7 @@ async function answerAndOpenCreate(
       throw new Error("create link, chip, or results heading has no box");
     }
     expect(lastChipBox.y).toBeLessThan(createBox.y);
-    expect(createBox.y + createBox.height).toBeLessThanOrEqual(844);
-    expect(createBox.y).toBeLessThan(resultsBox.y);
+    expect(resultsBox.y).toBeLessThan(createBox.y);
 
     // The generic button stays the default. A chip click is the seasonal path.
     if (follow === "chip") {
@@ -220,7 +216,7 @@ async function answerAndOpenCreate(
   }
 }
 
-test("shows a create link on screen after a Japanese answer and opens /create", async ({
+test("shows a create link under the results after a Japanese answer and opens /create", async ({
   page,
   browser,
 }) => {
@@ -231,7 +227,7 @@ test("shows a create link on screen after a Japanese answer and opens /create", 
   await answerAndOpenCreate(page, browser, japanese, title);
 });
 
-test("shows a create link on screen after an English answer and opens /en/create", async ({
+test("shows a create link under the results after an English answer and opens /en/create", async ({
   page,
   browser,
 }) => {
@@ -242,7 +238,7 @@ test("shows a create link on screen after an English answer and opens /en/create
   await answerAndOpenCreate(page, browser, english, title);
 });
 
-test("shows a create link on screen after a Korean answer and opens /ko/create", async ({
+test("shows a create link under the results after a Korean answer and opens /ko/create", async ({
   page,
   browser,
 }) => {
@@ -335,9 +331,8 @@ const koreanAttendance: AttendanceCopy = {
 /**
  * Create an attendance event, answer on a 390×844 phone, and open the create link.
  *
- * Regression: right after 出欠 is sent, the free-create link is fully inside
- * the viewport, under the thank-you and above the person's own result and
- * the calendar actions.
+ * Regression: right after 出欠 is sent, the free-create link sits under
+ * the person's own result and the calendar actions.
  */
 async function answerAttendanceAndOpenCreate(
   page: Page,
@@ -354,7 +349,7 @@ async function answerAttendanceAndOpenCreate(
   await submitCreateForm(page, copy.submitLabel);
   await expect(page).toHaveURL((url) => copy.createdPathname.test(url.pathname));
 
-  const shareUrl = await page.locator("input[readonly]").first().inputValue();
+  const shareUrl = ((await page.locator("[data-share-url]").first().textContent()) ?? "").replace(/\s+/g, "");
   const eventId = new URL(shareUrl).pathname.split("/").pop() ?? "";
   expect(eventId).toMatch(/^[A-Za-z0-9_-]+$/);
 
@@ -379,10 +374,9 @@ async function answerAttendanceAndOpenCreate(
     ).toBeVisible();
     const createLink = guestPage.getByRole("link", { name: copy.createLinkLabel, exact: true });
     await expect(createLink).toBeVisible();
-    await expect(createLink).toBeInViewport({ ratio: 1 });
     await expect(guestPage.locator("[data-cta-placement='participant_cta']")).toHaveCount(0);
     await expect(guestPage.locator("[data-cta-placement='answer_done_create']")).toHaveCount(1);
-    await expectChipsOnScreen(guestPage, copy);
+    await expectChipsBelowResults(guestPage, copy);
 
     const thanks = guestPage.getByRole("heading", { name: copy.answerDoneLabel, exact: true });
     const lastChip = guestPage.locator("[data-cta-placement='answer_done_template']").last();
@@ -400,9 +394,8 @@ async function answerAttendanceAndOpenCreate(
     }
     expect(lastChipBox.y).toBeLessThan(createBox.y);
     expect(createBox.y).toBeGreaterThan(thanksBox.y);
-    expect(createBox.y + createBox.height).toBeLessThanOrEqual(844);
-    expect(createBox.y).toBeLessThan(ownBox.y);
-    expect(createBox.y).toBeLessThan(calendarBox.y);
+    expect(ownBox.y).toBeLessThan(createBox.y);
+    expect(calendarBox.y).toBeLessThan(createBox.y);
 
     await createLink.click();
     await expect(guestPage).toHaveURL((url) => {
@@ -422,7 +415,7 @@ async function answerAttendanceAndOpenCreate(
   }
 }
 
-test("keeps the free-create link on screen at 390x844 right after a Japanese attendance answer", async ({
+test("puts the free-create link under the attendance result after a Japanese answer", async ({
   page,
   browser,
 }) => {
@@ -433,7 +426,7 @@ test("keeps the free-create link on screen at 390x844 right after a Japanese att
   await answerAttendanceAndOpenCreate(page, browser, japaneseAttendance, title);
 });
 
-test("keeps the free-create link on screen at 390x844 right after an English attendance answer", async ({
+test("puts the free-create link under the attendance result after an English answer", async ({
   page,
   browser,
 }) => {
@@ -444,7 +437,7 @@ test("keeps the free-create link on screen at 390x844 right after an English att
   await answerAttendanceAndOpenCreate(page, browser, englishAttendance, title);
 });
 
-test("keeps the free-create link on screen at 390x844 right after a Korean attendance answer", async ({
+test("puts the free-create link under the attendance result after a Korean answer", async ({
   page,
   browser,
 }) => {

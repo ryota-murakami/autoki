@@ -44,7 +44,13 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
+      <div
+        className={
+          locale === "en"
+            ? "mx-auto flex h-14 max-w-6xl items-center justify-between gap-1 px-2 sm:h-16 sm:gap-4 sm:px-6"
+            : "mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6"
+        }
+      >
         <Link
           href={homePath(locale)}
           className="flex shrink-0 items-center gap-2 no-underline"
@@ -68,14 +74,20 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
             </span>
           </span>
         </Link>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className={locale === "en" ? "flex shrink-0 items-center gap-1.5 sm:gap-3" : "flex shrink-0 items-center gap-3"}>
           <Link
             href={timeDiffHref}
             title={withEnglishMark(locale, t.nav.timeDiff)}
             className="text-sm font-medium whitespace-nowrap text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300"
           >
-            <span className="sm:hidden">{t.nav.timeDiffShort}</span>
-            <span className="hidden sm:inline">{withEnglishMark(locale, t.nav.timeDiff)}</span>
+            {locale === "en" ? (
+              withEnglishMark(locale, t.nav.timeDiff)
+            ) : (
+              <>
+                <span className="sm:hidden">{t.nav.timeDiffShort}</span>
+                <span className="hidden sm:inline">{withEnglishMark(locale, t.nav.timeDiff)}</span>
+              </>
+            )}
           </Link>
           <LanguageSwitcher blogPosts={blogPosts} />
           {onCreatePage ? null : (
@@ -85,7 +97,7 @@ export function SiteHeader({ blogPosts }: { blogPosts: readonly BlogSwitchPost[]
               className={buttonVariants({
                 variant: createVariant,
                 size: "sm",
-                className: "h-9 px-3 sm:h-11 sm:px-5",
+                className: locale === "en" ? "h-9 px-2 sm:h-11 sm:px-5" : "h-9 px-3 sm:h-11 sm:px-5",
               })}
             >
               <span className="sm:hidden">{t.nav.createShort}</span>

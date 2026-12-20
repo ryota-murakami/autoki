@@ -255,6 +255,23 @@ describe("one recommendation card", () => {
     assert.equal(html.includes("この時間で確定"), false);
     assert.equal(html.includes("おすすめの時間帯"), false);
     assert.equal(html.includes("id=\"best-slots\""), false);
+    assert.match(html, /data-calendar-emphasis="primary"/);
+  });
+
+  it("wraps the organizer share URL so the whole address stays visible", () => {
+    // Arrange / Act
+    const html = render(
+      <ResultsPageClient
+        eventId="abc"
+        organizerKey="secret"
+        initialData={data({ bestSlots: [slot("2026-10-28T18:00", 1)], responseCount: 1 })}
+      />,
+    );
+
+    // Assert
+    assert.match(html, /data-share-url=""/);
+    assert.match(html, /break-all/);
+    assert.equal(html.includes("truncate"), false);
   });
 
   it("labels yes-only results without a maybe score", () => {
@@ -337,7 +354,7 @@ describe("confirmed schedule", () => {
     assert.match(html, /data-share-channel="x"/);
     assert.match(html, /data-share-placement="confirm"/);
     assert.equal(html.includes('data-share-channel="copy"'), false);
-    assert.match(html, /data-calendar-emphasis="quiet"/);
+    assert.match(html, /data-calendar-emphasis="primary"/);
     assert.match(html, /data-calendar="google"/);
     assert.match(html, /data-calendar="ics"/);
     assert.match(html, /確定を解除/);
@@ -777,9 +794,10 @@ describe("recommendation colors", () => {
       />,
     );
 
-    // Assert
-    assert.match(html, /data-confirmed-state/);
+    // Assert — a badge, not a green button that looks clickable
+    assert.match(html, /<p[^>]*data-confirmed-state/);
     assert.match(html, /確定済み/);
+    assert.equal(/<button[^>]*>確定済み<\/button>/.test(html), false);
     assert.match(html, /この時間に変更/);
     assert.equal(html.includes("この時間で確定"), false);
     assert.equal(html.includes("ページ上部"), false);
@@ -884,7 +902,10 @@ describe("created page actions", () => {
       assert.equal(edit[0].includes("border-slate-200"), false);
       assert.match(html, /s=copy/);
       assert.match(html, /data-invite-url=""/);
-      assert.match(html, /truncate/);
+      assert.match(html, /break-all/);
+      assert.equal(html.includes("truncate"), false);
+      assert.match(html, /必ず保存してください/);
+      assert.equal(html.includes("復元できません"), false);
       const inviteAt = html.indexOf("data-invite-url");
       const resultsAt = html.indexOf("data-results-url");
       const editAt = html.indexOf(">設定を直す<");
@@ -898,11 +919,14 @@ describe("created page actions", () => {
       assert.equal(copyFromThis.includes("bg-emerald-600"), false);
       assert.match(copyFromThis, /underline/);
       assert.equal(copyFromThis.includes("min-h-12"), false);
-      const shareValue = html.match(/value="([^"]*s=copy[^"]*)"/);
-      assert.ok(shareValue);
-      assert.equal(shareValue[1].includes("utm_"), false);
-      assert.match(html.slice(html.indexOf("<input"), resultsAt), /bg-emerald-600/);
+      const shareAt = html.indexOf("data-share-url");
+      const shareChunk = html.slice(shareAt, resultsAt);
+      assert.ok(shareAt >= 0);
+      assert.match(shareChunk, /s=copy/);
+      assert.equal(shareChunk.includes("utm_"), false);
+      assert.match(html.slice(shareAt, resultsAt), /bg-emerald-600/);
       assert.match(html.slice(resultsAt, editAt), /bg-slate-100/);
+      assert.match(html, /results\?key=secret/);
     }
   });
 });

@@ -15,7 +15,8 @@ import {
   timeDiffPairPath,
   withEnglishMark,
 } from "@/lib/i18n/paths";
-import { OCCASIONS } from "@/lib/occasions/meta";
+import { getOccasion } from "@/lib/occasions/meta";
+import { orderedOccasionIds } from "@/lib/template-chips";
 
 /**
  * City pairs that used to sit in the landing body.
@@ -72,11 +73,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <nav aria-label={t.landing.useCasesTitle}>
           <p className="font-medium text-slate-700 dark:text-slate-200">{t.landing.useCasesTitle}</p>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            {OCCASIONS.map((occasion) => {
-              const side = occasion[locale];
+            {orderedOccasionIds(locale, new Date()).map((id) => {
+              const side = getOccasion(id)?.[locale];
+              // orderedOccasionIds already skipped a language with no page.
+              /* v8 ignore next */
               if (!side) return null;
               return (
-                <li key={occasion.id}>
+                <li key={id}>
                   <Link href={occasionPath(side.slug, locale)} className={linkClass}>
                     {side.label}
                   </Link>

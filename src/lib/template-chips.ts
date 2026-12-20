@@ -138,6 +138,55 @@ export function templateQuickStart(
 }
 
 /**
+ * Occasion ids for the home footer and the use-case index, in season order.
+ *
+ * {@link SiteFooter} and {@link OccasionIndexView} call this so December
+ * does not keep Friendsgiving near the top. The chip row uses the same
+ * month leads, then this list continues with every remaining page.
+ * Friendsgiving stays last unless October or Thanksgiving is still open.
+ *
+ * @param locale - Screen language. Occasions without a page in that language are omitted.
+ * @param now - Instant that selects the month.
+ * @param timeZone - Calendar zone. Production uses Asia/Tokyo.
+ * @returns Catalog ids that have a page in `locale`.
+ * @example
+ * ```ts
+ * orderedOccasionIds("en", new Date("2026-12-20T03:00:00.000Z"));
+ * ```
+ */
+export function orderedOccasionIds(
+  locale: Locale,
+  now: Date,
+  timeZone = TEMPLATE_CHIP_TIME_ZONE,
+): string[] {
+  const month = templateChipMonth(now, timeZone);
+  const listed = MONTH_LEAD[month];
+  // The chip calendar is months 1–12, and each of those has a lead list.
+  /* v8 ignore next */
+  const lead = listed ?? [];
+  const ids: string[] = [];
+  const friendsgivingOpen =
+    month === 10 || englishHomeSeason(now) === "friendsgiving";
+
+  const consider = (id: string) => {
+    if (id === "friendsgiving" && !friendsgivingOpen) return;
+    if (ids.includes(id)) return;
+    const side = getOccasion(id)?.[locale];
+    if (!side) return;
+    ids.push(id);
+  };
+
+  for (const id of lead) consider(id);
+  for (const id of CHIP_POOL[locale]) consider(id);
+  for (const occasion of OCCASIONS) consider(occasion.id);
+  // After the season closes, the page stays, at the end of the list.
+  if (!friendsgivingOpen && getOccasion("friendsgiving")?.[locale]) {
+    ids.push("friendsgiving");
+  }
+  return ids;
+}
+
+/**
  * Create URL for one chip.
  *
  * Home chips call this with an empty search. The create form passes the

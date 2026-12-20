@@ -226,7 +226,8 @@ describe("answer and results grids", () => {
     assert.match(wide, /sm:flex-row/);
     assert.match(wide, /whitespace-nowrap/);
     assert.match(wide, /overflow-x-auto/);
-    assert.match(wide, /calc\(6rem \+ 7 \* var\(--slot-col\)\)/);
+    assert.match(wide, /table-auto/);
+    assert.equal(wide.includes("--slot-col"), false);
     assert.doesNotMatch(wide, />–10:30</);
   });
 

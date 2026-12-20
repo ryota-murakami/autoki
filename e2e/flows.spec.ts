@@ -284,7 +284,7 @@ test("confirms a seeded time and then clears it", async ({ page }) => {
   await expect(google).toHaveAttribute("href", /calendar\.google\.com/);
   await expect(google).toHaveAttribute("href", /ctz=Asia%2FTokyo/);
   await expect(page.locator("[data-calendar='ics']").first()).toBeVisible();
-  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("日本標準時");
+  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("東京 (JST)");
 
   // Act / Assert
   await page.getByRole("button", { name: "確定を解除", exact: true }).click();

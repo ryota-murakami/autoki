@@ -97,12 +97,13 @@ export async function createAnswerAndOpenResults(
   await expect(page.locator("html")).toHaveAttribute("lang", copy.lang);
   await expect(page.getByRole("heading", { name: copy.createdHeading, exact: true })).toBeVisible();
 
-  const share = page.locator("input[readonly]").first();
+  const share = page.locator("[data-share-url]").first();
   const results = page.locator("[data-results-url]");
-  await expect(share).toHaveValue(/^https?:\/\//);
+  await expect(share).toContainText(/^https?:\/\//);
   await expect(results).toContainText(/\/results\?key=/);
-  await expect(results).toHaveClass(/truncate/);
-  await expect(page.locator("[data-invite-url]")).toHaveClass(/truncate/);
+  await expect(results).toHaveClass(/break-all/);
+  await expect(page.locator("[data-invite-url]")).toHaveClass(/break-all/);
+  await expect(share).toHaveClass(/break-all/);
   const inviteBox = await page.locator("[data-invite-url]").boundingBox();
   const resultsBox = await results.boundingBox();
   const editBox = await page.getByRole("link", { name: copy.editLinkLabel, exact: true }).boundingBox();
@@ -111,7 +112,7 @@ export async function createAnswerAndOpenResults(
   expect(editBox).not.toBeNull();
   expect(inviteBox!.y).toBeLessThan(resultsBox!.y);
   expect(resultsBox!.y).toBeLessThan(editBox!.y);
-  const shareUrl = await share.inputValue();
+  const shareUrl = ((await share.textContent()) ?? "").replace(/\s+/g, "");
   const resultsUrl = ((await results.textContent()) ?? "").replace(/\s+/g, "");
 
   const guest = await browser.newContext({

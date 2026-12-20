@@ -72,13 +72,17 @@ export function HomePage({
   englishSeason,
   templateChips,
   usageNote,
+  preview,
 }: {
   englishSeason?: EnglishHomeSeason;
   templateChips?: TemplateChip[];
   usageNote?: ReactNode;
+  /** Dates from {@link landingDemoPreview}. Tests may omit this and keep the catalog copy. */
+  preview?: { title: string; when: string; overlap: string };
 }) {
   const { t, locale } = useI18n();
   const copy = t.landing.seasonal;
+  const figure = preview ?? t.landing.preview;
   // The server page passes the row. A direct render, including tests, uses now.
   const chips = templateChips ?? templateQuickStart(locale, new Date());
   let seasonal: {
@@ -246,14 +250,17 @@ export function HomePage({
                 )}
               </ol>
             </div>
-            <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 p-6 dark:border-emerald-900 dark:bg-emerald-950/20">
+            <div
+              data-home-preview=""
+              className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 p-6 dark:border-emerald-900 dark:bg-emerald-950/20"
+            >
               <div className="space-y-3 text-sm">
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="font-medium text-slate-900 dark:text-white">🗓 {t.landing.preview.title}</p>
-                  <p className="mt-1 text-slate-500 dark:text-slate-400">{t.landing.preview.when}</p>
+                  <p className="font-medium text-slate-900 dark:text-white">🗓 {figure.title}</p>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400">{figure.when}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
-                  <p className="font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">✓ {t.landing.preview.overlap}</p>
+                  <p className="font-medium text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">✓ {figure.overlap}</p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-slate-950">
                   <p className="text-slate-500 dark:text-slate-400">

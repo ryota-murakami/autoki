@@ -129,12 +129,15 @@ type EventEditForm = EventEditView & {
  */
 function CandidateGridPreview({
   lead,
+  empty,
   error,
   keys,
   durationByKey,
   durationMinutes,
 }: {
   lead: string;
+  /** Shown when the form has no slot yet. Attendance uses a different sentence. */
+  empty: string;
   error: string | null;
   keys: string[];
   /** Start-only keys, such as a 09:00–11:00 attendance block, need their length here. */
@@ -153,7 +156,7 @@ function CandidateGridPreview({
   if (keys.length === 0) {
     return (
       <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-        {t.create.form.previewEmpty}
+        {empty}
       </p>
     );
   }
@@ -1118,7 +1121,7 @@ function CreateEventFormBody({
               placement="template_chip_create"
               locale={locale}
               title={t.create.quickStart}
-              hint={t.create.quickStartHint}
+              hint={intent === "fixed" ? t.create.quickStartHintFixed : t.create.quickStartHint}
               search={search}
               align="start"
             />
@@ -1597,25 +1600,25 @@ function CreateEventFormBody({
                     data-fixed-date={block.date}
                     className="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700"
                   >
-                    <div className="space-y-2">
-                      <Label htmlFor={`fixed-date-${index}`}>{t.create.form.fixedDate}</Label>
-                      <DateField
-                        id={`fixed-date-${index}`}
-                        value={block.date}
-                        today={suggestedRange.start}
-                        invalid={datesMissing && index === 0}
-                        describedBy={index === 0 ? datesDescribedBy : undefined}
-                        onChange={(date) => {
-                          trackCreate("create_date_pick");
-                          setFixedOverride(
-                            fixedBlocks.map((item, itemIndex) =>
-                              itemIndex === index ? { ...item, date } : item,
-                            ),
-                          );
-                        }}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-fixed-fields="">
+                      <div className="space-y-2">
+                        <Label htmlFor={`fixed-date-${index}`}>{t.create.form.fixedDate}</Label>
+                        <DateField
+                          id={`fixed-date-${index}`}
+                          value={block.date}
+                          today={suggestedRange.start}
+                          invalid={datesMissing && index === 0}
+                          describedBy={index === 0 ? datesDescribedBy : undefined}
+                          onChange={(date) => {
+                            trackCreate("create_date_pick");
+                            setFixedOverride(
+                              fixedBlocks.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, date } : item,
+                              ),
+                            );
+                          }}
+                        />
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor={`fixed-start-${index}`}>{t.create.form.fixedStart}</Label>
                         <select
@@ -1711,8 +1714,11 @@ function CreateEventFormBody({
                 ? previewModel.structural
                   ? t.create.edit.previewLead
                   : t.create.edit.previewCurrent
-                : t.create.form.previewLead
+                : intent === "fixed"
+                  ? t.create.form.previewLeadFixed
+                  : t.create.form.previewLead
             }
+            empty={intent === "fixed" ? t.create.form.previewEmptyFixed : t.create.form.previewEmpty}
             error={
               previewModel.error
                 ? createErrorText(previewModel.error, t.create.errors)

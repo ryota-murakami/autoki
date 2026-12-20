@@ -14,7 +14,6 @@ import { OrganizerCopyLink } from "@/components/organizer-copy-link";
 import { PageGuide } from "@/components/page-guide";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -139,7 +138,12 @@ export function CreatedPageClient({
           <div className="space-y-2">
             <Label>{t.create.success.shareLabel}</Label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={shareUrl} className="min-w-0 truncate" />
+              <p
+                data-share-url=""
+                className="min-h-11 min-w-0 flex-1 break-all rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                {shareUrl}
+              </p>
               <Button
                 type="button"
                 className="w-full shrink-0 sm:w-auto"
@@ -171,7 +175,7 @@ export function CreatedPageClient({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <p
                   data-results-url=""
-                  className="min-w-0 flex-1 truncate rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="min-w-0 flex-1 break-all rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >{resultsUrl ?? ""}</p>
                 <Button
                   type="button"

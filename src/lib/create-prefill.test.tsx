@@ -149,6 +149,32 @@ describe("source event prefill", () => {
     assert.match(html, /aria-checked="true"/);
   });
 
+  it("uses attendance copy and one row of date, start, and end", () => {
+    // Arrange
+    const seed = createSeedFromPublicEvent(
+      {
+        title: "金曜の出欠",
+        organizerTimezone: "Asia/Tokyo",
+        dateMode: "fixed",
+        specificDatetimes: ["2027-12-24T18:00/21:00"],
+        fixedBlocks: [{ date: "2027-12-24", startMinutes: 18 * 60, endMinutes: 21 * 60 }],
+      },
+      "ja",
+    );
+    assert.ok(seed);
+
+    // Act
+    const html = renderForm(
+      <CreateEventForm search="from=HiKaAFLmbW" seed={seed} now={new Date("2026-12-20T03:00:00.000Z")} />,
+    );
+
+    // Assert — schedule wording stays off the attendance form
+    assert.match(html, /送信すると、この日時で出欠を聞きます/);
+    assert.equal(html.includes("送信すると、この候補が作られます"), false);
+    assert.match(html, /data-fixed-fields=""/);
+    assert.match(html, /sm:grid-cols-3/);
+  });
+
   it("shows a blank create form with the week already selected and the maybe switch on", () => {
     // Arrange / Act
     const html = renderForm(<CreateEventForm search="" />);

@@ -33,7 +33,7 @@ export { expect };
 /**
  * Wait for webfonts, then compare a full-page WebP.
  *
- * Live clocks and read-only share URLs are masked. The name must be unique
+ * Live clocks and share URL text are masked. The name must be unique
  * inside the file because the snapshot path does not include the test title.
  *
  * @param page - Page already showing the state to keep.
@@ -49,7 +49,7 @@ export async function shoot(page: Page, name: string): Promise<void> {
     fullPage: true,
     mask: [
       page.getByTestId("live-clocks"),
-      page.locator("input[readonly]"),
+      page.locator("[data-share-url]"),
       page.locator("[data-results-url]"),
     ],
     maskColor: "#808080",

@@ -58,18 +58,11 @@ export function ResultsPersonTable({
       .map((slot) => slot.slotKey),
   );
 
-  // Name column is 6rem. Each slot column is `--slot-col`: 7rem while the
-  // header stacks a 14px date over `20:00–21:00`, 14rem once they share one line.
-  const columnCount = displaySlots.length;
-
   return (
     <HorizontalScroll hint={scrollHint} className={horizontalScrollClass()}>
       <table
         data-person-table=""
-        className="w-full table-fixed border-collapse text-sm [--slot-col:7rem] sm:[--slot-col:14rem]"
-        style={{
-          minWidth: `max(100%, calc(6rem + ${columnCount} * var(--slot-col)))`,
-        }}
+        className="w-max min-w-full table-auto border-collapse text-sm"
       >
         <thead>
           <tr>

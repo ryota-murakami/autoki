@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/messages";
 import { getOccasion } from "@/lib/occasions/meta";
 import {
   TEMPLATE_CHIP_LIMIT,
+  orderedOccasionIds,
   templateChipHref,
   templateChipMonth,
   templateQuickStart,
@@ -194,6 +195,21 @@ describe("seasonal use-case chip order", () => {
         }
       }
     }
+  });
+});
+
+describe("use-case index order", () => {
+  it("keeps Friendsgiving last in December and still lists the page", () => {
+    // Arrange / Act
+    const december = orderedOccasionIds("en", DECEMBER);
+    const november = orderedOccasionIds("en", NOVEMBER);
+
+    // Assert — the page stays; December does not lead with it
+    assert.equal(december[0], "bonenkai");
+    assert.equal(december.at(-1), "friendsgiving");
+    assert.equal(december.includes("friendsgiving"), true);
+    assert.equal(november.includes("friendsgiving"), true);
+    assert.notEqual(november.at(-1), "friendsgiving");
   });
 });
 

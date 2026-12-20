@@ -215,6 +215,55 @@ test("keeps English and Korean candidate headers from splitting the clock", asyn
   await expectHeadings(page, [FEW_KO_NY], true);
 });
 
+test("fits four candidate columns at 1440 without a sideways scroll", async ({ page, request }) => {
+  // Arrange — four clocks used to force a 14rem floor and a false overflow
+  const keys = ["2026-12-28T10:00", "2026-12-28T11:00", "2026-12-28T14:00", "2026-12-28T15:00"];
+  const created = await request.post("/api/events?internal=1", {
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.93",
+    },
+    data: {
+      title: "[test] 見出し4列",
+      organizerTimezone: "Asia/Tokyo",
+      dateMode: "datetimes",
+      specificDatetimes: keys,
+      slotDurationMinutes: 60,
+    },
+  });
+  expect(created.status()).toBe(200);
+  const event = (await created.json()) as { id: string; organizerKey: string };
+  const answered = await request.post(`/api/events/${event.id}/availability?internal=1`, {
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "203.0.113.94",
+    },
+    data: {
+      displayName: "四列太郎",
+      answers: { [keys[0]!]: "yes" },
+    },
+  });
+  expect(answered.status()).toBe(200);
+
+  // Act
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(internal(`/e/${event.id}/results?key=${event.organizerKey}`));
+
+  // Assert — the clocks stay one line, and the card does not ask to scroll
+  await expectHeadings(
+    page,
+    [
+      { date: "12/28 (月)", clock: "10:00–11:00" },
+      { date: "12/28 (月)", clock: "11:00–12:00" },
+      { date: "12/28 (月)", clock: "14:00–15:00" },
+      { date: "12/28 (月)", clock: "15:00–16:00" },
+    ],
+    true,
+  );
+  expect(await personTableScrolls(page)).toBe(false);
+  await expect(page.locator("[data-scroll-hint]")).toHaveCount(0);
+});
+
 test("scrolls twelve candidate columns without breaking the clock range", async ({ page, request }) => {
   // Arrange — four days × three clocks is more than the card can show at 1440
   const created = await request.post("/api/events?internal=1", {

@@ -1,6 +1,7 @@
 import { HomeBrandJsonLd } from "@/components/home-brand-json-ld";
 import { HomePage } from "@/components/home-page";
 import { WebApplicationJsonLd } from "@/components/web-application-json-ld";
+import { demoPreviewNow, landingDemoPreview } from "@/lib/demo-event";
 import { englishHomeSeason } from "@/lib/home-season";
 import { templateQuickStart } from "@/lib/template-chips";
 import { homeUsageClause } from "@/lib/usage-counts";
@@ -30,6 +31,7 @@ export default async function EnglishHomePage() {
       <HomePage
         englishSeason={englishSeason}
         templateChips={templateQuickStart("en", now)}
+        preview={landingDemoPreview("en", demoPreviewNow(now))}
         usageNote={usageNote}
       />
     </>

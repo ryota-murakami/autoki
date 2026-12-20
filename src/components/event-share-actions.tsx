@@ -198,7 +198,7 @@ export function EventShareActions({
         <p className="whitespace-pre-wrap break-words">{inviteBody}</p>
         <p
           data-invite-url=""
-          className="mt-2 truncate font-mono text-xs leading-5 whitespace-nowrap [overflow-wrap:normal]"
+          className="mt-2 break-all font-mono text-xs leading-5"
         >
           {copyUrl}
         </p>

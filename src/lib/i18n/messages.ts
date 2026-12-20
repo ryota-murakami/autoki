@@ -159,10 +159,13 @@ export type Messages = {
       submit: string;
       submitting: string;
       previewLead: string;
+      /** Attendance create. The schedule lead talks about candidate slots. */
+      previewLeadFixed: string;
       previewCount: string;
       previewMoreDays: string;
       previewMoreTimes: string;
       previewEmpty: string;
+      previewEmptyFixed: string;
     };
     edit: {
       title: string;
@@ -188,6 +191,8 @@ export type Messages = {
     quickStart: string;
     /** One line under {@link Messages.create.quickStart}. */
     quickStartHint: string;
+    /** Attendance create. The schedule hint talks about find-a-time dates. */
+    quickStartHintFixed: string;
     prefill: string;
     prefillWith: string;
     templateHint: string;
@@ -658,10 +663,12 @@ export const ja: Messages = {
       submit: "イベントを作成",
       submitting: "作成中…",
       previewLead: "送信すると、この候補が作られます",
+      previewLeadFixed: "送信すると、この日時で出欠を聞きます",
       previewCount: "{days}日・{count}枠",
       previewMoreDays: "ほか{count}日",
       previewMoreTimes: "ほか{count}枠",
       previewEmpty: "日付と時間を選ぶと、ここに候補の一覧が出ます。",
+      previewEmptyFixed: "日付と時間を選ぶと、ここに出欠の日時が出ます。",
     },
     edit: {
       title: "設定を直す",
@@ -687,6 +694,7 @@ export const ja: Messages = {
     },
     quickStart: "用途から始める",
     quickStartHint: "選ぶと、日程調整の候補日と時間が入ります。",
+    quickStartHintFixed: "選ぶと、出欠の日付と時間が入ります。",
     prefill: "{zone} を主催者のタイムゾーンに設定しました。",
     prefillWith:
       "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
@@ -696,7 +704,7 @@ export const ja: Messages = {
       shareLabel: "共有リンク（参加者用）",
       resultsLabel: "結果ページ（主催者用）",
       saveResultsWarning:
-        "結果ページのURLには秘密キーが含まれます。ブックマークするかコピーして必ず保存してください。このページを閉じると復元できません。",
+        "結果ページのURLには秘密キーが含まれます。ブックマークするかコピーして必ず保存してください。",
       copy: "コピー",
       copied: "コピーしました",
       shareOnLine: "LINEで送る",
@@ -1155,10 +1163,12 @@ export const en = {
       submit: "Create event",
       submitting: "Creating…",
       previewLead: "This is the grid that will be created",
+      previewLeadFixed: "Submitting asks who can attend these times",
       previewCount: "{days} days · {count} slots",
       previewMoreDays: "{count} more days",
       previewMoreTimes: "{count} more",
       previewEmpty: "Pick dates and hours to see the candidate list here.",
+      previewEmptyFixed: "Pick a date and hours to see the attendance times here.",
     },
     edit: {
       title: "Edit settings",
@@ -1184,6 +1194,7 @@ export const en = {
     },
     quickStart: "Start from a use case",
     quickStartHint: "Choosing one fills in dates and hours on the find-a-time form.",
+    quickStartHintFixed: "Choosing one fills in the date and hours for attendance.",
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
       "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",
@@ -1194,7 +1205,7 @@ export const en = {
       shareLabel: "Share link (for invitees)",
       resultsLabel: "Results page (organizer)",
       saveResultsWarning:
-        "The results URL includes a secret key. Bookmark or copy it now — you cannot recover it if you leave this page.",
+        "The results URL includes a secret key. Bookmark or copy it now.",
       copy: "Copy",
       copied: "Copied",
       shareOnLine: "Share on LINE",

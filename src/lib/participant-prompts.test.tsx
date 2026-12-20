@@ -75,14 +75,14 @@ describe("confirmed participant lead", () => {
 });
 
 describe("saved answer confirmation", () => {
-  it("shows the create link under the thank-you and above the results", () => {
+  it("shows the create link under the thank-you and the results", () => {
     // Arrange / Act
     const html = savedScreen("ja", true, "/e/abc");
     const editAt = html.indexOf("回答済み・変更する");
     const inviteAt = html.indexOf("data-answer-done-create");
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — thank-you, then chips and one outline create link, then the results
+    // Assert — thank-you, then the results, then chips and one outline create link
     assert.match(html, /回答を送信しました/);
     assert.match(html, /ご協力ありがとうございます/);
     assert.match(html, /あなたが幹事のときも、登録なし・無料ですぐ作れます/);
@@ -114,10 +114,10 @@ describe("saved answer confirmation", () => {
     assert.equal(html.includes("data-cta-placement=\"participant_cta\""), false);
     assert.equal(html.includes("data-participant-after-submit"), false);
     assert.equal(ANSWER_DONE_TEMPLATE_PLACEMENT, "answer_done_template");
-    assert.ok(editAt >= 0 && inviteAt > editAt && chipAt > inviteAt && placementAt > chipAt && resultsAt > placementAt);
+    assert.ok(editAt >= 0 && resultsAt > editAt && inviteAt > resultsAt && chipAt > inviteAt && placementAt > chipAt);
   });
 
-  it("puts attendance and the calendar under the create link right after saving", () => {
+  it("puts attendance and the calendar above the create link right after saving", () => {
     // Arrange / Act
     const html = render(
       "ja",
@@ -145,9 +145,9 @@ describe("saved answer confirmation", () => {
     const calendarAt = html.indexOf('data-calendar="google"');
     const resultsAt = html.indexOf("data-results");
 
-    // Assert — thank-you, create link, then own result, calendar, and best times
-    assert.ok(editAt >= 0 && inviteAt > editAt);
-    assert.ok(ownAt > inviteAt && calendarAt > inviteAt && resultsAt > calendarAt);
+    // Assert — thank-you, own result, calendar, best times, then the create link
+    assert.ok(editAt >= 0 && ownAt > editAt && calendarAt > ownAt && resultsAt > calendarAt);
+    assert.ok(inviteAt > resultsAt);
   });
 
   it("links that invitation to the locale create page and records the event path", () => {
@@ -334,6 +334,9 @@ describe("saved answer confirmation", () => {
     );
 
     // Assert — hint sits above the grid at every width, and a failed send points at the field
+    assert.match(empty, /○ 行ける/);
+    assert.match(empty, /× 不可/);
+    assert.match(empty, /東京 \(JST\)/);
     assert.match(empty, /灰色は未回答です。タップで「行ける → たぶん → 不可」/);
     assert.match(empty, /灰色は未回答です。クリックで「行ける → たぶん → 不可」/);
     assert.match(empty, /data-answer-hint="tap"/);

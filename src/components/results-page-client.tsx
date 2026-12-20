@@ -13,7 +13,6 @@ import { SlotWeekPager } from "@/components/slot-week-pager";
 import { ZeroAnswerNudge } from "@/components/zero-answer-nudge";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SlotAnswers } from "@/lib/availability";
 import type { FixedBlock } from "@/lib/fixed-attendance";
@@ -369,7 +368,12 @@ export function ResultsPageClient({
           <div className="space-y-2">
             <Label>{t.results.shareLink}</Label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <Input readOnly value={shareUrl} />
+              <p
+                data-share-url=""
+                className="min-h-11 min-w-0 flex-1 break-all rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono text-xs leading-5 text-slate-800 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              >
+                {shareUrl}
+              </p>
               <Button
                 type="button"
                 variant="secondary"

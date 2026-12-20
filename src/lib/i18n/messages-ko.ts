@@ -224,10 +224,12 @@ export const ko = {
       submit: "이벤트 만들기",
       submitting: "만드는 중…",
       previewLead: "이렇게 만들어집니다",
+      previewLeadFixed: "보내면 이 날짜와 시간으로 참석 여부를 묻습니다",
       previewCount: "{days}일 · {count}칸",
       previewMoreDays: "{count}일 더",
       previewMoreTimes: "{count}개 더",
       previewEmpty: "날짜와 시간을 고르면 후보가 여기에 나옵니다.",
+      previewEmptyFixed: "날짜와 시간을 고르면 참석 여부를 물을 일시가 여기에 나옵니다.",
     },
     edit: {
       title: "설정 수정",
@@ -252,6 +254,7 @@ export const ko = {
     },
     quickStart: "용도부터 시작",
     quickStartHint: "고르면 일정 조정의 날짜와 시간이 들어갑니다.",
+    quickStartHintFixed: "고르면 참석 여부의 날짜와 시간이 들어갑니다.",
     prefill: "주최자 시간대는 {zone}입니다.",
     prefillWith:
       "주최자 시간대는 {zone}입니다. {guest}에 있는 사람은 공유 링크를 열고 자기 현지 시간으로 답합니다.",
@@ -261,7 +264,7 @@ export const ko = {
       shareLabel: "공유 링크 (참가자용)",
       resultsLabel: "결과 페이지 (주최자)",
       saveResultsWarning:
-        "결과 주소에는 비밀 키가 들어 있습니다. 지금 북마크하거나 복사하세요. 이 페이지를 떠나면 다시 찾을 수 없습니다.",
+        "결과 주소에는 비밀 키가 들어 있습니다. 지금 북마크하거나 복사해서 반드시 저장하세요.",
       copy: "복사",
       copied: "복사함",
       shareOnLine: "LINE으로 공유",

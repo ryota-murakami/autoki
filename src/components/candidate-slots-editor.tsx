@@ -268,7 +268,7 @@ export function CandidateSlotsEditor({
           </p>
         ) : null}
 
-        <ul className="max-h-80 space-y-2 overflow-y-auto">
+        <ul className="space-y-2">
           {displaySlots.map((slot) => {
             const overlap = overlaps.find((item) => item.slotKey === slot.slotKey);
             const marked = (overlap?.yesCount ?? 0) + (overlap?.maybeCount ?? 0) > 0;
@@ -277,7 +277,7 @@ export function CandidateSlotsEditor({
             return (
               <li
                 key={slot.slotKey}
-                className="flex flex-col gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-700"
+                className="flex flex-row items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
                 data-candidate-slot={slot.slotKey}
               >
                 <span className="min-w-0 break-words">
@@ -289,11 +289,11 @@ export function CandidateSlotsEditor({
                   {locked ? ` · ${t.calendar.confirmed}` : ""}
                 </span>
                 {locked ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 sm:max-w-[16rem] sm:text-right">
+                  <p className="max-w-[16rem] shrink-0 text-right text-xs text-slate-500 dark:text-slate-400">
                     {copy.confirmedLocked}
                   </p>
                 ) : confirming ? (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
                     <p className="text-xs text-slate-600 dark:text-slate-300">{copy.confirmRemove}</p>
                     <div className="flex gap-2">
                       <Button
@@ -321,7 +321,7 @@ export function CandidateSlotsEditor({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="w-full sm:w-auto"
+                    className="w-auto shrink-0"
                     disabled={pending}
                     data-remove-slot={slot.slotKey}
                     onClick={() => removeSlot(slot.slotKey, marked)}

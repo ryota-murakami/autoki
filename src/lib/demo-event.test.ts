@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { parseCreatePrefill } from "@/lib/create-prefill";
-import { buildDemoFixture, demoCreateHref, demoResults } from "@/lib/demo-event";
+import {
+  buildDemoFixture,
+  demoCreateHref,
+  demoPreviewNow,
+  demoResults,
+  landingDemoPreview,
+  previewClock,
+} from "@/lib/demo-event";
 
 const NOON = new Date("2026-10-20T12:00:00Z");
 
@@ -79,6 +86,74 @@ describe("demoResults", () => {
     assert.equal(best?.yesCount, 4);
     assert.equal(best?.everyoneCanAttend, true);
     assert.deepEqual(best?.yesNames, ["佐藤", "鈴木", "高橋", "田中"]);
+  });
+});
+
+describe("previewClock", () => {
+  it("prints a morning hour as a.m. and an evening hour as p.m.", () => {
+    // Arrange / Act / Assert
+    assert.equal(previewClock(9 * 60, "en"), "9:00 a.m.");
+    assert.equal(previewClock(0, "en"), "12:00 a.m.");
+    assert.equal(previewClock(12 * 60, "en"), "12:00 p.m.");
+    assert.equal(previewClock(19 * 60, "en"), "7:00 p.m.");
+    assert.equal(previewClock(20 * 60, "ja"), "20:00");
+    assert.equal(previewClock(20 * 60, "ko"), "20:00");
+  });
+});
+
+describe("demoPreviewNow", () => {
+  it("keeps the wall clock unless the visual suite froze the date", () => {
+    // Arrange
+    const previous = process.env.E2E_FREEZE_TIME;
+    const wall = new Date("2026-12-20T03:00:00.000Z");
+
+    try {
+      // Act / Assert — production and functional E2E keep the live clock
+      delete process.env.E2E_FREEZE_TIME;
+      assert.equal(demoPreviewNow(wall).toISOString(), "2026-12-20T03:00:00.000Z");
+      assert.equal(Number.isNaN(demoPreviewNow().getTime()), false);
+
+      // Act / Assert — the visual build pins the home figure to 2026-11-15
+      process.env.E2E_FREEZE_TIME = "1";
+      assert.equal(demoPreviewNow(wall).toISOString(), "2026-11-15T00:00:00.000Z");
+      assert.deepEqual(landingDemoPreview("ja", demoPreviewNow(wall)), {
+        title: "忘年会",
+        when: "12/4–12/18 · 19:00–22:00",
+        overlap: "3名が 12/4 20:00 に参加可能",
+      });
+    } finally {
+      if (previous === undefined) delete process.env.E2E_FREEZE_TIME;
+      else process.env.E2E_FREEZE_TIME = previous;
+    }
+  });
+});
+
+describe("landingDemoPreview", () => {
+  it("uses the same 12/25 evenings as the December demo", () => {
+    // Arrange
+    const now = new Date("2026-12-20T03:00:00.000Z");
+
+    // Act
+    const ja = landingDemoPreview("ja", now);
+    const en = landingDemoPreview("en", now);
+    const ko = landingDemoPreview("ko", now);
+
+    // Assert — the home figure used to keep September dates
+    assert.deepEqual(ja, {
+      title: "忘年会",
+      when: "12/25–1/8 · 19:00–22:00",
+      overlap: "3名が 12/25 20:00 に参加可能",
+    });
+    assert.deepEqual(en, {
+      title: "Team dinner",
+      when: "12/25–1/8 · 18:00–21:00",
+      overlap: "3 people can make 12/25 at 7:00 p.m.",
+    });
+    assert.deepEqual(ko, {
+      title: "송년회",
+      when: "12/25–1/8 · 19:00–22:00",
+      overlap: "3명이 12/25 20:00에 됩니다",
+    });
   });
 });
 

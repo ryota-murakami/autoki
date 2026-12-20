@@ -178,8 +178,8 @@ describe("formatSlotRange", () => {
     );
 
     // Assert — 23:30 JST is 10:30 EDT the same calendar day
-    assert.equal(tokyo, "10月28日(水) 23:30–10月29日(木) 0:30 (日本標準時)");
-    assert.equal(newYork, "Wed, Oct 28, 10:30–11:30 AM (Eastern Time)");
+    assert.equal(tokyo, "10月28日(水) 23:30–10月29日(木) 0:30 (東京 (JST))");
+    assert.equal(newYork, "Wed, Oct 28, 10:30–11:30 AM (New York (ET))");
   });
 
   it("labels an Indianapolis morning in English with one AM", () => {
@@ -196,15 +196,15 @@ describe("formatSlotRange", () => {
     assert.equal(label, "Tue, Oct 27, 10:00–11:00 AM (Eastern Time)");
     assert.equal(
       formatSlotRange("2026-10-28T18:00", "Asia/Tokyo", "Asia/Tokyo", 60, "ja"),
-      "10月28日(水) 18:00–19:00 (日本標準時)",
+      "10月28日(水) 18:00–19:00 (東京 (JST))",
     );
     assert.equal(
       formatSlotRange("2026-10-28T11:00", "Asia/Tokyo", "Asia/Tokyo", 120, "en"),
-      "Wed, Oct 28, 11:00 AM–1:00 PM (Japan Standard Time)",
+      "Wed, Oct 28, 11:00 AM–1:00 PM (Tokyo (JST))",
     );
     assert.equal(
       formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60, "en"),
-      "Wed, Oct 28, 11:30 PM–Thu, Oct 29, 12:30 AM (Japan Standard Time)",
+      "Wed, Oct 28, 11:30 PM–Thu, Oct 29, 12:30 AM (Tokyo (JST))",
     );
   });
 });
@@ -284,9 +284,9 @@ describe("slot edges", () => {
     );
 
     // Assert
-    assert.equal(sameDay, "10월 28일 (수) 18:00–19:00 (일본 표준시)");
-    assert.equal(overnight, "10월 28일 (수) 23:30–10월 29일 (목) 00:30 (일본 표준시)");
-    assert.equal(fallback, "10月28日(水) 23:30–10月29日(木) 0:30 (日本標準時)");
+    assert.equal(sameDay, "10월 28일 (수) 18:00–19:00 (도쿄 (JST))");
+    assert.equal(overnight, "10월 28일 (수) 23:30–10월 29일 (목) 00:30 (도쿄 (JST))");
+    assert.equal(fallback, "10月28日(水) 23:30–10月29日(木) 0:30 (東京 (JST))");
     assert.equal(matched, "2026-10-28T18:00");
     assert.equal(resolveIcsSlotKey(["2026-10-28T18:00"], "Asia/Tokyo", 60, "not-a-date"), null);
   });

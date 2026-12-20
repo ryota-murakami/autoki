@@ -44,13 +44,25 @@ describe("home use-case chips", () => {
     const chips = templateQuickStart("ja", NOVEMBER);
 
     // Act
-    const html = render("ja", <HomePage templateChips={chips} />);
+    const html = render(
+      "ja",
+      <HomePage
+        templateChips={chips}
+        preview={{
+          title: "忘年会",
+          when: "12/25–1/8 · 19:00–22:00",
+          overlap: "3名が 12/25 20:00 に参加可能",
+        }}
+      />,
+    );
     const createAt = html.indexOf('data-cta-placement="hero_create"');
     const chipAt = html.indexOf('data-cta-placement="template_chip_home"');
     const hero = linkOpeningTag(html, "hero_create");
     const first = linkOpeningTag(html, "template_chip_home");
 
     // Assert — the large green button stays first and the chip is only a pill
+    assert.match(html, /12\/25–1\/8 · 19:00–22:00/);
+    assert.equal(html.includes("9/10–9/12"), false);
     assert.match(html, /用途から/);
     assert.match(html, /候補日入り/);
     assert.match(html, /flex-nowrap/);

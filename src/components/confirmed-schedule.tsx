@@ -119,8 +119,7 @@ export function ConfirmedSchedule({
           organizerTimezone={organizerTimezone}
           viewerTimezone={viewerTimezone}
           durationMinutes={durationMinutes}
-          // The organizer's primary action is the paste above. Participants land here to save the time.
-          prominent={!tellParticipants}
+          prominent
         />
       </div>
       {onClear ? (

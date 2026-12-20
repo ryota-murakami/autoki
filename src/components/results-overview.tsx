@@ -180,7 +180,7 @@ export function RecommendationCard({
                 {confirm ? (
                   isConfirmed ? (
                     <p
-                      className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white sm:w-auto"
+                      className="inline-flex min-h-9 w-fit items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-3 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
                       data-confirmed-state=""
                     >
                       {t.calendar.confirmedState}

@@ -33,7 +33,7 @@ test("shows recommended times and confirm on one Japanese card", async ({ page }
   await expect(page.getByRole("button", { name: "この時間で確定", exact: true })).toBeVisible();
   await expect(page.getByText("いちばん重なる時間", { exact: true })).toHaveCount(0);
   await expect(page.getByText("別の時間にするときは", { exact: false })).toHaveCount(0);
-  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("日本標準時");
+  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("東京 (JST)");
 });
 
 test("shows the same card on a phone", async ({ page }) => {
@@ -67,7 +67,10 @@ test("keeps clear and calendar inside the confirmed card", async ({ page }) => {
   await expect(google).toHaveCount(1);
   await expect(google).toHaveAttribute("href", /ctz=Asia%2FTokyo/);
   await expect(page.locator("[data-calendar='ics']")).toHaveCount(1);
-  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']")).toContainText("日本標準時");
+  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']")).toContainText("東京 (JST)");
+  await expect(page.locator("[data-confirmed-state]")).toHaveJSProperty("tagName", "P");
+  await expect(page.getByRole("button", { name: "確定済み", exact: true })).toHaveCount(0);
+  await expect(page.locator("[data-calendar-emphasis='primary']")).toHaveCount(1);
   await expect(page.getByText("確定した時間はページ上部に出ています", { exact: false })).toHaveCount(0);
 });
 
@@ -112,7 +115,7 @@ test("shows one English card and one Korean card", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Best times", exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Confirm this time", exact: true })).toBeVisible();
   await expect(page.getByText("Best overlap", { exact: true })).toHaveCount(0);
-  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("Japan Standard Time");
+  await expect(page.locator("[data-best-time-zone='Asia/Tokyo']").first()).toContainText("Tokyo (JST)");
 
   // Act
   await page.goto(internal(`/ko/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));

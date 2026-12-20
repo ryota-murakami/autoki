@@ -1,7 +1,7 @@
 import { enUS, ja, ko } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import type { Locale } from "@/lib/i18n/messages";
-import { parseSlotKey } from "@/lib/slots";
+import { parseSlotKey, timezoneOptionLabel } from "@/lib/slots";
 
 const DEFAULT_SITE_ORIGIN = "https://autoki.app";
 
@@ -196,18 +196,39 @@ export function friendlyTimeZoneLabel(timeZone: string, at: Date, locale: Locale
 }
 
 /**
- * Viewer label for one hold, in the UI language, including a friendly zone name.
+ * Zone name on a recommended or confirmed row.
+ *
+ * {@link formatSlotRange} calls this so the results page uses the same
+ * `東京 (JST)` label as the answer-grid legend. A zone that is not in the
+ * city list keeps {@link friendlyTimeZoneLabel}, so Indianapolis stays
+ * "Eastern Time" instead of a raw IANA id.
+ *
+ * @param timeZone - IANA zone the clock is shown in.
+ * @param at - Instant used when the city list has no name.
+ * @param locale - UI language.
+ * @returns A label a person can read.
+ */
+function slotZoneLabel(timeZone: string, at: Date, locale: Locale): string {
+  const option = timezoneOptionLabel(timeZone, locale);
+  // Unknown zones come back as the IANA id. The Intl name is still readable.
+  if (option === timeZone) return friendlyTimeZoneLabel(timeZone, at, locale);
+  return option;
+}
+
+/**
+ * Viewer label for one hold, in the UI language, including the zone label.
  *
  * The confirmed banner and each recommended row call this so the text matches
  * the rest of the calendar (`10月27日(火)`, `Tue, Oct 27`) instead of an ISO day.
  * A hold that passes midnight in the viewer zone keeps the end date.
+ * The zone uses {@link slotZoneLabel}, the same `東京 (JST)` as the answer grid.
  *
  * @param slotKey - Organizer slot key.
  * @param organizerTimezone - Zone the key was written in.
  * @param viewerTimezone - Zone selected in "show times in". Invalid values fall back.
  * @param durationMinutes - Slot length passed to {@link slotIntervalUtc}.
  * @param locale - UI language. Japanese is 24-hour; English uses AM/PM.
- * @returns Localized range plus a friendly zone name.
+ * @returns Localized range plus the zone label.
  * @example
  * ```ts
  * formatSlotRange("2026-10-28T23:30", "Asia/Tokyo", "Asia/Tokyo", 60, "ja");
@@ -225,7 +246,7 @@ export function formatSlotRange(
   const startDay = formatInTimeZone(start, zone, "yyyy-MM-dd");
   const endDay = formatInTimeZone(end, zone, "yyyy-MM-dd");
   const sameDay = startDay === endDay;
-  const zoneLabel = friendlyTimeZoneLabel(zone, start, locale);
+  const zoneLabel = slotZoneLabel(zone, start, locale);
 
   if (locale === "ja") {
     const startLabel = formatInTimeZone(start, zone, "M月d日(E) H:mm", { locale: ja });

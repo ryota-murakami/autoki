@@ -86,7 +86,7 @@ export function FixedAttendanceResults({
             {eventUrl && title ? (
               <div className="px-6 pb-6">
                 <CalendarAddActions
-                  compact
+                  prominent
                   eventId={eventId ?? null}
                   eventUrl={eventUrl}
                   title={title}

@@ -1,9 +1,11 @@
-import type { Locale } from "@/lib/i18n/messages";
 import type { SlotAnswers } from "@/lib/availability";
+import { formatLocalizedDateShort } from "@/lib/dates";
+import type { Locale } from "@/lib/i18n/messages";
 import { createTemplatePath } from "@/lib/i18n/paths";
 import { datesForPlan, resolveOccasionTemplate, zonedCalendarDay } from "@/lib/occasions/dates";
 import {
   computeOverlap,
+  formatClockMinutes,
   generateSlotKeys,
   getBestSlots,
   hoursFromMinuteWindow,
@@ -15,6 +17,16 @@ export const DEMO_TEMPLATE_ID = "bonenkai";
 
 /** Three evenings fit the answer grid on a 390px screen. */
 const DEMO_DAY_LIMIT = 3;
+
+/**
+ * Instant the visual suite freezes `Date` to.
+ *
+ * Home pages are generated at `next build`. A bare `new Date()` would write
+ * that day's demo evenings into the HTML, and the next day's visual run
+ * would fail. The visual build sets `E2E_FREEZE_TIME=1`. Production leaves
+ * it unset.
+ */
+const VISUAL_HOME_ISO = "2026-11-15T00:00:00.000Z";
 
 const DEMO_TITLES: Record<Locale, string> = {
   ja: "忘年会",
@@ -257,4 +269,114 @@ function fallbackDays(now: Date, timeZone: string): string[] {
     { kind: "next-dows", dows: [1, 2, 3, 4, 5], count: DEMO_DAY_LIMIT },
     zonedCalendarDay(now, timeZone),
   );
+}
+
+/**
+ * Compact day for the home preview, such as `12/25` or `Dec 25`.
+ *
+ * {@link landingDemoPreview} calls this so the figure matches `/demo`
+ * without a weekday that would wrap the small card.
+ *
+ * @param iso - `yyyy-MM-dd` from the demo fixture.
+ * @param locale - Screen language.
+ * @returns A short calendar day.
+ */
+function previewDay(iso: string, locale: Locale): string {
+  const short = formatLocalizedDateShort(iso, locale);
+  // Short labels are `12/25 (金)` or `12/25 (Fri)`. The preview keeps the date.
+  return short.replace(/\s*\([^)]*\)\s*$/, "");
+}
+
+/**
+ * Clock for the home preview overlap line.
+ *
+ * {@link landingDemoPreview} calls this. Tests also call it so a morning
+ * hour still prints `a.m.` even though the demo evenings are after noon.
+ * English keeps the old `2:00 p.m.` style. Japanese and Korean stay 24-hour.
+ *
+ * @param minutes - Minutes from midnight.
+ * @param locale - Screen language.
+ * @returns A clock a person can read.
+ * @example
+ * ```ts
+ * previewClock(9 * 60, "en");
+ * ```
+ */
+export function previewClock(minutes: number, locale: Locale): string {
+  if (locale !== "en") return formatClockMinutes(minutes);
+  const hour24 = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const suffix = hour24 >= 12 ? "p.m." : "a.m.";
+  const hour12 = ((hour24 + 11) % 12) + 1;
+  return `${hour12}:${minute.toString().padStart(2, "0")} ${suffix}`;
+}
+
+/**
+ * Clock the home preview uses so it stays on the same evenings as `/demo`.
+ *
+ * The Japanese, English, and Korean home pages call this and pass the
+ * instant to {@link landingDemoPreview}. The visual build sets
+ * `E2E_FREEZE_TIME=1`, so the screenshot keeps 12/4–12/18. Production,
+ * `next dev`, and functional E2E leave the flag unset.
+ *
+ * @param now - Instant to keep when the visual flag is off. Tests pass a fixed date.
+ * @returns The screenshot instant, or `now`.
+ * @example
+ * ```ts
+ * demoPreviewNow(new Date("2026-12-20T03:00:00.000Z"));
+ * ```
+ */
+export function demoPreviewNow(now = new Date()): Date {
+  // Visual builds only. A production build does not set this variable.
+  if (process.env.E2E_FREEZE_TIME === "1") return new Date(VISUAL_HOME_ISO);
+  return now;
+}
+
+/**
+ * Home "three steps" figure, using the same candidate days as `/demo`.
+ *
+ * The Japanese, English, and Korean home pages call this on the server
+ * and pass the strings into {@link HomePage}. Hard-coded September dates
+ * looked stale in December.
+ *
+ * @param locale - Screen language. Picks the demo zone and titles.
+ * @param now - Instant used by {@link buildDemoFixture}.
+ * @returns Title, date range, and the overlapping hour.
+ * @example
+ * ```ts
+ * landingDemoPreview("ja", new Date("2026-12-20T03:00:00.000Z"));
+ * ```
+ */
+export function landingDemoPreview(
+  locale: Locale,
+  now: Date,
+): { title: string; when: string; overlap: string } {
+  const fixture = buildDemoFixture(locale, now);
+  const days = [...new Set(fixture.slotKeys.map((key) => key.slice(0, 10)))];
+  const first = days[0];
+  const last = days[days.length - 1];
+  const startKey = fixture.slotKeys[0];
+  // bonenkai always writes three evenings, so these keys are never missing.
+  /* v8 ignore next 3 */
+  if (!first || !last || !startKey) {
+    throw new Error("demo fixture has no slots");
+  }
+  const startMinutes = Number(startKey.slice(11, 13)) * 60 + Number(startKey.slice(14, 16));
+  const firstDaySlots = fixture.slotKeys.filter((key) => key.startsWith(first)).length;
+  const endMinutes = startMinutes + fixture.slotDurationMinutes * firstDaySlots;
+  // Guests all mark the second hour of the first evening.
+  // bonenkai always writes three hours, so the second key is never missing.
+  /* v8 ignore next */
+  const popular = fixture.slotKeys.find((key) => key.startsWith(first) && key !== startKey) ?? startKey;
+  const popularMinutes = Number(popular.slice(11, 13)) * 60 + Number(popular.slice(14, 16));
+  const when = `${previewDay(first, locale)}–${previewDay(last, locale)} · ${formatClockMinutes(startMinutes)}–${formatClockMinutes(endMinutes)}`;
+  const day = previewDay(first, locale);
+  const clock = previewClock(popularMinutes, locale);
+  const overlap =
+    locale === "ja"
+      ? `3名が ${day} ${clock} に参加可能`
+      : locale === "ko"
+        ? `3명이 ${day} ${clock}에 됩니다`
+        : `3 people can make ${day} at ${clock}`;
+  return { title: fixture.title, when, overlap };
 }

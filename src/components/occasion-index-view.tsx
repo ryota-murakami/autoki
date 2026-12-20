@@ -12,7 +12,8 @@ import {
   withEnglishMark,
 } from "@/lib/i18n/paths";
 import { occasionFrameLabels, occasionIndexCopy } from "@/lib/occasions/copy";
-import { OCCASIONS } from "@/lib/occasions/meta";
+import { getOccasion } from "@/lib/occasions/meta";
+import { orderedOccasionIds } from "@/lib/template-chips";
 import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
@@ -32,10 +33,13 @@ export function OccasionIndexView({ locale }: { locale: Locale }) {
   const labels = occasionFrameLabels(locale);
   const site = getSiteUrl();
   const indexPath = occasionIndexPath(locale);
-  const pages = OCCASIONS.flatMap((occasion) => {
-    const side = occasion[locale];
+  const pages = orderedOccasionIds(locale, new Date()).flatMap((id) => {
+    const occasion = getOccasion(id);
+    const side = occasion?.[locale];
+    // orderedOccasionIds already skipped a language with no page.
+    /* v8 ignore next */
     if (!side) return [];
-    return [{ id: occasion.id, ...side }];
+    return [{ id, ...side }];
   });
   const jsonLd = {
     "@context": "https://schema.org",

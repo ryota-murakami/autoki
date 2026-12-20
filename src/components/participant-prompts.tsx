@@ -76,10 +76,10 @@ export function confirmedParticipantLead(input: {
 /**
  * Create link shown the moment an answer is saved.
  *
- * {@link ParticipantSavedScreen} renders this directly under the thank-you
- * card, above the person's own result, the best times, and calendar actions.
- * A 390×844 phone sees the line, the seasonal chips, and the button without
- * scrolling. It is not a dialog and it does not replace the thank-you.
+ * {@link ParticipantSavedScreen} renders this under the thank-you, the
+ * person's own result, the best times, and calendar actions. The card stays
+ * on the page, quieter than the result the person just sent. It is not a
+ * dialog and it does not replace the thank-you.
  * Chip clicks are `cta_click` with placement {@link ANSWER_DONE_TEMPLATE_PLACEMENT}
  * and `template` set to the occasion id. The button stays
  * {@link ANSWER_DONE_CREATE_PLACEMENT}. Its href uses `utm_medium=answer_done`
@@ -109,9 +109,9 @@ export function ParticipantAfterSubmitCard({
   return (
     <section
       data-answer-done-create=""
-      className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-950"
+      className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
     >
-      <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50">
+      <p className="text-xs font-medium leading-snug text-slate-600 dark:text-slate-300">
         {t.growth.afterSubmit.title}
       </p>
       <div className="mt-3">
@@ -138,7 +138,7 @@ export function ParticipantAfterSubmitCard({
         }}
         className={cn(
           buttonVariants({ variant: "outline" }),
-          "mt-3 h-auto min-h-11 w-full whitespace-normal border-slate-300 px-4 py-2 text-center text-sm font-medium leading-snug text-slate-700 hover:bg-slate-50 dark:text-slate-200",
+          "mt-3 h-auto min-h-11 w-full whitespace-normal border-slate-200 bg-white px-4 py-2 text-center text-sm font-normal leading-snug text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300",
         )}
       >
         {t.growth.afterSubmit.cta}
@@ -151,11 +151,10 @@ export function ParticipantAfterSubmitCard({
  * Confirmation after an invitee stores an answer.
  *
  * {@link SharePageClient} renders this instead of the answer form.
- * On a fresh save the thank-you stays first. The create link sits under that
- * card and above the person's own result, the best times, and the calendar,
- * so a phone sees it without scrolling. {@link savedAnswerCreatePrompt} puts
- * that link here. A reopened answer keeps the choice in the card and the
- * older pill under the results.
+ * On a fresh save the thank-you stays first. The person's own result, the
+ * best times, and the calendar follow. The create card sits under those
+ * results. {@link savedAnswerCreatePrompt} puts that card here. A reopened
+ * answer keeps the choice in the card and the older pill under the results.
  *
  * @param justSaved - True when this session just submitted or updated.
  * @param eventTitle - Name of the gathering they answered.
@@ -164,8 +163,8 @@ export function ParticipantAfterSubmitCard({
  * @param now - Instant for the seasonal chips. Ignored when this visit only reopened an answer.
  * @param onEdit - Opens the answer form again.
  * @param hideReturnCta - Skip the pill when the confirmed card already showed it.
- * @param leading - Own attendance. Under the create link on a fresh save, inside the card on a reopen.
- * @param children - Best times and other results, under the create link on a fresh save.
+ * @param leading - Own attendance. Under the thank-you on a fresh save, inside the card on a reopen.
+ * @param children - Best times and other results, above the create card on a fresh save.
  * @example
  * ```tsx
  * <ParticipantSavedScreen justSaved eventTitle="定例" displayName="田中" eventPath="/e/abc" now={new Date("2026-12-15T03:00:00.000Z")} onEdit={() => undefined} />
@@ -196,8 +195,8 @@ export function ParticipantSavedScreen({
 }) {
   const { t } = useI18n();
   const prompt = savedAnswerCreatePrompt(justSaved);
-  // Only this success moment lifts the result. A later visit keeps it in the card.
-  const createBeforeResults = prompt === "after_submit";
+  // A fresh save puts the person's result under the thank-you, then the create card.
+  const showOwnResultFirst = prompt === "after_submit";
 
   return (
     <>
@@ -210,22 +209,21 @@ export function ParticipantSavedScreen({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* A reopen still shows the choice here. A fresh save moves it below the link. */}
-          {createBeforeResults ? null : leading}
+          {/* A reopen still shows the choice here. A fresh save moves it under the thank-you. */}
+          {showOwnResultFirst ? null : leading}
           <Button variant="outline" onClick={onEdit} className="w-full">
             {t.share.alreadyAnsweredCta}
           </Button>
         </CardContent>
       </Card>
-      {/* Fresh save: under the thank-you, above own result, best times, and calendar. */}
-      {createBeforeResults ? (
-        <div className="mt-4">
+      {/* Own result and recommended times stay above the quieter create card. */}
+      {showOwnResultFirst && leading ? <div className="mt-4">{leading}</div> : null}
+      {children}
+      {showOwnResultFirst ? (
+        <div className="mt-6">
           <ParticipantAfterSubmitCard eventPath={eventPath} now={now} />
         </div>
       ) : null}
-      {/* Attendance calendar lives in this block. Keeping it below leaves the link on screen. */}
-      {createBeforeResults && leading ? <div className="mt-4">{leading}</div> : null}
-      {children}
       {/* A confirmed reopen already placed this pill under the decided time. */}
       {prompt === "legacy_pill" && !hideReturnCta ? (
         <ParticipantCreateCta eventPath={eventPath} />
