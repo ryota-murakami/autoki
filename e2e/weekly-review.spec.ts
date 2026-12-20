@@ -1,5 +1,7 @@
 import { expect, test } from "./fixtures/coverage";
 import {
+  CONFIRMED_EVENT_ID,
+  CONFIRMED_ORGANIZER_KEY,
   SLOT_EVENT_ID,
   SLOT_ORGANIZER_KEY,
 } from "./fixtures/baseline";
@@ -39,6 +41,38 @@ test("keeps each edit candidate date on the same row as 外す at 390", async ({
   expect(removeBox.x).toBeGreaterThan(dateBox.x);
   expect(await list.evaluate((node: Element) => getComputedStyle(node).overflowY)).not.toBe("auto");
   expect(await list.evaluate((node: Element) => (node as HTMLElement).scrollHeight - (node as HTMLElement).clientHeight)).toBeLessThan(2);
+});
+
+test("keeps a confirmed candidate date horizontal at 390 and 1280", async ({ page }) => {
+  // Arrange — the locked note used to squeeze the date into a 2px column
+  const path = internal(`/e/${CONFIRMED_EVENT_ID}/edit?key=${CONFIRMED_ORGANIZER_KEY}`);
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto(path);
+    const row = page.locator("[data-candidate-locked]");
+    await expect(row).toBeVisible();
+    const date = row.locator("span").first();
+    const note = row.getByText("確定した時間は外せません。先に確定を解除してください。", { exact: true });
+
+    // Act
+    const rowBox = await row.boundingBox();
+    const dateBox = await date.boundingBox();
+    const noteBox = await note.boundingBox();
+
+    // Assert — the date stays a short horizontal line, and the note stays readable
+    await expect(date).toBeVisible();
+    await expect(note).toBeVisible();
+    if (!rowBox || !dateBox || !noteBox) throw new Error("confirmed candidate row has no box");
+    expect(dateBox.width).toBeGreaterThan(160);
+    expect(dateBox.height).toBeLessThan(48);
+    expect(rowBox.height).toBeLessThan(120);
+    expect(noteBox.width).toBeGreaterThan(160);
+    expect(noteBox.height).toBeLessThan(64);
+    if (width === 390) {
+      expect(noteBox.y).toBeGreaterThan(dateBox.y + dateBox.height - 2);
+    }
+  }
 });
 
 test("shows the whole organizer results URL after create", async ({ page }) => {

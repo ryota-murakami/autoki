@@ -277,8 +277,14 @@ export function CandidateSlotsEditor({
             return (
               <li
                 key={slot.slotKey}
-                className="flex flex-row items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+                className={
+                  locked
+                    ? // The locked note is long. Stack it under the date on a phone so the date stays one line.
+                      "flex flex-col items-stretch gap-1 rounded-xl border border-slate-200 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2 dark:border-slate-700"
+                    : "flex flex-row items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+                }
                 data-candidate-slot={slot.slotKey}
+                data-candidate-locked={locked ? "" : undefined}
               >
                 <span className="min-w-0 break-words">
                   {formatLocalizedDate(slot.viewerDate, locale)}{" "}
@@ -289,7 +295,7 @@ export function CandidateSlotsEditor({
                   {locked ? ` · ${t.calendar.confirmed}` : ""}
                 </span>
                 {locked ? (
-                  <p className="max-w-[16rem] shrink-0 text-right text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs leading-5 text-slate-500 sm:max-w-[16rem] sm:shrink-0 sm:text-right dark:text-slate-400">
                     {copy.confirmedLocked}
                   </p>
                 ) : confirming ? (
