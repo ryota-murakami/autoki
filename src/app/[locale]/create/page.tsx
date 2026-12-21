@@ -2091,7 +2091,7 @@ function CreateEventFormBody({
     {edit && !datesUnderBar ? (
       <div
         data-edit-save-bar=""
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)]"
       >
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (
@@ -2109,7 +2109,7 @@ function CreateEventFormBody({
         </div>
       </div>
     ) : submitOffscreen && !datesUnderBar ? (
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>

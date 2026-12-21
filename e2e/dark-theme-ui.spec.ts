@@ -5,8 +5,8 @@ const CREATE = {
   title: "[test] dark theme ui",
   organizerTimezone: "Asia/Tokyo",
   dateMode: "range" as const,
-  rangeStart: "2026-12-20",
-  rangeEnd: "2026-12-21",
+  rangeStart: "2026-12-28",
+  rangeEnd: "2026-12-29",
   timeStartMinutes: 10 * 60,
   timeEndMinutes: 12 * 60,
   slotDurationMinutes: 60,
@@ -44,6 +44,37 @@ async function luminance(
     return 0.2126 * lin(r ?? 0) + 0.7152 * lin(g ?? 0) + 0.0722 * lin(b ?? 0);
   }, property);
 }
+
+test("paints the dark theme page background #121212 and keeps the light theme", async ({
+  page,
+}) => {
+  // Arrange / Act — light first, so a token remap cannot leak into the pale page
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/?internal=1");
+  const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const lightFg = await page.evaluate(() => getComputedStyle(document.body).color);
+  const lightCreate = page.locator("[data-header-create]").first();
+  await expect(lightCreate).toBeVisible();
+  const lightCreateBg = await lightCreate.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  // Assert
+  expect(lightBg).toBe("rgb(248, 250, 252)");
+  expect(lightFg).toBe("rgb(15, 23, 42)");
+
+  // Act — OS dark scheme
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/?internal=1");
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const darkFg = await page.evaluate(() => getComputedStyle(document.body).color);
+  const create = page.locator("[data-header-create]").first();
+  await expect(create).toBeVisible();
+  const createBg = await create.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  // Assert — charcoal page, white type, emerald CTA unchanged
+  expect(darkBg).toBe("rgb(18, 18, 18)");
+  expect(darkFg).toBe("rgb(255, 255, 255)");
+  expect(createBg).toBe(lightCreateBg);
+});
 
 test("keeps a hovered 不可 cell readable in the dark theme", async ({ page, request }) => {
   // Arrange

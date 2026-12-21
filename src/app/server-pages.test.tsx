@@ -28,9 +28,9 @@ import { events } from "@/lib/db/schema";
 import { inter, notoSansJp, notoSansKr } from "@/app/fonts";
 import manifest from "@/app/manifest";
 import sitemap from "@/app/sitemap";
-import JapaneseLayout from "@/app/_pages/ja/document";
-import EnglishLayout from "@/app/_pages/en/document";
-import KoreanLayout from "@/app/_pages/ko/document";
+import JapaneseLayout, { viewport as jaViewport } from "@/app/_pages/ja/document";
+import EnglishLayout, { viewport as enViewport } from "@/app/_pages/en/document";
+import KoreanLayout, { viewport as koViewport } from "@/app/_pages/ko/document";
 import JapaneseNotFound from "@/app/_pages/ja/not-found";
 import EnglishNotFound from "@/app/_pages/en/not-found";
 import KoreanNotFound from "@/app/_pages/ko/not-found";
@@ -178,6 +178,19 @@ describe("document shell", () => {
     assert.match(ko, /lang="ko"/);
     assert.match(ko, /--font-noto-sans-kr/);
     assert.match(ko, /본문/);
+  });
+
+  it("keeps the light theme-color green and paints the dark browser chrome #121212", () => {
+    // Arrange / Act
+    const expected = [
+      { media: "(prefers-color-scheme: light)", color: "#059669" },
+      { media: "(prefers-color-scheme: dark)", color: "#121212" },
+    ];
+
+    // Assert
+    assert.deepEqual(jaViewport.themeColor, expected);
+    assert.deepEqual(enViewport.themeColor, expected);
+    assert.deepEqual(koViewport.themeColor, expected);
   });
 
   it("shows a locale 404 with a link back to that locale's home", () => {

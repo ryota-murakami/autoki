@@ -131,7 +131,7 @@ export function ResultsHeatmap({
                                 heatmapFillClass(score, maxScore, overlap!),
                                 outlined && "border-emerald-950 dark:border-emerald-100",
                               )
-                            : "border-dashed border-slate-400 text-slate-600 [background-image:repeating-linear-gradient(135deg,rgb(241_245_249)_0_6px,rgb(226_232_240)_6px_12px)] dark:border-slate-500 dark:text-slate-300 dark:[background-image:repeating-linear-gradient(135deg,rgb(15_23_42)_0_6px,rgb(30_41_59)_6px_12px)]",
+                            : "border-dashed border-slate-400 text-slate-600 [background-image:repeating-linear-gradient(135deg,rgb(241_245_249)_0_6px,rgb(226_232_240)_6px_12px)] dark:border-slate-500 dark:text-slate-300 dark:[background-image:repeating-linear-gradient(135deg,var(--color-slate-900)_0_6px,var(--color-slate-800)_6px_12px)]",
                         )}
                       >
                         <div

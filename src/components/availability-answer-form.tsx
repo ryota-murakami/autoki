@@ -277,7 +277,7 @@ export function AvailabilityAnswerForm({
         {/* Phones: one short button. Desktop: the same button, in the page. The error stays here so a failed send is on screen. */}
         <div
           data-answer-submit-bar=""
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none dark:border-slate-800 dark:bg-slate-950/95 sm:dark:bg-transparent"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)] sm:dark:bg-transparent sm:dark:shadow-none"
         >
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 sm:max-w-none sm:items-start">
             {error ? (

@@ -35,10 +35,27 @@
   :root {
     /* Native <select> popups and scrollbars follow the dark page. */
     color-scheme: dark;
-    --background: #020617;
-    --foreground: #f8fafc;
-    --card: #0f172a;
-    --muted: #94a3b8;
+    --background: #121212;
+    --foreground: #ffffff;
+    --card: #181818;
+    --muted: #b3b3b3;
+
+    /*
+     * Dark UI still names surfaces with slate utilities. Remap the tokens
+     * here so every dark:*-slate-* class loses the blue tint. Light theme
+     * keeps Tailwind's default slate values.
+     */
+    --color-slate-50: #ffffff;
+    --color-slate-100: #ffffff;
+    --color-slate-200: #e0e0e0;
+    --color-slate-300: #d9d9d9;
+    --color-slate-400: #b3b3b3;
+    --color-slate-500: #b3b3b3;
+    --color-slate-600: #3e3e3e;
+    --color-slate-700: #3e3e3e;
+    --color-slate-800: #282828;
+    --color-slate-900: #181818;
+    --color-slate-950: #121212;
   }
 
   .scheme-light-copy {
@@ -47,6 +64,39 @@
 
   .scheme-dark-copy {
     display: inline;
+  }
+
+  /* Same slate shade is a light chip fill (#e0e0e0) and body text (#fff). */
+  .dark\:text-slate-200 {
+    color: #ffffff;
+  }
+
+  /* Borders sit one step apart from the fill of the same slate shade. */
+  .dark\:border-slate-500,
+  .dark\:border-slate-600 {
+    border-color: #535353;
+  }
+
+  .dark\:border-slate-700 {
+    border-color: #3a3a3a;
+  }
+
+  .dark\:ring-slate-700 {
+    --tw-ring-color: #3a3a3a;
+  }
+
+  @media (hover: hover) {
+    .dark\:hover\:bg-slate-900:hover {
+      background-color: #1f1f1f;
+    }
+
+    .dark\:hover\:bg-slate-700:hover {
+      background-color: #333333;
+    }
+
+    .dark\:hover\:text-slate-200:hover {
+      color: #ffffff;
+    }
   }
 }
 
