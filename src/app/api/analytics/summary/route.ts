@@ -21,7 +21,7 @@ import {
  * `createTimeChanges`, `createSubmitInvalids`, `createRangeExcludes`, `maybeEnabled`, `maybeDisabled`, `maybeToggles`,
  * `confirmShareCopies`, `shareClicks`, `languageSwitches`,
  * `recreateHintViews`, `recreateHintEdits`, `recreateConfirmViews`,
- * `recreateConfirmEdits`, `recreateConfirmNew`,
+ * `recreateConfirmEdits`, `recreateConfirmNew`, `createDraftRestores`,
  * `devices`, `languages`, `countries`, and `createsByTemplate` without removing
  * existing fields. `createsByTemplate` groups human `create_event` rows by
  * `metadata.template`. A create with no template is `(none)`.

@@ -80,6 +80,7 @@ test("summary counts every analytics type, a burst, a bot, and a mobile landing"
     recreate_confirm_view: { path: "/create" },
     recreate_confirm_edit: { path: "/create" },
     recreate_confirm_new: { path: "/create" },
+    create_draft_restored: { path: "/create" },
   };
 
   // Act

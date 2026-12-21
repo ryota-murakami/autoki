@@ -259,6 +259,8 @@ export const ko = {
     prefillWith:
       "주최자 시간대는 {zone}입니다. {guest}에 있는 사람은 공유 링크를 열고 자기 현지 시간으로 답합니다.",
     templateHint: "안내의 날짜와 시간이 채워져 있습니다. 고치거나, 이대로 만들어도 됩니다.",
+    draftRestored: "작성 중이던 내용을 불러왔습니다",
+    draftStartOver: "처음부터 입력하기",
     success: {
       title: "이벤트를 만들었습니다",
       shareLabel: "공유 링크 (참가자용)",

@@ -98,6 +98,8 @@ export type DailySummary = {
   recreateConfirmEdits: number;
   /** Visitor chose to create anyway (`recreate_confirm_new`). */
   recreateConfirmNew: number;
+  /** Create form restored an unfinished draft (`create_draft_restored`). */
+  createDraftRestores: number;
   total: number;
   /**
    * Visitors whose whole day in the requested time zone was one direct
@@ -403,6 +405,8 @@ export function typeToSummaryKey(
       return "recreateConfirmEdits";
     case "recreate_confirm_new":
       return "recreateConfirmNew";
+    case "create_draft_restored":
+      return "createDraftRestores";
   }
 }
 
@@ -441,6 +445,7 @@ function emptyDaily(date: string): DailySummary {
     recreateConfirmViews: 0,
     recreateConfirmEdits: 0,
     recreateConfirmNew: 0,
+    createDraftRestores: 0,
     total: 0,
     suspectedCrawler: 0,
   };
@@ -654,8 +659,9 @@ function toBreakdown(
  * suggestion banner, or a root-404 language link). An arrival redirect is not a row.
  * `recreateHintViews` and `recreateHintEdits` count the hour-old edit notice
  * on `/create`. `recreateConfirmViews`, `recreateConfirmEdits`, and
- * `recreateConfirmNew` count the same-title confirm. A new event is still
- * `create_event`. These rows are a person, the same way a click is.
+ * `recreateConfirmNew` count the same-title confirm. `createDraftRestores`
+ * counts `create_draft_restored` when `/create` puts back an unfinished form.
+ * A new event is still `create_event`. These rows are a person, the same way a click is.
  * `answerSlotPicks`, `answerNameInputs`, and `answerSubmitInvalids` count the
  * answer-page steps before a successful `availability_submit`. They follow
  * the same bot, internal, suspected-automated, and suspected-crawler omission.
@@ -841,6 +847,7 @@ export function aggregateAnalytics(
       recreateConfirmViews: totals.recreateConfirmViews,
       recreateConfirmEdits: totals.recreateConfirmEdits,
       recreateConfirmNew: totals.recreateConfirmNew,
+      createDraftRestores: totals.createDraftRestores,
       total: totals.total,
       bots,
       internal,

@@ -26,6 +26,14 @@ import {
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
+import {
+  clearCreateDraft,
+  createDraftIsMeaningful,
+  hasExplicitCreatePrefill,
+  readCreateDraft,
+  writeCreateDraft,
+  type CreateDraftFields,
+} from "@/lib/create-draft";
 import { readCreatedEvents, rememberCreatedEvent, type CreatedEventRecord } from "@/lib/created-events";
 import {
   createSeedFromPublicEvent,
@@ -206,6 +214,9 @@ function subscribeBrowserTimezone() {
 function serverTimezoneSnapshot() {
   return "UTC";
 }
+
+/** One restore beacon per page load, including a Strict Mode remount. */
+const createDraftRestoreSeen = new Set<string>();
 
 /**
  * Event creation form: range × slots, specific days, or individual datetimes.
@@ -484,6 +495,8 @@ function CreateEventFormBody({
   const inFlightRef = useRef(false);
   // One key for this mount, including a retry after an error.
   const idempotencyKeyRef = useRef<string | null>(null);
+  // After a successful create, persist must not write the finished form back.
+  const draftPersistOffRef = useRef(false);
   const [fixedOverride, setFixedOverride] = useState<
     { date: string; startMinutes: number; endMinutes: number }[] | null
   >(
@@ -549,6 +562,9 @@ function CreateEventFormBody({
     defaultTimeEndMinutes(timeStartMinutes, slotDuration);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // False until the mount effect has decided whether a draft should fill the form.
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   const candidateDays = useMemo(() => {
     if (dateMode !== "specific") return [];
@@ -722,6 +738,9 @@ function CreateEventFormBody({
         id: result.id,
         title: typeof body.title === "string" ? body.title : "",
       });
+      // The event exists. A later /create visit should start blank.
+      draftPersistOffRef.current = true;
+      clearCreateDraft();
       if (result.organizerKey) rememberOrganizerKey(result.id, result.organizerKey);
       // The API returns an unprefixed path. `/create` stays on `/e/.../created`.
       router.replace(createdRedirectFromPage(result.createdPath, pagePath, currentSearch));
@@ -1023,6 +1042,170 @@ function CreateEventFormBody({
     { id: "datetimes", label: t.create.form.dateModeDatetimes },
   ];
 
+  const currentDraftFields = (): CreateDraftFields => ({
+    title,
+    intent,
+    dateMode,
+    rangeStart,
+    rangeEnd,
+    excludedDays,
+    specificDays,
+    specificDatetimes,
+    newDate,
+    newTimeMinutes,
+    timeStartMinutes,
+    timeEndMinutes,
+    slotDurationMinutes: slotDuration,
+    timezone,
+    timezoneForcedOpen,
+    allowMaybe,
+    fixedBlocks: fixedBlocks.map((block) => ({
+      date: block.date,
+      startMinutes: block.startMinutes,
+      endMinutes: block.endMinutes,
+    })),
+  });
+
+  const blankDraftFields = (): CreateDraftFields => {
+    // Match the values this visit opened with, including a template or `?from=` copy.
+    const seed = copiedSeed;
+    const seedIntent = seed?.dateMode === "fixed" ? "fixed" : "schedule";
+    const seedDateMode =
+      seed && seed.dateMode !== "fixed" ? seed.dateMode : (template?.dateMode ?? "range");
+    const seedSlot = seed?.slotDurationMinutes ?? template?.slotDurationMinutes ?? 60;
+    const seedStart = seed?.timeStartMinutes ?? template?.timeStartMinutes ?? 9 * 60;
+    const seedEnd =
+      seed?.timeEndMinutes ??
+      template?.timeEndMinutes ??
+      defaultTimeEndMinutes(seedStart, seedSlot);
+    return {
+      title: seed?.title ?? prefill.title ?? template?.formTitle ?? "",
+      intent: seedIntent,
+      dateMode: seedDateMode,
+      rangeStart: seed?.rangeStart ?? rangeAnchor,
+      rangeEnd: seed?.rangeEnd ?? addCalendarDays(rangeAnchor, 6),
+      excludedDays: seed?.excludedDays ?? [],
+      specificDays: seed ? seed.specificDays : (template?.specificDays ?? []),
+      specificDatetimes: seed?.specificDatetimes ?? [],
+      newDate: rangeAnchor,
+      newTimeMinutes: 10 * 60,
+      timeStartMinutes: seedStart,
+      timeEndMinutes: seedEnd,
+      slotDurationMinutes: seedSlot,
+      timezone: seed?.organizerTimezone ?? suggestedZone,
+      timezoneForcedOpen: false,
+      allowMaybe: seed ? seed.allowMaybe !== false : true,
+      fixedBlocks:
+        seed?.dateMode === "fixed" && seed.fixedBlocks.length > 0
+          ? seed.fixedBlocks
+          : defaultFixedBlocks,
+    };
+  };
+
+  const applyDraftFields = (draft: CreateDraftFields) => {
+    setTitleOverride(draft.title);
+    setIntent(draft.intent);
+    setDateModeOverride(draft.dateMode === "fixed" ? null : draft.dateMode);
+    setRangeStartOverride(draft.rangeStart);
+    setRangeEndOverride(draft.rangeEnd);
+    setExcludedDays(draft.excludedDays);
+    setSpecificDaysOverride(draft.specificDays);
+    setSpecificDatetimes(draft.specificDatetimes);
+    setNewDateOverride(draft.newDate);
+    setNewTimeMinutes(draft.newTimeMinutes);
+    setTimeStartOverride(draft.timeStartMinutes);
+    setTimeEndOverride(draft.timeEndMinutes);
+    setSlotDurationOverride(draft.slotDurationMinutes);
+    setTimezoneOverride(draft.timezone);
+    setTimezoneForcedOpen(draft.timezoneForcedOpen);
+    setAllowMaybe(draft.allowMaybe);
+    setFixedOverride(draft.fixedBlocks);
+  };
+
+  const resetDraftForm = () => {
+    setTitleOverride(null);
+    setIntent("schedule");
+    setDateModeOverride(null);
+    setRangeStartOverride(null);
+    setRangeEndOverride(null);
+    setExcludedDays([]);
+    setSpecificDaysOverride(null);
+    setSpecificDatetimes([]);
+    setNewDateOverride(null);
+    setNewTimeMinutes(10 * 60);
+    setTimeStartOverride(null);
+    setTimeEndOverride(null);
+    setSlotDurationOverride(null);
+    setTimezoneOverride(copiedSeed?.organizerTimezone ?? null);
+    setTimezoneForcedOpen(false);
+    setAllowMaybe(copiedSeed?.allowMaybe !== false);
+    setFixedOverride(
+      copiedSeed?.dateMode === "fixed" && copiedSeed.fixedBlocks.length > 0
+        ? copiedSeed.fixedBlocks
+        : null,
+    );
+    setError(null);
+    setDraftRestored(false);
+  };
+
+  useLayoutEffect(() => {
+    // The edit form is a saved event, not an unfinished create.
+    if (edit) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- edit skips storage; mark ready after mount
+      setDraftReady(true);
+      return;
+    }
+    // URL values from parseCreatePrefill win. A copied `?from=` seed is the same visit.
+    if (!hasExplicitCreatePrefill(prefill) && !copiedSeed) {
+      const draft = readCreateDraft();
+      if (draft) {
+        applyDraftFields(draft);
+        setDraftRestored(true);
+        const path = typeof window === "undefined" ? "/create" : window.location.pathname;
+        if (!createDraftRestoreSeen.has(path)) {
+          createDraftRestoreSeen.add(path);
+          trackClientEvent("create_draft_restored");
+        }
+      }
+    }
+    setDraftReady(true);
+    // Restore once on mount. Later field edits are the persist effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only restore
+  }, []);
+
+  useEffect(() => {
+    if (edit || !draftReady || draftPersistOffRef.current) return;
+    const fields = currentDraftFields();
+    const blank = blankDraftFields();
+    // An untouched template or `?from=` visit must not wipe a draft from a plain /create visit.
+    if ((hasExplicitCreatePrefill(prefill) || copiedSeed) && !createDraftIsMeaningful(fields, blank)) {
+      return;
+    }
+    writeCreateDraft(fields, blank);
+    // Persist the fields the visitor can change. draftReady waits for restore.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- field list is the form
+  }, [
+    allowMaybe,
+    dateMode,
+    draftReady,
+    edit,
+    excludedDays,
+    fixedBlocks,
+    intent,
+    newDate,
+    newTimeMinutes,
+    rangeEnd,
+    rangeStart,
+    slotDuration,
+    specificDatetimes,
+    specificDays,
+    timeEndMinutes,
+    timeStartMinutes,
+    timezone,
+    timezoneForcedOpen,
+    title,
+  ]);
+
   const createGuide = intent === "fixed" ? t.guide.createFixed : t.guide.create;
   // "Dates are already filled in" is wrong when the organizer cleared every day.
   const guideSteps: [string, string, string] =
@@ -1098,6 +1281,31 @@ function CreateEventFormBody({
       />
     )}
     {edit ? null : <PageGuide title={createGuide.title} steps={guideSteps} />}
+    {draftRestored ? (
+      <section
+        data-create-draft-restored=""
+        aria-labelledby="create-draft-restored-text"
+        className="mb-4 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 sm:px-4 sm:py-3 dark:border-slate-800 dark:bg-slate-950"
+      >
+        <p
+          id="create-draft-restored-text"
+          className="text-sm leading-6 text-slate-600 dark:text-slate-300"
+        >
+          {t.create.draftRestored}
+        </p>
+        <button
+          type="button"
+          data-create-draft-start-over=""
+          onClick={() => {
+            clearCreateDraft();
+            resetDraftForm();
+          }}
+          className="mt-1 text-sm font-medium text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+        >
+          {t.create.draftStartOver}
+        </button>
+      </section>
+    ) : null}
     <Card>
       <CardHeader>
         <CardTitle>{edit ? t.create.edit.title : t.create.title}</CardTitle>

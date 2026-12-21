@@ -59,6 +59,11 @@ export const ANALYTICS_TYPES = [
   "recreate_confirm_edit",
   /** The visitor chose to create a new event after that confirm. */
   "recreate_confirm_new",
+  /**
+   * `/create` put back an unfinished form from this browser.
+   * Once per restore. The title and the other field values are not sent.
+   */
+  "create_draft_restored",
 ] as const;
 
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number];

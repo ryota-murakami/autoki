@@ -1138,6 +1138,42 @@ describe("aggregateAnalytics", () => {
     assert.equal(summary.daily[0]?.recreateConfirmNew, 1);
   });
 
+  it("counts a create-form draft restore and keeps that visitor out of suspectedCrawler", () => {
+    // Arrange — a restore is a person returning to an unfinished form
+    const rows = [
+      {
+        type: "page_view",
+        createdAt: "2026-12-21T03:00:00.000Z",
+        visitorId: "visitor-draftrestor1",
+        path: "/create",
+        language: "zh",
+        uaClass: "desktop",
+        country: "US",
+        referrerHost: null,
+        internal: 0,
+      },
+      {
+        type: "create_draft_restored",
+        createdAt: "2026-12-21T03:00:01.000Z",
+        visitorId: "visitor-draftrestor1",
+        path: "/create",
+        internal: 0,
+      },
+    ];
+
+    // Act
+    const summary = aggregateAnalytics(rows, "UTC");
+
+    // Assert
+    assert.equal(isAnalyticsType("create_draft_restored"), true);
+    assert.equal(typeToSummaryKey("create_draft_restored"), "createDraftRestores");
+    assert.equal(summary.totals.createDraftRestores, 1);
+    assert.equal(summary.totals.pageViews, 1);
+    assert.equal(summary.totals.uniqueVisitors, 1);
+    assert.equal(summary.totals.suspectedCrawler, 0);
+    assert.equal(summary.daily[0]?.createDraftRestores, 1);
+  });
+
   it("counts answer steps in the daily summary and leaves bot and internal rows out", () => {
     // Arrange — one person reaches each step; a bot and an internal browser do the same
     const rows = [

@@ -196,6 +196,10 @@ export type Messages = {
     prefill: string;
     prefillWith: string;
     templateHint: string;
+    /** Shown after a saved unfinished form is put back on `/create`. */
+    draftRestored: string;
+    /** Clears the restored draft and returns the blank create form. */
+    draftStartOver: string;
     success: {
       title: string;
       shareLabel: string;
@@ -699,6 +703,8 @@ export const ja: Messages = {
     prefillWith:
       "{zone} を主催者のタイムゾーンに設定しました。{guest} の参加者は、共有リンクを開いて自分の現地時間で回答できます。",
     templateHint: "使い方ページの候補日と時間を入れています。日付も時間も、このまま変えてから作れます。",
+    draftRestored: "入力途中の内容を復元しました",
+    draftStartOver: "最初から入力する",
     success: {
       title: "イベントを作成しました",
       shareLabel: "共有リンク（参加者用）",
@@ -1200,6 +1206,8 @@ export const en = {
       "Organizer timezone set to {zone}. People in {guest} open the share link and answer in their own local time.",
     templateHint:
       "Dates and hours from the guide are filled in. Change anything, or create the event as it is.",
+    draftRestored: "Restored what you had already filled in",
+    draftStartOver: "Start over",
     success: {
       title: "Event created",
       shareLabel: "Share link (for invitees)",
