@@ -170,6 +170,7 @@ describe("source event prefill", () => {
 
     // Assert — schedule wording stays off the attendance form
     assert.match(html, /送信すると、この日時で出欠を聞きます/);
+    assert.equal(html.includes("data-create-candidate-ready"), false);
     assert.equal(html.includes("送信すると、この候補が作られます"), false);
     assert.match(html, /data-fixed-fields=""/);
     assert.match(html, /sm:grid-cols-3/);
@@ -181,6 +182,8 @@ describe("source event prefill", () => {
 
     // Assert — the first step is the title, and the dates are already a range
     assert.match(html, /イベント名を入れる。候補日はすでに入っています/);
+    assert.match(html, /data-create-candidate-ready=""/);
+    assert.match(html, /候補日は .+ です。名前を入れたら、そのまま作成できます。/);
     assert.match(html, /data-create-date-hint=""/);
     assert.match(html, /が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。/);
     assert.match(html, /この期間は選ばれています。変えるときだけ、開始日の次に終了日をタップします。/);

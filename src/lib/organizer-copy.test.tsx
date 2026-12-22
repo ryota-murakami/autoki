@@ -118,6 +118,7 @@ describe("organizer copy link", () => {
 
     // Assert — editing keeps the share link. A new event is not offered here.
     assert.equal(html.includes("この予定をもとに新しく作る"), false);
+    assert.equal(html.includes("data-create-candidate-ready"), false);
     assert.match(html, /結果ページへ戻る/);
     assert.match(html, /\/e\/evtPublic1\/results\?key=/);
     assert.equal(html.includes("data-cta-placement=\"organizer_copy\""), false);

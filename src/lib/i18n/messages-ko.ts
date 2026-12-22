@@ -174,6 +174,8 @@ export const ko = {
     form: {
       titleLabel: "이벤트 이름",
       titlePlaceholder: "예: 주간 프로젝트 회의",
+      candidateReadyHint:
+        "후보 날짜 {period}이 이미 들어가 있습니다. 이벤트 이름을 넣으면 바로 만들 수 있습니다.",
       timezoneLabel: "시간대",
       timezoneSummary: "시간은 {zone} 기준입니다",
       timezoneChange: "변경",

@@ -58,6 +58,59 @@ export function formatLocalizedDate(
 }
 
 /**
+ * Calendar day without a weekday, for a short create-form hint.
+ *
+ * {@link formatCreateCandidatePeriod} calls this. JA is `12月23日`; KO is
+ * `12월 23일`; EN is `Dec 23`.
+ *
+ * @param date - `Date` or `yyyy-MM-dd` string (parsed as a calendar day).
+ * @param locale - Autoki UI locale.
+ * @returns Localized day with no weekday.
+ * @example
+ * ```ts
+ * formatLocalizedDay("2026-12-23", "ja"); // "12月23日"
+ * ```
+ */
+export function formatLocalizedDay(date: Date | string, locale: Locale): string {
+  const value = toCalendarDate(date);
+  if (locale === "ja") {
+    return format(value, "M月d日", { locale: ja });
+  }
+  if (locale === "ko") {
+    return format(value, "M월 d일", { locale: ko });
+  }
+  return format(value, "MMM d", { locale: enUS });
+}
+
+/**
+ * Start–end label for the days already on the create form.
+ *
+ * The title hint calls this. One day stays a single date. Japanese joins
+ * with `〜`; English and Korean join with `–`.
+ *
+ * @param start - First candidate day, `yyyy-MM-dd`.
+ * @param end - Last candidate day, `yyyy-MM-dd`.
+ * @param locale - Autoki UI locale.
+ * @returns Localized period, or one day when both ends match.
+ * @example
+ * ```ts
+ * formatCreateCandidatePeriod("2026-12-23", "2026-12-29", "ja");
+ * ```
+ */
+export function formatCreateCandidatePeriod(
+  start: string,
+  end: string,
+  locale: Locale,
+): string {
+  const startLabel = formatLocalizedDay(start, locale);
+  // One remaining day is not a range.
+  if (start === end) return startLabel;
+  const endLabel = formatLocalizedDay(end, locale);
+  if (locale === "ja") return `${startLabel}〜${endLabel}`;
+  return `${startLabel}–${endLabel}`;
+}
+
+/**
  * Day + clock label in the active UI language.
  *
  * @param date - Instant already in the desired wall-clock zone.

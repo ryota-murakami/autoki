@@ -21,8 +21,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildCandidatePreview } from "@/lib/candidate-preview";
 import {
+  createCandidateDaySpan,
   datesCoveredByStickyBar,
   datetimesForSubmit,
+  filledCreateCandidateDays,
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
@@ -63,7 +65,7 @@ import {
   recreateMatchByTitle,
   rememberOrganizerKey,
 } from "@/lib/recreate-hint";
-import { formatLocalizedDate } from "@/lib/dates";
+import { formatCreateCandidatePeriod, formatLocalizedDate } from "@/lib/dates";
 import {
   MAX_FIXED_BLOCKS,
   readFixedBlocks,
@@ -401,10 +403,13 @@ function CreateEventFormBody({
   const didFocusTitle = useRef(false);
   const submitAnchorRef = useRef<HTMLDivElement>(null);
   const datesSectionRef = useRef<HTMLDivElement>(null);
+  const candidateHintRef = useRef<HTMLParagraphElement>(null);
   // False until the in-flow button leaves the viewport. The bar then keeps Create on screen.
   const [submitOffscreen, setSubmitOffscreen] = useState(false);
   // True while the day chips or calendar sit in the bar's strip, so the bar does not cover them.
   const [datesUnderBar, setDatesUnderBar] = useState(false);
+  // True while the title hint sits in the bar's strip, so the first phone screen can read it.
+  const [hintUnderBar, setHintUnderBar] = useState(false);
   // Bumped on every dates_required reject so a second submit scrolls again.
   const [datesErrorNonce, setDatesErrorNonce] = useState(0);
 
@@ -1214,6 +1219,56 @@ function CreateEventFormBody({
       : createGuide.steps;
   const titleMissing = error === t.create.errors.titleRequired;
   const datesMissing = error === t.create.errors.datesRequired;
+  // Edit, attendance, and an empty day list would make "already filled" a lie.
+  const candidateHintSpan =
+    edit || intent === "fixed"
+      ? null
+      : createCandidateDaySpan(
+          filledCreateCandidateDays({
+            intent,
+            dateMode,
+            rangeStart,
+            rangeEnd,
+            excludedDays,
+            specificDays,
+            specificDatetimes,
+            newDate,
+            newTimeMinutes,
+          }),
+        );
+  const candidateHint = candidateHintSpan
+    ? fmt(t.create.form.candidateReadyHint, {
+        period: formatCreateCandidatePeriod(
+          candidateHintSpan.start,
+          candidateHintSpan.end,
+          locale,
+        ),
+      })
+    : null;
+  useLayoutEffect(() => {
+    const measure = () => {
+      const hint = candidateHintRef.current;
+      // The reserved 132px strip is taller than the bar. The hint uses the real bar so 390 still shows Create.
+      setHintUnderBar(
+        hint
+          ? datesCoveredByStickyBar(hint.getBoundingClientRect(), window.innerHeight, error ? 100 : 72)
+          : false,
+      );
+    };
+    measure();
+    window.addEventListener("scroll", measure, true);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure, true);
+      window.removeEventListener("resize", measure);
+    };
+  }, [candidateHint, error]);
+  const titleDescribedBy = [
+    titleMissing ? "create-title-error" : null,
+    candidateHint ? "create-candidate-ready" : null,
+  ]
+    .filter((id): id is string => id != null)
+    .join(" ");
   const datesDescribedBy = datesMissing ? "create-dates-error" : undefined;
   const datesError = datesMissing ? (
     <p
@@ -1318,7 +1373,7 @@ function CreateEventFormBody({
           className={`flex flex-col gap-6 ${
             edit && !datesUnderBar
               ? "pb-24 sm:pb-0"
-              : !edit && submitOffscreen && !datesUnderBar
+              : !edit && submitOffscreen && !datesUnderBar && !hintUnderBar
                 ? "pb-28"
                 : ""
           }`}
@@ -1386,7 +1441,7 @@ function CreateEventFormBody({
             ))}
           </div>
           </fieldset>
-          <div className="space-y-2 pt-2">
+          <div className={candidateHint ? "-mt-2 space-y-1.5" : "space-y-2 pt-2"}>
             <Label htmlFor="title">{t.create.form.titleLabel}</Label>
             <Input
               ref={titleInputRef}
@@ -1400,9 +1455,19 @@ function CreateEventFormBody({
               }}
               placeholder={t.create.form.titlePlaceholder}
               aria-invalid={titleMissing || undefined}
-              aria-describedby={titleMissing ? "create-title-error" : undefined}
+              aria-describedby={titleDescribedBy || undefined}
               className={titleMissing ? "scroll-mt-24 border-red-400 ring-2 ring-red-200" : "scroll-mt-24"}
             />
+            {candidateHint ? (
+              <p
+                ref={candidateHintRef}
+                id="create-candidate-ready"
+                data-create-candidate-ready=""
+                className="text-sm leading-6 text-slate-700 dark:text-slate-200"
+              >
+                {candidateHint}
+              </p>
+            ) : null}
             {titleMissing ? (
               <p id="create-title-error" className="text-sm text-red-700 dark:text-red-300">
                 {t.create.errors.titleRequired}
@@ -2108,7 +2173,7 @@ function CreateEventFormBody({
           </Button>
         </div>
       </div>
-    ) : submitOffscreen && !datesUnderBar ? (
+    ) : submitOffscreen && !datesUnderBar && !hintUnderBar ? (
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   CREATE_STICKY_BAR_PX,
+  createCandidateDaySpan,
   datesCoveredByStickyBar,
   datetimesForSubmit,
+  filledCreateCandidateDays,
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { readEventDraft } from "@/lib/event-draft";
@@ -102,6 +104,165 @@ describe("create dates", () => {
     assert.deepEqual(datetimesForSubmit([], "2026-11-29", 10 * 60 + 15), []);
     assert.deepEqual(datetimesForSubmit([], "2026-11-29", Number.NaN), []);
     assert.deepEqual(datetimesForSubmit([], "2026-11-29", -1), []);
+  });
+
+  it("lists the filled candidate days the title hint should name", () => {
+    // Arrange
+    const range = filledCreateCandidateDays({
+      intent: "schedule",
+      dateMode: "range",
+      rangeStart: "2026-12-23",
+      rangeEnd: "2026-12-25",
+      excludedDays: ["2026-12-23"],
+      specificDays: [],
+      specificDatetimes: [],
+      newDate: "2026-12-23",
+      newTimeMinutes: 600,
+    });
+    const oneDay = filledCreateCandidateDays({
+      intent: "schedule",
+      dateMode: "range",
+      rangeStart: "2026-12-23",
+      rangeEnd: "",
+      excludedDays: [],
+      specificDays: [],
+      specificDatetimes: [],
+      newDate: "2026-12-23",
+      newTimeMinutes: 600,
+    });
+    const specific = filledCreateCandidateDays({
+      intent: "schedule",
+      dateMode: "specific",
+      rangeStart: "2026-12-23",
+      rangeEnd: "2026-12-29",
+      excludedDays: [],
+      specificDays: ["2026-12-29", "2026-12-23", "2026-12-23", "not-a-day"],
+      specificDatetimes: [],
+      newDate: "2026-12-23",
+      newTimeMinutes: 600,
+    });
+    const datetimes = filledCreateCandidateDays({
+      intent: "schedule",
+      dateMode: "datetimes",
+      rangeStart: "2026-12-23",
+      rangeEnd: "2026-12-29",
+      excludedDays: [],
+      specificDays: [],
+      specificDatetimes: ["2026-12-29T10:00", "2026-12-23T11:00", "2026-12-23T15:00"],
+      newDate: "2026-12-30",
+      newTimeMinutes: 600,
+    });
+    const composer = filledCreateCandidateDays({
+      intent: "schedule",
+      dateMode: "datetimes",
+      rangeStart: "2026-12-23",
+      rangeEnd: "2026-12-29",
+      excludedDays: [],
+      specificDays: [],
+      specificDatetimes: [],
+      newDate: "2026-12-24",
+      newTimeMinutes: 600,
+    });
+
+    // Assert — excluded ends move the span, and empty lists stay empty
+    assert.deepEqual(range, ["2026-12-24", "2026-12-25"]);
+    assert.deepEqual(oneDay, ["2026-12-23"]);
+    assert.deepEqual(specific, ["2026-12-23", "2026-12-29"]);
+    assert.deepEqual(datetimes, ["2026-12-23", "2026-12-29"]);
+    assert.deepEqual(composer, ["2026-12-24"]);
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "fixed",
+        dateMode: "range",
+        rangeStart: "2026-12-23",
+        rangeEnd: "2026-12-29",
+        excludedDays: [],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "2026-12-23",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "schedule",
+        dateMode: "fixed",
+        rangeStart: "2026-12-23",
+        rangeEnd: "2026-12-29",
+        excludedDays: [],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "2026-12-23",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "schedule",
+        dateMode: "range",
+        rangeStart: "",
+        rangeEnd: "2026-12-29",
+        excludedDays: [],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "2026-12-23",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "schedule",
+        dateMode: "range",
+        rangeStart: "2026-12-23",
+        rangeEnd: "2026-12-23",
+        excludedDays: ["2026-12-23"],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "2026-12-23",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "schedule",
+        dateMode: "specific",
+        rangeStart: "2026-12-23",
+        rangeEnd: "2026-12-29",
+        excludedDays: [],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "2026-12-23",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      filledCreateCandidateDays({
+        intent: "schedule",
+        dateMode: "datetimes",
+        rangeStart: "2026-12-23",
+        rangeEnd: "2026-12-29",
+        excludedDays: [],
+        specificDays: [],
+        specificDatetimes: [],
+        newDate: "",
+        newTimeMinutes: 600,
+      }),
+      [],
+    );
+  });
+
+  it("returns the first and last filled candidate day", () => {
+    // Arrange / Act / Assert
+    assert.deepEqual(createCandidateDaySpan(["2026-12-29", "2026-12-23"]), {
+      start: "2026-12-23",
+      end: "2026-12-29",
+    });
+    assert.equal(createCandidateDaySpan([]), null);
   });
 
   it("hides the create bar when it would cover the day chips", () => {

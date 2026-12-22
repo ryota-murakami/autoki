@@ -1,4 +1,5 @@
-import { buildSlotKey, isCalendarDay } from "@/lib/slots";
+import { daysInsideRange, listRangeDays } from "@/lib/range-excludes";
+import { buildSlotKey, isCalendarDay, type DateMode } from "@/lib/slots";
 
 /**
  * Pixels the fixed create bar occupies, including its error line.
@@ -71,6 +72,98 @@ export function datetimesForSubmit(
   // The composer only offers half hours. Anything else is not a candidate.
   if (minute !== 0 && minute !== 30) return [];
   return [buildSlotKey(date, hour, minute)];
+}
+
+/**
+ * Days the create form would save as candidates right now.
+ *
+ * The title hint calls this so the sentence names the same days as submit.
+ * Attendance (`intent: "fixed"`) returns none: that mode is a decided time,
+ * not a candidate list. A reversed range, an empty specific-day list, and a
+ * datetime field that is not a real half hour also return none.
+ *
+ * @param fields - Live create-form values.
+ * @returns Unique candidate days in calendar order. Empty when nothing is filled.
+ * @example
+ * ```ts
+ * filledCreateCandidateDays({
+ *   intent: "schedule",
+ *   dateMode: "range",
+ *   rangeStart: "2026-12-23",
+ *   rangeEnd: "2026-12-29",
+ *   excludedDays: [],
+ *   specificDays: [],
+ *   specificDatetimes: [],
+ *   newDate: "2026-12-23",
+ *   newTimeMinutes: 600,
+ * });
+ * ```
+ */
+export function filledCreateCandidateDays(fields: {
+  intent: "schedule" | "fixed";
+  dateMode: DateMode;
+  rangeStart: string;
+  rangeEnd: string;
+  excludedDays: readonly string[];
+  specificDays: readonly string[];
+  specificDatetimes: readonly string[];
+  newDate: string;
+  newTimeMinutes: number;
+}): string[] {
+  // A decided attendance time is not a candidate-day poll.
+  if (fields.intent === "fixed") return [];
+  if (fields.dateMode === "range") {
+    const range = normalizeCreateRange(fields.rangeStart, fields.rangeEnd);
+    if (!range) return [];
+    const excluded = new Set(daysInsideRange(fields.excludedDays, range.start, range.end));
+    return listRangeDays(range.start, range.end).filter((day) => !excluded.has(day));
+  }
+  if (fields.dateMode === "specific") {
+    const days: string[] = [];
+    for (const day of fields.specificDays) {
+      if (!isCalendarDay(day) || days.includes(day)) continue;
+      days.push(day);
+    }
+    return days.sort();
+  }
+  if (fields.dateMode === "datetimes") {
+    const days: string[] = [];
+    for (const key of datetimesForSubmit(
+      fields.specificDatetimes,
+      fields.newDate,
+      fields.newTimeMinutes,
+    )) {
+      const day = key.slice(0, 10);
+      // Two times on one day are still one candidate day.
+      if (days.includes(day)) continue;
+      days.push(day);
+    }
+    return days.sort();
+  }
+  // Attendance uses dateMode "fixed". Intent already returned; this is the same empty list.
+  const noDays: string[] = [];
+  return noDays;
+}
+
+/**
+ * First and last of the days already filled on the create form.
+ *
+ * The title hint calls this after {@link filledCreateCandidateDays}. No days
+ * means the hint must stay hidden.
+ *
+ * @param days - Candidate days, any order.
+ * @returns Inclusive span, or null when the list is empty.
+ * @example
+ * ```ts
+ * createCandidateDaySpan(["2026-12-29", "2026-12-23"]);
+ * ```
+ */
+export function createCandidateDaySpan(
+  days: readonly string[],
+): { start: string; end: string } | null {
+  if (days.length === 0) return null;
+  const sorted = [...days].sort();
+  return { start: sorted[0], end: sorted[sorted.length - 1] };
 }
 
 /**

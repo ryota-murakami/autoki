@@ -103,6 +103,11 @@ export type Messages = {
     form: {
       titleLabel: string;
       titlePlaceholder: string;
+      /**
+       * Under the title on a new schedule form. `{period}` is the filled
+       * candidate span, already localized.
+       */
+      candidateReadyHint: string;
       timezoneLabel: string;
       timezoneSummary: string;
       timezoneChange: string;
@@ -616,6 +621,8 @@ export const ja: Messages = {
     form: {
       titleLabel: "イベント名",
       titlePlaceholder: "例: プロジェクト定例ミーティング",
+      candidateReadyHint:
+        "候補日は {period} です。名前を入れたら、そのまま作成できます。",
       timezoneLabel: "タイムゾーン",
       timezoneSummary: "時刻は{zone}（あなたのタイムゾーン）です",
       timezoneChange: "変更する",
@@ -1118,6 +1125,8 @@ export const en = {
     form: {
       titleLabel: "Event title",
       titlePlaceholder: "e.g. Weekly project sync",
+      candidateReadyHint:
+        "Candidate dates {period} are set. Enter a title to create.",
       timezoneLabel: "Time zone",
       timezoneSummary: "Times use {zone}, your time zone",
       timezoneChange: "Change",
@@ -1199,7 +1208,7 @@ export const en = {
       hideAnswersCancel: "Cancel",
     },
     quickStart: "Start from a use case",
-    quickStartHint: "Choosing one fills in dates and hours on the find-a-time form.",
+    quickStartHint: "Choosing one fills in dates and hours.",
     quickStartHintFixed: "Choosing one fills in the date and hours for attendance.",
     prefill: "Organizer timezone set to {zone}.",
     prefillWith:
