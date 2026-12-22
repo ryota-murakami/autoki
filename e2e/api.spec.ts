@@ -5,8 +5,8 @@ const FUTURE = {
   title: "[test] API",
   organizerTimezone: "Asia/Tokyo",
   dateMode: "range" as const,
-  rangeStart: "2026-12-20",
-  rangeEnd: "2026-12-21",
+  rangeStart: "2026-12-28",
+  rangeEnd: "2026-12-29",
   timeStartMinutes: 10 * 60,
   timeEndMinutes: 12 * 60,
   slotDurationMinutes: 60,
@@ -188,7 +188,7 @@ test("edits a title, adds a slot, and rejects maybe when the switch is off", asy
   const added = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
     post(
-      { key: event.organizerKey, action: "add", slotKeys: ["2026-12-22T10:00"] },
+      { key: event.organizerKey, action: "add", slotKeys: ["2026-12-30T10:00"] },
       "203.0.113.19",
     ),
   );

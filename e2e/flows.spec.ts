@@ -367,8 +367,8 @@ test("asks before a time change hides answers, then the yes returns when the hou
       {
         title: "[test] 回答のあとに時間をずらす",
         dateMode: "range",
-        rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-20",
+        rangeStart: "2026-12-28",
+        rangeEnd: "2026-12-28",
         timeStartMinutes: 17 * 60,
         timeEndMinutes: 18 * 60,
         slotDurationMinutes: 60,
@@ -378,7 +378,7 @@ test("asks before a time change hides answers, then the yes returns when the hou
     ),
   );
   const event = (await created.json()) as { id: string; organizerKey: string };
-  const yesKey = "2026-12-20T17:00";
+  const yesKey = "2026-12-28T17:00";
   const answered = await request.post(
     `/api/events/${event.id}/availability?internal=1`,
     post(

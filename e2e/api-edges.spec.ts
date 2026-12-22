@@ -5,8 +5,8 @@ const FUTURE = {
   title: "[test] API edges",
   organizerTimezone: "Asia/Tokyo",
   dateMode: "range" as const,
-  rangeStart: "2026-12-20",
-  rangeEnd: "2026-12-21",
+  rangeStart: "2026-12-28",
+  rangeEnd: "2026-12-29",
   timeStartMinutes: 10 * 60,
   timeEndMinutes: 12 * 60,
   slotDurationMinutes: 60,
@@ -41,11 +41,11 @@ test("slot edits reject a bad key, a fixed event, and the last candidate", async
   // Act
   const missingKey = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
-    post({ action: "add", slotKeys: ["2026-12-22T10:00"] }, "203.0.113.41"),
+    post({ action: "add", slotKeys: ["2026-12-30T10:00"] }, "203.0.113.41"),
   );
   const wrongKey = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
-    post({ key: "not-the-key", action: "add", slotKeys: ["2026-12-22T10:00"] }, "203.0.113.41"),
+    post({ key: "not-the-key", action: "add", slotKeys: ["2026-12-30T10:00"] }, "203.0.113.41"),
   );
   const badAction = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
@@ -164,8 +164,8 @@ test("edit keeps stored answers when the hours change and still checks the organ
         title: "[test] 回答を残して時間をずらす",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "range",
-        rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-20",
+        rangeStart: "2026-12-28",
+        rangeEnd: "2026-12-28",
         timeStartMinutes: 17 * 60,
         timeEndMinutes: 18 * 60,
         slotDurationMinutes: 60,
@@ -175,7 +175,7 @@ test("edit keeps stored answers when the hours change and still checks the organ
   );
   expect(created.status()).toBe(200);
   const event = (await created.json()) as { id: string; organizerKey: string };
-  const yesKey = "2026-12-20T17:00";
+  const yesKey = "2026-12-28T17:00";
   const answered = await request.post(
     `/api/events/${event.id}/availability?internal=1`,
     post(
@@ -195,8 +195,8 @@ test("edit keeps stored answers when the hours change and still checks the organ
         title: "[test] 回答を残して時間をずらす",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "range",
-        rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-20",
+        rangeStart: "2026-12-28",
+        rangeEnd: "2026-12-28",
         timeStartMinutes: 18 * 60,
         timeEndMinutes: 19 * 60,
         slotDurationMinutes: 60,
@@ -212,8 +212,8 @@ test("edit keeps stored answers when the hours change and still checks the organ
         title: "[test] 回答を残して時間をずらす",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "range",
-        rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-21",
+        rangeStart: "2026-12-28",
+        rangeEnd: "2026-12-29",
         timeStartMinutes: 18 * 60,
         timeEndMinutes: 19 * 60,
         slotDurationMinutes: 60,
@@ -233,8 +233,8 @@ test("edit keeps stored answers when the hours change and still checks the organ
         title: "[test] 回答を残して時間をずらす",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "range",
-        rangeStart: "2026-12-20",
-        rangeEnd: "2026-12-20",
+        rangeStart: "2026-12-28",
+        rangeEnd: "2026-12-28",
         timeStartMinutes: 17 * 60,
         timeEndMinutes: 18 * 60,
         slotDurationMinutes: 60,
@@ -252,11 +252,11 @@ test("edit keeps stored answers when the hours change and still checks the organ
   const hidden = (await loaded.json()) as { displayName: string; answers: Record<string, string> };
   expect(hidden.displayName).toBe("田中");
   expect(hidden.answers[yesKey]).toBeUndefined();
-  expect(hidden.answers["2026-12-20T18:00"]).toBe("unanswered");
+  expect(hidden.answers["2026-12-28T18:00"]).toBe("unanswered");
   const shiftedGrid = (await grid.json()) as { slotKeys: string[] };
   expect(shiftedGrid.slotKeys).not.toContain(yesKey);
-  expect(shiftedGrid.slotKeys).toContain("2026-12-20T18:00");
-  expect(shiftedGrid.slotKeys).toContain("2026-12-21T18:00");
+  expect(shiftedGrid.slotKeys).toContain("2026-12-28T18:00");
+  expect(shiftedGrid.slotKeys).toContain("2026-12-29T18:00");
   expect(restored.status()).toBe(200);
   const restoredGrid = (await back.json()) as { slotKeys: string[] };
   expect(restoredGrid.slotKeys).toContain(yesKey);
