@@ -13,7 +13,8 @@ import type {
  * Competitor sentences are limited to pages fetched in October 2026
  * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit), plus
  * LettuceMeet’s homepage and how-it-works page fetched in December 2026,
- * and the Tonton shutdown notice fetched in December 2026.
+ * the Tonton shutdown notice fetched in December 2026, and the LINE
+ * 「日程調整」・「LINEスケジュール」 help fetched in December 2026.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -46,6 +47,7 @@ const LETTUCE = "https://lettucemeet.com/";
 const LETTUCE_HOW = "https://lettucemeet.com/how-it-works";
 const TONTON = "https://tonton.amaneku.com/";
 const NEXTONTON = "https://nextonton.inotai.net/";
+const LINE_SCHEDULE_HELP = "https://help.line.me/line/smartphone?lang=ja&contentId=20023797";
 
 /** LettuceMeet was checked later than the October 2026 set. */
 const AS_OF_LETTUCE_EN =
@@ -55,8 +57,16 @@ const AS_OF_LETTUCE_EN =
 const AS_OF_TONTON_JA =
   "2026年12月時点の公式お知らせを見て書いています。終了日や、終了前の画面の仕様は、このお知らせには書かれていません。確認できなかったことは書いていません。";
 
+/** LINE schedule facts come from the official help fetched in December 2026. */
+const AS_OF_LINE_JA =
+  "2026年12月時点のLINE公式ヘルプを見て書いています。機能は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
+
 function tontonNotice(text: string): ComparisonFact {
   return fact(text, [{ href: TONTON, label: "トントンの公式お知らせ" }]);
+}
+
+function lineHelp(text: string): ComparisonFact {
+  return fact(text, [{ href: LINE_SCHEDULE_HELP, label: "LINE公式ヘルプ" }]);
 }
 
 const autokiRows = {
@@ -717,6 +727,84 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
       guidesHeading: "場面から作る",
     },
   },
+  "line-schedule": {
+    ja: {
+      htmlTitle: "LINEスケジュールの代わり — 時間帯で合わせる日程調整｜あうとき",
+      description:
+        "LINEの日程調整・LINEスケジュールとあうときの違い。LINE内では日付を選び、iPad・PC版LINEでは使えません。時間帯で合わせたいときはあうとき。2026年12月の公式ヘルプだけを書いています。",
+      h1: "LINEスケジュールとあうとき",
+      lead: "LINE公式ヘルプでは、「日程調整」と「LINEスケジュール」は、LINE内で友だちと日程を調整する機能です。トークルームの「日程調整」と、ホームの「LINEスケジュール」があります。選ぶのは日程（日付）で、時刻や時間帯のマスで空きを集める仕組みではありません。あうときは、日付と時刻のマスに「行ける / たぶん / 不可」を集める日程調整です。",
+      asOf: AS_OF_LINE_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: lineHelp(
+          "LINE内で使います。トークルームの「日程調整」と、ホームの「LINEスケジュール」があります。iPad・PC版LINE（サブ端末）では利用できません。ヘルプでは、メイン端末（主にスマートフォン）で利用する、とあります。",
+        ),
+        answer: lineHelp(
+          "確認したヘルプには、回答にアカウントが要るかは書かれていません。共有された日程に回答する手順は書かれています。",
+        ),
+        how: lineHelp(
+          "日程の日付ごとに「〇」「△」「×」のいずれかを選びます。選ぶのは日程（日付）で、時刻や時間帯のマスではありません。",
+        ),
+        tz: lineHelp("確認したヘルプには、タイムゾーンの扱いは書かれていません。"),
+        price: lineHelp("確認したヘルプには、料金は書かれていません。"),
+        after: lineHelp(
+          "作成者を含め、招待された人なら誰でも日程を編集できます。削除できるのは、自分が作成したイベントだけです。最後に編集した日から1カ月間更新がないイベントは、自動的に削除されます。",
+        ),
+      }),
+      pickOtherHeading: "LINEの日程調整を選ぶとき",
+      pickOther: [
+        "すでにLINEグループで全員がつながっていて、日付単位の○△×で足りるときです。ヘルプでは、トークルームの「日程調整」か、ホームの「LINEスケジュール」から日程を作り、招待された人が「〇」「△」「×」で答えます。LINEの中で完結するので手軽です。",
+        "日付だけで予定が決まり、メイン端末（主にスマートフォン）のLINEで足りるときです。ヘルプでは、iPad・PC版LINE（サブ端末）ではこの機能を利用できない、とあります。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "時間帯（30分・1時間単位）で合わせたいときです。候補の日付と時刻のマスに「行ける / たぶん / 不可」を集めます。枠の長さは 30分、60分、90分、120分から選べます。",
+        "LINEでつながっていない人も含めたいときです。職場、学会、PTA、取引先など、相手がLINEの友だちでなくても、URLを送れば答えられます。作ったURLはLINEのトークに貼っても使えます。登録は不要で、無料です。",
+        "PCやブラウザから使いたいときです。ヘルプでは、LINEの日程調整とLINEスケジュールは iPad・PC版LINE（サブ端末）では利用できない、とあります。あうときはブラウザで開けます。",
+        "時差がある相手と合わせたいときです。答える人は自分のタイムゾーンの現地時間で選び、結果ページでは表示するタイムゾーンを切り替えられます。LINEのヘルプには、タイムゾーンの扱いは書かれていません。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "LINEスケジュールで時間指定はできますか？",
+          answer:
+            "確認した公式ヘルプでは、選ぶのは日程（日付）です。回答は日付ごとに「〇」「△」「×」です。時刻や時間帯のマスで空きを集める、とは書かれていません。あうときは、日付と時刻のマスに空きを集めます。枠は 30分、60分、90分、120分です。",
+        },
+        {
+          question: "LINEスケジュールの代わりはありますか？",
+          answer:
+            "日付単位の○△×で足り、全員がLINEでつながっているなら、LINE内の日程調整で足ります。時間帯で合わせたい、LINEでつながっていない人も含めたい、PCやブラウザから使いたい、時差がある相手と合わせたいときは、あうときが向いています。URLを共有するだけで、登録は不要で、無料です。",
+        },
+        {
+          question: "LINEなしで日程調整できますか？",
+          answer:
+            "あうときはLINEがなくても使えます。イベントを作り、URLをメールやチャットに貼ります。LINEのトークに貼っても使えます。作る人も答える人もアカウントは不要です。",
+        },
+        {
+          question: "LINEの日程調整はPCで使えますか？",
+          answer:
+            "公式ヘルプでは、iPad・PC版LINE（サブ端末）では利用できない、とあります。メイン端末（主にスマートフォン）向けです。あうときはPCのブラウザでも開けます。",
+        },
+        {
+          question: "LINEスケジュールのイベントはいつ消えますか？",
+          answer:
+            "公式ヘルプでは、最後に編集した日から1カ月間更新がないイベントは自動的に削除される、とあります。削除できるのは、自分が作成したイベントだけです。編集は、作成者を含め招待された人なら誰でもできます。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        {
+          label: "［日程調整］・［LINEスケジュール］を利用するには？（LINE公式ヘルプ）",
+          href: LINE_SCHEDULE_HELP,
+        },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
   rallly: {
     en: {
       htmlTitle: "Free Rallly alternative — group meeting poll | Autoki",
@@ -957,13 +1045,13 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
 };
 
 const indexCopyJa: AlternativeIndexCopy = {
-  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン｜あうとき",
+  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン・LINEスケジュール｜あうとき",
   description:
-    "調整さん、伝助、Doodle、When2meet、トントンと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に公開ページで確認したことだけをまとめています。",
+    "調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に公開ページで確認したことだけをまとめています。",
   h1: "日程調整ツールの比較",
   lead: "いま使っているツールのページを開くと、アカウント、答え方、料金、決めたあとに何が起きるかが並びます。ここにあるのは、その要約です。",
   asOf:
-    "調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
+    "調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
   tableHeading: "一覧",
   columns: {
     tool: "ツール",
@@ -1014,13 +1102,20 @@ const indexCopyJa: AlternativeIndexCopy = {
       price: "お知らせに料金の記載なし",
       answer: "お知らせに説明なし",
     },
+    {
+      id: "line-schedule",
+      name: "LINEスケジュール",
+      create: "LINE内。iPad・PC版では使えない",
+      price: "ヘルプに料金の記載なし",
+      answer: "日程（日付）ごとに〇△×",
+    },
   ],
   faqHeading: "よくある質問",
   faqs: [
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントンです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -1030,7 +1125,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "この表はいつ時点ですか？",
       answer:
-        "調整さん、伝助、Doodle、When2meetは2026年10月、トントンは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
+        "調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
     },
   ],
   cta: "あうときでイベントを作る",

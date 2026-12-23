@@ -65,6 +65,7 @@ describe("server views that only some locales reach", () => {
     assert.match(singapore, /"name":"日本（東京）とシンガポールの時差は今1時間・時差早見表"/);
     assert.match(index, /東京/);
     assert.match(comparisons, /調整さん/);
+    assert.match(comparisons, /LINEスケジュール/);
     assert.match(doodle, /Doodle/);
     assert.match(meeting, /ほかのツールと比べる/);
     assert.match(hanil, /한일 모임/);

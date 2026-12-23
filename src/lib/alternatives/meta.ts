@@ -6,6 +6,7 @@ export type AlternativeId =
   | "doodle"
   | "when2meet"
   | "tonton"
+  | "line-schedule"
   | "rallly"
   | "crab-fit"
   | "lettucemeet";
@@ -28,7 +29,7 @@ export type AlternativeMeta = {
  * Comparison catalog: which languages exist, and the public URL.
  *
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
- * Japanese-only tools (調整さん, 伝助, トントン) and English-only tools (Rallly, Crab Fit,
+ * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール) and English-only tools (Rallly, Crab Fit,
  * LettuceMeet) stay unpaired so we do not advertise a translation that 404s.
  */
 export const ALTERNATIVES: AlternativeMeta[] = [
@@ -87,6 +88,16 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       slug: "tonton",
       label: "トントン",
       blurb: "公式お知らせでは、再開せずサービス終了とあります。有志の後継サービス Nextonton も案内されています。",
+    },
+    en: null,
+  },
+  {
+    id: "line-schedule",
+    siteUrl: "https://help.line.me/line/smartphone?lang=ja&contentId=20023797",
+    ja: {
+      slug: "line-schedule",
+      label: "LINEスケジュール",
+      blurb: "LINE内で友だちと日程を調整します。選ぶのは日付で、iPad・PC版LINEでは使えません。",
     },
     en: null,
   },
