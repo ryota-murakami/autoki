@@ -143,6 +143,9 @@ test("shows the English and Korean create errors without saving", async ({ page 
 test("rejects a blank answer, then saves yes and an update", async ({ page }) => {
   // Arrange
   await page.goto(internal(`/e/${ANSWER_EVENT_ID}`));
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
 
   // Act / Assert — a phone-width miss keeps the error and the grid above the bar
   await page.setViewportSize({ width: 390, height: 844 });
@@ -219,6 +222,9 @@ test("skips たぶん when the event turned it off", async ({ page }) => {
 test("sends attendance for a decided time", async ({ page }) => {
   // Arrange
   await page.goto(internal(`/e/${FIXED_EVENT_ID}`));
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
   await page.getByLabel("表示名").fill("E2E出欠の田中");
 
   // Act
@@ -239,6 +245,9 @@ test("shows an empty grid, a confirmed time, and the results error states", asyn
 
   // Act / Assert — nobody has answered
   await page.goto(internal(`/e/${EMPTY_EVENT_ID}/results?key=${EMPTY_ORGANIZER_KEY}`));
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
   await expect(page.getByText("まだ回答がありません。回答用リンクをグループに送りましょう", { exact: true })).toBeVisible();
   await expect(page.getByText("まだ回答がありません。共有リンクを送って回答を集めましょう。", { exact: true })).toHaveCount(0);
   const nudge = page.locator("[data-zero-answer-nudge]");
@@ -254,8 +263,14 @@ test("shows an empty grid, a confirmed time, and the results error states", asyn
   // Act / Assert — English and Korean read the same row
   await page.goto(internal(`/en/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
   await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeVisible();
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "Shown in each viewer's local time. Switch anytime.",
+  );
   await page.goto(internal(`/ko/e/${BASELINE_EVENT_ID}/results?key=${BASELINE_ORGANIZER_KEY}`));
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "각자 현지 시간으로 자동 표시됩니다. 언제든 바꿀 수 있어요.",
+  );
 
   // Act / Assert — missing key, wrong event
   await page.goto(internal(`/e/${BASELINE_EVENT_ID}/results`));
@@ -339,6 +354,9 @@ test("shows who is coming to a decided time", async ({ page }) => {
   await page.goto(internal(`/e/${FIXED_EVENT_ID}/results?key=${FIXED_ORGANIZER_KEY}`));
 
   // Assert — attendance results, not the slot heatmap
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
   await expect(page.getByRole("heading", { name: "集計結果", exact: true })).toBeVisible();
   await expect(page.getByText("出欠の佐藤", { exact: true })).toBeVisible();
   await expect(page.getByText("まだいません", { exact: true }).first()).toBeVisible();

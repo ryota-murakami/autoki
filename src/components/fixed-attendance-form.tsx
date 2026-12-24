@@ -159,6 +159,9 @@ export function FixedAttendanceForm({
           extra={[viewerTimezone, organizerTimezone]}
           onChange={onViewerTimezoneChange}
         />
+        <p data-timezone-auto-hint="" className="text-xs text-slate-500 dark:text-slate-400">
+          {t.share.timezoneAutoHint}
+        </p>
       </div>
 
       {error ? (

@@ -56,14 +56,40 @@ test("answers the sample demo without creating an event", async ({ page }) => {
   // Arrange
   await page.goto("/demo?internal=1");
 
+  // Assert — the timezone select says times follow the viewer
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
+
   // Act
   await page.getByLabel("表示名").fill("E2Eデモ");
   await page.locator("[data-answer-state='unanswered']").first().click();
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();
 
-  // Assert — the demo never leaves the page
+  // Assert — the demo never leaves the page, and results keep the same hint
   await expect(page).toHaveURL(/\/demo/);
   await expect(page.getByText("E2Eデモ", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "現地時間で自動表示されます。いつでも切り替えられます。",
+  );
+});
+
+test("shows the timezone auto hint on English and Korean demo", async ({ page }) => {
+  // Arrange / Act
+  await page.goto("/en/demo?internal=1");
+
+  // Assert
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "Shown in each viewer's local time. Switch anytime.",
+  );
+
+  // Act
+  await page.goto("/ko/demo?internal=1");
+
+  // Assert
+  await expect(page.locator("[data-timezone-auto-hint]")).toHaveText(
+    "각자 현지 시간으로 자동 표시됩니다. 언제든 바꿀 수 있어요.",
+  );
 });
 
 test("hides 한국어 on the calculator and the diary", async ({ page }) => {

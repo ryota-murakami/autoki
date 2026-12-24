@@ -151,6 +151,9 @@ export function DemoExperience() {
             extra={fixture.organizerTimezone}
             onChange={setTimezoneOverride}
           />
+          <p data-timezone-auto-hint="" className="text-xs text-slate-500 dark:text-slate-400">
+            {t.results.timezoneAutoHint}
+          </p>
         </div>
 
         <ResultsOverview

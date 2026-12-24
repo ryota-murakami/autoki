@@ -255,6 +255,8 @@ export type Messages = {
     nameLabel: string;
     namePlaceholder: string;
     timezoneLabel: string;
+    /** One line under the answer-form timezone select. Times follow the viewer. */
+    timezoneAutoHint: string;
     selectedCount: string;
     selectedSummary: string;
     selectedSummaryNoMaybe: string;
@@ -323,6 +325,8 @@ export type Messages = {
     slotCount: string;
     slotCountYes: string;
     timezoneLabel: string;
+    /** One line under the results timezone select. Times follow the viewer. */
+    timezoneAutoHint: string;
     personTable: string;
     everyoneCanAttend: string;
     everyoneMaybe: string;
@@ -772,6 +776,7 @@ export const ja: Messages = {
     nameLabel: "表示名",
     namePlaceholder: "例: 田中",
     timezoneLabel: "あなたのタイムゾーン",
+    timezoneAutoHint: "現地時間で自動表示されます。いつでも切り替えられます。",
     selectedCount: "{count} 件回答中",
     selectedSummary: "行ける {yes} / たぶん {maybe} / 不可 {no} / 未回答 {unanswered}",
     selectedSummaryNoMaybe: "行ける {yes} / 不可 {no} / 未回答 {unanswered}",
@@ -859,6 +864,7 @@ export const ja: Messages = {
     slotCount: "スコア {count}（○{yes} / たぶん{maybe}）",
     slotCountYes: "スコア {count}（○{yes}）",
     timezoneLabel: "表示タイムゾーン",
+    timezoneAutoHint: "現地時間で自動表示されます。いつでも切り替えられます。",
     personTable: "参加者ごとの回答",
     everyoneCanAttend: "全員参加可",
     everyoneMaybe: "たぶん含む",
@@ -1273,6 +1279,7 @@ export const en = {
     nameLabel: "Display name",
     namePlaceholder: "e.g. Alex",
     timezoneLabel: "Your timezone",
+    timezoneAutoHint: "Shown in each viewer's local time. Switch anytime.",
     selectedCount: "{count} answered",
     selectedSummary: "Yes {yes} / Maybe {maybe} / No {no} / Unanswered {unanswered}",
     selectedSummaryNoMaybe: "Yes {yes} / No {no} / Unanswered {unanswered}",
@@ -1360,6 +1367,7 @@ export const en = {
     slotCount: "Score {count} (Yes {yes} / Maybe {maybe})",
     slotCountYes: "Score {count} (Yes {yes})",
     timezoneLabel: "Show times in",
+    timezoneAutoHint: "Shown in each viewer's local time. Switch anytime.",
     personTable: "Answers by person",
     everyoneCanAttend: "Everyone can attend",
     everyoneMaybe: "Includes maybe",
