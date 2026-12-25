@@ -923,7 +923,7 @@ export function occasionFrameLabels(locale: Locale): { home: string; guides: str
     return {
       home: "Home",
       guides: "Guides",
-      compare: "Compare Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet",
+      compare: "Compare Doodle, When2meet, Rallly, Crab Fit, LettuceMeet, and WhenIsGood",
     };
   }
   if (locale === "ko") {

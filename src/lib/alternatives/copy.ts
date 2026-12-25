@@ -13,6 +13,7 @@ import type {
  * Competitor sentences are limited to pages fetched in October 2026
  * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit), plus
  * LettuceMeet’s homepage and how-it-works page fetched in December 2026,
+ * WhenIsGood’s homepage and FAQ fetched in December 2026,
  * the Tonton shutdown notice fetched in December 2026, and the LINE
  * 「日程調整」・「LINEスケジュール」 help fetched in December 2026.
  * あうとき sentences describe the app as it is in this repo: no account,
@@ -45,6 +46,8 @@ const CRAB = "https://crab.fit/";
 const CRAB_GITHUB = "https://github.com/GRA0007/crab.fit";
 const LETTUCE = "https://lettucemeet.com/";
 const LETTUCE_HOW = "https://lettucemeet.com/how-it-works";
+const WHENISGOOD = "https://whenisgood.net/";
+const WHENISGOOD_FAQ = "https://whenisgood.net/FAQ";
 const TONTON = "https://tonton.amaneku.com/";
 const NEXTONTON = "https://nextonton.inotai.net/";
 const LINE_SCHEDULE_HELP = "https://help.line.me/line/smartphone?lang=ja&contentId=20023797";
@@ -52,6 +55,10 @@ const LINE_SCHEDULE_HELP = "https://help.line.me/line/smartphone?lang=ja&content
 /** LettuceMeet was checked later than the October 2026 set. */
 const AS_OF_LETTUCE_EN =
   "Facts as of December 2026. Written from the LettuceMeet homepage and the how-it-works page. Numbers and plans change, so open the sources below before you decide. Anything we could not verify is left out.";
+
+/** WhenIsGood was checked from the homepage and the FAQ in December 2026. */
+const AS_OF_WHENISGOOD_EN =
+  "Facts as of December 2026. Written from the WhenIsGood homepage and the FAQ. Numbers and plans change, so open the sources below before you decide. Anything we could not verify is left out.";
 
 /** Tonton’s public page in December 2026 is the shutdown notice, not a product spec. */
 const AS_OF_TONTON_JA =
@@ -1042,6 +1049,95 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
       guidesHeading: "Start from a plan",
     },
   },
+  whenisgood: {
+    en: {
+      htmlTitle: "Free WhenIsGood alternative — availability grid | Autoki",
+      description:
+        "WhenIsGood is free, needs no account, and uses a paint grid with 15-minute, 30-minute, or day cells. Guests mark times that are good. Autoki is a tap grid with Yes, Maybe, and No. Facts as of December 2026.",
+      h1: "WhenIsGood compared with Autoki",
+      lead: "WhenIsGood is a no-account grid: the organizer clicks proposed times, guests paint when they are free, and the organizer opens results with a results code or an account. Autoki is also free and needs no account. Guests tap Yes, Maybe, or No.",
+      asOf: AS_OF_WHENISGOOD_EN,
+      tableHeading: "Side by side",
+      ...table("en", {
+        create: fact(
+          "The homepage says there is no sign-up form and no password to choose. The FAQ says everything works without an account. An optional “login or register” uses an email address and a six-digit code. Creating an event gives a results code and a link to circulate. If the event is linked to an account, results are on the account page.",
+          [
+            { href: WHENISGOOD, label: "WhenIsGood" },
+            { href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" },
+          ],
+        ),
+        answer: fact(
+          "The FAQ says guests see the gray proposed times, paint over all that are good for them, type a name, and press SEND RESPONSE. It does not ask guests for an account.",
+          [{ href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" }],
+        ),
+        how: fact(
+          "Guests paint the gray areas that are good for them. The FAQ describes that as the times that work. It does not describe a maybe state. The organizer can use 15-minute, 30-minute, or day cells, and can change the hour range under SHOW OPTIONS.",
+          [{ href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" }],
+        ),
+        tz: fact(
+          "The FAQ says to click Use Timezones when people are not in the same part of the world. The browser auto-detects local time, and proposed times are adjusted to each invitee’s own timezone. A dropdown can correct a wrong detection.",
+          [{ href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" }],
+        ),
+        price: fact(
+          "The FAQ says everything on WhenIsGood is free, with no adverts.",
+          [{ href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" }],
+        ),
+        after: fact(
+          "Times that work for everyone are green. Near-miss times show red dots, or numbers when more than four people cannot make it; mouseover shows the names. The organizer can temporarily exclude a respondent, edit or delete feedback, and open an iCal link for a chosen time. Optional alerts email the organizer whenever there is a response. Guests change a response with the unique update link shown the first time they answer, or by email, an account dashboard, or a link the organizer resends.",
+          [{ href: WHENISGOOD_FAQ, label: "WhenIsGood FAQ" }],
+        ),
+      }),
+      pickOtherHeading: "When to pick WhenIsGood",
+      pickOther: [
+        "You want a 15-minute grid, or day cells. The FAQ says to press the 15min or 30min buttons, or the day button for calendar view. Guests paint the gray proposed times. Autoki’s slot lengths are 30, 60, 90, and 120 minutes.",
+        "You want an email whenever someone responds, or you want to temporarily exclude a respondent from the results. The FAQ describes both. Autoki does not send email, and the results page does not offer that temporary exclude.",
+      ],
+      pickAutokiHeading: "When to pick Autoki",
+      pickAutoki: [
+        "You want each cell to cycle Yes, Maybe, and No with a tap. Results score Yes as 1 and Maybe as 0.5. WhenIsGood’s FAQ describes painting times that are good, with no maybe state.",
+        "You want each guest to answer in their own local time, and you want to switch the time zone on the results page. WhenIsGood’s FAQ also converts proposed times when Use Timezones is on. Autoki’s answer screen says times are shown in each viewer’s local time and can be switched anytime.",
+        "Guests on Autoki reopen the same event URL to change an answer. The browser keeps the saved response, and the form offers Update availability. There is no results code for that. WhenIsGood’s FAQ says a guest needs the unique update link, an emailed copy, an account dashboard, or a link the organizer resends.",
+        "You want a Light or Dark screen that follows the device, Japanese, English, or Korean labels, and a mode that asks who can attend a time that is already set. After you confirm a time, you open it in Google Calendar or download an .ics file. Autoki does not email anyone.",
+      ],
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Does WhenIsGood require an account?",
+          answer:
+            "The FAQ says no: everything works without an account. Optional login or register uses an email address and a six-digit code. Autoki has no sign-up and no login.",
+        },
+        {
+          question: "Is WhenIsGood free?",
+          answer:
+            "The FAQ says everything on WhenIsGood is free, with no adverts. Autoki is free and has no paid plan.",
+        },
+        {
+          question: "Can I use 15-minute slots on WhenIsGood?",
+          answer:
+            "Yes. The FAQ says to press the 15min or 30min buttons when creating the event, or the day button for calendar view. Autoki’s slots are 30, 60, 90, or 120 minutes.",
+        },
+        {
+          question: "How does a guest change a WhenIsGood response?",
+          answer:
+            "The FAQ says the first submission shows a unique update link. The guest can also ask for that link by email, keep it on an account dashboard, or get it again from the organizer. On Autoki, the guest reopens the same event URL in the browser that saved the answer and updates it there.",
+        },
+        {
+          question: "Does WhenIsGood handle time zones?",
+          answer:
+            "The FAQ says to click Use Timezones. Proposed times are then adjusted to each invitee’s own timezone. On Autoki, each person answers in their own zone, and the results page can change the display zone.",
+        },
+      ],
+      cta: "Create an event on Autoki",
+      demo: "Try the answer screen",
+      sourcesHeading: "Sources",
+      sources: [
+        { label: "WhenIsGood", href: WHENISGOOD },
+        { label: "WhenIsGood FAQ", href: WHENISGOOD_FAQ },
+      ],
+      othersHeading: "Other comparisons",
+      guidesHeading: "Start from a plan",
+    },
+  },
 };
 
 const indexCopyJa: AlternativeIndexCopy = {
@@ -1115,7 +1211,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールです。Rallly、Crab Fit、LettuceMeet の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールです。Rallly、Crab Fit、LettuceMeet、WhenIsGood の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -1134,13 +1230,14 @@ const indexCopyJa: AlternativeIndexCopy = {
 };
 
 const indexCopyEn: AlternativeIndexCopy = {
-  htmlTitle: "Free alternatives to Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet | Autoki",
+  htmlTitle:
+    "Free alternatives to Doodle, When2meet, Rallly, Crab Fit, LettuceMeet, and WhenIsGood | Autoki",
   description:
-    "Short comparisons of Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet with Autoki. Doodle, When2meet, Rallly, and Crab Fit use public pages from October 2026. LettuceMeet uses public pages from December 2026.",
+    "Short comparisons of Doodle, When2meet, Rallly, Crab Fit, LettuceMeet, and WhenIsGood with Autoki. Doodle, When2meet, Rallly, and Crab Fit use public pages from October 2026. LettuceMeet and WhenIsGood use public pages from December 2026.",
   h1: "Alternatives for group scheduling",
   lead: "Open the tool you use now. Each page lists accounts, how people answer, price, and what happens after you pick a time. This page is the summary.",
   asOf:
-    "Doodle, When2meet, Rallly, and Crab Fit were checked in October 2026. LettuceMeet was checked in December 2026. Numbers and plans change, so open the sources on each article before you decide. Anything we could not verify is left out.",
+    "Doodle, When2meet, Rallly, and Crab Fit were checked in October 2026. LettuceMeet and WhenIsGood were checked in December 2026. Numbers and plans change, so open the sources on each article before you decide. Anything we could not verify is left out.",
   tableHeading: "At a glance",
   columns: {
     tool: "Tool",
@@ -1191,13 +1288,20 @@ const indexCopyEn: AlternativeIndexCopy = {
       price: "Described as 100% free",
       answer: "Fill in availability. Google Calendar can show underneath",
     },
+    {
+      id: "whenisgood",
+      name: "WhenIsGood",
+      create: "No account. Optional login or register",
+      price: "Free, with no adverts",
+      answer: "Paint the proposed times, type a name, and send",
+    },
   ],
   faqHeading: "Questions",
   faqs: [
     {
       question: "Which page should I read?",
       answer:
-        "Open the tool you already use. English pages cover Doodle, When2meet, Rallly, Crab Fit, and LettuceMeet. 調整さん and 伝助 are on the Japanese index.",
+        "Open the tool you already use. English pages cover Doodle, When2meet, Rallly, Crab Fit, LettuceMeet, and WhenIsGood. 調整さん and 伝助 are on the Japanese index.",
     },
     {
       question: "Is Autoki free?",
@@ -1207,7 +1311,7 @@ const indexCopyEn: AlternativeIndexCopy = {
     {
       question: "As of when?",
       answer:
-        "Doodle, When2meet, Rallly, and Crab Fit: October 2026. LettuceMeet: December 2026. Open the sources on each article before you decide. Details change.",
+        "Doodle, When2meet, Rallly, and Crab Fit: October 2026. LettuceMeet and WhenIsGood: December 2026. Open the sources on each article before you decide. Details change.",
     },
   ],
   cta: "Create an event on Autoki",

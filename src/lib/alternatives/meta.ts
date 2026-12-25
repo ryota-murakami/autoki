@@ -9,7 +9,8 @@ export type AlternativeId =
   | "line-schedule"
   | "rallly"
   | "crab-fit"
-  | "lettucemeet";
+  | "lettucemeet"
+  | "whenisgood";
 
 export type AlternativeSide = {
   slug: string;
@@ -30,7 +31,7 @@ export type AlternativeMeta = {
  *
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
  * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール) and English-only tools (Rallly, Crab Fit,
- * LettuceMeet) stay unpaired so we do not advertise a translation that 404s.
+ * LettuceMeet, WhenIsGood) stay unpaired so we do not advertise a translation that 404s.
  */
 export const ALTERNATIVES: AlternativeMeta[] = [
   {
@@ -132,6 +133,17 @@ export const ALTERNATIVES: AlternativeMeta[] = [
         "100% free, no account required. Pick a date range, share a link, and overlay availability. Google Calendar can show underneath.",
     },
   },
+  {
+    id: "whenisgood",
+    siteUrl: "https://whenisgood.net/",
+    ja: null,
+    en: {
+      slug: "whenisgood",
+      label: "WhenIsGood",
+      blurb:
+        "No account required. Click a grid with 15-minute, 30-minute, or day cells, then share an invitation link and keep a results code.",
+    },
+  },
 ];
 
 const BY_ID = new Map(ALTERNATIVES.map((item) => [item.id, item]));
@@ -197,7 +209,16 @@ export function comparisonsForOccasion(
  * names on its own homepage, and we have a page for each.
  */
 const OCCASION_COMPARISONS: Record<string, AlternativeId[]> = {
-  meeting: ["chouseisan", "densuke", "doodle", "when2meet", "rallly", "crab-fit", "lettucemeet"],
+  meeting: [
+    "chouseisan",
+    "densuke",
+    "doodle",
+    "when2meet",
+    "rallly",
+    "crab-fit",
+    "lettucemeet",
+    "whenisgood",
+  ],
   nomikai: ["chouseisan", "densuke"],
   bonenkai: ["chouseisan", "doodle"],
   reunion: ["chouseisan"],

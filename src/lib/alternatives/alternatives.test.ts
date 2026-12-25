@@ -60,6 +60,7 @@ describe("comparison pages", () => {
     const rallly = alternativeCopy("rallly", "en");
     const crab = alternativeCopy("crab-fit", "en");
     const lettuce = alternativeCopy("lettucemeet", "en");
+    const whenisgood = alternativeCopy("whenisgood", "en");
     const densuke = alternativeCopy("densuke", "ja");
     const tonton = alternativeCopy("tonton", "ja");
     const lineSchedule = alternativeCopy("line-schedule", "ja");
@@ -72,6 +73,7 @@ describe("comparison pages", () => {
     const ralllyText = JSON.stringify(rallly);
     const crabText = JSON.stringify(crab);
     const lettuceText = JSON.stringify(lettuce);
+    const whenisgoodText = JSON.stringify(whenisgood);
     const densukeText = JSON.stringify(densuke);
     const tontonText = JSON.stringify(tonton);
     const lineText = JSON.stringify(lineSchedule);
@@ -108,6 +110,24 @@ describe("comparison pages", () => {
     assert.equal(lettuceClaims.toLowerCase().includes("drag"), false);
     assert.equal(lettuceText.includes("deleted"), false);
     assert.equal(lettuceText.includes("manage your events"), false);
+    assert.match(whenisgoodText, /Facts as of December 2026/);
+    assert.match(whenisgoodText, /https:\/\/whenisgood\.net\/FAQ/);
+    assert.match(whenisgoodText, /15min/);
+    assert.match(whenisgoodText, /results code/);
+    assert.match(whenisgoodText, /no adverts/);
+    assert.match(whenisgoodText, /Use Timezones/);
+    assert.match(whenisgoodText, /update link/);
+    assert.match(whenisgoodText, /temporarily exclude/);
+    const whenisgoodClaims = [
+      whenisgood?.lead,
+      whenisgood?.description,
+      ...(whenisgood?.rows.map((row) => row.other.text) ?? []),
+      ...(whenisgood?.pickOther ?? []),
+      ...(whenisgood?.faqs.map((faq) => `${faq.question} ${faq.answer}`) ?? []),
+    ].join("\n");
+    // Autoki’s own cell says “not a drag-to-paint grid”. WhenIsGood’s sentences must not.
+    assert.equal(whenisgoodClaims.toLowerCase().includes("drag"), false);
+    assert.equal(alternativeCopy("whenisgood", "ja"), null);
     assert.match(densukeText, /有料プラン/);
     assert.match(tontonText, /再開せず終了/);
     assert.match(tontonText, /セキュリティ対策が困難/);
@@ -150,7 +170,7 @@ describe("comparison pages", () => {
 
     // Assert
     assert.deepEqual(ja, ["chouseisan", "densuke", "doodle", "when2meet"]);
-    assert.deepEqual(en, ["doodle", "when2meet", "rallly", "crab-fit", "lettucemeet"]);
+    assert.deepEqual(en, ["doodle", "when2meet", "rallly", "crab-fit", "lettucemeet", "whenisgood"]);
     assert.deepEqual(party, ["doodle"]);
     assert.deepEqual(reunion, ["chouseisan"]);
     assert.deepEqual(korean, []);
@@ -164,9 +184,14 @@ describe("comparison pages", () => {
     assert.match(indexes[0]?.description ?? "", /2026年12月/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "lettucemeet"), true);
+    assert.equal(indexes[1]?.rows.some((row) => row.id === "whenisgood"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "lettucemeet"), false);
+    assert.equal(indexes[0]?.rows.some((row) => row.id === "whenisgood"), false);
+    assert.match(indexes[0]?.faqs[0]?.answer ?? "", /WhenIsGood/);
     assert.match(indexes[1]?.htmlTitle ?? "", /LettuceMeet/);
+    assert.match(indexes[1]?.htmlTitle ?? "", /WhenIsGood/);
     assert.match(indexes[1]?.description ?? "", /December 2026/);
+    assert.match(indexes[1]?.description ?? "", /WhenIsGood/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "chouseisan"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "tonton"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "line-schedule"), false);

@@ -566,9 +566,14 @@ describe("guide pages", () => {
     assert.ok(jaParams.some((item) => item.slug === "line-schedule"));
     assert.ok(enParams.some((item) => item.slug === "doodle"));
     assert.ok(enParams.some((item) => item.slug === "lettucemeet"));
+    assert.ok(enParams.some((item) => item.slug === "whenisgood"));
     const lettuce = html(await EnCompare({ params: Promise.resolve({ slug: "lettucemeet" }) }));
     const lettuceMeta = await enCompareMetadata({
       params: Promise.resolve({ slug: "lettucemeet" }),
+    });
+    const whenisgood = html(await EnCompare({ params: Promise.resolve({ slug: "whenisgood" }) }));
+    const whenisgoodMeta = await enCompareMetadata({
+      params: Promise.resolve({ slug: "whenisgood" }),
     });
     assert.match(html(ja), /調整さん/);
     assert.match(jaIndex, /トントン/);
@@ -604,6 +609,16 @@ describe("guide pages", () => {
     assert.match(lettuce, /"@type":"BreadcrumbList"/);
     assert.deepEqual(lettuceMeta.title, {
       absolute: "Free LettuceMeet alternative — group scheduling | Autoki",
+    });
+    assert.match(enIndex, /WhenIsGood/);
+    assert.match(whenisgood, /WhenIsGood compared with Autoki/);
+    assert.match(whenisgood, /Facts as of December 2026/);
+    assert.match(whenisgood, /href="\/en\/create"/);
+    assert.match(whenisgood, /href="\/en\/alternatives\/lettucemeet"/);
+    assert.match(whenisgood, /"@type":"FAQPage"/);
+    assert.match(whenisgood, /"@type":"BreadcrumbList"/);
+    assert.deepEqual(whenisgoodMeta.title, {
+      absolute: "Free WhenIsGood alternative — availability grid | Autoki",
     });
     assert.equal(typeof jaMeta.title, "object");
     assert.equal(Object.keys(missing).length, 0);
