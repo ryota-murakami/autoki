@@ -25,7 +25,7 @@ describe("comparison pages", () => {
 
     // Act / Assert
     for (const item of ALTERNATIVES) {
-      for (const locale of ["ja", "en"] as const) {
+      for (const locale of ["ja", "en", "ko"] as const) {
         const copy = alternativeCopy(item.id, locale);
         if (!item[locale]) {
           assert.equal(copy, null);
@@ -166,7 +166,8 @@ describe("comparison pages", () => {
     const party = comparisonsForOccasion("bonenkai", "en").map((item) => item.slug);
     const reunion = comparisonsForOccasion("reunion", "ja").map((item) => item.slug);
     const korean = comparisonsForOccasion("bonenkai", "ko");
-    const indexes = (["ja", "en"] as Locale[]).map((locale) => alternativeIndexCopy(locale));
+    const club = comparisonsForOccasion("club", "ko").map((item) => item.slug);
+    const indexes = (["ja", "en", "ko"] as Locale[]).map((locale) => alternativeIndexCopy(locale));
 
     // Assert
     assert.deepEqual(ja, ["chouseisan", "densuke", "doodle", "when2meet"]);
@@ -174,6 +175,14 @@ describe("comparison pages", () => {
     assert.deepEqual(party, ["doodle"]);
     assert.deepEqual(reunion, ["chouseisan"]);
     assert.deepEqual(korean, []);
+    assert.deepEqual(club, ["when2meet"]);
+    assert.equal(alternativeCopy("when2meet", "ko")?.h1, "When2meet(웬투밋)과 Autoki");
+    assert.equal(alternativeCopy("doodle", "ko"), null);
+    assert.match(JSON.stringify(alternativeCopy("when2meet", "ko")), /Asia\/Seoul/);
+    assert.match(JSON.stringify(alternativeCopy("when2meet", "ko")), /2026년 12월/);
+    assert.equal(indexes[2]?.rows.some((row) => row.id === "when2meet"), true);
+    assert.equal(indexes[2]?.rows.some((row) => row.id === "doodle"), false);
+    assert.match(indexes[2]?.htmlTitle ?? "", /웬투밋/);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "chouseisan"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "tonton"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "line-schedule"), true);

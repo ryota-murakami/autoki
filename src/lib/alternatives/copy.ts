@@ -14,8 +14,9 @@ import type {
  * (調整さん, 伝助, Doodle Help Center, When2meet, Rallly, Crab Fit), plus
  * LettuceMeet’s homepage and how-it-works page fetched in December 2026,
  * WhenIsGood’s homepage and FAQ fetched in December 2026,
- * the Tonton shutdown notice fetched in December 2026, and the LINE
- * 「日程調整」・「LINEスケジュール」 help fetched in December 2026.
+ * the Tonton shutdown notice fetched in December 2026, the LINE
+ * 「日程調整」・「LINEスケジュール」 help fetched in December 2026, and the
+ * When2meet homepage and About page fetched in December 2026 for Korean.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -40,6 +41,7 @@ const DOODLE_VOTE =
   "https://help.doodle.com/en/articles/9457227-do-i-need-a-doodle-account-to-participate-in-a-group-poll";
 const DOODLE_POLL = "https://doodle.com/en/poll-tool/";
 const WHEN2MEET = "https://www.when2meet.com/";
+const WHEN2MEET_ABOUT = "https://www.when2meet.com/?About";
 const RALLLY = "https://rallly.co/";
 const RALLLY_GITHUB = "https://github.com/lukevella/rallly";
 const CRAB = "https://crab.fit/";
@@ -67,6 +69,10 @@ const AS_OF_TONTON_JA =
 /** LINE schedule facts come from the official help fetched in December 2026. */
 const AS_OF_LINE_JA =
   "2026年12月時点のLINE公式ヘルプを見て書いています。機能は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
+
+/** Korean When2meet copy uses the homepage and About page fetched in December 2026. */
+const AS_OF_WHEN2MEET_KO =
+  "2026년 12월에 When2meet 첫 화면과 About 페이지를 보고 적었습니다. 숫자와 안내는 바뀔 수 있으니, 정하기 전에 아래 출처를 열어 보세요. 확인하지 못한 내용은 적지 않았습니다.";
 
 function tontonNotice(text: string): ComparisonFact {
   return fact(text, [{ href: TONTON, label: "トントンの公式お知らせ" }]);
@@ -96,6 +102,15 @@ const autokiRows = {
     after:
       "The organizer can confirm a time on the results page. Confirming does not email anyone. That time can be opened in Google Calendar or downloaded as an .ics file.",
   },
+  ko: {
+    create: "필요 없습니다. 가입도 로그인도 없습니다.",
+    answer: "필요 없습니다. 표시 이름을 넣고 시간을 고릅니다.",
+    how: "날짜와 시각 칸을 누릅니다. 처음에는 회색(아직 답하지 않음)이고, 가능 → 미정 → 불가 → 가능 순입니다. 드래그로 고르지 않습니다.",
+    tz: "답하는 사람은 자기 시간대의 현지 시간으로 고릅니다. 결과 페이지에서는 보여 줄 시간대를 바꿀 수 있습니다.",
+    price: "무료입니다. 유료 플랜은 없습니다.",
+    after:
+      "결과 페이지에서 시간을 확정할 수 있습니다. 확정해도 메일은 보내지 않습니다. 고른 시간은 Google 캘린더에서 열거나 .ics 파일로 받을 수 있습니다.",
+  },
 } as const;
 
 /**
@@ -104,15 +119,19 @@ const autokiRows = {
  * {@link renderLlmsTxt} quotes these so the agent file cannot grow a
  * sign-up, a paid plan, or a confirmation email that the tables deny.
  *
- * @param locale - `ja` on the Japanese table, `en` on the English table.
+ * @param locale - Table language.
  * @returns The cells for creating, answering, the grid, time zones, price, and what happens after confirm.
  * @example
  * ```ts
  * autokiFact("en").after;
  * ```
  */
-export function autokiFact(locale: Locale): (typeof autokiRows)["ja"] | (typeof autokiRows)["en"] {
-  return locale === "en" ? autokiRows.en : autokiRows.ja;
+export function autokiFact(
+  locale: Locale,
+): (typeof autokiRows)["ja"] | (typeof autokiRows)["en"] | (typeof autokiRows)["ko"] {
+  if (locale === "en") return autokiRows.en;
+  if (locale === "ko") return autokiRows.ko;
+  return autokiRows.ja;
 }
 
 function fact(text: string, links?: ComparisonFact["links"]): ComparisonFact {
@@ -123,7 +142,9 @@ function seeSite(locale: Locale, href: string, label: string): ComparisonFact {
   const text =
     locale === "ja"
       ? "確認した公開ページには書かれていません。公式サイトで確認してください。"
-      : "Not stated on the public pages we checked. See their site.";
+      : locale === "ko"
+        ? "확인한 공개 페이지에는 적혀 있지 않습니다. 공식 사이트에서 확인하세요."
+        : "Not stated on the public pages we checked. See their site.";
   return fact(text, [{ href, label }]);
 }
 
@@ -159,6 +180,18 @@ function comparisonLabels(locale: Locale): {
       autoki: "Autoki",
     };
   }
+  if (locale === "ko") {
+    return {
+      create: "만들 때 계정",
+      answer: "답할 때 계정",
+      how: "답하는 방법",
+      tz: "시간대",
+      price: "요금",
+      after: "시간을 정한 뒤",
+      feature: "항목",
+      autoki: "Autoki",
+    };
+  }
   return {
     create: "作成にアカウント",
     answer: "回答にアカウント",
@@ -177,7 +210,7 @@ function comparisonLabels(locale: Locale): {
  * {@link renderLlmsTxt} prints these. The label is required because several
  * cells start with "不要です" / "Not required".
  *
- * @param locale - `ja` or `en`.
+ * @param locale - Table language.
  * @returns One `label: fact` string per row, in table order.
  * @example
  * ```ts
@@ -208,8 +241,7 @@ function table(
     after: ComparisonFact;
   },
 ): { featureColumn: string; autokiColumn: string; rows: ComparisonRow[] } {
-  const content = locale === "en" ? "en" : "ja";
-  const ours = autokiRows[content];
+  const ours = autokiFact(locale);
   const labels = comparisonLabels(locale);
 
   const pair = (feature: string, autoki: string, them: ComparisonFact): ComparisonRow => ({
@@ -232,7 +264,10 @@ function table(
   };
 }
 
-const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativePageCopy }> = {
+const pages: Record<
+  AlternativeId,
+  { ja?: AlternativePageCopy; en?: AlternativePageCopy; ko?: AlternativePageCopy }
+> = {
   chouseisan: {
     ja: {
       htmlTitle: "調整さんの代わり — 登録不要の日程調整｜あうとき",
@@ -666,6 +701,80 @@ const pages: Record<AlternativeId, { ja?: AlternativePageCopy; en?: AlternativeP
       sources: [{ label: "When2meet", href: WHEN2MEET }],
       othersHeading: "Other comparisons",
       guidesHeading: "Start from a plan",
+    },
+    ko: {
+      htmlTitle: "When2meet 대안 — 로그인 없이 시간 맞추기 | Autoki",
+      description:
+        "When2meet(웬투밋) 첫 화면은 만들기 폼입니다. 계정 칸은 없습니다. About에는 무료 서비스라고 있습니다. Autoki는 한국어 화면에서 가능·미정·불가로 시간을 모읍니다. 2026년 12월 공개 페이지만 적었습니다.",
+      h1: "When2meet(웬투밋)과 Autoki",
+      lead: "When2meet 첫 화면은 이벤트를 만드는 폼입니다. 이벤트 이름, 날짜, 시간 메뉴 두 개, 시간대를 넣고 Create Event를 누릅니다. Autoki도 계정 없이 링크를 나눕니다. 답하는 방법은 이쪽이 가능 / 미정 / 불가 칸입니다.",
+      asOf: AS_OF_WHEN2MEET_KO,
+      tableHeading: "나란히 보기",
+      ...table("ko", {
+        create: fact(
+          "첫 화면 폼에 계정이나 이메일 칸은 없습니다. 이벤트 이름, 날짜, 시간 메뉴 두 개, 시간대를 고르고 Create Event를 누릅니다. 날짜는 클릭하고 드래그해서 고르라고 적혀 있습니다. Specific Dates와 Days of the Week 중에서 고릅니다. 보낸 뒤에 계정을 묻는지는 확인하지 않았습니다. 확인한 첫 화면과 About의 메뉴·폼 문구는 영어입니다.",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        answer: fact(
+          "About에는 누구나 무료로 만들고 참여할 수 있다고 있습니다. 답할 때 계정이 필요한지는 확인한 페이지에 없습니다.",
+          [{ href: WHEN2MEET_ABOUT, label: "When2meet About" }],
+        ),
+        how: seeSite("ko", WHEN2MEET, "When2meet"),
+        tz: fact(
+          "만들기 폼에 Time Zone 메뉴가 있고, 목록에 Asia/Seoul이 있습니다. Days of the Week로 만들 때는 참가자 모두가 한 시간대에 있다고 가정한다고 적혀 있습니다. 참가자마다 화면이 바뀌는지는 첫 화면에 없습니다.",
+          [{ href: WHEN2MEET, label: "When2meet" }],
+        ),
+        price: fact(
+          "About에는 무료 서비스이며, 누구나 비용 없이 만들고 참여할 수 있다고 있습니다. 광고가 운영비 일부를 돕는다고 합니다. 첫 화면에는 연락처나 결제 정보를 묻지 않는다고 있습니다.",
+          [
+            { href: WHEN2MEET_ABOUT, label: "When2meet About" },
+            { href: WHEN2MEET, label: "When2meet" },
+          ],
+        ),
+        after: seeSite("ko", WHEN2MEET, "When2meet"),
+      }),
+      pickOtherHeading: "When2meet을 고를 때",
+      pickOther: [
+        "첫 화면에서 바로 이름과 날짜와 시간대를 넣고 만들기 시작할 때입니다. 그 폼에는 계정 칸이 없습니다. About에는 무료 서비스라고 있습니다.",
+        "답하는 방법과, 시간을 정한 뒤의 알림은 확인한 첫 화면과 About에 설명이 없습니다. 쓰기 전에 when2meet.com을 보세요. 확인한 페이지의 문구는 영어입니다.",
+      ],
+      pickAutokiHeading: "Autoki를 고를 때",
+      pickAutoki: [
+        "가능 / 미정 / 불가, 히트맵, 사람별 표가 필요할 때입니다. 참가자는 자기 현지 시간으로 답하고, 결과의 표시 시간대도 바꿀 수 있습니다.",
+        "한국어 화면과, 저장되지 않는 데모가 필요할 때입니다. 고른 시간은 Google 캘린더나 .ics로 직접 넣습니다. 메일은 보내지 않습니다.",
+      ],
+      faqHeading: "자주 묻는 질문",
+      faqs: [
+        {
+          question: "When2meet에 가입이 필요한가요?",
+          answer:
+            "첫 화면의 만들기 폼에는 계정이나 이메일 칸이 없습니다. About에는 누구나 무료로 만들고 참여할 수 있다고 있습니다. 보낸 뒤 화면은 확인하지 않았으니 when2meet.com에서 보세요. Autoki는 가입이 없습니다.",
+        },
+        {
+          question: "When2meet 요금은 얼마인가요?",
+          answer:
+            "About에는 무료 서비스라고 있습니다. 첫 화면에는 연락처나 결제 정보를 묻지 않는다고 있습니다. Autoki도 무료이고 유료 플랜은 없습니다.",
+        },
+        {
+          question: "시간대를 다룰 수 있나요?",
+          answer:
+            "When2meet 만들기 폼에는 Time Zone 메뉴가 있습니다. Days of the Week 이벤트는 참가자 모두가 한 시간대에 있다고 가정한다고 첫 화면에 있습니다. 참가자마다 자기 시간대로 보이는지는 첫 화면에 없습니다. Autoki는 답하는 사람이 자기 현지 시간으로 고르고, 결과 페이지에서 표시 시간대를 바꿀 수 있습니다.",
+        },
+        {
+          question: "When2meet 화면은 한국어인가요?",
+          answer:
+            "2026년 12월에 확인한 첫 화면과 About의 메뉴와 폼 문구는 영어입니다. Autoki는 한국어 화면이 있습니다.",
+        },
+      ],
+      cta: "Autoki로 이벤트 만들기",
+      demo: "답변 화면 체험",
+      sourcesHeading: "출처",
+      sources: [
+        { label: "When2meet 첫 화면", href: WHEN2MEET },
+        { label: "When2meet About", href: WHEN2MEET_ABOUT },
+      ],
+      othersHeading: "다른 비교",
+      guidesHeading: "모임부터 만들기",
     },
   },
   tonton: {
@@ -1319,6 +1428,59 @@ const indexCopyEn: AlternativeIndexCopy = {
   guidesHeading: "Start from a plan",
 };
 
+const indexCopyKo: AlternativeIndexCopy = {
+  htmlTitle: "그룹 일정 도구 비교 — When2meet(웬투밋) | Autoki",
+  description:
+    "When2meet과 Autoki를 비교하는 페이지입니다. When2meet은 2026년 12월에 첫 화면과 About에서 확인한 내용만 모았습니다.",
+  h1: "그룹 일정 도구 비교",
+  lead: "지금 쓰는 도구 페이지를 열면 계정, 답하는 방법, 요금, 시간을 정한 뒤에 무엇이 일어나는지가 나옵니다. 여기는 그 요약입니다.",
+  asOf:
+    "When2meet은 2026년 12월에 공개 페이지를 보고 적었습니다. 숫자와 안내는 바뀔 수 있으니, 정하기 전에 각 페이지의 출처를 열어 보세요. 확인하지 못한 내용은 적지 않았습니다.",
+  tableHeading: "한눈에",
+  columns: {
+    tool: "도구",
+    create: "만들기",
+    price: "요금",
+    answer: "답하기",
+  },
+  rows: [
+    {
+      id: "autoki",
+      name: "Autoki",
+      create: "계정 없음",
+      price: "무료. 유료 플랜 없음",
+      answer: "시간 칸을 누름 (가능 / 미정 / 불가)",
+    },
+    {
+      id: "when2meet",
+      name: "When2meet",
+      create: "첫 화면 폼에 계정 칸 없음",
+      price: "About에 무료 서비스라고 있음",
+      answer: "첫 화면과 About에 설명 없음",
+    },
+  ],
+  faqHeading: "자주 묻는 질문",
+  faqs: [
+    {
+      question: "어떤 페이지를 보면 되나요?",
+      answer:
+        "지금 쓰는 이름 페이지를 여세요. 한국어 비교는 지금 When2meet입니다. 調整さん, 伝助, トントン, LINEスケジュール는 일본어 목록에 있고, Doodle, Rallly, Crab Fit, LettuceMeet, WhenIsGood는 영어 목록에 있습니다.",
+    },
+    {
+      question: "Autoki는 무료인가요?",
+      answer: "무료입니다. 만드는 사람과 답하는 사람 모두 계정이 필요 없고, 유료 플랜은 없습니다.",
+    },
+    {
+      question: "이 표는 언제 기준인가요?",
+      answer:
+        "When2meet은 2026년 12월에 공개 페이지를 보고 적었습니다. 바뀌었을 수 있으니 각 페이지의 출처를 열어 확인하세요.",
+    },
+  ],
+  cta: "Autoki로 이벤트 만들기",
+  demo: "답변 화면 체험",
+  guidesHeading: "모임부터 만들기",
+};
+
 /**
  * Article copy for one competitor in one language.
  *
@@ -1334,16 +1496,15 @@ const indexCopyEn: AlternativeIndexCopy = {
  * ```
  */
 export function alternativeCopy(id: AlternativeId, locale: Locale): AlternativePageCopy | null {
-  const content = locale === "en" ? "en" : "ja";
   const entry = getAlternative(id);
-  if (!entry?.[content]) return null;
+  if (!entry?.[locale]) return null;
   // `entry` is `pages[id]`, so a present side is the copy. The null is a type guard.
   /* v8 ignore next */
-  return pages[id][content] ?? null;
+  return pages[id][locale] ?? null;
 }
 
 /**
- * Index copy for `/hikaku` or `/en/alternatives`.
+ * Index copy for `/hikaku`, `/en/alternatives`, or `/ko/alternatives`.
  *
  * @param locale - Page language.
  * @returns Headings, the summary table, and the FAQ.
@@ -1353,5 +1514,7 @@ export function alternativeCopy(id: AlternativeId, locale: Locale): AlternativeP
  * ```
  */
 export function alternativeIndexCopy(locale: Locale): AlternativeIndexCopy {
-  return locale === "en" ? indexCopyEn : indexCopyJa;
+  if (locale === "en") return indexCopyEn;
+  if (locale === "ko") return indexCopyKo;
+  return indexCopyJa;
 }

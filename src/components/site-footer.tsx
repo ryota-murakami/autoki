@@ -60,7 +60,7 @@ const SOCIAL_LINKS = [
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
   const linkClass = "hover:text-emerald-700 dark:hover:text-emerald-300";
-  // City pairs, comparisons, and the diary have no Korean pages. Those links stay English.
+  // City pairs, the planner, and the diary have no Korean pages. Those links stay English.
   const articles: "ja" | "en" = locale === "ja" ? "ja" : "en";
   const pairLabel = (item: (typeof POPULAR_TIME_DIFFS)[number]) =>
     withEnglishMark(locale, locale === "ja" ? item.ja : locale === "ko" ? item.ko : item.en);
@@ -112,8 +112,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           {t.landing.ctaSecondary}
         </CtaLink>
         <span aria-hidden="true">·</span>
-        <Link href={alternativeIndexPath(articles)} className={linkClass}>
-          {englishLabel(t.landing.footerCompare)}
+        <Link href={alternativeIndexPath(locale)} className={linkClass}>
+          {t.landing.footerCompare}
         </Link>
         <span aria-hidden="true">·</span>
         <Link href={meetingPlannerPath(articles)} className={linkClass}>

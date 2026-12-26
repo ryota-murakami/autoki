@@ -100,7 +100,9 @@ function kindOfSitemapPath(pathname: string): string {
   if (pathname === "/tsukaikata" || pathname === "/en/use-cases" || pathname === "/ko/use-cases") {
     return "use-index";
   }
-  if (pathname === "/hikaku" || pathname === "/en/alternatives") return "compare-index";
+  if (pathname === "/hikaku" || pathname === "/en/alternatives" || pathname === "/ko/alternatives") {
+    return "compare-index";
+  }
   if (
     pathname.startsWith("/tsukaikata/")
     || pathname.startsWith("/en/use-cases/")
@@ -108,7 +110,13 @@ function kindOfSitemapPath(pathname: string): string {
   ) {
     return "use-case";
   }
-  if (pathname.startsWith("/hikaku/") || pathname.startsWith("/en/alternatives/")) return "compare";
+  if (
+    pathname.startsWith("/hikaku/") ||
+    pathname.startsWith("/en/alternatives/") ||
+    pathname.startsWith("/ko/alternatives/")
+  ) {
+    return "compare";
+  }
   if (pathname.startsWith("/jisa/") || pathname.startsWith("/en/time-difference/")) return "time-pair";
   if (pathname === "/blog" || pathname === "/en/blog") return "blog-index";
   if (pathname.startsWith("/blog/") || pathname.startsWith("/en/blog/")) return "blog-post";

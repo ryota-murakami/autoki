@@ -4,9 +4,9 @@ import type { Messages } from "@/lib/i18n/messages";
  * Korean UI copy for `/ko`.
  *
  * The product name follows the English pages: Autoki, with あうとき kept as
- * the Japanese name. Use-case articles live under `/ko/use-cases`. Blog posts
- * and comparisons stay in English or Japanese, so this catalog only covers
- * the scheduler UI.
+ * the Japanese name. Use-case articles live under `/ko/use-cases`. Comparison
+ * articles live under `/ko/alternatives`. Blog posts stay in English or
+ * Japanese, so this catalog only covers the scheduler UI.
  *
  * @example
  * ```ts

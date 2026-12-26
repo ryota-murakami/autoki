@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { AlternativePageView } from "@/components/alternative-page-view";
 import { alternativePageMetadata } from "@/lib/alternatives/metadata";
 import { ALTERNATIVES } from "@/lib/alternatives/meta";
@@ -6,35 +7,49 @@ import { ALTERNATIVES } from "@/lib/alternatives/meta";
 export const dynamicParams = false;
 
 /**
- * Prebuild every English comparison URL.
+ * Prebuild every English and Korean comparison URL.
  *
- * @returns One `{ slug }` per tool that has an English page.
+ * @returns One `{ locale, slug }` per tool that has that language.
  */
-export function generateStaticParams(): Array<{ locale: "en"; slug: string }> {
-  return ALTERNATIVES.flatMap((item) => (item.en ? [{ locale: "en", slug: item.en.slug }] : []));
+export function generateStaticParams(): Array<{ locale: "en" | "ko"; slug: string }> {
+  return ALTERNATIVES.flatMap((item) => [
+    ...(item.en ? [{ locale: "en" as const, slug: item.en.slug }] : []),
+    ...(item.ko ? [{ locale: "ko" as const, slug: item.ko.slug }] : []),
+  ]);
 }
 
 /**
- * English comparison metadata.
+ * Comparison metadata for `/en/alternatives/[slug]` or `/ko/alternatives/[slug]`.
  *
- * @param params - Route slug.
- * @returns Metadata for `/en/alternatives/[slug]`.
+ * @param params - Route locale and slug. A missing locale is the English unit render.
+ * @returns Metadata for that article.
  */
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale?: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  return alternativePageMetadata(slug, "en");
+  const { locale, slug } = await params;
+  // Direct unit calls omit the segment. Those files were written for English.
+  const pageLocale = locale ?? "en";
+  if (pageLocale !== "en" && pageLocale !== "ko") notFound();
+  return alternativePageMetadata(slug, pageLocale);
 }
 
-/** English comparison article. @example GET /en/alternatives/doodle */
-export default async function EnglishAlternativePage({
+/**
+ * English or Korean comparison article.
+ *
+ * @param params - Route locale and slug. A missing locale is the English unit render.
+ * @example GET /en/alternatives/doodle
+ */
+export default async function AlternativePage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale?: string; slug: string }>;
 }) {
-  const { slug } = await params;
-  return <AlternativePageView slug={slug} locale="en" />;
+  const { locale, slug } = await params;
+  // Direct unit calls pass only the slug. Those files were written for English.
+  const pageLocale = locale ?? "en";
+  if (pageLocale !== "en" && pageLocale !== "ko") notFound();
+  return <AlternativePageView slug={slug} locale={pageLocale} />;
 }

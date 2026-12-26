@@ -149,7 +149,9 @@ describe("social metadata", () => {
     const occasion = occasionPageMetadata("bonenkai", "ja");
     const missingOccasion = occasionPageMetadata("missing", "ko");
     const compare = alternativeIndexMetadata("ja");
+    const koreanCompare = alternativeIndexMetadata("ko");
     const article = alternativePageMetadata("doodle", "en");
+    const koreanArticle = alternativePageMetadata("when2meet", "ko");
     const missingArticle = alternativePageMetadata("missing", "ja");
 
     // Assert
@@ -168,8 +170,11 @@ describe("social metadata", () => {
     assert.equal(typeof occasion.title, "object");
     assert.deepEqual(missingOccasion, {});
     assert.equal(typeof compare.title, "object");
+    assert.equal(typeof koreanCompare.title, "object");
     assert.equal(typeof article.title, "object");
+    assert.equal(typeof koreanArticle.title, "object");
     assert.deepEqual(missingArticle, {});
+    assert.deepEqual(alternativePageMetadata("doodle", "ko"), {});
     assert.equal(alternativeCopy("not-a-tool" as "doodle", "ja"), null);
   });
 

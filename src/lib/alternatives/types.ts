@@ -62,7 +62,7 @@ export type AlternativeIndexRow = {
 };
 
 /**
- * Copy for `/hikaku` or `/en/alternatives`.
+ * Copy for `/hikaku`, `/en/alternatives`, or `/ko/alternatives`.
  *
  * The table is a summary. Detail and citations live on each article.
  */

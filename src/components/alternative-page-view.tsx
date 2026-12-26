@@ -15,13 +15,13 @@ import {
   occasionIndexPath,
   occasionPath,
 } from "@/lib/i18n/paths";
-import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
+import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
  * One comparison article: table, when-to-pick, FAQ JSON-LD, and sources.
  *
- * `/hikaku/[slug]` and `/en/alternatives/[slug]` both render this. The
- * primary button opens `/create` (or `/en/create`). Unknown slugs 404.
+ * `/hikaku/[slug]`, `/en/alternatives/[slug]`, and `/ko/alternatives/[slug]` render this. The
+ * primary button opens `/create`, `/en/create`, or `/ko/create`. Unknown slugs 404.
  *
  * @param slug - Locale-specific slug.
  * @param locale - Page language.
@@ -31,24 +31,25 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  * ```
  */
 export function AlternativePageView({ slug, locale }: { slug: string; locale: Locale }) {
-  const content = locale === "en" ? "en" : "ja";
-  const item = getAlternativeBySlug(slug, content);
+  const item = getAlternativeBySlug(slug, locale);
   const copy = item ? alternativeCopy(item.id, locale) : null;
-  const side = item?.[content];
+  const side = item?.[locale];
   if (!item || !copy || !side) notFound();
 
   const site = getSiteUrl();
   const url = absoluteUrl(site, alternativePath(slug, locale));
-  const indexLabel = locale === "en" ? "Alternatives" : "比較";
-  const homeLabel = locale === "en" ? "Home" : "ホーム";
+  const indexLabel = locale === "en" ? "Alternatives" : locale === "ko" ? "비교" : "比較";
+  const homeLabel = locale === "en" ? "Home" : locale === "ko" ? "홈" : "ホーム";
   const others = ALTERNATIVES.flatMap((other) => {
-    const otherSide = other[content];
+    const otherSide = other[locale];
     if (!otherSide || other.id === item.id) return [];
     return [{ id: other.id, ...otherSide }];
   });
-  const meetingSlug = locale === "en" ? "team-meeting" : "meeting";
-  const meetingLabel = locale === "en" ? "Team meeting" : "打ち合わせ・会議";
-  const guidesLabel = locale === "en" ? "All scheduling guides" : "場面ごとの使い方";
+  const meetingSlug = locale === "en" ? "team-meeting" : locale === "ko" ? "dongari" : "meeting";
+  const meetingLabel =
+    locale === "en" ? "Team meeting" : locale === "ko" ? "동아리·스터디" : "打ち合わせ・会議";
+  const guidesLabel =
+    locale === "en" ? "All scheduling guides" : locale === "ko" ? "모든 안내 보기" : "場面ごとの使い方";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -61,7 +62,7 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
         inLanguage: locale,
         isPartOf: {
           "@type": "WebSite",
-          name: locale === "en" ? EN_SITE_NAME : SITE_NAME,
+          name: locale === "ja" ? SITE_NAME : locale === "ko" ? KO_SITE_NAME : EN_SITE_NAME,
           url: absoluteUrl(site, homePath(locale)),
         },
       },
@@ -236,7 +237,8 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
           </ul>
         </section>
 
-        <section className="mt-10">
+        {others.length > 0 ? (
+          <section className="mt-10">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
               {copy.othersHeading}
             </h2>
@@ -254,6 +256,7 @@ export function AlternativePageView({ slug, locale }: { slug: string; locale: Lo
               ))}
             </ul>
           </section>
+        ) : null}
 
         <section className="mt-10">
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white">

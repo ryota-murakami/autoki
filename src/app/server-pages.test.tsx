@@ -88,7 +88,10 @@ import EnCompare, {
   generateStaticParams as enCompareParams,
 } from "@/app/[locale]/alternatives/[slug]/page";
 import JaCompareIndex from "@/app/[locale]/hikaku/page";
-import EnCompareIndex from "@/app/[locale]/alternatives/page";
+import EnCompareIndex, {
+  generateMetadata as enCompareIndexMetadata,
+  generateStaticParams as enCompareIndexParams,
+} from "@/app/[locale]/alternatives/page";
 import JaUse, {
   generateMetadata as jaUseMetadata,
   generateStaticParams as jaUseParams,
@@ -552,21 +555,45 @@ describe("guide pages", () => {
 
     // Act
     const jaIndex = html(JaCompareIndex());
-    const enIndex = html(EnCompareIndex());
+    const enIndex = html(await EnCompareIndex({ params: Promise.resolve({ locale: "en" }) }));
+    const koIndex = html(await EnCompareIndex({ params: Promise.resolve({ locale: "ko" }) }));
     const ja = await JaCompare({ params: Promise.resolve({ slug: "chouseisan" }) });
     const en = await EnCompare({ params: Promise.resolve({ slug: "doodle" }) });
+    const ko = await EnCompare({
+      params: Promise.resolve({ locale: "ko", slug: "when2meet" }),
+    });
     const jaMeta = await jaCompareMetadata({ params: Promise.resolve({ slug: "chouseisan" }) });
     const missing = await enCompareMetadata({ params: Promise.resolve({ slug: "missing" }) });
+    const koMeta = await enCompareMetadata({
+      params: Promise.resolve({ locale: "ko", slug: "when2meet" }),
+    });
+    const koIndexMeta = await enCompareIndexMetadata({
+      params: Promise.resolve({ locale: "ko" }),
+    });
+    const enIndexMeta = await enCompareIndexMetadata({
+      params: Promise.resolve({ locale: "en" }),
+    });
 
     // Assert
     assert.match(jaIndex, /比較/);
     assert.match(enIndex, /Alternatives for group scheduling/);
+    assert.match(koIndex, /그룹 일정 도구 비교/);
+    assert.match(koIndex, /href="\/ko\/alternatives\/when2meet"/);
+    assert.match(koIndex, /href="\/ko\/create"/);
+    assert.match(koIndex, /href="\/ko\/use-cases\/dongari"/);
+    assert.equal(koIndex.includes("/en/alternatives"), false);
+    assert.ok(enCompareIndexParams().some((item) => item.locale === "ko"));
     assert.ok(jaParams.some((item) => item.slug === "chouseisan"));
     assert.ok(jaParams.some((item) => item.slug === "tonton"));
     assert.ok(jaParams.some((item) => item.slug === "line-schedule"));
     assert.ok(enParams.some((item) => item.slug === "doodle"));
     assert.ok(enParams.some((item) => item.slug === "lettucemeet"));
     assert.ok(enParams.some((item) => item.slug === "whenisgood"));
+    assert.ok(enParams.some((item) => item.locale === "ko" && item.slug === "when2meet"));
+    assert.equal(
+      enParams.some((item) => item.locale === "ko" && item.slug === "doodle"),
+      false,
+    );
     const lettuce = html(await EnCompare({ params: Promise.resolve({ slug: "lettucemeet" }) }));
     const lettuceMeta = await enCompareMetadata({
       params: Promise.resolve({ slug: "lettucemeet" }),
@@ -620,10 +647,46 @@ describe("guide pages", () => {
     assert.deepEqual(whenisgoodMeta.title, {
       absolute: "Free WhenIsGood alternative — availability grid | Autoki",
     });
+    assert.match(html(ko), /When2meet\(웬투밋\)과 Autoki/);
+    assert.match(html(ko), /href="\/ko\/create"/);
+    assert.match(html(ko), /href="\/ko\/alternatives"/);
+    assert.match(html(ko), /"@type":"FAQPage"/);
+    assert.match(html(ko), /아시아|Asia\/Seoul|시간대/);
+    assert.equal(html(ko).includes("다른 비교"), false);
+    assert.deepEqual(koMeta.title, {
+      absolute: "When2meet 대안 — 로그인 없이 시간 맞추기 | Autoki",
+    });
+    assert.deepEqual(koIndexMeta.title, {
+      absolute: "그룹 일정 도구 비교 — When2meet(웬투밋) | Autoki",
+    });
+    assert.equal(typeof enIndexMeta.title, "object");
     assert.equal(typeof jaMeta.title, "object");
     assert.equal(Object.keys(missing).length, 0);
     const missingPage = await JaCompare({ params: Promise.resolve({ slug: "missing" }) });
     assert.throws(() => html(missingPage), isNotFound);
+    await assert.rejects(
+      () => EnCompareIndex({ params: Promise.resolve({ locale: "ja" }) }),
+      isNotFound,
+    );
+    await assert.rejects(
+      () => enCompareIndexMetadata({ params: Promise.resolve({ locale: "ja" }) }),
+      isNotFound,
+    );
+    await assert.rejects(
+      () => EnCompare({ params: Promise.resolve({ locale: "ja", slug: "when2meet" }) }),
+      isNotFound,
+    );
+    await assert.rejects(
+      () =>
+        enCompareMetadata({
+          params: Promise.resolve({ locale: "ja", slug: "when2meet" }),
+        }),
+      isNotFound,
+    );
+    const missingKo = await EnCompare({
+      params: Promise.resolve({ locale: "ko", slug: "doodle" }),
+    });
+    assert.throws(() => html(missingKo), isNotFound);
   });
 
   it("shows the use-case index and one guide, including the Korean 송년회 page", async () => {

@@ -7,7 +7,7 @@ import { getSiteUrl } from "@/lib/site";
  *
  * English time-difference URLs sit beside `/jisa` so a query like
  * "Tokyo New York time difference" has a URL of its own. Comparison URLs
- * (`/hikaku`, `/en/alternatives`) come from the same route list. Diary URLs
+ * (`/hikaku`, `/en/alternatives`, `/ko/alternatives`) come from the same route list. Diary URLs
  * come from `content/blog`. {@link publicPageEntries} is also what
  * `/llms.txt` links, so the two lists cannot drift.
  *

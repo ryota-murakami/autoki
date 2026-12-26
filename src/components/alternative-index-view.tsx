@@ -13,12 +13,12 @@ import {
   occasionIndexPath,
   occasionPath,
 } from "@/lib/i18n/paths";
-import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
+import { EN_SITE_NAME, KO_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
 
 /**
  * Index of comparison articles in one language.
  *
- * `/hikaku` and `/en/alternatives` render this. The table is a summary;
+ * `/hikaku`, `/en/alternatives`, and `/ko/alternatives` render this. The table is a summary;
  * each named tool links to the article that cites its sources.
  *
  * @param locale - Which names and links to print.
@@ -29,20 +29,21 @@ import { EN_SITE_NAME, SITE_NAME, getSiteUrl } from "@/lib/site";
  */
 export function AlternativeIndexView({ locale }: { locale: Locale }) {
   const copy = alternativeIndexCopy(locale);
-  const content = locale === "en" ? "en" : "ja";
   const site = getSiteUrl();
   const indexPath = alternativeIndexPath(locale);
-  const homeLabel = locale === "en" ? "Home" : "ホーム";
-  const meetingSlug = locale === "en" ? "team-meeting" : "meeting";
-  const meetingLabel = locale === "en" ? "Team meeting" : "打ち合わせ・会議";
-  const guidesLabel = locale === "en" ? "All scheduling guides" : "場面ごとの使い方";
+  const homeLabel = locale === "en" ? "Home" : locale === "ko" ? "홈" : "ホーム";
+  const meetingSlug = locale === "en" ? "team-meeting" : locale === "ko" ? "dongari" : "meeting";
+  const meetingLabel =
+    locale === "en" ? "Team meeting" : locale === "ko" ? "동아리·스터디" : "打ち合わせ・会議";
+  const guidesLabel =
+    locale === "en" ? "All scheduling guides" : locale === "ko" ? "모든 안내 보기" : "場面ごとの使い方";
   const linkedRows = copy.rows.flatMap((row) => {
     if (row.id === "autoki") {
       return [{ ...row, href: createPath(locale) }];
     }
     const item = getAlternative(row.id);
-    const side = item?.[content];
-    // Every comparison row has a Japanese side and an English side.
+    const side = item?.[locale];
+    // Index rows only list tools that have a page in this language.
     /* v8 ignore next */
     if (!side) return [];
     return [{ ...row, href: alternativePath(side.slug, locale) }];
@@ -59,7 +60,7 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
         inLanguage: locale,
         isPartOf: {
           "@type": "WebSite",
-          name: locale === "en" ? EN_SITE_NAME : SITE_NAME,
+          name: locale === "ja" ? SITE_NAME : locale === "ko" ? KO_SITE_NAME : EN_SITE_NAME,
           url: absoluteUrl(site, homePath(locale)),
         },
         mainEntity: {
@@ -163,7 +164,7 @@ export function AlternativeIndexView({ locale }: { locale: Locale }) {
             .filter((row) => row.id !== "autoki")
             .map((row) => {
               const item = getAlternative(row.id);
-              const blurb = item?.[content]?.blurb;
+              const blurb = item?.[locale]?.blurb;
               return (
                 <li key={row.id}>
                   <Link

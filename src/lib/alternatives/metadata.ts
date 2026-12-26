@@ -8,7 +8,7 @@ import { pageSocial } from "@/lib/seo";
 /**
  * Title, description, canonical, and social tags for the comparison index.
  *
- * `/hikaku` and `/en/alternatives` both call this. The absolute title keeps
+ * `/hikaku`, `/en/alternatives`, and `/ko/alternatives` call this. The absolute title keeps
  * the brand from being appended a second time by the layout template.
  *
  * @param locale - Page language.

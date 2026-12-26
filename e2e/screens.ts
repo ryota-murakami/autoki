@@ -36,6 +36,8 @@ export const GUIDE_SCREEN_PATHS = [
   "/hikaku",
   "/hikaku/chouseisan",
   "/en/alternatives",
+  "/ko/alternatives",
+  "/ko/alternatives/when2meet",
 ] as const;
 
 /**

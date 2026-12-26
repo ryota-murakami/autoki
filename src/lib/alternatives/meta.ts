@@ -24,6 +24,7 @@ export type AlternativeMeta = {
   siteUrl: string;
   ja: AlternativeSide | null;
   en: AlternativeSide | null;
+  ko: AlternativeSide | null;
 };
 
 /**
@@ -32,6 +33,7 @@ export type AlternativeMeta = {
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
  * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール) and English-only tools (Rallly, Crab Fit,
  * LettuceMeet, WhenIsGood) stay unpaired so we do not advertise a translation that 404s.
+ * Korean currently has only When2meet.
  */
 export const ALTERNATIVES: AlternativeMeta[] = [
   {
@@ -43,6 +45,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb: "ログインなしでも使える出欠表。候補日ごとに○×△で答えます。",
     },
     en: null,
+    ko: null,
   },
   {
     id: "densuke",
@@ -53,6 +56,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb: "会員登録なし。○△×と、答えたときのメール通知があります。",
     },
     en: null,
+    ko: null,
   },
   {
     id: "doodle",
@@ -67,6 +71,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       label: "Doodle",
       blurb: "Finishing a poll needs an account. The free plan caps group-poll time slots.",
     },
+    ko: null,
   },
   {
     id: "when2meet",
@@ -81,6 +86,11 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       label: "When2meet",
       blurb: "The homepage is the create form, with no account field on that form.",
     },
+    ko: {
+      slug: "when2meet",
+      label: "When2meet",
+      blurb: "첫 화면이 만들기 폼입니다. 그 폼에는 계정 칸이 없습니다.",
+    },
   },
   {
     id: "tonton",
@@ -91,6 +101,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb: "公式お知らせでは、再開せずサービス終了とあります。有志の後継サービス Nextonton も案内されています。",
     },
     en: null,
+    ko: null,
   },
   {
     id: "line-schedule",
@@ -101,6 +112,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb: "LINE内で友だちと日程を調整します。選ぶのは日付で、iPad・PC版LINEでは使えません。",
     },
     en: null,
+    ko: null,
   },
   {
     id: "rallly",
@@ -111,6 +123,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       label: "Rallly",
       blurb: "Yes / If need be / No, time zones, and an email with a calendar invite when you finalize.",
     },
+    ko: null,
   },
   {
     id: "crab-fit",
@@ -121,6 +134,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       label: "Crab Fit",
       blurb: "Homepage create form, a live heatmap, and events removed after three inactive months.",
     },
+    ko: null,
   },
   {
     id: "lettucemeet",
@@ -132,6 +146,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb:
         "100% free, no account required. Pick a date range, share a link, and overlay availability. Google Calendar can show underneath.",
     },
+    ko: null,
   },
   {
     id: "whenisgood",
@@ -143,6 +158,7 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       blurb:
         "No account required. Click a grid with 15-minute, 30-minute, or day cells, then share an invitation link and keep a results code.",
     },
+    ko: null,
   },
 ];
 
@@ -170,8 +186,7 @@ export function getAlternative(id: string): AlternativeMeta | undefined {
  * ```
  */
 export function getAlternativeBySlug(slug: string, locale: Locale): AlternativeMeta | undefined {
-  const content = locale === "en" ? "en" : "ja";
-  return ALTERNATIVES.find((item) => item[content]?.slug === slug);
+  return ALTERNATIVES.find((item) => item[locale]?.slug === slug);
 }
 
 /**
@@ -179,7 +194,7 @@ export function getAlternativeBySlug(slug: string, locale: Locale): AlternativeM
  *
  * Only occasions where people already compare these tools. Missing
  * translations are dropped so a Japanese page never links to an English-only URL.
- * Korean returns nothing: there is no Korean comparison article.
+ * Korean returns only the articles that exist in Korean.
  *
  * @param occasionId - Catalog id such as `meeting`.
  * @param locale - Page language.
@@ -190,13 +205,9 @@ export function comparisonsForOccasion(
   locale: Locale,
 ): Array<AlternativeSide & { id: AlternativeId }> {
   const ids = OCCASION_COMPARISONS[occasionId] ?? [];
-  // Korean guides have no comparison articles. Falling through to Japanese
-  // slugs would link `/en/alternatives/chouseisan`, which 404s.
-  if (locale === "ko") return [];
   return ids.flatMap((id) => {
     const item = getAlternative(id);
-    const content = locale === "en" ? "en" : "ja";
-    const side = item?.[content];
+    const side = item?.[locale];
     if (!item || !side) return [];
     return [{ id: item.id, ...side }];
   });
@@ -222,4 +233,6 @@ const OCCASION_COMPARISONS: Record<string, AlternativeId[]> = {
   nomikai: ["chouseisan", "densuke"],
   bonenkai: ["chouseisan", "doodle"],
   reunion: ["chouseisan"],
+  // Korean 동아리 is the club guide. When2meet is the comparison that exists in Korean.
+  club: ["when2meet"],
 };

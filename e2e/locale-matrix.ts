@@ -130,6 +130,8 @@ export const pages: readonly StayPage[] = [
   { kind: "use-index", pathname: "/ko/use-cases" },
   { kind: "use-case", pathname: "/ko/use-cases/songnyeonhoe" },
   { kind: "use-case-ko-only", pathname: "/ko/use-cases/hanil" },
+  { kind: "compare-index", pathname: "/ko/alternatives" },
+  { kind: "compare", pathname: "/ko/alternatives/when2meet" },
   ...eventPages("/ko"),
 ];
 

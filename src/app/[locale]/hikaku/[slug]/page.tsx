@@ -15,7 +15,7 @@ export function generateStaticParams(): Array<{ locale: "ja"; slug: string }> {
 }
 
 /**
- * Japanese comparison metadata. English counterparts live under `/en/alternatives`.
+ * Japanese comparison metadata. English counterparts live under `/en/alternatives` and Korean under `/ko/alternatives`.
  *
  * @param params - Route slug.
  * @returns Metadata for `/hikaku/[slug]`.

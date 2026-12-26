@@ -162,7 +162,7 @@ describe("locale routing", () => {
     assert.equal(pathForLocale("/ko/e/abc/edit", "en"), "/en/e/abc/edit");
     assert.equal(localeFromPathname("/ko"), "ko");
     assert.equal(localeFromPathname("/ko/create"), "ko");
-    // Diary, city pairs, the calculator, comparisons, and guides without a Korean article open /ko.
+    // Diary, city pairs, the calculator, and guides without a Korean article open /ko.
     assert.equal(pathForLocale("/blog/2026-10-22-hello", "ko"), "/ko");
     assert.equal(pathForLocale("/jisa/tokyo-new-york", "ko"), "/ko");
     assert.equal(pathForLocale("/jisa/keisan", "ko"), "/ko");
@@ -174,6 +174,10 @@ describe("locale routing", () => {
     assert.equal(hasKoreanPage("/blog/2026-10-22-hello"), false);
     assert.equal(hasKoreanPage("/jisa/tokyo-new-york"), false);
     assert.equal(hasKoreanPage("/hikaku/doodle"), false);
+    assert.equal(hasKoreanPage("/hikaku"), true);
+    assert.equal(hasKoreanPage("/hikaku/when2meet"), true);
+    assert.equal(hasKoreanPage("/ko/alternatives"), true);
+    assert.equal(hasKoreanPage("/ko/alternatives/when2meet"), true);
     assert.equal(hasKoreanPage("/tsukaikata/nomikai"), false);
     assert.equal(hasKoreanPage("/"), true);
     assert.equal(hasKoreanPage("/create"), true);
@@ -181,6 +185,13 @@ describe("locale routing", () => {
     assert.equal(hasKoreanPage("/tsukaikata/bonenkai"), true);
     assert.equal(pathForLocale("/tsukaikata/nomikai", "ko"), "/ko");
     assert.equal(pathForLocale("/hikaku/doodle", "ko"), "/ko");
+    assert.equal(pathForLocale("/hikaku", "ko"), "/ko/alternatives");
+    assert.equal(pathForLocale("/hikaku/when2meet", "ko"), "/ko/alternatives/when2meet");
+    assert.equal(pathForLocale("/en/alternatives", "ko"), "/ko/alternatives");
+    assert.equal(pathForLocale("/en/alternatives/when2meet", "ja"), "/hikaku/when2meet");
+    assert.equal(pathForLocale("/ko/alternatives", "en"), "/en/alternatives");
+    assert.equal(pathForLocale("/ko/alternatives/when2meet", "ja"), "/hikaku/when2meet");
+    assert.equal(pathForLocale("/en/alternatives/doodle", "ko"), "/ko");
     assert.equal(pathForLocale("/tsukaikata", "ko"), "/ko/use-cases");
     assert.equal(pathForLocale("/tsukaikata/bonenkai", "ko"), "/ko/use-cases/songnyeonhoe");
     assert.equal(pathForLocale("/en/use-cases/holiday-party", "ko"), "/ko/use-cases/songnyeonhoe");
@@ -197,6 +208,9 @@ describe("locale routing", () => {
     assert.equal(koreanSuggestionHref("/tsukaikata", "ref=bing"), "/ko/use-cases?ref=bing");
     assert.equal(koreanSuggestionHref("/tsukaikata/bonenkai", ""), "/ko/use-cases/songnyeonhoe");
     assert.equal(koreanSuggestionHref("/tsukaikata/nomikai", ""), "/ko");
+    assert.equal(koreanSuggestionHref("/hikaku", ""), "/ko/alternatives");
+    assert.equal(koreanSuggestionHref("/hikaku/when2meet", ""), "/ko/alternatives/when2meet");
+    assert.equal(koreanSuggestionHref("/hikaku/doodle", ""), "/ko");
     assert.equal(browserPrefersKorean(["ko-KR", "en"]), true);
     assert.equal(browserPrefersKorean(["ko_KR"]), true);
     assert.equal(browserPrefersKorean(["en-US", "ko"]), false);
@@ -401,8 +415,9 @@ describe("hreflang alternates", () => {
     const jaOnly = OCCASIONS.filter((occasion) => occasion.ja && !occasion.en).length;
     const enOnly = OCCASIONS.filter((occasion) => occasion.en && !occasion.ja).length;
     const koOccasions = OCCASIONS.filter((occasion) => occasion.ko).length;
-    // Home, create, demo, and the use-case index. City pairs stay ja/en.
-    const koBasics = 4;
+    const koAlternatives = ALTERNATIVES.filter((item) => item.ko).length;
+    // Home, create, demo, the use-case index, and the comparison index. City pairs stay ja/en.
+    const koBasics = 5;
 
     // Act
     const entries = buildSitemapEntries("https://autoki.app", stamped);
@@ -427,9 +442,11 @@ describe("hreflang alternates", () => {
         altJaOnly +
         altEnOnly +
         koBasics +
-        koOccasions,
+        koOccasions +
+        koAlternatives,
     );
     assert.equal(koOccasions, 7);
+    assert.equal(koAlternatives, 1);
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/ko"),
       true,
@@ -615,6 +632,8 @@ describe("hreflang alternates", () => {
 
     // Act
     const doodle = hreflangAlternates("/hikaku/doodle");
+    const when2meet = hreflangAlternates("/hikaku/when2meet");
+    const compareIndex = hreflangAlternates("/hikaku");
     const chouseisan = hreflangAlternates("/hikaku/chouseisan");
     const rallly = hreflangAlternates("/en/alternatives/rallly");
     const entries = buildSitemapEntries("https://autoki.app", stamped);
@@ -625,8 +644,21 @@ describe("hreflang alternates", () => {
     assert.equal(doodle.languages.ja, "/hikaku/doodle");
     assert.equal(doodle.languages.en, "/en/alternatives/doodle");
     assert.equal(doodle.languages["x-default"], "/hikaku/doodle");
+    assert.equal(doodle.languages.ko, undefined);
     assert.deepEqual(hreflangAlternates("/en/alternatives/doodle").languages, doodle.languages);
+    assert.equal(when2meet.languages.ja, "/hikaku/when2meet");
+    assert.equal(when2meet.languages.en, "/en/alternatives/when2meet");
+    assert.equal(when2meet.languages.ko, "/ko/alternatives/when2meet");
+    assert.equal(when2meet.languages["x-default"], "/hikaku/when2meet");
+    assert.deepEqual(
+      hreflangAlternates("/ko/alternatives/when2meet").languages,
+      when2meet.languages,
+    );
+    assert.equal(compareIndex.languages.ko, "/ko/alternatives");
+    assert.equal(compareIndex.languages["x-default"], "/hikaku");
+    assert.deepEqual(hreflangAlternates("/ko/alternatives").languages, compareIndex.languages);
     assert.equal(chouseisan.languages.en, undefined);
+    assert.equal(chouseisan.languages.ko, undefined);
     assert.equal(chouseisan.languages["x-default"], "/hikaku/chouseisan");
     assert.equal(rallly.languages.ja, undefined);
     assert.equal(rallly.languages.en, "/en/alternatives/rallly");
@@ -642,9 +674,15 @@ describe("hreflang alternates", () => {
       switchLocaleHref("/hikaku/when2meet", "ref=producthunt", "en"),
       "/en/alternatives/when2meet?ref=producthunt",
     );
+    assert.equal(
+      switchLocaleHref("/hikaku/when2meet", "ref=producthunt", "ko"),
+      "/ko/alternatives/when2meet?ref=producthunt",
+    );
+    assert.equal(switchLocaleHref("/hikaku", "", "ko"), "/ko/alternatives");
     for (const url of [
       "https://autoki.app/hikaku",
       "https://autoki.app/en/alternatives",
+      "https://autoki.app/ko/alternatives",
       "https://autoki.app/hikaku/chouseisan",
       "https://autoki.app/hikaku/densuke",
       "https://autoki.app/hikaku/doodle",
@@ -653,6 +691,7 @@ describe("hreflang alternates", () => {
       "https://autoki.app/hikaku/tonton",
       "https://autoki.app/hikaku/line-schedule",
       "https://autoki.app/en/alternatives/when2meet",
+      "https://autoki.app/ko/alternatives/when2meet",
       "https://autoki.app/en/alternatives/rallly",
       "https://autoki.app/en/alternatives/crab-fit",
       "https://autoki.app/en/alternatives/lettucemeet",
@@ -660,6 +699,7 @@ describe("hreflang alternates", () => {
     ]) {
       assert.equal(urls.includes(url), true, url);
     }
+    assert.equal(urls.includes("https://autoki.app/ko/alternatives/doodle"), false);
     assert.equal(urls.includes("https://autoki.app/en/alternatives/chouseisan"), false);
     assert.equal(urls.includes("https://autoki.app/en/alternatives/tonton"), false);
     assert.equal(urls.includes("https://autoki.app/en/alternatives/line-schedule"), false);
@@ -669,6 +709,12 @@ describe("hreflang alternates", () => {
     assert.equal(urls.includes("https://autoki.app/en/hikaku"), false);
     const doodleEntry = entries.find((entry) => entry.url === "https://autoki.app/hikaku/doodle");
     assert.equal(doodleEntry?.alternates.languages.en, "https://autoki.app/en/alternatives/doodle");
+    assert.equal(doodleEntry?.alternates.languages.ko, undefined);
+    assert.equal(
+      entries.find((entry) => entry.url === "https://autoki.app/hikaku/when2meet")?.alternates
+        .languages.ko,
+      "https://autoki.app/ko/alternatives/when2meet",
+    );
     assert.equal(
       entries.find((entry) => entry.url === "https://autoki.app/hikaku/chouseisan")?.alternates
         .languages.en,
@@ -713,6 +759,10 @@ describe("hreflang alternates", () => {
     assert.equal(
       hreflangAlternates("/en/alternatives/not-a-real-slug").canonical,
       "/en/alternatives/not-a-real-slug",
+    );
+    assert.equal(
+      hreflangAlternates("/ko/alternatives/not-a-real-slug").canonical,
+      "/ko/alternatives/not-a-real-slug",
     );
     assert.equal(hreflangAlternates("/ko/secret-page").canonical, "/ko/secret-page");
     assert.equal(pathForLocale("", "ja"), "/");

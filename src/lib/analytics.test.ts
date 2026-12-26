@@ -2355,6 +2355,8 @@ describe("suspected crawler landings", () => {
       "/hikaku/doodle",
       "/en/alternatives",
       "/en/alternatives/doodle",
+      "/ko/alternatives",
+      "/ko/alternatives/when2meet",
     ];
     const rows = paths.map((path, index) => ({
       type: "page_view",
@@ -2374,8 +2376,8 @@ describe("suspected crawler landings", () => {
     // Assert
     assert.equal(summary.totals.uniqueVisitors, 0);
     assert.equal(summary.totals.pageViews, 0);
-    assert.equal(summary.totals.suspectedCrawler, 12);
-    assert.equal(summary.daily[0]?.suspectedCrawler, 12);
+    assert.equal(summary.totals.suspectedCrawler, 14);
+    assert.equal(summary.daily[0]?.suspectedCrawler, 14);
     assert.deepEqual(summary.paths, []);
     assert.deepEqual(summary.languages, []);
   });

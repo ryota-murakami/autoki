@@ -1030,9 +1030,10 @@ function isDeepContentLandingPath(path: string): boolean {
   const normalized = normalizeLandingPath(path);
   // Planner is `/jisa/keisan` in Japanese and a different path in English.
   if (normalized === "/jisa/keisan" || normalized === "/en/meeting-planner") return true;
-  // Comparison indexes are themselves the SEO document (`/hikaku`, `/en/alternatives`).
+  // Comparison indexes are themselves the SEO document (`/hikaku`, `/en/alternatives`, `/ko/alternatives`).
   if (normalized === "/hikaku" || normalized.startsWith("/hikaku/")) return true;
   if (normalized === "/en/alternatives" || normalized.startsWith("/en/alternatives/")) return true;
+  if (normalized === "/ko/alternatives" || normalized.startsWith("/ko/alternatives/")) return true;
   if (/^\/jisa\/[^/]+$/.test(normalized)) return true;
   if (/^\/en\/time-difference\/[^/]+$/.test(normalized)) return true;
   if (/^\/tsukaikata\/[^/]+$/.test(normalized)) return true;

@@ -85,6 +85,9 @@ describe("/llms.txt", () => {
     assert.equal(body.includes("LINEスケジュール"), true);
     assert.equal(linked.includes(`${SITE}/en/alternatives`), true);
     assert.equal(linked.includes(`${SITE}/en/alternatives/whenisgood`), true);
+    assert.equal(linked.includes(`${SITE}/ko/alternatives`), true);
+    assert.equal(linked.includes(`${SITE}/ko/alternatives/when2meet`), true);
+    assert.equal(body.includes("그룹 일정 도구 비교"), true);
     assert.equal(body.includes("WhenIsGood"), true);
     assert.equal(linked.includes(`${SITE}/blog`), true);
     assert.equal(linked.includes(`${SITE}/en/blog`), true);
@@ -107,6 +110,8 @@ describe("/llms.txt", () => {
     assert.equal(isPrivateAgentPath("/ko/use-cases"), false);
     assert.equal(isPrivateAgentPath("/ko/use-cases/songnyeonhoe"), false);
     assert.equal(isPrivateAgentPath("/en/alternatives"), false);
+    assert.equal(isPrivateAgentPath("/ko/alternatives"), false);
+    assert.equal(isPrivateAgentPath("/ko/alternatives/when2meet"), false);
     assert.equal(isPrivateAgentPath("/events"), false);
   });
 

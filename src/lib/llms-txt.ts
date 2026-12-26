@@ -221,8 +221,10 @@ function sectionFor(path: string): LlmsSection {
   if (
     path === "/hikaku" ||
     path === "/en/alternatives" ||
+    path === "/ko/alternatives" ||
     path.startsWith("/hikaku/") ||
-    path.startsWith("/en/alternatives/")
+    path.startsWith("/en/alternatives/") ||
+    path.startsWith("/ko/alternatives/")
   ) {
     return "compare";
   }
@@ -289,7 +291,7 @@ function describePath(path: string): { name: string; note: string } {
     const copy = occasionIndexCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
-  if (path === "/hikaku" || path === "/en/alternatives") {
+  if (path === "/hikaku" || path === "/en/alternatives" || path === "/ko/alternatives") {
     const copy = alternativeIndexCopy(locale);
     return { name: copy.h1, note: copy.description };
   }
@@ -316,14 +318,18 @@ function describePath(path: string): { name: string; note: string } {
   }
 
   const comparison =
-    /^\/hikaku\/([^/]+)$/.exec(path) ?? /^\/en\/alternatives\/([^/]+)$/.exec(path);
+    /^\/hikaku\/([^/]+)$/.exec(path) ??
+    /^\/en\/alternatives\/([^/]+)$/.exec(path) ??
+    /^\/ko\/alternatives\/([^/]+)$/.exec(path);
   if (comparison?.[1]) {
-    const side = getAlternativeBySlug(comparison[1], content)?.[content];
+    const side = getAlternativeBySlug(comparison[1], locale)?.[locale];
     if (side) {
       const note =
         locale === "en"
           ? `Comparison with ${side.label}. ${side.blurb}`
-          : `${side.label}との比較。${side.blurb}`;
+          : locale === "ko"
+            ? `${side.label}과 비교. ${side.blurb}`
+            : `${side.label}との比較。${side.blurb}`;
       return { name: side.label, note };
     }
   }

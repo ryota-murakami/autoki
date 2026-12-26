@@ -152,6 +152,8 @@ describe("Korean use-case pages", () => {
     assert.match(linkOpeningTag(html, "hero_create"), /href="\/ko\/create"/);
     assert.match(html, /무료로 시작/);
     assert.match(html, /href="\/ko\/use-cases"/);
+    assert.match(html, /href="\/ko\/alternatives"/);
+    assert.equal(html.includes("/en/alternatives"), false);
     assert.match(html, /모든 안내 보기/);
     assert.match(html, /동아리·스터디/);
     assert.match(html, /한일 모임/);
@@ -173,8 +175,10 @@ describe("Korean use-case pages", () => {
     assert.match(index, /<h1[^>]*>모임 날짜 정하기<\/h1>/);
     assert.match(index, /href="\/ko\/use-cases\/yeohaeng"/);
     assert.match(index, /href="\/ko\/create"/);
-    assert.match(index, /href="\/en\/alternatives"/);
-    assert.match(index, /다른 도구와 비교 \(English\)/);
+    assert.match(index, /href="\/ko\/alternatives"/);
+    assert.match(index, /다른 도구와 비교/);
+    assert.equal(index.includes("(English)"), false);
+    assert.equal(index.includes("/en/alternatives"), false);
     assert.match(article, /<h1[^>]*>송년회 날짜 정하기<\/h1>/);
     assert.match(article, /href="\/ko\/create\?template=bonenkai"/);
     assert.match(article, /가능, 미정, 불가/);
@@ -182,6 +186,8 @@ describe("Korean use-case pages", () => {
     assert.equal(article.includes("/hikaku/"), false);
     assert.equal(article.includes("/en/alternatives/"), false);
     assert.match(study, /href="\/ko\/create\?template=club"/);
+    assert.match(study, /href="\/ko\/alternatives\/when2meet"/);
+    assert.match(study, /다른 도구와 비교/);
     assert.match(study, /스터디/);
     assert.match(joint, /href="\/ko\/create\?template=hanil"/);
     assert.match(joint, /저녁 7시는 양쪽 다 저녁 7시/);

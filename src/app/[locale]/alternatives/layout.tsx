@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { guardLocale } from "@/lib/i18n/locale-gate";
 
-/** English comparisons. Japanese lives at `/hikaku`. */
+/** English and Korean comparisons. Japanese lives at `/hikaku`. */
 export default async function SegmentLayout({
   children,
   params,
@@ -10,6 +10,6 @@ export default async function SegmentLayout({
   params: Promise<{ locale?: string }>;
 }) {
   const { locale } = await params;
-  guardLocale(locale, ["en"]);
+  guardLocale(locale, ["en", "ko"]);
   return children;
 }

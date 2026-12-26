@@ -199,6 +199,10 @@ describe("locale routes", () => {
       "alt",
     );
     assert.equal(
+      await AlternativesLayout({ children: "alt", params: Promise.resolve({ locale: "ko" }) }),
+      "alt",
+    );
+    assert.equal(
       await UseCasesLayout({ children: "guides", params: Promise.resolve({ locale: "en" }) }),
       "guides",
     );
@@ -227,7 +231,7 @@ describe("locale routes", () => {
     assert.deepEqual(tsukaikataParams(), [{ locale: "ja" }]);
     assert.deepEqual(timeIndexParams(), [{ locale: "en" }]);
     assert.deepEqual(plannerEnParams(), [{ locale: "en" }]);
-    assert.deepEqual(alternativesParams(), [{ locale: "en" }]);
+    assert.deepEqual(alternativesParams(), [{ locale: "en" }, { locale: "ko" }]);
     assert.deepEqual(homeParams(), [{ locale: "ja" }, { locale: "en" }, { locale: "ko" }]);
     assert.deepEqual(createParams(), [{ locale: "ja" }, { locale: "en" }, { locale: "ko" }]);
     assert.deepEqual(demoParams(), [{ locale: "ja" }, { locale: "en" }, { locale: "ko" }]);

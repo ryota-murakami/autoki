@@ -40,6 +40,12 @@ describe("server views that only some locales reach", () => {
     const doodle = renderToStaticMarkup(
       createElement(AlternativePageView, { slug: "doodle", locale: "en" }),
     );
+    const koreanIndex = renderToStaticMarkup(
+      createElement(AlternativeIndexView, { locale: "ko" }),
+    );
+    const koreanWhen = renderToStaticMarkup(
+      createElement(AlternativePageView, { slug: "when2meet", locale: "ko" }),
+    );
     const meeting = renderToStaticMarkup(
       createElement(OccasionPageView, { slug: "meeting", locale: "ja" }),
     );
@@ -67,6 +73,9 @@ describe("server views that only some locales reach", () => {
     assert.match(comparisons, /調整さん/);
     assert.match(comparisons, /LINEスケジュール/);
     assert.match(doodle, /Doodle/);
+    assert.match(koreanIndex, /그룹 일정 도구 비교/);
+    assert.match(koreanWhen, /When2meet\(웬투밋\)과 Autoki/);
+    assert.equal(koreanWhen.includes("다른 비교"), false);
     assert.match(meeting, /ほかのツールと比べる/);
     assert.match(hanil, /한일 모임/);
   });

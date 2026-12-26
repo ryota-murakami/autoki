@@ -283,15 +283,13 @@ export function OccasionPageView({
 /**
  * Heading above the comparison links on a use-case page.
  *
- * Korean guides do not link to comparison articles, so the Korean string
- * is not rendered. It stays so a future Korean comparison list has a label.
+ * Korean guides link to the Korean comparison articles that exist.
  *
  * @param locale - Page language.
  * @returns The heading in that language.
  */
 function comparisonHeading(locale: Locale): string {
   if (locale === "en") return "Compare with other tools";
-  /* v8 ignore next */
   if (locale === "ko") return "다른 도구와 비교";
   return "ほかのツールと比べる";
 }
