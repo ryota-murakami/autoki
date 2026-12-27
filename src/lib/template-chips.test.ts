@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/messages";
 import { getOccasion } from "@/lib/occasions/meta";
 import {
   TEMPLATE_CHIP_LIMIT,
+  footerOccasionIds,
   orderedOccasionIds,
   templateChipHref,
   templateChipMonth,
@@ -59,19 +60,19 @@ describe("seasonal use-case chip order", () => {
         "Family reunion",
         "Reunion with friends",
         "Team meeting",
-        "Trip with friends",
+        "New Year party",
       ],
     );
     assert.deepEqual(
       november.map((chip) => chip.id),
-      ["bonenkai", "friendsgiving", "family", "reunion", "meeting", "trip"],
+      ["bonenkai", "friendsgiving", "family", "reunion", "meeting", "shinnenkai"],
     );
     assert.deepEqual(
       december.map((chip) => chip.id),
-      ["bonenkai", "family", "reunion", "meeting", "trip", "club"],
+      ["bonenkai", "family", "reunion", "meeting", "shinnenkai", "trip"],
     );
     assert.equal(december.some((chip) => chip.id === "friendsgiving"), false);
-    assert.equal(december.some((chip) => chip.id === "shinnenkai"), false);
+    assert.equal(december.some((chip) => chip.id === "shinnenkai"), true);
   });
 
   it("drops Friendsgiving after Thanksgiving", () => {
@@ -104,7 +105,7 @@ describe("seasonal use-case chip order", () => {
     const korean = templateQuickStart("ko", JANUARY);
     const english = templateQuickStart("en", JANUARY);
 
-    // Assert — English has no 新年会 page, so the next January occasion leads
+    // Assert — January leads with the New Year party in every language
     assert.deepEqual(
       japanese.map((chip) => chip.id),
       ["shinnenkai", "family", "reunion", "nomikai", "meeting", "trip"],
@@ -112,12 +113,14 @@ describe("seasonal use-case chip order", () => {
     assert.equal(japanese[0]?.label, "新年会");
     assert.deepEqual(
       korean.map((chip) => chip.id),
-      ["shinnenkai", "family", "reunion", "trip", "bonenkai", "club"],
+      ["shinnenkai", "family", "reunion", "trip", "club", "hanil"],
     );
+    assert.equal(korean.some((chip) => chip.id === "bonenkai"), false);
+    assert.equal(english.some((chip) => chip.id === "bonenkai"), false);
     assert.equal(korean[0]?.label, "신년회");
-    assert.equal(english[0]?.id, "family");
-    assert.equal(english[0]?.label, "Family reunion");
-    assert.equal(english.some((chip) => chip.id === "shinnenkai"), false);
+    assert.equal(english[0]?.id, "shinnenkai");
+    assert.equal(english[0]?.label, "New Year party");
+    assert.equal(english.some((chip) => chip.id === "shinnenkai"), true);
     assert.equal(english.some((chip) => chip.id === "kansogeikai"), false);
   });
 
@@ -158,18 +161,19 @@ describe("seasonal use-case chip order", () => {
     assert.notEqual(chips[0]?.id, "kansogeikai");
   });
 
-  it("flips the lead at Tokyo midnight, not UTC midnight", () => {
-    // Arrange — 2026-01-31 15:00 UTC is still January in UTC and already February in Tokyo
-    const newYearEve = new Date("2026-12-31T14:59:00.000Z");
-    const newYear = new Date("2026-12-31T15:00:00.000Z");
+  it("leads with 新年会 from December 21 Tokyo, and with 歓送迎会 at February Tokyo midnight", () => {
+    // Arrange — December 20 noon Tokyo is still the year-end lead. December 21 00:00 Tokyo is 2026-12-20T15:00:00.000Z.
+    const december20 = new Date("2026-12-20T03:00:00.000Z");
+    const december21 = new Date("2026-12-20T15:00:00.000Z");
     const januaryEnd = new Date("2026-01-31T14:59:00.000Z");
     const februaryStart = new Date("2026-01-31T15:00:00.000Z");
 
     // Act / Assert
-    assert.equal(templateChipMonth(newYearEve), 12);
-    assert.equal(templateChipMonth(newYear), 1);
-    assert.equal(templateQuickStart("ja", newYearEve)[0]?.id, "bonenkai");
-    assert.equal(templateQuickStart("ja", newYear)[0]?.id, "shinnenkai");
+    assert.equal(templateChipMonth(december20), 12);
+    assert.equal(templateChipMonth(december21), 1);
+    assert.equal(templateQuickStart("ja", december20)[0]?.id, "bonenkai");
+    assert.equal(templateQuickStart("ja", december21)[0]?.id, "shinnenkai");
+    assert.equal(templateQuickStart("en", december21)[0]?.label, "New Year party");
     assert.equal(templateQuickStart("ja", januaryEnd)[0]?.id, "shinnenkai");
     assert.equal(templateQuickStart("ja", februaryStart)[0]?.id, "kansogeikai");
     assert.equal(templateChipMonth(februaryStart, "UTC"), 1);
@@ -210,6 +214,26 @@ describe("use-case index order", () => {
     assert.equal(december.includes("friendsgiving"), true);
     assert.equal(november.includes("friendsgiving"), true);
     assert.notEqual(november.at(-1), "friendsgiving");
+  });
+
+  it("drops finished Friendsgiving and Christmas from the home footer and keeps them on the index", () => {
+    // Arrange — 2026-12-27 is after both seasons
+    const lateDecember = new Date("2026-12-27T03:00:00.000Z");
+
+    // Act
+    const englishIndex = orderedOccasionIds("en", lateDecember);
+    const englishFooter = footerOccasionIds("en", lateDecember);
+    const japaneseIndex = orderedOccasionIds("ja", lateDecember);
+    const japaneseFooter = footerOccasionIds("ja", lateDecember);
+
+    // Assert
+    assert.equal(englishIndex.at(-1), "friendsgiving");
+    assert.equal(englishFooter.includes("friendsgiving"), false);
+    assert.equal(japaneseIndex.at(-1), "christmas");
+    assert.equal(japaneseFooter.includes("christmas"), false);
+    assert.equal(japaneseFooter.includes("bonenkai"), false);
+    assert.equal(englishFooter.includes("bonenkai"), false);
+    assert.equal(japaneseIndex.includes("bonenkai"), true);
   });
 });
 

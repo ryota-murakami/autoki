@@ -71,7 +71,7 @@ export function TemplateQuickStart({
           "mt-3 flex gap-2",
           // Home is one row. The fade shows that another chip is past the edge.
           nowrap
-            ? "-mx-4 flex-nowrap overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+            ? "-mx-4 flex-nowrap overflow-x-auto px-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden"
             : cn("flex-wrap", align === "center" ? "justify-center" : "justify-start"),
         )}
       >

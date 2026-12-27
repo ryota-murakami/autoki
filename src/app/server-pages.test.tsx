@@ -250,6 +250,35 @@ describe("landing and static metadata", () => {
     assert.match(ko, /https:\/\/autoki\.app\/ko/);
   });
 
+  it("keeps the November home card when the visual suite freezes the clock", async () => {
+    // Arrange — the visual build sets this flag, and today is past that season
+    const previous = process.env.E2E_FREEZE_TIME;
+    process.env.E2E_FREEZE_TIME = "1";
+    setDbClientForTests(createClient({ url: ":memory:" }));
+    await ensureDb();
+
+    // Act
+    let ja = "";
+    let en = "";
+    try {
+      ja = html(<I18nProvider locale="ja">{await JapaneseHome()}</I18nProvider>);
+      en = html(<I18nProvider locale="en">{await EnglishHome()}</I18nProvider>);
+    } finally {
+      resetDbForTests();
+      if (previous === undefined) delete process.env.E2E_FREEZE_TIME;
+      else process.env.E2E_FREEZE_TIME = previous;
+    }
+
+    // Assert — 2026-11-15 keeps the November evenings and the year-end chip.
+    // The unit pathname mock stays `/`, so the English body still reads Japanese.
+    assert.match(ja, /忘年会ではじめる/);
+    assert.equal(ja.includes("新年会ではじめる"), false);
+    assert.match(en, /12\/4–12\/18/);
+    assert.match(en, /Holiday party/);
+    assert.match(en, /Friendsgiving/);
+    assert.equal(en.includes("January Friday evenings"), false);
+  });
+
   it("defaults the structured-data card to Japanese when the page omits a locale", () => {
     // Arrange / Act
     const card = html(WebApplicationJsonLd({}));

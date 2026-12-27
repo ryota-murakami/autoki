@@ -11,10 +11,10 @@ import { occasionIndexCopy } from "@/lib/occasions/copy";
 import { occasionPageMetadata } from "@/lib/occasions/metadata";
 import { KO_OG_IMAGE_PATH } from "@/lib/site";
 
-function renderHome(locale: Locale, englishSeason?: EnglishHomeSeason): string {
+function renderHome(locale: Locale, season?: EnglishHomeSeason, now?: Date): string {
   return renderToStaticMarkup(
     <I18nProvider locale={locale}>
-      <HomePage englishSeason={englishSeason} />
+      <HomePage season={season} englishSeason={season} now={now} />
     </I18nProvider>,
   );
 }
@@ -71,7 +71,7 @@ describe("homepage seasonal entry", () => {
 
   it("shows the holiday-party card after Thanksgiving without removing Start for free", () => {
     // Arrange / Act
-    const html = renderHome("en", "holiday-party");
+    const html = renderHome("en", "year-end");
     const seasonalAt = html.indexOf('data-cta-placement="seasonal_holiday_party"');
     const createAt = html.indexOf('data-cta-placement="hero_create"');
 
@@ -103,6 +103,32 @@ describe("homepage seasonal entry", () => {
     assert.equal(html.includes("seasonal_friendsgiving"), false);
     assert.equal(html.includes("/en/use-cases/friendsgiving"), false);
   });
+
+  it("opens the New Year guides from December 21 in Japanese, English, and Korean", () => {
+    // Arrange / Act
+    const lateDecember = new Date("2026-12-27T03:00:00.000Z");
+    const ja = renderHome("ja", "new-year", lateDecember);
+    const en = renderHome("en", "new-year", lateDecember);
+    const ko = renderHome("ko", "new-year", lateDecember);
+
+    // Assert — the year-end card is gone, and each language opens its own guide
+    assert.match(ja, /1月の金曜夜は、もう入っています/);
+    assert.match(ja, /新年会ではじめる/);
+    assert.match(linkOpeningTag(ja, "seasonal_shinnenkai"), /href="\/tsukaikata\/shinnenkai"/);
+    assert.equal(ja.includes("忘年会"), false);
+    assert.match(en, /New Year party/);
+    assert.match(en, /January Friday evenings are already filled in/);
+    assert.match(
+      linkOpeningTag(en, "seasonal_new_year_party"),
+      /href="\/en\/use-cases\/new-year-party"/,
+    );
+    assert.equal(en.includes("Holiday party"), false);
+    assert.equal(en.includes("Holiday or office party"), false);
+    assert.match(ko, /신년회/);
+    assert.match(ko, /1월 금요일 저녁이 이미 들어 있습니다/);
+    assert.match(linkOpeningTag(ko, "seasonal_shinnenkai"), /href="\/ko\/use-cases\/sinnyeonhoe"/);
+    assert.equal(ko.includes("송년회"), false);
+  });
 });
 
 describe("Japanese use-case label", () => {
@@ -127,14 +153,15 @@ describe("Japanese use-case label", () => {
     assert.equal(article.split("template=bonenkai").length - 1, 1);
   });
 
-  it("drops an empty Related heading and keeps one template button", () => {
+  it("links the holiday-party guide to the New Year party and keeps one template button", () => {
     // Arrange / Act
     const html = renderToStaticMarkup(
       <OccasionPageView slug="holiday-party" locale="en" />,
     );
 
-    // Assert
-    assert.equal(html.includes(">Related<"), false);
+    // Assert — 新年会 now has an English page, so Related is no longer empty
+    assert.match(html, />Related</);
+    assert.match(html, /href="\/en\/use-cases\/new-year-party"/);
     assert.equal(html.split("Start with this template").length - 1, 1);
     assert.match(html, /href="\/en\/create\?template=bonenkai"/);
   });

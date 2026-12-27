@@ -2,6 +2,7 @@ import type { SlotAnswers } from "@/lib/availability";
 import { formatLocalizedDateShort } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n/messages";
 import { createTemplatePath } from "@/lib/i18n/paths";
+import { homeSeason } from "@/lib/home-season";
 import { datesForPlan, resolveOccasionTemplate, zonedCalendarDay } from "@/lib/occasions/dates";
 import {
   computeOverlap,
@@ -33,6 +34,28 @@ const DEMO_TITLES: Record<Locale, string> = {
   en: "Team dinner",
   ko: "송년회",
 };
+
+const DEMO_NEW_YEAR_TITLES: Record<Locale, string> = {
+  ja: "新年会",
+  en: "New Year party",
+  ko: "신년회",
+};
+
+/**
+ * Sample title for the demo and the home preview.
+ *
+ * {@link buildDemoFixture} and {@link demoCreateHref} call this. Dates stay
+ * on the year-end template, which already falls forward to January Fridays.
+ * The name follows {@link homeSeason} so a January grid is not labeled 忘年会.
+ *
+ * @param locale - Screen language.
+ * @param now - Instant that picks the season. Visual builds freeze this to November.
+ * @returns The title shown on `/demo` and the home figure.
+ */
+export function demoEventTitle(locale: Locale, now: Date): string {
+  if (homeSeason(now, locale) === "new-year") return DEMO_NEW_YEAR_TITLES[locale];
+  return DEMO_TITLES[locale];
+}
 
 const DEMO_ZONES: Record<Locale, string> = {
   ja: "Asia/Tokyo",
@@ -109,7 +132,7 @@ export function buildDemoFixture(locale: Locale, now: Date): DemoFixture {
 
   return {
     templateId: DEMO_TEMPLATE_ID,
-    title: DEMO_TITLES[locale],
+    title: demoEventTitle(locale, now),
     organizerTimezone,
     slotKeys,
     slotDurationMinutes,
@@ -122,20 +145,23 @@ export function buildDemoFixture(locale: Locale, now: Date): DemoFixture {
  *
  * Keeps `?template=` so {@link parseCreatePrefill} fills the real form.
  * English adds `title` because that query wins over the catalog name and
- * the sample is a team dinner, not the holiday-party label.
+ * the sample is a team dinner, not the holiday-party label. From December 21
+ * the Japanese form also needs `title`, because the catalog name is still 忘年会.
  *
  * @param locale - Which create URL to build.
+ * @param now - Instant that picks the sample title. Defaults to the current clock.
  * @returns Path plus the prefill query.
  * @example
  * ```ts
- * demoCreateHref("ja");
+ * demoCreateHref("ja", new Date("2026-10-20T12:00:00Z"));
  * ```
  */
-export function demoCreateHref(locale: Locale): string {
+export function demoCreateHref(locale: Locale, now = new Date()): string {
   const base = createTemplatePath(locale, DEMO_TEMPLATE_ID);
-  // The catalog title is Japanese. English and Korean pass their own name.
-  if (locale !== "ja") {
-    return `${base}&title=${encodeURIComponent(DEMO_TITLES[locale])}`;
+  const title = demoEventTitle(locale, now);
+  // The catalog title follows the year-end template. Pass the sample name when it differs.
+  if (locale !== "ja" || title !== DEMO_TITLES.ja) {
+    return `${base}&title=${encodeURIComponent(title)}`;
   }
   return base;
 }
@@ -314,10 +340,10 @@ export function previewClock(minutes: number, locale: Locale): string {
 /**
  * Clock the home preview uses so it stays on the same evenings as `/demo`.
  *
- * The Japanese, English, and Korean home pages call this and pass the
- * instant to {@link landingDemoPreview}. The visual build sets
- * `E2E_FREEZE_TIME=1`, so the screenshot keeps 12/4–12/18. Production,
- * `next dev`, and functional E2E leave the flag unset.
+ * The Japanese, English, and Korean home pages call this for the banner,
+ * the chips, the footer, and {@link landingDemoPreview}. The visual build
+ * sets `E2E_FREEZE_TIME=1`, so the screenshot keeps the November card and
+ * 12/4–12/18. Production, `next dev`, and functional E2E leave the flag unset.
  *
  * @param now - Instant to keep when the visual flag is off. Tests pass a fixed date.
  * @returns The screenshot instant, or `now`.

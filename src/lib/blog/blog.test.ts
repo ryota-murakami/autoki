@@ -2423,5 +2423,10 @@ function blogUrlExists(url: string): boolean {
   if (path === "/blog" || path === "/en/blog") return true;
   const locale = path.startsWith("/en/") ? "en" : "ja";
   const slug = path.slice(path.lastIndexOf("/") + 1);
-  return getPost(slug, locale) !== null;
+  // One list per call would re-read the diary for every sitemap URL.
+  const posts = locale === "en" ? englishPosts : japanesePosts;
+  return posts.some((post) => post.slug === slug);
 }
+
+const japanesePosts = listPosts("ja");
+const englishPosts = listPosts("en");

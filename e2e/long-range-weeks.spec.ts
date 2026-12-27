@@ -15,7 +15,8 @@ const LONG = {
 const TWO_WEEKS = {
   ...LONG,
   title: "[test] 14日 週送りなし",
-  rangeEnd: "2026-12-24",
+  rangeStart: "2027-01-01",
+  rangeEnd: "2027-01-14",
 };
 
 /**
@@ -169,7 +170,7 @@ test("pages the results heatmap with the recommended week and summarizes untouch
     post(
       {
         displayName: "[test] guest",
-        answers: { "2026-12-11T10:00": "yes" },
+        answers: { "2027-01-01T10:00": "yes" },
         answersVersion: 3,
       },
       "203.0.113.85",

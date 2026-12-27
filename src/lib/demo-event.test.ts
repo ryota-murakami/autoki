@@ -160,8 +160,8 @@ describe("landingDemoPreview", () => {
 describe("demoCreateHref", () => {
   it("opens the create form with the 忘年会 template still filled in", () => {
     // Arrange
-    const jaHref = demoCreateHref("ja");
-    const enHref = demoCreateHref("en");
+    const jaHref = demoCreateHref("ja", NOON);
+    const enHref = demoCreateHref("en", NOON);
 
     // Act
     const ja = parseCreatePrefill(jaHref.split("?")[1] ?? "");
@@ -174,6 +174,26 @@ describe("demoCreateHref", () => {
     assert.equal(enHref, "/en/create?template=bonenkai&title=Team%20dinner");
     assert.equal(en.template, "bonenkai");
     assert.equal(en.title, "Team dinner");
-    assert.equal(demoCreateHref("ko"), "/ko/create?template=bonenkai&title=%EC%86%A1%EB%85%84%ED%9A%8C");
+    assert.equal(
+      demoCreateHref("ko", NOON),
+      "/ko/create?template=bonenkai&title=%EC%86%A1%EB%85%84%ED%9A%8C",
+    );
+  });
+
+  it("names the late-December demo 新年会 and keeps the January evenings", () => {
+    // Arrange — 2026-12-27 noon Tokyo
+    const now = new Date("2026-12-27T03:00:00.000Z");
+
+    // Act
+    const ja = buildDemoFixture("ja", now);
+    const ko = buildDemoFixture("ko", now);
+    const en = buildDemoFixture("en", now);
+
+    // Assert — the year-end template has already moved to January Fridays
+    assert.equal(ja.title, "新年会");
+    assert.equal(ko.title, "신년회");
+    assert.equal(en.title, "New Year party");
+    assert.equal(ja.slotKeys[0]?.startsWith("2027-01-"), true);
+    assert.equal(demoCreateHref("ja", now), "/create?template=bonenkai&title=%E6%96%B0%E5%B9%B4%E4%BC%9A");
   });
 });

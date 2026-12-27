@@ -43,6 +43,8 @@ export function CtaLink({
     | "seasonal_bonenkai"
     | "seasonal_friendsgiving"
     | "seasonal_holiday_party"
+    | "seasonal_shinnenkai"
+    | "seasonal_new_year_party"
     | "template_chip_home"
     | "template_chip_create"
     | "answer_done_template";

@@ -197,7 +197,7 @@ describe("locale routing", () => {
     assert.equal(pathForLocale("/en/use-cases/holiday-party", "ko"), "/ko/use-cases/songnyeonhoe");
     assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "ja"), "/tsukaikata/bonenkai");
     assert.equal(pathForLocale("/ko/use-cases/songnyeonhoe", "en"), "/en/use-cases/holiday-party");
-    assert.equal(pathForLocale("/ko/use-cases/sinnyeonhoe", "en"), "/en/use-cases");
+    assert.equal(pathForLocale("/ko/use-cases/sinnyeonhoe", "en"), "/en/use-cases/new-year-party");
     assert.equal(pathForLocale("/ko/use-cases/hanil", "ja"), "/tsukaikata");
     assert.equal(pathForLocale("/en/use-cases/friendsgiving", "ko"), "/ko");
     assert.equal(switchLocaleHref("/e/abc/results", "key=secret", "ko"), "/ko/e/abc/results?key=secret");
@@ -241,7 +241,10 @@ describe("locale routing", () => {
       englishSuggestionHref("/tsukaikata/bonenkai", ""),
       "/en/use-cases/holiday-party",
     );
-    assert.equal(englishSuggestionHref("/tsukaikata/shinnenkai", "ref=producthunt"), "/en?ref=producthunt");
+    assert.equal(
+      englishSuggestionHref("/tsukaikata/shinnenkai", "ref=producthunt"),
+      "/en/use-cases/new-year-party?ref=producthunt",
+    );
     assert.equal(englishSuggestionHref("/blog", ""), "/en/blog");
     assert.equal(
       englishSuggestionHref("/blog/2026-10-22-hello", "", { englishBlogSlugs }),
@@ -498,7 +501,7 @@ describe("hreflang alternates", () => {
     );
   });
 
-  it("pairs 忘年会 with the holiday party page and leaves 新年会 without an English URL", () => {
+  it("pairs 忘年会 with the holiday party page and 新年会 with the New Year party page", () => {
     // Arrange
     const stamped = new Date("2026-10-19T00:00:00.000Z");
 
@@ -524,7 +527,7 @@ describe("hreflang alternates", () => {
       "/ko/use-cases/songnyeonhoe",
     );
     assert.equal(shinnen.languages.ja, "/tsukaikata/shinnenkai");
-    assert.equal(shinnen.languages.en, undefined);
+    assert.equal(shinnen.languages.en, "/en/use-cases/new-year-party");
     assert.equal(shinnen.languages.ko, "/ko/use-cases/sinnyeonhoe");
     assert.equal(shinnen.languages["x-default"], "/tsukaikata/shinnenkai");
     assert.equal(friendsgiving.languages.ja, undefined);
@@ -539,7 +542,7 @@ describe("hreflang alternates", () => {
     assert.equal(hreflangAlternates("/tsukaikata").languages.ko, "/ko/use-cases");
     assert.equal(hreflangAlternates("/en/use-cases").languages.ko, "/ko/use-cases");
     assert.equal(hreflangAlternates("/ko/use-cases").canonical, "/ko/use-cases");
-    assert.equal(switched, "/en/use-cases");
+    assert.equal(switched, "/en/use-cases/new-year-party");
     assert.equal(
       entries.some((entry) => entry.url === "https://autoki.app/tsukaikata/bonenkai"),
       true,
@@ -577,7 +580,7 @@ describe("hreflang alternates", () => {
     assert.equal(
       entries.find((entry) => entry.url === "https://autoki.app/tsukaikata/shinnenkai")
         ?.alternates.languages.en,
-      undefined,
+      "https://autoki.app/en/use-cases/new-year-party",
     );
   });
 

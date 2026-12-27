@@ -4,7 +4,7 @@ import { pageSocial } from "@/lib/seo";
 
 const title = "Try the answer screen";
 const description =
-  "Mark times on a sample team dinner — the same screen guests see. Submit to see the heatmap and best times, including your answer. Nothing is saved.";
+  "Mark times on a sample gathering — the same screen guests see. Submit to see the heatmap and best times, including your answer. Nothing is saved.";
 
 export const metadata: Metadata = {
   title,

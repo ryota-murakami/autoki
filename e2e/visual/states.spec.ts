@@ -348,8 +348,10 @@ test("edit screen asks before turning maybe off", async ({ page }) => {
 test("demo shows a sample answer", async ({ page }) => {
   // Arrange
   await page.goto(internal("/demo"));
-  await page.getByLabel("表示名").fill("E2E画面");
+  // A name filled before hydration is wiped when the controlled input mounts empty.
   await page.locator("[data-answer-state='unanswered']").first().click();
+  await page.getByLabel("表示名").fill("E2E画面");
+  await expect(page.getByLabel("表示名")).toHaveValue("E2E画面");
 
   // Act
   await page.locator("form").getByRole("button", { name: "回答を送信", exact: true }).click();

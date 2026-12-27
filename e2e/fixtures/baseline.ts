@@ -159,7 +159,8 @@ const slotEvent: NewEvent = {
     id: SLOT_EVENT_ID,
     title: "[test] 候補を直す",
     organizerKey: SLOT_ORGANIZER_KEY,
-    day: "2026-12-10",
+    // Removing a candidate saves the edit form. A day that has already ended is times_passed.
+    day: "2027-03-17",
   }),
   timeEnd: 11,
   timeEndMinutes: 11 * 60,

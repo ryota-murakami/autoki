@@ -361,16 +361,22 @@ export function blogSitemapEntries(site: string): SitemapEntry[] {
 
   const slugs = sortPostsNewestFirst([...jaPosts, ...enPosts]).map((post) => post.slug);
   const uniqueSlugs = [...new Set(slugs)];
+  // getPost re-reads every diary file. The lists above are already loaded.
+  const jaBySlug = new Map(jaPosts.map((post) => [post.slug, post]));
+  const enBySlug = new Map(enPosts.map((post) => [post.slug, post]));
   for (const slug of uniqueSlugs) {
+    const presence = { ja: jaBySlug.has(slug), en: enBySlug.has(slug) };
     for (const locale of ["ja", "en"] as const) {
-      const post = getPost(slug, locale);
+      const post = locale === "ja" ? jaBySlug.get(slug) : enBySlug.get(slug);
       if (!post) continue;
       rows.push({
         url: absoluteUrl(site, blogPostPath(slug, locale)),
         lastModified: new Date(post.publishedAt),
         changeFrequency: "monthly",
         priority: 0.4,
-        alternates: { languages: absoluteLanguages(site, blogHreflang(slug, locale)) },
+        alternates: {
+          languages: absoluteLanguages(site, blogHreflangFor(slug, locale, presence)),
+        },
       });
     }
   }

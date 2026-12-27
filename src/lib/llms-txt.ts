@@ -1,7 +1,7 @@
 import { alternativeIndexCopy, autokiLabeledFacts } from "@/lib/alternatives/copy";
 import { getAlternativeBySlug } from "@/lib/alternatives/meta";
 import { blogCopy } from "@/lib/blog/copy";
-import { getPost } from "@/lib/blog/posts";
+import { listPosts, type BlogPost } from "@/lib/blog/posts";
 import { formatMessage, getMessages, type Locale } from "@/lib/i18n/messages";
 import { localeFromPathname } from "@/lib/i18n/paths";
 import { plannerCopy } from "@/lib/meeting-planner/copy";
@@ -164,6 +164,11 @@ export function llmsTxtResponse(site = getSiteUrl()): Response {
 function linksForPublicPages(site: string): LlmsLink[] {
   const seen = new Set<string>();
   const links: LlmsLink[] = [];
+  // getPost re-reads the diary. One map per language covers every blog URL.
+  const posts = {
+    ja: new Map(listPosts("ja").map((post) => [post.slug, post])),
+    en: new Map(listPosts("en").map((post) => [post.slug, post])),
+  };
   for (const entry of publicPageEntries(site, new Date("2026-01-01T00:00:00.000Z"))) {
     // publicPageEntries lists each URL once.
     /* v8 ignore next */
@@ -173,7 +178,7 @@ function linksForPublicPages(site: string): LlmsLink[] {
     /* v8 ignore next */
     if (!path || isPrivateAgentPath(path)) continue;
     seen.add(entry.url);
-    const described = describePath(path);
+    const described = describePath(path, posts);
     links.push({
       section: sectionFor(path),
       name: described.name,
@@ -255,9 +260,13 @@ function sectionFor(path: string): LlmsSection {
  * itself, so a new sitemap URL cannot be dropped.
  *
  * @param path - Public pathname.
+ * @param posts - Diary rows already loaded for this render.
  * @returns The markdown label and the note after the colon.
  */
-function describePath(path: string): { name: string; note: string } {
+function describePath(
+  path: string,
+  posts: { ja: Map<string, BlogPost>; en: Map<string, BlogPost> },
+): { name: string; note: string } {
   const locale = localeFromPathname(path);
   const messages = getMessages(locale);
   const language = messages.common[locale];
@@ -343,7 +352,8 @@ function describePath(path: string): { name: string; note: string } {
 
   const postMatch = /^\/blog\/([^/]+)$/.exec(path) ?? /^\/en\/blog\/([^/]+)$/.exec(path);
   if (postMatch?.[1]) {
-    const post = getPost(postMatch[1], locale);
+    const blogLocale = path.startsWith("/en/") ? "en" : "ja";
+    const post = posts[blogLocale].get(postMatch[1]);
     if (post) return { name: post.title, note: post.description };
     // Blog sitemap rows are built from posts that exist.
     /* v8 ignore start */

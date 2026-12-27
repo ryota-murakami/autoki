@@ -168,9 +168,47 @@ test("keeps the Friendsgiving page and does not lead with it after Thanksgiving"
   // Assert
   if (month === 12 || month === 1) {
     expect(chips.includes("Friendsgiving")).toBe(false);
-    expect(footer.includes("Friendsgiving")).toBe(true);
-    expect(footer.at(-1)).toBe("Friendsgiving");
+    expect(footer.includes("Friendsgiving")).toBe(false);
+    expect(footer.includes("Holiday party")).toBe(false);
   }
+});
+
+test("leads the late-December home and demo with the New Year party", async ({ page }) => {
+  // Arrange — the functional suite uses the wall clock. This check is the 12/27 season.
+  const month = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", month: "numeric" }).format(new Date()),
+  );
+  const day = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", day: "numeric" }).format(new Date()),
+  );
+  test.skip(!(month === 1 || (month === 12 && day >= 21)), "year-end season is still open");
+
+  // Act / Assert — banner, first chip, and demo title follow January
+  await page.goto(internal("/"));
+  await expect(page.locator("[data-seasonal-title]")).toContainText("1月の金曜夜");
+  await expect(page.locator("[data-cta-placement='template_chip_home']").first()).toHaveText("新年会");
+  await expect(page.locator("body")).not.toContainText("忘年会");
+
+  await page.goto(internal("/en"));
+  await expect(page.locator("[data-seasonal-title]")).toContainText("January Friday evenings");
+  await expect(page.locator("[data-cta-placement='template_chip_home']").first()).toHaveText("New Year party");
+  await expect(page.locator("body")).not.toContainText("Holiday party");
+  await expect(page.getByText("Each person sees the times in their own local time, and can switch the zone.")).toBeVisible();
+
+  await page.goto(internal("/ko"));
+  await expect(page.locator("[data-seasonal-title]")).toContainText("1월 금요일 저녁");
+  await expect(page.locator("[data-cta-placement='template_chip_home']").first()).toHaveText("신년회");
+  await expect(page.locator("body")).not.toContainText("송년회");
+
+  await page.goto(internal("/demo"));
+  await expect(page.getByText("新年会", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("忘年会");
+  await page.goto(internal("/en/demo"));
+  await expect(page.getByText("New Year party", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Holiday party");
+  await page.goto(internal("/ko/demo"));
+  await expect(page.getByText("신년회", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("송년회");
 });
 
 test("matches the home preview dates to the demo evenings", async ({ page }) => {
@@ -189,4 +227,16 @@ test("matches the home preview dates to the demo evenings", async ({ page }) => 
   expect(
     demo.includes(day![1]!) || demo.includes(`${Number(month)}月${Number(date)}日`),
   ).toBe(true);
+});
+
+test("starts the edit add-candidate fields on the day after the last candidate", async ({
+  page,
+}) => {
+  // Arrange — the slot fixture is 2027-03-17, 09:00–11:00. Tomorrow at 10:00 would ignore it.
+  await page.goto(internal(`/e/${SLOT_EVENT_ID}/edit?key=${SLOT_ORGANIZER_KEY}`));
+
+  // Assert — the add fields follow the event, not the blank-form default
+  await expect(page.locator("#candidate-date")).toBeVisible();
+  await expect(page.locator("#candidate-date")).toHaveText("3月18日 (木)");
+  await expect(page.locator("#candidate-time")).toHaveValue(String(9 * 60));
 });

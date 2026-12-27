@@ -266,6 +266,37 @@ const pages: Record<string, { ja?: OccasionPageCopy; en?: OccasionPageCopy; ko?:
       cta: "この内容で作る",
       relatedHeading: "近い集まり",
     },
+    en: {
+      htmlTitle: "New Year party scheduling — free availability poll, no signup | Autoki",
+      description:
+        "Collect when people are free for a New Year party. January Friday evenings are filled in. Free, no account.",
+      h1: "New Year party scheduling",
+      lead: "The first weeks of January fill up with travel and the first week back at work. Offer a few Friday evenings and let people mark what is open.",
+      pickHeading: "Dates that get answers",
+      pick: "Friday evenings from January 8 to 29 work for most groups. The first week of January is left out. This page fills 18:00–21:00 on those Fridays. Outside January, it uses the next Friday evenings instead.",
+      deadlineHeading: "Set a deadline in the message",
+      deadline:
+        "Autoki does not remind anyone. Ask for answers about two weeks before the earliest date, so you can still book a room or a table.",
+      sampleHeading: "Message for Slack or email",
+      sample:
+        "New Year party scheduling — please mark when you're free. No account needed.\n(paste the link)\nIf you can answer by Friday, I'll book the place.",
+      copyLabel: "Copy message",
+      copiedLabel: "Copied",
+      faqHeading: "Questions",
+      faqs: [
+        {
+          question: "Do people need to sign up to answer?",
+          answer: "No. They open the link, type a name, and mark yes, maybe, or no. It is free.",
+        },
+        {
+          question: "What if someone is in another time zone?",
+          answer:
+            "Each person sees the times in their own local time, and can switch the zone. The results page can switch too.",
+        },
+      ],
+      cta: "Start with this template",
+      relatedHeading: "Related",
+    },
   },
   nomikai: {
     ja: {

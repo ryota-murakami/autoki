@@ -73,7 +73,8 @@ function serverTimezoneSnapshot() {
  */
 export function DemoExperience() {
   const { t, locale, format: fmt } = useI18n();
-  const fixture = useMemo(() => buildDemoFixture(locale, new Date()), [locale]);
+  const now = useMemo(() => new Date(), []);
+  const fixture = useMemo(() => buildDemoFixture(locale, now), [locale, now]);
   const [displayName, setDisplayName] = useState("");
   const detectedZone = useSyncExternalStore(
     subscribeBrowserTimezone,
@@ -179,7 +180,7 @@ export function DemoExperience() {
           </Button>
         </div>
 
-        <DemoCreateCta href={demoCreateHref(locale)} label={t.demo.cta} hint={t.demo.ctaHint} />
+        <DemoCreateCta href={demoCreateHref(locale, now)} label={t.demo.cta} hint={t.demo.ctaHint} />
       </div>
     );
   }

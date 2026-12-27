@@ -630,7 +630,8 @@ export function DateRangeField({
           </button>
         </div>
       </div>
-      <p id={hintId} className="text-sm leading-5 text-slate-500 dark:text-slate-400">
+      {/* The closed field already shows the selected days. The how-to stays in the open calendar. */}
+      <p id={hintId} className="sr-only">
         {t.datePicker.rangeHint}
       </p>
       {open && anchor ? (

@@ -4,7 +4,7 @@ import { pageSocial } from "@/lib/seo";
 
 const title = "回答画面を試す";
 const description =
-  "サンプルの忘年会で、招待された人と同じ回答画面を試せます。送信するとヒートマップとおすすめの時間帯がすぐ見られます。保存されません。";
+  "サンプルの集まりで、招待された人と同じ回答画面を試せます。送信するとヒートマップとおすすめの時間帯がすぐ見られます。保存されません。";
 
 export const metadata: Metadata = {
   title,

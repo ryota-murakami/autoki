@@ -89,7 +89,7 @@ export async function createAnswerAndOpenResults(
 ): Promise<void> {
   await page.goto(`${copy.createPath}?internal=1`);
   await expect(page.locator("#title")).toBeVisible();
-  await expect(page.locator("[data-create-date-hint]")).toBeVisible();
+  await expect(page.locator("[data-create-candidate-ready]")).toBeVisible();
   await page.locator("#title").fill(title);
   await submitCreateForm(page, copy.submitLabel);
 

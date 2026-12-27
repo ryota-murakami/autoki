@@ -53,7 +53,7 @@ test("slot edits reject a bad key, a fixed event, and the last candidate", async
   );
   const addedDays = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
-    post({ key: event.organizerKey, action: "addDays", days: ["2026-12-23"] }, "203.0.113.41"),
+    post({ key: event.organizerKey, action: "addDays", days: ["2026-12-30"] }, "203.0.113.41"),
   );
   const removed = await request.post(
     `/api/events/${event.id}/slots?internal=1`,
@@ -75,7 +75,7 @@ test("slot edits reject a bad key, a fixed event, and the last candidate", async
         title: "[test] API fixed slots",
         organizerTimezone: "Asia/Tokyo",
         dateMode: "fixed",
-        fixedBlocks: [{ date: "2026-12-24", startMinutes: 9 * 60, endMinutes: 11 * 60 }],
+        fixedBlocks: [{ date: "2026-12-30", startMinutes: 9 * 60, endMinutes: 11 * 60 }],
       },
       "203.0.113.42",
     ),
@@ -84,7 +84,7 @@ test("slot edits reject a bad key, a fixed event, and the last candidate", async
   const fixedSlots = await request.post(
     `/api/events/${fixedEvent.id}/slots?internal=1`,
     post(
-      { key: fixedEvent.organizerKey, action: "add", slotKeys: ["2026-12-24T12:00"] },
+      { key: fixedEvent.organizerKey, action: "add", slotKeys: ["2026-12-30T12:00"] },
       "203.0.113.43",
     ),
   );

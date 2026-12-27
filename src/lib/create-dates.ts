@@ -1,5 +1,5 @@
 import { daysInsideRange, listRangeDays } from "@/lib/range-excludes";
-import { buildSlotKey, isCalendarDay, type DateMode } from "@/lib/slots";
+import { addCalendarDays, buildSlotKey, isCalendarDay, type DateMode } from "@/lib/slots";
 
 /**
  * Pixels the fixed create bar occupies, including its error line.
@@ -164,6 +164,42 @@ export function createCandidateDaySpan(
   if (days.length === 0) return null;
   const sorted = [...days].sort();
   return { start: sorted[0], end: sorted[sorted.length - 1] };
+}
+
+/**
+ * Default date and time for the next candidate on the edit form.
+ *
+ * {@link CreateEventForm} calls this when the organizer opens edit. The
+ * blank-form default of tomorrow at 10:00 ignores the event, so the fields
+ * start on the day after the last candidate, at that event's start hour.
+ *
+ * @param edit - Stored candidates. `slotKeys` are the live grid.
+ * @param fallbackDate - Used only when the event has no candidate day.
+ * @returns The composer date and minutes from midnight.
+ * @example
+ * ```ts
+ * nextComposerDefault({ slotKeys: ["2027-01-15T19:00"], timeStartMinutes: 19 * 60 }, "2026-12-28");
+ * ```
+ */
+export function nextComposerDefault(
+  edit: { slotKeys: readonly string[]; timeStartMinutes: number | null },
+  fallbackDate: string,
+): { date: string; minutes: number } {
+  const days = [...new Set(edit.slotKeys.map((key) => key.slice(0, 10)))].sort();
+  const lastDay = days[days.length - 1];
+  // No live slot means the form still needs a day the organizer can add.
+  if (!lastDay) {
+    return { date: fallbackDate, minutes: edit.timeStartMinutes ?? 10 * 60 };
+  }
+  const onLast = edit.slotKeys.filter((key) => key.startsWith(lastDay)).sort();
+  // lastDay came from these keys, so the first key on that day exists.
+  /* v8 ignore next */
+  const firstOnLast = onLast[0] ?? `${lastDay}T10:00`;
+  const fromSlot = Number(firstOnLast.slice(11, 13)) * 60 + Number(firstOnLast.slice(14, 16));
+  return {
+    date: addCalendarDays(lastDay, 1),
+    minutes: edit.timeStartMinutes ?? fromSlot,
+  };
 }
 
 /**

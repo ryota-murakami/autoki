@@ -25,6 +25,7 @@ import {
   datesCoveredByStickyBar,
   datetimesForSubmit,
   filledCreateCandidateDays,
+  nextComposerDefault,
   normalizeCreateRange,
 } from "@/lib/create-dates";
 import { submitCreateEvent } from "@/lib/create-flight";
@@ -547,8 +548,12 @@ function CreateEventFormBody({
     edit?.specificDatetimes ?? copiedSeed?.specificDatetimes ?? [],
   );
   const [newDateOverride, setNewDateOverride] = useState<string | null>(null);
-  const newDate = newDateOverride ?? rangeAnchor;
-  const [newTimeMinutes, setNewTimeMinutes] = useState(10 * 60);
+  // Edit starts the add-candidate fields on the day after the last candidate.
+  const composerDefault = edit
+    ? nextComposerDefault(edit, rangeAnchor)
+    : { date: rangeAnchor, minutes: 10 * 60 };
+  const newDate = newDateOverride ?? composerDefault.date;
+  const [newTimeMinutes, setNewTimeMinutes] = useState(composerDefault.minutes);
   const [slotDurationOverride, setSlotDurationOverride] = useState<number | null>(
     edit?.slotDurationMinutes ?? copiedSeed?.slotDurationMinutes ?? null,
   );
@@ -1371,11 +1376,10 @@ function CreateEventFormBody({
           noValidate
           onSubmit={handleSubmit}
           className={`flex flex-col gap-6 ${
-            edit && !datesUnderBar
-              ? "pb-24 sm:pb-0"
-              : !edit && submitOffscreen && !datesUnderBar && !hintUnderBar
-                ? "pb-28"
-                : ""
+            (edit && !datesUnderBar) ||
+            (!edit && submitOffscreen && !datesUnderBar && !hintUnderBar)
+              ? "pb-32 sm:pb-0"
+              : ""
           }`}
         >
           {!edit && !copiedSeed && !prefill.template ? (
@@ -1427,10 +1431,10 @@ function CreateEventFormBody({
                 type="button"
                 aria-pressed={intent === id}
                 onClick={() => setIntent(id)}
-                className={`flex h-full min-h-12 flex-col rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`flex h-full min-h-12 flex-col rounded-xl border px-3 py-2 text-left shadow-sm transition-colors ${
                   intent === id
                     ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
+                    : "border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-950 dark:hover:bg-slate-900"
                 }`}
               >
                 <span className="block text-sm font-semibold leading-snug">{label}</span>
@@ -1463,7 +1467,7 @@ function CreateEventFormBody({
                 ref={candidateHintRef}
                 id="create-candidate-ready"
                 data-create-candidate-ready=""
-                className="text-sm leading-6 text-slate-700 dark:text-slate-200"
+                className="text-sm leading-5 text-slate-700 dark:text-slate-200"
               >
                 {candidateHint}
               </p>
@@ -1566,16 +1570,21 @@ function CreateEventFormBody({
                 </button>
               ))}
             </div>
-            <p data-create-date-hint="" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-              {dateMode === "range"
-                ? fmt(edit ? t.create.form.dateModeRangeNoteEdit : t.create.form.dateModeRangeNote, {
-                    start: formatLocalizedDate(rangeStart, locale),
-                    end: formatLocalizedDate(rangeEnd, locale),
-                  })
-                : dateMode === "specific"
-                  ? t.create.form.dateModeSpecificNote
-                  : t.create.form.dateModeDatetimesNote}
-            </p>
+            {/* Blank range create already says the dates are filled, under the title. */}
+            {dateMode === "range" && !edit && candidateHint ? null : (
+              <p data-create-date-hint="" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {dateMode === "range"
+                  ? edit
+                    ? fmt(t.create.form.dateModeRangeNoteEdit, {
+                        start: formatLocalizedDate(rangeStart, locale),
+                        end: formatLocalizedDate(rangeEnd, locale),
+                      })
+                    : t.create.form.dateModeRangeNote
+                  : dateMode === "specific"
+                    ? t.create.form.dateModeSpecificNote
+                    : t.create.form.dateModeDatetimesNote}
+              </p>
+            )}
           </div>
 
           <div
@@ -2143,7 +2152,12 @@ function CreateEventFormBody({
             ) : null}
             <Button
               type="submit"
-              className={edit && !datesUnderBar ? "hidden w-full sm:inline-flex" : "w-full"}
+              className={
+                (edit && !datesUnderBar) ||
+                (!edit && submitOffscreen && !datesUnderBar && !hintUnderBar)
+                  ? "hidden w-full sm:inline-flex"
+                  : "w-full"
+              }
               disabled={loading}
               aria-busy={loading}
             >
@@ -2174,7 +2188,7 @@ function CreateEventFormBody({
         </div>
       </div>
     ) : submitOffscreen && !datesUnderBar && !hintUnderBar ? (
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
           {error ? (
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
@@ -2208,7 +2222,7 @@ function CreateEventFormBody({
 /** Create event page wrapper. @example export default function CreatePage() */
 function CreatePageContent() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-2xl px-4 pt-3 pb-6 sm:px-6 sm:py-10">
       <CreateEventForm />
     </div>
   );

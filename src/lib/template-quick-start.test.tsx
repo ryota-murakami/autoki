@@ -86,7 +86,7 @@ describe("home use-case chips", () => {
     const chips = templateQuickStart("en", NOVEMBER);
 
     // Act
-    const html = render("en", <HomePage englishSeason="holiday-party" templateChips={chips} />);
+    const html = render("en", <HomePage englishSeason="year-end" templateChips={chips} />);
 
     // Assert — the hero still goes to a blank form
     assert.match(html, /Start for free/);
@@ -97,7 +97,7 @@ describe("home use-case chips", () => {
     assert.match(html, /data-template="friendsgiving"/);
     assert.match(html, />Holiday party</);
     assert.match(html, />Friendsgiving</);
-    assert.equal(html.includes("template=shinnenkai"), false);
+    assert.equal(html.includes("template=shinnenkai"), true);
     assert.equal(html.includes("template=kansogeikai"), false);
   });
 

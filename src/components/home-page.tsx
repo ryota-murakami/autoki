@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CalendarRange, Globe, Link2, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
-import type { EnglishHomeSeason } from "@/lib/home-season";
+import type { HomeSeason } from "@/lib/home-season";
 import { createPath, demoPath, occasionPath } from "@/lib/i18n/paths";
 import { templateQuickStart, type TemplateChip } from "@/lib/template-chips";
 import { CtaLink } from "@/components/cta-link";
@@ -55,59 +55,89 @@ function HeroTitle({ title }: { title: string }) {
  *
  * The hero keeps the generic create button and the demo button, because
  * most visits are for a blank scheduler. A seasonal card sits above that
- * hero. Japanese and Korean open the year-end guide. English opens the
- * Friendsgiving guide through Thanksgiving, then the holiday-party guide.
- * The date is chosen by {@link EnglishHomePage} and passed in, so this
- * client component does not read the clock. Use-case chips sit under the
- * footnote and open `?template=` forms in one scrolling row. The full
- * use-case list stays in {@link SiteFooter}.
+ * hero. Through December 20 it opens the year-end guide. From December 21
+ * through January it opens the New Year guide. English opens Friendsgiving
+ * through Thanksgiving. The date is chosen by the server page and passed
+ * in, so this client component does not read the clock. Use-case chips sit
+ * under the footnote and open `?template=` forms. The full use-case list
+ * stays in {@link SiteFooter}.
  *
  * Rendered by the Japanese, English, and Korean home routes.
  *
- * @param englishSeason - Banner for `/en`. Omitted on the Japanese and Korean pages.
+ * @param season - Banner for this language. Omitted renders the year-end card, which unit tests still expect.
+ * @param englishSeason - Old name for {@link season}. Tests still pass it.
  * @param templateChips - Ordered chips from {@link templateQuickStart}. The server page passes them so the row matches the request clock. Omitted uses the current instant.
  * @param usageNote - Exact event and answer totals. Null leaves the trust line alone.
  */
 export function HomePage({
+  season,
   englishSeason,
   templateChips,
   usageNote,
   preview,
+  now,
 }: {
-  englishSeason?: EnglishHomeSeason;
+  season?: HomeSeason;
+  englishSeason?: HomeSeason;
   templateChips?: TemplateChip[];
   usageNote?: ReactNode;
   /** Dates from {@link landingDemoPreview}. Tests may omit this and keep the catalog copy. */
   preview?: { title: string; when: string; overlap: string };
+  /** Clock for chips and the footer. Tests pass a fixed instant. Production omits it. */
+  now?: Date;
 }) {
   const { t, locale } = useI18n();
-  const copy = t.landing.seasonal;
+  // Japanese and Korean ignore an English season a test might pass in.
+  const card = season ?? (locale === "en" ? englishSeason : undefined) ?? "year-end";
+  const copy = card === "new-year" ? t.landing.seasonalNewYear : t.landing.seasonal;
   const figure = preview ?? t.landing.preview;
+  const clock = now ?? new Date();
   // The server page passes the row. A direct render, including tests, uses now.
-  const chips = templateChips ?? templateQuickStart(locale, new Date());
+  const chips = templateChips ?? templateQuickStart(locale, clock);
   let seasonal: {
     href: string;
-    placement: "seasonal_bonenkai" | "seasonal_friendsgiving" | "seasonal_holiday_party";
+    placement:
+      | "seasonal_bonenkai"
+      | "seasonal_friendsgiving"
+      | "seasonal_holiday_party"
+      | "seasonal_shinnenkai"
+      | "seasonal_new_year_party";
     kicker: string;
     title: string;
     body: string;
     cta: string;
   };
-  if (locale === "ja") {
-    // The 忘年会 card stays up all winter. An English season must not change it.
+  if (card === "new-year" && locale === "ja") {
+    seasonal = {
+      href: occasionPath("shinnenkai", "ja"),
+      placement: "seasonal_shinnenkai",
+      ...copy,
+    };
+  } else if (card === "new-year" && locale === "ko") {
+    seasonal = {
+      href: occasionPath("sinnyeonhoe", "ko"),
+      placement: "seasonal_shinnenkai",
+      ...copy,
+    };
+  } else if (card === "new-year") {
+    seasonal = {
+      href: occasionPath("new-year-party", "en"),
+      placement: "seasonal_new_year_party",
+      ...copy,
+    };
+  } else if (locale === "ja") {
     seasonal = {
       href: occasionPath("bonenkai", "ja"),
       placement: "seasonal_bonenkai",
       ...copy,
     };
   } else if (locale === "ko") {
-    // 송년회 stays up all year, the same way the Japanese 忘年会 card does.
     seasonal = {
       href: occasionPath("songnyeonhoe", "ko"),
       placement: "seasonal_bonenkai",
       ...copy,
     };
-  } else if (englishSeason === "friendsgiving") {
+  } else if (card === "friendsgiving") {
     // Through Thanksgiving. Copy stays date-neutral so it is still true on the day.
     seasonal = {
       href: occasionPath("friendsgiving", "en"),
@@ -273,7 +303,7 @@ export function HomePage({
         </Card>
       </section>
 
-      <SiteFooter locale={locale} />
+      <SiteFooter locale={locale} now={clock} />
     </div>
   );
 }

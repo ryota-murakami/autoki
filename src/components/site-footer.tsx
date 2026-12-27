@@ -16,7 +16,7 @@ import {
   withEnglishMark,
 } from "@/lib/i18n/paths";
 import { getOccasion } from "@/lib/occasions/meta";
-import { orderedOccasionIds } from "@/lib/template-chips";
+import { footerOccasionIds } from "@/lib/template-chips";
 
 /**
  * City pairs that used to sit in the landing body.
@@ -57,7 +57,7 @@ const SOCIAL_LINKS = [
  * <SiteFooter locale="ja" />
  * ```
  */
-export function SiteFooter({ locale }: { locale: Locale }) {
+export function SiteFooter({ locale, now = new Date() }: { locale: Locale; now?: Date }) {
   const t = getMessages(locale);
   const linkClass = "hover:text-emerald-700 dark:hover:text-emerald-300";
   // City pairs, the planner, and the diary have no Korean pages. Those links stay English.
@@ -73,7 +73,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <nav aria-label={t.landing.useCasesTitle}>
           <p className="font-medium text-slate-700 dark:text-slate-200">{t.landing.useCasesTitle}</p>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            {orderedOccasionIds(locale, new Date()).map((id) => {
+            {footerOccasionIds(locale, now).map((id) => {
               const side = getOccasion(id)?.[locale];
               // orderedOccasionIds already skipped a language with no page.
               /* v8 ignore next */

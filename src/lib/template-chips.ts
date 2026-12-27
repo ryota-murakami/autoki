@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/messages";
 import { createPath } from "@/lib/i18n/paths";
-import { englishHomeSeason } from "@/lib/home-season";
+import { englishFriendsgivingOpen, HOME_SEASON_TIME_ZONE, newYearSeasonOpen } from "@/lib/home-season";
 import { zonedCalendarDay } from "@/lib/occasions/dates";
 import { getOccasion, OCCASIONS } from "@/lib/occasions/meta";
 
@@ -24,8 +24,8 @@ export type TemplateChip = {
 /**
  * Which occasions lead each Tokyo month. Later ids fill in behind them.
  *
- * November and December start with 忘年会 / Holiday party / 송년회.
- * January starts with 新年会 where that language has it. February and
+ * November and December 1–20 start with 忘年会 / Holiday party / 송년회.
+ * December 21 through January starts with 新年会 where that language has it. February and
  * March start with 歓送迎会. April and May, and the summer months, start
  * with travel. September and October start with a reunion. Friendsgiving
  * is offered in October and November only, and only in English.
@@ -72,7 +72,12 @@ const CHIP_POOL: Record<Locale, readonly string[]> = {
  * ```
  */
 export function templateChipMonth(now: Date, timeZone = TEMPLATE_CHIP_TIME_ZONE): number {
-  return zonedCalendarDay(now, timeZone).getMonth() + 1;
+  const today = zonedCalendarDay(now, timeZone);
+  // December 21 already plans January. The year-end Friday window ended on the 20th.
+  if (timeZone === HOME_SEASON_TIME_ZONE && newYearSeasonOpen(today) && today.getMonth() === 11) {
+    return 1;
+  }
+  return today.getMonth() + 1;
 }
 
 /**
@@ -104,11 +109,12 @@ export function templateQuickStart(
   const lead = listed ?? [];
   const ids: string[] = [];
   // October can still offer it. The morning after Thanksgiving, it is over.
-  const friendsgivingOpen =
-    month === 10 || englishHomeSeason(now) === "friendsgiving";
+  const friendsgivingOpen = month === 10 || englishFriendsgivingOpen(now);
 
   const consider = (id: string) => {
     if (id === "friendsgiving" && !friendsgivingOpen) return;
+    // December 21 already plans January. A 忘年会 chip would name the wrong party.
+    if (id === "bonenkai" && newYearSeasonOpen(zonedCalendarDay(now, timeZone))) return;
     if (ids.length >= TEMPLATE_CHIP_LIMIT) return;
     if (ids.includes(id)) return;
     const side = getOccasion(id)?.[locale];
@@ -165,8 +171,7 @@ export function orderedOccasionIds(
   /* v8 ignore next */
   const lead = listed ?? [];
   const ids: string[] = [];
-  const friendsgivingOpen =
-    month === 10 || englishHomeSeason(now) === "friendsgiving";
+  const friendsgivingOpen = month === 10 || englishFriendsgivingOpen(now);
 
   const consider = (id: string) => {
     if (id === "friendsgiving" && !friendsgivingOpen) return;
@@ -183,7 +188,46 @@ export function orderedOccasionIds(
   if (!friendsgivingOpen && getOccasion("friendsgiving")?.[locale]) {
     ids.push("friendsgiving");
   }
+  // Christmas weekends end with the year-end window. Keep the page, last.
+  if (christmasClosed(now) && getOccasion("christmas")?.[locale]) {
+    const at = ids.indexOf("christmas");
+    if (at >= 0) ids.splice(at, 1);
+    ids.push("christmas");
+  }
   return ids;
+}
+
+/**
+ * Occasion ids for the home footer.
+ *
+ * {@link SiteFooter} calls this. Finished Friendsgiving and Christmas pages
+ * stay on the use-case index and leave the shorter home list.
+ *
+ * @param locale - Screen language.
+ * @param now - Instant that selects the month.
+ * @param timeZone - Calendar zone. Production uses Asia/Tokyo.
+ * @returns Catalog ids for the footer, in season order.
+ */
+export function footerOccasionIds(
+  locale: Locale,
+  now: Date,
+  timeZone = TEMPLATE_CHIP_TIME_ZONE,
+): string[] {
+  return orderedOccasionIds(locale, now, timeZone).filter((id) => {
+    if (id === "friendsgiving" && !(templateChipMonth(now, timeZone) === 10 || englishFriendsgivingOpen(now))) {
+      return false;
+    }
+    if (id === "christmas" && christmasClosed(now)) return false;
+    // The home footer is short. The year-end guide stays on the index.
+    if (id === "bonenkai" && newYearSeasonOpen(zonedCalendarDay(now, timeZone))) return false;
+    return true;
+  });
+}
+
+/** Christmas template weekends are over after December 25, and stay over in January. */
+function christmasClosed(now: Date): boolean {
+  const today = zonedCalendarDay(now, TEMPLATE_CHIP_TIME_ZONE);
+  return today.getMonth() === 0 || (today.getMonth() === 11 && today.getDate() > 25);
 }
 
 /**

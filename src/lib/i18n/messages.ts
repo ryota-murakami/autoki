@@ -35,6 +35,13 @@ export type Messages = {
       body: string;
       cta: string;
     };
+    /** Banner from December 21 through January. {@link HomePage} swaps this in for {@link Messages.landing.seasonal}. */
+    seasonalNewYear: {
+      kicker: string;
+      title: string;
+      body: string;
+      cta: string;
+    };
     /** Label above the use-case chips on the home hero. */
     quickStart: string;
     /** One line under {@link Messages.landing.quickStart}. */
@@ -126,7 +133,7 @@ export type Messages = {
       dateModeRange: string;
       dateModeSpecific: string;
       dateModeDatetimes: string;
-      /** Shown under the mode buttons when a range is already filled in. `{start}` and `{end}` are localized days. */
+      /** Shown under the mode buttons. The title hint already names the filled days. */
       dateModeRangeNote: string;
       /** Same note on the edit form, without telling the organizer to create a new event. */
       dateModeRangeNoteEdit: string;
@@ -489,6 +496,12 @@ export const ja: Messages = {
       body: "タップひとつで、誰が空いているか集め始められます。",
       cta: "忘年会ではじめる",
     },
+    seasonalNewYear: {
+      kicker: "新年会",
+      title: "1月の金曜夜は、もう入っています",
+      body: "タップひとつで、誰が空いているか集め始められます。",
+      cta: "新年会ではじめる",
+    },
     quickStart: "用途から始める",
     quickStartHint: "候補日が入った作成画面が開きます。",
     features: {
@@ -538,7 +551,7 @@ export const ja: Messages = {
   },
   demo: {
     badge: "デモ",
-    lead: "サンプルの忘年会です。招待された人と同じ回答画面です。",
+    lead: "サンプルの集まりです。招待された人と同じ回答画面です。",
     savedNote: "回答は保存されません。イベントも作られません。",
     answeredBy: "{names}がすでに回答しています。",
     stepsTitle: "デモの流れ",
@@ -550,7 +563,7 @@ export const ja: Messages = {
     resultsLead: "あなたの回答を含めた集計です。",
     edit: "回答をやり直す",
     cta: "本番のイベントを作る",
-    ctaHint: "忘年会の候補日が入った作成画面が開きます。",
+    ctaHint: "この集まりの候補日が入った作成画面が開きます。",
   },
   guide: {
     create: {
@@ -626,7 +639,7 @@ export const ja: Messages = {
       titleLabel: "イベント名",
       titlePlaceholder: "例: プロジェクト定例ミーティング",
       candidateReadyHint:
-        "候補日は {period} です。名前を入れたら、そのまま作成できます。",
+        "候補日は {period} です。名前を入れたら、そのまま作成できます。変えるときだけ日付を開いてください。",
       timezoneLabel: "タイムゾーン",
       timezoneSummary: "時刻は{zone}（あなたのタイムゾーン）です",
       timezoneChange: "変更する",
@@ -645,8 +658,7 @@ export const ja: Messages = {
       dateModeRange: "期間で指定",
       dateModeSpecific: "日付を個別に選択",
       dateModeDatetimes: "日時を個別に追加",
-      dateModeRangeNote:
-        "{start}〜{end}が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。",
+      dateModeRangeNote: "変えるときだけ日付を開いてください。",
       dateModeRangeNoteEdit:
         "{start}〜{end}が選ばれています。変えるときだけ日付を開いてください。",
       rangeExcludeGroup: "期間の中の日",
@@ -995,6 +1007,12 @@ export const en = {
       body: "One tap and you start collecting who's free.",
       cta: "Start with these evenings",
     },
+    seasonalNewYear: {
+      kicker: "New Year party",
+      title: "January Friday evenings are already filled in",
+      body: "One tap and you start collecting who's free.",
+      cta: "Start with these evenings",
+    },
     quickStart: "Start from a use case",
     quickStartHint: "Opens the form with dates and hours filled in.",
     features: {
@@ -1005,7 +1023,7 @@ export const en = {
       },
       timezone: {
         title: "Works across time zones too",
-        description: "Someone abroad answers in their own local time. Everyone else can ignore it.",
+        description: "Each person sees the times in their own local time, and can switch the zone.",
       },
       overlap: {
         title: "Pick a date fast",
@@ -1031,7 +1049,7 @@ export const en = {
     footerCompare: "Alternatives",
     footerPlanner: "Meeting planner",
     footerBlog: "Blog",
-    footer: "© 2026 Autoki (あうとき)",
+    footer: "© 2026 Autoki",
     preview: {
       title: "Weekly sync",
       when: "Sep 10–12 · 9:00–18:00",
@@ -1044,7 +1062,7 @@ export const en = {
   },
   demo: {
     badge: "Demo",
-    lead: "A sample team dinner, on the same screen guests use.",
+    lead: "A sample gathering, on the same screen guests use.",
     savedNote: "Nothing is saved, and no event is created.",
     answeredBy: "{names} have already answered.",
     stepsTitle: "Try it",
@@ -1056,7 +1074,7 @@ export const en = {
     resultsLead: "These results include your answer.",
     edit: "Change my answer",
     cta: "Create a real event",
-    ctaHint: "Opens the form with this team dinner filled in.",
+    ctaHint: "Opens the create form with these dates filled in.",
   },
   guide: {
     create: {
@@ -1132,7 +1150,7 @@ export const en = {
       titleLabel: "Event title",
       titlePlaceholder: "e.g. Weekly project sync",
       candidateReadyHint:
-        "Candidate dates {period} are set. Enter a title to create.",
+        "Candidate dates {period} are set. Enter a title to create. Open a date only to change it.",
       timezoneLabel: "Time zone",
       timezoneSummary: "Times use {zone}, your time zone",
       timezoneChange: "Change",
@@ -1151,8 +1169,7 @@ export const en = {
       dateModeRange: "Date range",
       dateModeSpecific: "Specific days",
       dateModeDatetimes: "Individual date-times",
-      dateModeRangeNote:
-        "{start}–{end} is already selected. You can create the event like this. Open a date only to change it.",
+      dateModeRangeNote: "Open a date only to change it.",
       dateModeRangeNoteEdit:
         "{start}–{end} is already selected. Open a date only to change it.",
       rangeExcludeGroup: "Days in this range",

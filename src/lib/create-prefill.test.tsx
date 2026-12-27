@@ -183,10 +183,11 @@ describe("source event prefill", () => {
     // Assert — the first step is the title, and the dates are already a range
     assert.match(html, /イベント名を入れる。候補日はすでに入っています/);
     assert.match(html, /data-create-candidate-ready=""/);
-    assert.match(html, /候補日は .+ です。名前を入れたら、そのまま作成できます。/);
-    assert.match(html, /data-create-date-hint=""/);
-    assert.match(html, /が選ばれています。このままで作成できます。変えるときだけ日付を開いてください。/);
-    assert.match(html, /この期間は選ばれています。変えるときだけ、開始日の次に終了日をタップします。/);
+    assert.match(html, /候補日は .+ です。名前を入れたら、そのまま作成できます。変えるときだけ日付を開いてください。/);
+    assert.equal(html.includes("data-create-date-hint"), false);
+    assert.equal(html.includes("このままで作成できます。変えるときだけ日付を開いてください。"), false);
+    // The how-to stays for the open calendar and for screen readers, not as a second visible line.
+    assert.match(html, /class="sr-only"[^>]*>この期間は選ばれています。変えるときだけ、開始日の次に終了日をタップします。/);
     assert.equal(html.includes("開始日をタップして、次に終了日をタップします。"), false);
     assert.match(html, /id="create-event-form"/);
     assert.match(html, /noValidate=""/);

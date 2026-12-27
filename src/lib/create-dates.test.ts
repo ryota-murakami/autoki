@@ -4,6 +4,7 @@ import {
   CREATE_STICKY_BAR_PX,
   createCandidateDaySpan,
   datesCoveredByStickyBar,
+  nextComposerDefault,
   datetimesForSubmit,
   filledCreateCandidateDays,
   normalizeCreateRange,
@@ -276,5 +277,26 @@ describe("create dates", () => {
     assert.equal(covered, true);
     assert.equal(belowPhone, false);
     assert.equal(cleared, false);
+  });
+
+  it("starts the edit composer on the day after the last candidate, at the event start hour", () => {
+    // Arrange
+    const edit = {
+      slotKeys: ["2027-01-08T19:00", "2027-01-15T19:00", "2027-01-15T20:00"],
+      timeStartMinutes: 19 * 60,
+    };
+
+    // Act
+    const next = nextComposerDefault(edit, "2026-12-28");
+    const empty = nextComposerDefault({ slotKeys: [], timeStartMinutes: null }, "2026-12-28");
+    const fromSlot = nextComposerDefault(
+      { slotKeys: ["2027-01-15T18:00", "2027-01-15T20:00"], timeStartMinutes: null },
+      "2026-12-28",
+    );
+
+    // Assert — 10:00 on a blank December day would ignore this January event
+    assert.deepEqual(next, { date: "2027-01-16", minutes: 19 * 60 });
+    assert.deepEqual(empty, { date: "2026-12-28", minutes: 10 * 60 });
+    assert.deepEqual(fromSlot, { date: "2027-01-16", minutes: 18 * 60 });
   });
 });

@@ -42,6 +42,12 @@ export const ko = {
       body: "한 번만 누르면, 되는 사람을 모으기 시작합니다.",
       cta: "이 저녁으로 시작",
     },
+    seasonalNewYear: {
+      kicker: "신년회",
+      title: "1월 금요일 저녁이 이미 들어 있습니다",
+      body: "한 번만 누르면, 되는 사람을 모으기 시작합니다.",
+      cta: "이 저녁으로 시작",
+    },
     quickStart: "용도부터 시작",
     quickStartHint: "날짜와 시간이 채워진 만들기 화면이 열립니다.",
     features: {
@@ -78,7 +84,7 @@ export const ko = {
     footerCompare: "다른 도구와 비교",
     footerPlanner: "회의 시간 계산",
     footerBlog: "블로그",
-    footer: "© 2026 Autoki (あうとき)",
+    footer: "© 2026 Autoki",
     preview: {
       title: "주간 회의",
       when: "9월 10–12일 · 9:00–18:00",
@@ -91,7 +97,7 @@ export const ko = {
   },
   demo: {
     badge: "체험",
-    lead: "팀 회식 예시입니다. 참가자가 보는 화면과 같습니다.",
+    lead: "모임 예시입니다. 참가자가 보는 화면과 같습니다.",
     savedNote: "저장되지 않고, 이벤트도 만들어지지 않습니다.",
     answeredBy: "{names} 님이 이미 답했습니다.",
     stepsTitle: "한번 해 보기",
@@ -99,7 +105,7 @@ export const ko = {
     resultsLead: "이 결과에는 방금 보낸 답이 포함되어 있습니다.",
     edit: "내 답 수정",
     cta: "진짜 이벤트 만들기",
-    ctaHint: "이 팀 회식이 채워진 입력 화면이 열립니다.",
+    ctaHint: "이 날짜가 채워진 만들기 화면이 열립니다.",
   },
   guide: {
     create: {
@@ -175,7 +181,7 @@ export const ko = {
       titleLabel: "이벤트 이름",
       titlePlaceholder: "예: 주간 프로젝트 회의",
       candidateReadyHint:
-        "후보 날짜 {period}이 이미 들어가 있습니다. 이벤트 이름을 넣으면 바로 만들 수 있습니다.",
+        "후보 날짜 {period}이 이미 들어가 있습니다. 이벤트 이름을 넣으면 바로 만들 수 있습니다. 바꿀 때만 날짜를 여세요.",
       timezoneLabel: "시간대",
       timezoneSummary: "시간은 {zone} 기준입니다",
       timezoneChange: "변경",
@@ -194,8 +200,7 @@ export const ko = {
       dateModeRange: "기간",
       dateModeSpecific: "특정 날짜",
       dateModeDatetimes: "날짜와 시각을 하나씩",
-      dateModeRangeNote:
-        "{start}–{end} 기간이 선택되어 있습니다. 이대로 만들어도 됩니다. 바꿀 때만 날짜를 여세요.",
+      dateModeRangeNote: "바꿀 때만 날짜를 여세요.",
       dateModeRangeNoteEdit: "{start}–{end} 기간이 선택되어 있습니다. 바꿀 때만 날짜를 여세요.",
       rangeExcludeGroup: "기간 안의 날",
       rangeExcludeHint: "뺄 날을 누르세요. 다시 누르면 돌아옵니다.",

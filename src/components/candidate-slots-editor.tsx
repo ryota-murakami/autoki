@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { formatLocalizedDate } from "@/lib/dates";
 import { labelForZone } from "@/lib/time-diff/cities";
+import { nextComposerDefault } from "@/lib/create-dates";
 import {
   calendarDateInTimeZone,
   defaultCreateDate,
@@ -84,11 +85,16 @@ export function CandidateSlotsEditor({
   const { t, locale, format: fmt } = useI18n();
   const copy = t.results.candidates;
   const today = calendarDateInTimeZone(organizerTimezone);
-  // Same rule as the create form: 10:00 that has already passed starts on tomorrow.
-  const [date, setDate] = useState(() =>
+  // Day after the last candidate, at the event start. Tomorrow at 10:00 ignores this event.
+  const composer = nextComposerDefault(
+    {
+      slotKeys: displaySlots.map((slot) => slot.slotKey),
+      timeStartMinutes: windowStart,
+    },
     defaultCreateDate(organizerTimezone, new Date(), 10 * 60),
   );
-  const [timeMinutes, setTimeMinutes] = useState(10 * 60);
+  const [date, setDate] = useState(() => composer.date);
+  const [timeMinutes, setTimeMinutes] = useState(() => composer.minutes);
   const [open, setOpen] = useState(expanded);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -21,7 +21,8 @@ export const revalidate = 600;
  * @example GET /en
  */
 export default async function EnglishHomePage() {
-  const now = new Date();
+  // Visual builds freeze this clock so the banner matches the November preview.
+  const now = demoPreviewNow();
   const englishSeason = englishHomeSeason(now);
   const usageNote = await homeUsageClause("en");
   return (
@@ -29,10 +30,11 @@ export default async function EnglishHomePage() {
       <WebApplicationJsonLd locale="en" />
       <HomeBrandJsonLd locale="en" />
       <HomePage
-        englishSeason={englishSeason}
+        season={englishSeason}
         templateChips={templateQuickStart("en", now)}
-        preview={landingDemoPreview("en", demoPreviewNow(now))}
+        preview={landingDemoPreview("en", now)}
         usageNote={usageNote}
+        now={now}
       />
     </>
   );

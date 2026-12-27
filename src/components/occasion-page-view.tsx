@@ -255,26 +255,25 @@ export function OccasionPageView({
             </ul>
           </section>
         ) : null}
-        {related.length > 0 ? (
-          <section className="mt-10">
-            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-              {copy.relatedHeading}
-            </h2>
-            <ul className="mt-4 space-y-3">
-              {related.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={occasionPath(item.slug, locale)}
-                    className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
-                  >
-                    {item.label}
-                  </Link>
-                  <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">{item.blurb}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        {/* Every catalog page has a related page in the same language. */}
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+            {copy.relatedHeading}
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {related.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={occasionPath(item.slug, locale)}
+                  className="font-medium text-emerald-800 hover:underline dark:text-emerald-300"
+                >
+                  {item.label}
+                </Link>
+                <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">{item.blurb}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </article>
     </>
   );
