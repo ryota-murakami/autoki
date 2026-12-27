@@ -15,8 +15,10 @@ import type {
  * LettuceMeet’s homepage and how-it-works page fetched in December 2026,
  * WhenIsGood’s homepage and FAQ fetched in December 2026,
  * the Tonton shutdown notice fetched in December 2026, the LINE
- * 「日程調整」・「LINEスケジュール」 help fetched in December 2026, and the
- * When2meet homepage and About page fetched in December 2026 for Korean.
+ * 「日程調整」・「LINEスケジュール」 help fetched in December 2026, the
+ * TimeTree Japanese homepage, Premium page, and Help Center articles
+ * fetched in December 2026, and the When2meet homepage and About page
+ * fetched in December 2026 for Korean.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -53,6 +55,34 @@ const WHENISGOOD_FAQ = "https://whenisgood.net/FAQ";
 const TONTON = "https://tonton.amaneku.com/";
 const NEXTONTON = "https://nextonton.inotai.net/";
 const LINE_SCHEDULE_HELP = "https://help.line.me/line/smartphone?lang=ja&contentId=20023797";
+const TIMETREE = "https://timetreeapp.com/intl/ja";
+const TIMETREE_PREMIUM = "https://timetreeapp.com/intl/ja/premium";
+const TIMETREE_FREE =
+  "https://support.timetreeapp.com/hc/ja/articles/360000290802-%E3%81%99%E3%81%B9%E3%81%A6%E7%84%A1%E6%96%99%E3%81%A7%E5%88%A9%E7%94%A8%E3%81%A7%E3%81%8D%E3%82%8B%E3%81%8B";
+const TIMETREE_PREMIUM_HELP =
+  "https://support.timetreeapp.com/hc/ja/articles/4647239978905-TimeTree%E3%83%97%E3%83%AC%E3%83%9F%E3%82%A2%E3%83%A0%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6";
+const TIMETREE_ACCOUNT =
+  "https://support.timetreeapp.com/hc/ja/articles/205841735-%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E3%82%92%E7%99%BB%E9%8C%B2%E3%81%97%E3%81%9F%E3%81%84";
+const TIMETREE_WEB =
+  "https://support.timetreeapp.com/hc/ja/articles/360000238862-PC-%E3%82%BF%E3%83%96%E3%83%AC%E3%83%83%E3%83%88%E3%81%A7%E3%82%82%E4%BD%BF%E3%81%84%E3%81%9F%E3%81%84-Web%E7%89%88";
+const TIMETREE_JOIN =
+  "https://support.timetreeapp.com/hc/ja/articles/900006199983-%E5%85%B1%E6%9C%89%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%81%B8%E5%8F%82%E5%8A%A0%E3%81%97%E3%81%9F%E3%81%84";
+const TIMETREE_INVITE =
+  "https://support.timetreeapp.com/hc/ja/articles/203005579-%E5%85%B1%E6%9C%89%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%81%B8%E6%8B%9B%E5%BE%85%E3%81%97%E3%81%9F%E3%81%84";
+const TIMETREE_EVENT =
+  "https://support.timetreeapp.com/hc/ja/articles/204934675-%E4%BA%88%E5%AE%9A%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E3%81%9F%E3%81%84-%E9%80%9A%E7%9F%A5-%E7%B9%B0%E3%82%8A%E8%BF%94%E3%81%97-%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E6%B7%BB%E4%BB%98-%E3%83%81%E3%82%A7%E3%83%83%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%88-%E6%97%A5%E6%95%B0%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88-%E8%89%B2%E5%88%86%E3%81%91";
+const TIMETREE_FREE_DAYS =
+  "https://support.timetreeapp.com/hc/ja/articles/40309380548761-%E8%87%AA%E5%88%86%E3%81%AE%E7%A9%BA%E3%81%84%E3%81%A6%E3%81%84%E3%82%8B%E6%97%A5%E3%82%92%E3%82%AB%E3%83%B3%E3%82%BF%E3%83%B3%E3%81%AB%E4%BC%9D%E3%81%88%E3%81%9F%E3%81%84";
+const TIMETREE_TZ =
+  "https://support.timetreeapp.com/hc/ja/articles/360000174342-%E6%99%82%E9%96%93%E5%B8%AF%E3%82%92%E5%A4%89%E6%9B%B4%E3%81%97%E3%81%9F%E3%81%84-%E3%82%BF%E3%82%A4%E3%83%A0%E3%82%BE%E3%83%BC%E3%83%B3";
+const TIMETREE_IMPORT =
+  "https://support.timetreeapp.com/hc/ja/articles/360000639742-%E4%BB%96%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%82%92%E5%85%B1%E6%9C%89%E3%81%97%E3%81%9F%E3%81%84-Google-%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%81%AA%E3%81%A9";
+const TIMETREE_OTHER_CAL =
+  "https://support.timetreeapp.com/hc/ja/articles/360000629341-%E4%BB%96%E3%81%AE%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%82%92%E5%88%A9%E7%94%A8%E3%81%97%E3%81%9F%E3%81%84-Google-%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%81%AA%E3%81%A9";
+const TIMETREE_LIMITS =
+  "https://support.timetreeapp.com/hc/ja/articles/205924545-%E5%8F%82%E5%8A%A0%E5%8F%AF%E8%83%BD%E3%83%A1%E3%83%B3%E3%83%90%E3%83%BC%E6%95%B0-%E4%BF%9D%E6%9C%89%E5%8F%AF%E8%83%BD%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E6%95%B0%E3%82%92%E7%9F%A5%E3%82%8A%E3%81%9F%E3%81%84";
+const TIMETREE_CREATE_CAL =
+  "https://support.timetreeapp.com/hc/ja/articles/204121559-%E6%96%B0%E3%81%97%E3%81%84%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%82%92%E4%BD%9C%E3%82%8A%E3%81%9F%E3%81%84";
 
 /** LettuceMeet was checked later than the October 2026 set. */
 const AS_OF_LETTUCE_EN =
@@ -70,6 +100,10 @@ const AS_OF_TONTON_JA =
 const AS_OF_LINE_JA =
   "2026年12月時点のLINE公式ヘルプを見て書いています。機能は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
 
+/** TimeTree facts come from the Japanese homepage, Premium page, and Help Center fetched in December 2026. */
+const AS_OF_TIMETREE_JA =
+  "2026年12月時点のTimeTree公式ページと公式ヘルプを見て書いています。機能や料金は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
+
 /** Korean When2meet copy uses the homepage and About page fetched in December 2026. */
 const AS_OF_WHEN2MEET_KO =
   "2026년 12월에 When2meet 첫 화면과 About 페이지를 보고 적었습니다. 숫자와 안내는 바뀔 수 있으니, 정하기 전에 아래 출처를 열어 보세요. 확인하지 못한 내용은 적지 않았습니다.";
@@ -80,6 +114,10 @@ function tontonNotice(text: string): ComparisonFact {
 
 function lineHelp(text: string): ComparisonFact {
   return fact(text, [{ href: LINE_SCHEDULE_HELP, label: "LINE公式ヘルプ" }]);
+}
+
+function timetreeCite(text: string, href: string, label: string): ComparisonFact {
+  return fact(text, [{ href, label }]);
 }
 
 const autokiRows = {
@@ -921,6 +959,121 @@ const pages: Record<
       guidesHeading: "場面から作る",
     },
   },
+  timetree: {
+    ja: {
+      htmlTitle: "TimeTreeの日程調整 — 共有カレンダーとあうときの使い分け｜あうとき",
+      description:
+        "TimeTreeはグループで予定を共有するカレンダーです。あうときは候補の日時に空きを集める日程調整です。決める前と決めたあとの使い分けを、2026年12月の公式ページだけを見て書いています。",
+      h1: "TimeTreeとあうとき",
+      lead: "TimeTree公式サイトでは、グループで予定を共有できるとあります。カレンダーを作って招待する、と書かれています。あうときは、日付と時刻のマスに「行ける / たぶん / 不可」を集める日程調整です。まだ日時が決まっていないときは候補を集め、決まった予定をあとから共有カレンダーに残す、という使い分けができます。",
+      asOf: AS_OF_TIMETREE_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "ヘルプでは、iOS / Android は「新しいカレンダーを作る」から「共有カレンダー」を選びます。Web版は「新しいカレンダーを作る」から作ります。Web版のみ利用する場合は「アカウント登録」から操作する、とあります。アカウント登録すると、機種変更後のデータ引き継ぎやPCなど複数端末での利用ができる、とあります。",
+          [
+            { href: TIMETREE_CREATE_CAL, label: "新しいカレンダーを作りたい" },
+            { href: TIMETREE_WEB, label: "Web版のログイン" },
+            { href: TIMETREE_ACCOUNT, label: "アカウントを登録したい" },
+          ],
+        ),
+        answer: timetreeCite(
+          "共有カレンダーへ参加する手順では、TimeTreeアプリをダウンロードし、招待URLをタップするかQRコードを読み取り、「このカレンダーに参加する」を選びます。招待URLの有効期間は、発行から90日間です。",
+          TIMETREE_JOIN,
+          "共有カレンダーへ参加したい",
+        ),
+        how: fact(
+          "予定は「＋」ボタンから作り、タイトルと終日または時間指定を入れて保存します。「空き日程共有機能」は、都合のよい日に◯をつけて画像を作り、保存またはシェアする機能です。候補の時刻マスに「行ける / たぶん / 不可」を集める、とは書かれていません。",
+          [
+            { href: TIMETREE_EVENT, label: "予定を作成したい" },
+            { href: TIMETREE_FREE_DAYS, label: "空き日程共有機能" },
+          ],
+        ),
+        tz: timetreeCite(
+          "予定時間は端末の時間帯で表示されます。異なる時間帯の地域へ移動すると、予定時間は変わります。予定ごとに時間帯を設定することもできます。",
+          TIMETREE_TZ,
+          "時間帯を変更したい",
+        ),
+        price: fact(
+          "基本機能は無料です。有料のTimeTreeプレミアムは、公式ページでは月額300円（年額3,000円）、ヘルプでは月額300円（税込）または年額3,000円（税込）です。プレミアムでは広告非表示、ファイル添付、予定の並び替え、バーチカル表示、専用サポート窓口が使えます。",
+          [
+            { href: TIMETREE_FREE, label: "すべて無料で利用できるか" },
+            { href: TIMETREE_PREMIUM, label: "TimeTreeプレミアム" },
+            { href: TIMETREE_PREMIUM_HELP, label: "プレミアムのヘルプ" },
+          ],
+        ),
+        after: fact(
+          "決まった予定は共有カレンダーに登録して共有できます。標準カレンダーに同期しているGoogleカレンダーなどの予定は、共有カレンダーへインポートできます。インポートした予定は自動更新されません。ヘルプでは、TimeTree上の予定はエクスポートできない、とあります。",
+          [
+            { href: TIMETREE_EVENT, label: "予定を作成したい" },
+            { href: TIMETREE_IMPORT, label: "他のカレンダーを共有したい" },
+            { href: TIMETREE_OTHER_CAL, label: "他のカレンダーを利用したい" },
+          ],
+        ),
+      }),
+      pickOtherHeading: "TimeTreeを選ぶとき",
+      pickOther: [
+        "家族、サークル、クラスなど、同じグループで予定を見続けたいときです。公式サイトでは、カレンダーを作って招待するだけ、とあります。相手ごとにいくつもカレンダーが持てます。ヘルプでは、共有カレンダーは500名まで参加でき、1アカウントで保有できる共有カレンダーは20個、とあります。",
+        "すでに入っている予定を見ながら、空いている日を伝えたいときです。ヘルプの「空き日程共有機能」では、都合のよい日に◯をつけて画像を作り、保存またはシェアできます。プレミアムの公式ページでは、最大3日間の予定をバーチカル（時間単位）で並べて表示でき、空き時間帯がひと目で分かる、とあります。バーチカル表示は無料版では利用できません。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "まだ日時が決まっておらず、候補の日付と時刻に空きを集めたいときです。マスをタップして「行ける」「たぶん」「不可」を付けます。枠の長さは 30分、60分、90分、120分から選べます。作る人も答える人もアカウントは不要で、無料です。",
+        "共有カレンダーにまだ入っていない人も含めたいときです。URLを送れば答えられます。結果ページで時間を確定できます。確定してもメールは送りません。選んだ時間は Google カレンダーで開くか、.ics を保存できます。",
+        "両方使う流れもあります。先にあうときで候補日を集め、決まった時間を TimeTree の共有カレンダーに予定として入れます。あうときで Google カレンダーに入れた予定は、標準カレンダーへ同期したあと、TimeTree の共有カレンダーへインポートできます。ヘルプでは、インポートは自動更新されないので、更新のたびに取り込む必要がある、とあります。TimeTree に直接つなぐ機能は、あうときにはありません。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "TimeTreeで日程調整はできますか？",
+          answer:
+            "公式サイトでは、TimeTreeはグループで予定を共有するカレンダーです。ヘルプには、空いている日に◯をつけて画像で共有する機能があります。あうときのように、候補の時刻マスへ「行ける / たぶん / 不可」を集める、とは確認したページには書かれていません。日時がまだ決まっていないときは、あうときで候補を集める使い方ができます。",
+        },
+        {
+          question: "TimeTreeは無料ですか？",
+          answer:
+            "ヘルプでは、カレンダーの作成や共有など基本機能は無料、とあります。プレミアムは公式ページで月額300円（年額3,000円）、ヘルプで月額300円（税込）または年額3,000円（税込）です。あうときは無料で、有料プランはありません。",
+        },
+        {
+          question: "TimeTreeとあうときは、どちらを使えばいいですか？",
+          answer:
+            "同じグループの予定をカレンダーで共有し続けるなら TimeTree です。まだ決まっていない日時の候補を集めるなら、あうときです。候補を決めたあと、その予定を TimeTree の共有カレンダーに入れる、という順番でも使えます。",
+        },
+        {
+          question: "決まった予定を TimeTree に入れられますか？",
+          answer:
+            "入れられます。TimeTree のヘルプでは、「＋」ボタンから予定を作り、タイトルと日時を入れて保存します。あうときで確定した時間は、Google カレンダーで開くか .ics を保存できます。Google カレンダーを標準カレンダーへ同期していれば、TimeTree の共有カレンダーへインポートできます。あうときから TimeTree へ自動では送りません。",
+        },
+        {
+          question: "TimeTreeの招待URLに期限はありますか？",
+          answer:
+            "公式ヘルプでは、招待URLの有効期間は発行から90日間、とあります。参加する人は、アプリをダウンロードし、招待URLから「このカレンダーに参加する」を選びます。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        { label: "TimeTree 公式サイト（日本語）", href: TIMETREE },
+        { label: "TimeTreeプレミアム", href: TIMETREE_PREMIUM },
+        { label: "すべて無料で利用できるか（TimeTreeヘルプ）", href: TIMETREE_FREE },
+        { label: "TimeTreeプレミアムについて（ヘルプ）", href: TIMETREE_PREMIUM_HELP },
+        { label: "アカウントを登録したい（ヘルプ）", href: TIMETREE_ACCOUNT },
+        { label: "PC・タブレットでも使いたい（Web版）", href: TIMETREE_WEB },
+        { label: "新しいカレンダーを作りたい（ヘルプ）", href: TIMETREE_CREATE_CAL },
+        { label: "共有カレンダーへ招待したい（ヘルプ）", href: TIMETREE_INVITE },
+        { label: "共有カレンダーへ参加したい（ヘルプ）", href: TIMETREE_JOIN },
+        { label: "予定を作成したい（ヘルプ）", href: TIMETREE_EVENT },
+        { label: "自分の空いている日をカンタンに伝えたい（ヘルプ）", href: TIMETREE_FREE_DAYS },
+        { label: "時間帯を変更したい（タイムゾーン）", href: TIMETREE_TZ },
+        { label: "他のカレンダーを利用したい（Google カレンダーなど）", href: TIMETREE_OTHER_CAL },
+        { label: "他のカレンダーを共有したい（Google カレンダーなど）", href: TIMETREE_IMPORT },
+        { label: "参加可能メンバー数/保有可能カレンダー数を知りたい", href: TIMETREE_LIMITS },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
   rallly: {
     en: {
       htmlTitle: "Free Rallly alternative — group meeting poll | Autoki",
@@ -1250,13 +1403,14 @@ const pages: Record<
 };
 
 const indexCopyJa: AlternativeIndexCopy = {
-  htmlTitle: "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン・LINEスケジュール｜あうとき",
+  htmlTitle:
+    "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン・LINEスケジュール・TimeTree｜あうとき",
   description:
-    "調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に公開ページで確認したことだけをまとめています。",
+    "調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTreeと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に公開ページで確認したことだけをまとめています。",
   h1: "日程調整ツールの比較",
   lead: "いま使っているツールのページを開くと、アカウント、答え方、料金、決めたあとに何が起きるかが並びます。ここにあるのは、その要約です。",
   asOf:
-    "調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
+    "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
   tableHeading: "一覧",
   columns: {
     tool: "ツール",
@@ -1314,13 +1468,20 @@ const indexCopyJa: AlternativeIndexCopy = {
       price: "ヘルプに料金の記載なし",
       answer: "日程（日付）ごとに〇△×",
     },
+    {
+      id: "timetree",
+      name: "TimeTree",
+      create: "共有カレンダーを作って招待する",
+      price: "基本機能は無料。プレミアムは月額300円",
+      answer: "予定を登録して共有。空き日は◯の画像",
+    },
   ],
   faqHeading: "よくある質問",
   faqs: [
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュールです。Rallly、Crab Fit、LettuceMeet、WhenIsGood の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTreeです。Rallly、Crab Fit、LettuceMeet、WhenIsGood の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -1330,7 +1491,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "この表はいつ時点ですか？",
       answer:
-        "調整さん、伝助、Doodle、When2meetは2026年10月、トントンとLINEスケジュールは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
+        "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
     },
   ],
   cta: "あうときでイベントを作る",
@@ -1464,7 +1625,7 @@ const indexCopyKo: AlternativeIndexCopy = {
     {
       question: "어떤 페이지를 보면 되나요?",
       answer:
-        "지금 쓰는 이름 페이지를 여세요. 한국어 비교는 지금 When2meet입니다. 調整さん, 伝助, トントン, LINEスケジュール는 일본어 목록에 있고, Doodle, Rallly, Crab Fit, LettuceMeet, WhenIsGood는 영어 목록에 있습니다.",
+        "지금 쓰는 이름 페이지를 여세요. 한국어 비교는 지금 When2meet입니다. 調整さん, 伝助, トントン, LINEスケジュール, TimeTree는 일본어 목록에 있고, Doodle, Rallly, Crab Fit, LettuceMeet, WhenIsGood는 영어 목록에 있습니다.",
     },
     {
       question: "Autoki는 무료인가요?",

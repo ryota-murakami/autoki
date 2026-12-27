@@ -72,6 +72,7 @@ describe("server views that only some locales reach", () => {
     assert.match(index, /東京/);
     assert.match(comparisons, /調整さん/);
     assert.match(comparisons, /LINEスケジュール/);
+    assert.match(comparisons, /TimeTree/);
     assert.match(doodle, /Doodle/);
     assert.match(koreanIndex, /그룹 일정 도구 비교/);
     assert.match(koreanWhen, /When2meet\(웬투밋\)과 Autoki/);

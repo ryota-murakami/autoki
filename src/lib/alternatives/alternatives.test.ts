@@ -64,6 +64,7 @@ describe("comparison pages", () => {
     const densuke = alternativeCopy("densuke", "ja");
     const tonton = alternativeCopy("tonton", "ja");
     const lineSchedule = alternativeCopy("line-schedule", "ja");
+    const timetree = alternativeCopy("timetree", "ja");
 
     // Act
     const doodleText = JSON.stringify(doodle);
@@ -77,6 +78,7 @@ describe("comparison pages", () => {
     const densukeText = JSON.stringify(densuke);
     const tontonText = JSON.stringify(tonton);
     const lineText = JSON.stringify(lineSchedule);
+    const timetreeText = JSON.stringify(timetree);
 
     // Assert
     assert.match(doodleText, /20/);
@@ -155,8 +157,19 @@ describe("comparison pages", () => {
     assert.equal(alternativeCopy("rallly", "ja"), null);
     assert.equal(alternativeCopy("chouseisan", "en"), null);
     assert.equal(alternativeCopy("lettucemeet", "ja"), null);
+    assert.match(timetreeText, /共有カレンダー/);
+    assert.match(timetreeText, /空き日程共有機能/);
+    assert.match(timetreeText, /月額300円/);
+    assert.match(timetreeText, /年額3,000円/);
+    assert.match(timetreeText, /90日間/);
+    assert.match(timetreeText, /500名/);
+    assert.match(timetreeText, /インポート/);
+    assert.match(timetreeText, /2026年12月/);
+    assert.match(timetreeText, /timetreeapp\.com/);
+    assert.match(timetreeText, /support\.timetreeapp\.com/);
     assert.equal(alternativeCopy("tonton", "en"), null);
     assert.equal(alternativeCopy("line-schedule", "en"), null);
+    assert.equal(alternativeCopy("timetree", "en"), null);
   });
 
   it("links meeting guides to the comparison that exists in that language", () => {
@@ -186,10 +199,13 @@ describe("comparison pages", () => {
     assert.equal(indexes[0]?.rows.some((row) => row.id === "chouseisan"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "tonton"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "line-schedule"), true);
+    assert.equal(indexes[0]?.rows.some((row) => row.id === "timetree"), true);
     assert.match(indexes[0]?.htmlTitle ?? "", /トントン/);
     assert.match(indexes[0]?.htmlTitle ?? "", /LINEスケジュール/);
+    assert.match(indexes[0]?.htmlTitle ?? "", /TimeTree/);
     assert.match(indexes[0]?.description ?? "", /トントン/);
     assert.match(indexes[0]?.description ?? "", /LINEスケジュール/);
+    assert.match(indexes[0]?.description ?? "", /TimeTree/);
     assert.match(indexes[0]?.description ?? "", /2026年12月/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "lettucemeet"), true);
@@ -204,5 +220,6 @@ describe("comparison pages", () => {
     assert.equal(indexes[1]?.rows.some((row) => row.id === "chouseisan"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "tonton"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "line-schedule"), false);
+    assert.equal(indexes[1]?.rows.some((row) => row.id === "timetree"), false);
   });
 });

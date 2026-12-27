@@ -586,6 +586,7 @@ describe("guide pages", () => {
     assert.ok(jaParams.some((item) => item.slug === "chouseisan"));
     assert.ok(jaParams.some((item) => item.slug === "tonton"));
     assert.ok(jaParams.some((item) => item.slug === "line-schedule"));
+    assert.ok(jaParams.some((item) => item.slug === "timetree"));
     assert.ok(enParams.some((item) => item.slug === "doodle"));
     assert.ok(enParams.some((item) => item.slug === "lettucemeet"));
     assert.ok(enParams.some((item) => item.slug === "whenisgood"));
@@ -605,6 +606,7 @@ describe("guide pages", () => {
     assert.match(html(ja), /調整さん/);
     assert.match(jaIndex, /トントン/);
     assert.match(jaIndex, /LINEスケジュール/);
+    assert.match(jaIndex, /TimeTree/);
     const tonton = html(await JaCompare({ params: Promise.resolve({ slug: "tonton" }) }));
     const tontonMeta = await jaCompareMetadata({ params: Promise.resolve({ slug: "tonton" }) });
     assert.match(tonton, /トントン終了後の日程調整/);
@@ -627,6 +629,19 @@ describe("guide pages", () => {
     assert.match(lineSchedule, /"@type":"FAQPage"/);
     assert.deepEqual(lineMeta.title, {
       absolute: "LINEスケジュールの代わり — 時間帯で合わせる日程調整｜あうとき",
+    });
+    const timetree = html(await JaCompare({ params: Promise.resolve({ slug: "timetree" }) }));
+    const timetreeMeta = await jaCompareMetadata({ params: Promise.resolve({ slug: "timetree" }) });
+    assert.match(timetree, /TimeTreeとあうとき/);
+    assert.match(timetree, /空き日程共有機能/);
+    assert.match(timetree, /月額300円/);
+    assert.match(timetree, /href="\/create"/);
+    assert.match(timetree, /href="\/demo"/);
+    assert.match(timetree, /href="\/hikaku\/tonton"/);
+    assert.match(timetree, /href="\/hikaku\/line-schedule"/);
+    assert.match(timetree, /"@type":"FAQPage"/);
+    assert.deepEqual(timetreeMeta.title, {
+      absolute: "TimeTreeの日程調整 — 共有カレンダーとあうときの使い分け｜あうとき",
     });
     assert.match(html(en), /Doodle/);
     assert.match(lettuce, /LettuceMeet compared with Autoki/);

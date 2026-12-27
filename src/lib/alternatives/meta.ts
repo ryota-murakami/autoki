@@ -7,6 +7,7 @@ export type AlternativeId =
   | "when2meet"
   | "tonton"
   | "line-schedule"
+  | "timetree"
   | "rallly"
   | "crab-fit"
   | "lettucemeet"
@@ -31,7 +32,7 @@ export type AlternativeMeta = {
  * Comparison catalog: which languages exist, and the public URL.
  *
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
- * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール) and English-only tools (Rallly, Crab Fit,
+ * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール, TimeTree) and English-only tools (Rallly, Crab Fit,
  * LettuceMeet, WhenIsGood) stay unpaired so we do not advertise a translation that 404s.
  * Korean currently has only When2meet.
  */
@@ -110,6 +111,17 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       slug: "line-schedule",
       label: "LINEスケジュール",
       blurb: "LINE内で友だちと日程を調整します。選ぶのは日付で、iPad・PC版LINEでは使えません。",
+    },
+    en: null,
+    ko: null,
+  },
+  {
+    id: "timetree",
+    siteUrl: "https://timetreeapp.com/",
+    ja: {
+      slug: "timetree",
+      label: "TimeTree",
+      blurb: "グループで予定を共有するカレンダーです。カレンダーを作って招待します。",
     },
     en: null,
     ko: null,
