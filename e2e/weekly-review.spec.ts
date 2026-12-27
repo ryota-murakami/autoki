@@ -229,6 +229,25 @@ test("matches the home preview dates to the demo evenings", async ({ page }) => 
   ).toBe(true);
 });
 
+test("keeps the edit back link above the phone save bar", async ({ page }) => {
+  // Arrange — the back link sits after the form, and the save bar used to cover it
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(internal(`/e/${SLOT_EVENT_ID}/edit?key=${SLOT_ORGANIZER_KEY}`));
+  const back = page.getByRole("link", { name: "結果ページへ戻る", exact: true });
+  const bar = page.locator("[data-edit-save-bar]");
+  await expect(back).toBeVisible();
+  await expect(bar).toBeVisible();
+
+  // Act — scroll to the end, where the last control has to clear the bar
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const backBox = await back.boundingBox();
+  const barBox = await bar.boundingBox();
+
+  // Assert
+  if (!backBox || !barBox) throw new Error("edit back link or save bar has no box");
+  expect(backBox.y + backBox.height).toBeLessThanOrEqual(barBox.y);
+});
+
 test("starts the edit add-candidate fields on the day after the last candidate", async ({
   page,
 }) => {

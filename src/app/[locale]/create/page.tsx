@@ -2206,7 +2206,11 @@ function CreateEventFormBody({
       </div>
     ) : null}
     {edit ? (
-      <div className="mt-4 flex flex-col gap-6">
+      <div
+        className={`mt-4 flex flex-col gap-6 ${
+          !datesUnderBar ? "pb-32 sm:pb-0" : ""
+        }`}
+      >
         <InternalLink
           href={`${eventPath(edit.eventId, locale, "/results")}?key=${encodeURIComponent(edit.organizerKey)}`}
           className="inline-flex min-h-11 items-center text-sm font-medium text-slate-700 underline-offset-2 hover:underline dark:text-slate-200"
