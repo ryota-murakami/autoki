@@ -12,7 +12,7 @@ import { TemplateQuickStart } from "@/components/template-quick-start";
 import { SiteFooter } from "@/components/site-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { HomeBlogPattern, HomeBlogTeaser } from "@/lib/blog/home-latest";
+import type { HomeBlogTeaser } from "@/lib/blog/home-latest";
 import { cn } from "@/lib/utils";
 
 /**
@@ -70,8 +70,7 @@ function HeroTitle({ title }: { title: string }) {
  * @param englishSeason - Old name for {@link season}. Tests still pass it.
  * @param templateChips - Ordered chips from {@link templateQuickStart}. The server page passes them so the row matches the request clock. Omitted uses the current instant.
  * @param usageNote - Exact event and answer totals. Null leaves the trust line alone.
- * @param latestBlog - Newest diary post for this language. Null on Korean, which has no diary.
- * @param blogPattern - Comparison layout from `?blogPattern=`. Null hides the teaser.
+ * @param latestBlog - Newest diary post for this language. Null on Korean, which has no diary. Tests may omit it.
  */
 export function HomePage({
   season,
@@ -81,7 +80,6 @@ export function HomePage({
   preview,
   now,
   latestBlog,
-  blogPattern,
 }: {
   season?: HomeSeason;
   englishSeason?: HomeSeason;
@@ -92,7 +90,6 @@ export function HomePage({
   /** Clock for chips and the footer. Tests pass a fixed instant. Production omits it. */
   now?: Date;
   latestBlog?: HomeBlogTeaser | null;
-  blogPattern?: HomeBlogPattern | null;
 }) {
   const { t, locale } = useI18n();
   // Japanese and Korean ignore an English season a test might pass in.
@@ -238,15 +235,10 @@ export function HomePage({
               nowrap
             />
           </div>
-          {blogPattern === "a" && latestBlog ? (
-            <HomeBlogTeaserView pattern="a" post={latestBlog} locale={locale} />
-          ) : null}
         </div>
       </section>
 
-      {blogPattern === "b" && latestBlog ? (
-        <HomeBlogTeaserView pattern="b" post={latestBlog} locale={locale} />
-      ) : null}
+      {latestBlog ? <HomeBlogTeaserView post={latestBlog} locale={locale} /> : null}
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 className="mb-8 text-center text-2xl font-semibold text-slate-900 dark:text-white">
@@ -317,10 +309,6 @@ export function HomePage({
           </CardContent>
         </Card>
       </section>
-
-      {blogPattern === "c" && latestBlog ? (
-        <HomeBlogTeaserView pattern="c" post={latestBlog} locale={locale} />
-      ) : null}
 
       <SiteFooter locale={locale} now={clock} />
     </div>
