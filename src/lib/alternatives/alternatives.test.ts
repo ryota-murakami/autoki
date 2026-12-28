@@ -65,6 +65,7 @@ describe("comparison pages", () => {
     const tonton = alternativeCopy("tonton", "ja");
     const lineSchedule = alternativeCopy("line-schedule", "ja");
     const timetree = alternativeCopy("timetree", "ja");
+    const googleForms = alternativeCopy("google-forms", "ja");
 
     // Act
     const doodleText = JSON.stringify(doodle);
@@ -79,6 +80,7 @@ describe("comparison pages", () => {
     const tontonText = JSON.stringify(tonton);
     const lineText = JSON.stringify(lineSchedule);
     const timetreeText = JSON.stringify(timetree);
+    const googleFormsText = JSON.stringify(googleForms);
 
     // Assert
     assert.match(doodleText, /20/);
@@ -170,6 +172,19 @@ describe("comparison pages", () => {
     assert.equal(alternativeCopy("tonton", "en"), null);
     assert.equal(alternativeCopy("line-schedule", "en"), null);
     assert.equal(alternativeCopy("timetree", "en"), null);
+    assert.match(googleFormsText, /チェックボックス/);
+    assert.match(googleFormsText, /スプレッドシート/);
+    assert.match(googleFormsText, /申し込み/);
+    assert.match(googleFormsText, /アンケート/);
+    assert.match(googleFormsText, /回答を 1 回に制限する/);
+    assert.match(googleFormsText, /Google アカウントにログイン/);
+    assert.match(googleFormsText, /2026年12月/);
+    assert.match(googleFormsText, /support\.google\.com\/docs/);
+    assert.match(googleFormsText, /google\.com\/forms\/about/);
+    assert.match(googleFormsText, /確認した公式ページには、料金は書かれていません/);
+    assert.equal(googleFormsText.includes("無料です。Google"), false);
+    assert.equal(alternativeCopy("google-forms", "en"), null);
+    assert.equal(alternativeCopy("google-forms", "ko"), null);
   });
 
   it("links meeting guides to the comparison that exists in that language", () => {
@@ -200,12 +215,15 @@ describe("comparison pages", () => {
     assert.equal(indexes[0]?.rows.some((row) => row.id === "tonton"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "line-schedule"), true);
     assert.equal(indexes[0]?.rows.some((row) => row.id === "timetree"), true);
+    assert.equal(indexes[0]?.rows.some((row) => row.id === "google-forms"), true);
     assert.match(indexes[0]?.htmlTitle ?? "", /トントン/);
     assert.match(indexes[0]?.htmlTitle ?? "", /LINEスケジュール/);
     assert.match(indexes[0]?.htmlTitle ?? "", /TimeTree/);
+    assert.match(indexes[0]?.htmlTitle ?? "", /Google フォーム/);
     assert.match(indexes[0]?.description ?? "", /トントン/);
     assert.match(indexes[0]?.description ?? "", /LINEスケジュール/);
     assert.match(indexes[0]?.description ?? "", /TimeTree/);
+    assert.match(indexes[0]?.description ?? "", /Google フォーム/);
     assert.match(indexes[0]?.description ?? "", /2026年12月/);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "rallly"), true);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "lettucemeet"), true);
@@ -221,5 +239,6 @@ describe("comparison pages", () => {
     assert.equal(indexes[1]?.rows.some((row) => row.id === "tonton"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "line-schedule"), false);
     assert.equal(indexes[1]?.rows.some((row) => row.id === "timetree"), false);
+    assert.equal(indexes[1]?.rows.some((row) => row.id === "google-forms"), false);
   });
 });

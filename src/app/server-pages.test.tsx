@@ -616,6 +616,7 @@ describe("guide pages", () => {
     assert.ok(jaParams.some((item) => item.slug === "tonton"));
     assert.ok(jaParams.some((item) => item.slug === "line-schedule"));
     assert.ok(jaParams.some((item) => item.slug === "timetree"));
+    assert.ok(jaParams.some((item) => item.slug === "google-forms"));
     assert.ok(enParams.some((item) => item.slug === "doodle"));
     assert.ok(enParams.some((item) => item.slug === "lettucemeet"));
     assert.ok(enParams.some((item) => item.slug === "whenisgood"));
@@ -636,6 +637,8 @@ describe("guide pages", () => {
     assert.match(jaIndex, /トントン/);
     assert.match(jaIndex, /LINEスケジュール/);
     assert.match(jaIndex, /TimeTree/);
+    assert.match(jaIndex, /Google フォーム/);
+    assert.match(jaIndex, /href="\/hikaku\/google-forms"/);
     const tonton = html(await JaCompare({ params: Promise.resolve({ slug: "tonton" }) }));
     const tontonMeta = await jaCompareMetadata({ params: Promise.resolve({ slug: "tonton" }) });
     assert.match(tonton, /トントン終了後の日程調整/);
@@ -671,6 +674,21 @@ describe("guide pages", () => {
     assert.match(timetree, /"@type":"FAQPage"/);
     assert.deepEqual(timetreeMeta.title, {
       absolute: "TimeTreeの日程調整 — 共有カレンダーとあうときの使い分け｜あうとき",
+    });
+    const googleForms = html(await JaCompare({ params: Promise.resolve({ slug: "google-forms" }) }));
+    const googleFormsMeta = await jaCompareMetadata({
+      params: Promise.resolve({ slug: "google-forms" }),
+    });
+    assert.match(googleForms, /Google フォームとあうとき/);
+    assert.match(googleForms, /チェックボックス/);
+    assert.match(googleForms, /スプレッドシート/);
+    assert.match(googleForms, /href="\/create"/);
+    assert.match(googleForms, /href="\/demo"/);
+    assert.match(googleForms, /href="\/hikaku\/tonton"/);
+    assert.match(googleForms, /href="\/hikaku\/timetree"/);
+    assert.match(googleForms, /"@type":"FAQPage"/);
+    assert.deepEqual(googleFormsMeta.title, {
+      absolute: "Google フォームの日程調整 — 候補日アンケートとあうときの使い分け｜あうとき",
     });
     assert.match(html(en), /Doodle/);
     assert.match(lettuce, /LettuceMeet compared with Autoki/);

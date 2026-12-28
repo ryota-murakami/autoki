@@ -17,8 +17,9 @@ import type {
  * the Tonton shutdown notice fetched in December 2026, the LINE
  * 「日程調整」・「LINEスケジュール」 help fetched in December 2026, the
  * TimeTree Japanese homepage, Premium page, and Help Center articles
- * fetched in December 2026, and the When2meet homepage and About page
- * fetched in December 2026 for Korean.
+ * fetched in December 2026, Google Forms Help Center articles and the
+ * Forms product page fetched in December 2026, and the When2meet homepage
+ * and About page fetched in December 2026 for Korean.
  * あうとき sentences describe the app as it is in this repo: no account,
  * yes/maybe/no taps, guest time zones, heatmap scoring, confirm without
  * email, and a manual Google Calendar or .ics action.
@@ -83,6 +84,16 @@ const TIMETREE_LIMITS =
   "https://support.timetreeapp.com/hc/ja/articles/205924545-%E5%8F%82%E5%8A%A0%E5%8F%AF%E8%83%BD%E3%83%A1%E3%83%B3%E3%83%90%E3%83%BC%E6%95%B0-%E4%BF%9D%E6%9C%89%E5%8F%AF%E8%83%BD%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E6%95%B0%E3%82%92%E7%9F%A5%E3%82%8A%E3%81%9F%E3%81%84";
 const TIMETREE_CREATE_CAL =
   "https://support.timetreeapp.com/hc/ja/articles/204121559-%E6%96%B0%E3%81%97%E3%81%84%E3%82%AB%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%82%92%E4%BD%9C%E3%82%8A%E3%81%9F%E3%81%84";
+const GOOGLE_FORMS_ABOUT = "https://www.google.com/forms/about/?hl=ja";
+const GOOGLE_FORMS_HOW = "https://support.google.com/docs/answer/6281888?hl=ja";
+const GOOGLE_FORMS_QUESTIONS = "https://support.google.com/docs/answer/7322334?hl=ja";
+const GOOGLE_FORMS_EDIT = "https://support.google.com/docs/answer/2839737?hl=ja";
+const GOOGLE_FORMS_SHARE = "https://support.google.com/docs/answer/2839588?hl=ja";
+const GOOGLE_FORMS_DEST = "https://support.google.com/docs/answer/2917686?hl=ja";
+const GOOGLE_FORMS_RESPONSES = "https://support.google.com/docs/answer/139706?hl=ja";
+const GOOGLE_FORMS_ACCESS = "https://support.google.com/docs/answer/160166?hl=ja";
+const GOOGLE_FORMS_ERRORS = "https://support.google.com/docs/answer/15473134?hl=ja";
+const GOOGLE_FORMS_AUTOSAVE = "https://support.google.com/docs/answer/10952360?hl=ja";
 
 /** LettuceMeet was checked later than the October 2026 set. */
 const AS_OF_LETTUCE_EN =
@@ -104,6 +115,10 @@ const AS_OF_LINE_JA =
 const AS_OF_TIMETREE_JA =
   "2026年12月時点のTimeTree公式ページと公式ヘルプを見て書いています。機能や料金は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
 
+/** Google Forms facts come from the Help Center and the Forms product page fetched in December 2026. */
+const AS_OF_GOOGLE_FORMS_JA =
+  "2026年12月時点の Google フォーム公式ヘルプと公式ページを見て書いています。機能は変わるので、決める前に下の出典を開いてください。確認できなかったことは書いていません。";
+
 /** Korean When2meet copy uses the homepage and About page fetched in December 2026. */
 const AS_OF_WHEN2MEET_KO =
   "2026년 12월에 When2meet 첫 화면과 About 페이지를 보고 적었습니다. 숫자와 안내는 바뀔 수 있으니, 정하기 전에 아래 출처를 열어 보세요. 확인하지 못한 내용은 적지 않았습니다.";
@@ -117,6 +132,10 @@ function lineHelp(text: string): ComparisonFact {
 }
 
 function timetreeCite(text: string, href: string, label: string): ComparisonFact {
+  return fact(text, [{ href, label }]);
+}
+
+function googleFormsCite(text: string, href: string, label: string): ComparisonFact {
   return fact(text, [{ href, label }]);
 }
 
@@ -1074,6 +1093,113 @@ const pages: Record<
       guidesHeading: "場面から作る",
     },
   },
+  "google-forms": {
+    ja: {
+      htmlTitle: "Google フォームの日程調整 — 候補日アンケートとあうときの使い分け｜あうとき",
+      description:
+        "Google フォームで候補日を集めるときの流れと、あうときとの使い分け。チェックボックス、回答の概要、スプレッドシート。2026年12月の公式ヘルプだけを書いています。",
+      h1: "Google フォームとあうとき",
+      lead: "Google フォームの公式ヘルプでは、オンラインのアンケート、テスト、フォームを作り、他のユーザーに送って回答を集める、とあります。日程を決めるときは、候補の日付や時刻をチェックボックスなどの質問に書いて集める使い方ができます。あうときは、日付と時刻のマスに「行ける / たぶん / 不可」を集める日程調整です。申し込みやアンケート全般なら Google フォーム、候補の時間帯に空きを集めるならあうとき、という使い分けができます。",
+      asOf: AS_OF_GOOGLE_FORMS_JA,
+      tableHeading: "並べて見る",
+      ...table("ja", {
+        create: fact(
+          "ヘルプでは、forms.google.com で空白のフォームを作ります。Google スプレッドシートの「ツール」から「新しいフォームを作成」することもできます。作成したフォームは Google ドライブに保存されます。回答者が開けるようにするには、フォームを公開します。確認した公式ページには、作成に Google アカウントが要るかは書かれていません。",
+          [
+            { href: GOOGLE_FORMS_HOW, label: "Google フォームの使い方" },
+            { href: GOOGLE_FORMS_SHARE, label: "フォームを公開して共有する" },
+          ],
+        ),
+        answer: fact(
+          "公式ページでは、回答者はどのデバイスからでもフォームを開き、入力できる、とあります。回答者がフォームにアクセスできるようにするには、フォームを公開する必要があります。公開後は、メールやソーシャル メディアで共有したり、ウェブサイトに埋め込んだりできます。回答者は、公開した Google フォームを開いて入力します。「回答を 1 回に制限する」をオンにすると、フォームにアクセスして入力するには Google アカウントにログインする必要があります。ファイルのアップロードでも、回答するには Google アカウントにログインする必要があります。職場や学校のフォームは、作成者が設定を変えない限り、その組織内のユーザーのみがアクセスできます。",
+          [
+            { href: GOOGLE_FORMS_ABOUT, label: "Google フォームの公式ページ" },
+            { href: GOOGLE_FORMS_SHARE, label: "フォームを公開して共有する" },
+            { href: GOOGLE_FORMS_QUESTIONS, label: "質問の形式" },
+            { href: GOOGLE_FORMS_ACCESS, label: "フォームを開く権限" },
+          ],
+        ),
+        how: fact(
+          "質問の形式には、チェックボックス、ラジオボタン、記述式、日付、時刻などがあります。チェックボックスでは、回答者は複数の回答を選択できます。候補の日付や時刻を選択肢として並べると、空いているものを複数選べます。選択式（グリッド）とチェックボックス（グリッド）では、1 行につき 1 つ以上の回答を選べるグリッドを作れます。ヘルプでは、このタイプは回答のカテゴリを評価する際によく使う、とあります。あうときのように、日付と時刻のマスをタップして「行ける / たぶん / 不可」を付ける、とは確認したページには書かれていません。",
+          [{ href: GOOGLE_FORMS_QUESTIONS, label: "質問の形式" }],
+        ),
+        tz: fact(
+          "確認したヘルプには、候補の時刻を回答者ごとのタイムゾーンで見せる、とは書かれていません。日付の質問では、必要な日付の形式が Google アカウントまたはブラウザの言語によって異なる（例: MM/DD/YYYY または DD/MM/YYYY）、とあります。",
+          [{ href: GOOGLE_FORMS_ERRORS, label: "回答時の一般的なエラー" }],
+        ),
+        price: googleFormsCite(
+          "確認した公式ページには、料金は書かれていません。",
+          GOOGLE_FORMS_ABOUT,
+          "Google フォームの公式ページ",
+        ),
+        after: fact(
+          "回答が 1 つ以上あると、フォームの「回答」から「概要」で確認できます。ヘルプでは、この概要タブには、フォームに回答したユーザーのリストが表示される、とあります。公式ページでは、収集された回答に基づいてグラフがリアルタイムで自動的に表示される、とあります。回答は新しいスプレッドシートか、既存のスプレッドシートに保存できます。Google スプレッドシートからフォームを作った場合は、回答は新しいシートに保存されます。CSV でもダウンロードできます。確認したヘルプには、集まった候補から時間を確定する手順は書かれていません。",
+          [
+            { href: GOOGLE_FORMS_RESPONSES, label: "回答を表示、管理する" },
+            { href: GOOGLE_FORMS_DEST, label: "回答の保存先" },
+            { href: GOOGLE_FORMS_HOW, label: "Google フォームの使い方" },
+            { href: GOOGLE_FORMS_ABOUT, label: "Google フォームの公式ページ" },
+          ],
+        ),
+      }),
+      pickOtherHeading: "Google フォームを選ぶとき",
+      pickOther: [
+        "申し込み、登録、アンケート、テストなど、日程以外の質問も集めたいときです。公式ヘルプでは、Google フォームはオンラインのアンケート、テスト、フォームを作るツールです。公式ページでは、アンケートや調査などのテンプレートから始められる、とあります。ヘルプには、登録フォームや申し込みフォーム、という書き方もあります。記述式、段落、ラジオボタン、チェックボックス、ファイルのアップロードなど、質問の形式を選べます。",
+        "回答を Google スプレッドシートで見たいとき、共同編集者とフォームを直したいときです。ヘルプでは、回答をスプレッドシートに保存でき、共同編集者とフォームを共有できる、とあります。作成後も質問、説明、画像、動画を追加・編集できます。",
+      ],
+      pickAutokiHeading: "あうときを選ぶとき",
+      pickAutoki: [
+        "候補の日付と時刻に空きを集めたいときです。マスをタップして「行ける」「たぶん」「不可」を付けます。枠の長さは 30分、60分、90分、120分から選べます。作る人も答える人もアカウントは不要で、無料です。",
+        "Google フォームでは、候補を質問の選択肢として書き、公開してから、概要かスプレッドシートで回答を見ます。「回答を 1 回に制限する」やファイルのアップロードでは、回答者は Google アカウントにログインする必要があります。あうときは、URL を送れば表示名を入れて答えられます。結果ページで時間を確定できます。確定してもメールは送りません。選んだ時間は Google カレンダーで開くか、.ics を保存できます。",
+        "時差がある相手と合わせたいときです。答える人は自分のタイムゾーンの現地時間で選び、結果ページでは表示するタイムゾーンを切り替えられます。確認した Google フォームのヘルプには、候補の時刻を回答者ごとのタイムゾーンで見せる、とは書かれていません。",
+      ],
+      faqHeading: "よくある質問",
+      faqs: [
+        {
+          question: "Google フォームで日程調整はできますか？",
+          answer:
+            "できます。公式ヘルプでは、チェックボックスは複数の回答を選べます。候補の日付や時刻を選択肢として並べ、公開したフォームのリンクを送ります。回答は「概要」か、リンクした Google スプレッドシートで見ます。あうときのように、日付と時刻のマスへ「行ける / たぶん / 不可」を集める画面、とは確認したページには書かれていません。",
+        },
+        {
+          question: "Google フォームの回答にログインは必要ですか？",
+          answer:
+            "設定によります。公式ヘルプでは、「回答を 1 回に制限する」をオンにすると、フォームにアクセスして入力するには Google アカウントにログインする必要があります。ファイルのアップロードでもログインが必要です。職場や学校のフォームは、作成者が設定を変えない限り、その組織内のユーザーのみがアクセスできます。それ以外のときにログインが要るかは、確認したページには書かれていません。あうときは、答えるときにアカウントは不要です。",
+        },
+        {
+          question: "Google フォームとあうときは、どちらを使えばいいですか？",
+          answer:
+            "申し込み、登録、アンケート、テストなど、日程以外の質問も集めたいなら Google フォームです。候補の日付と時刻に空きを集め、重なる時間を見たいなら、あうときです。先に Google フォームで出欠以外の項目を集め、時間だけあうときで合わせる、という順番でも使えます。",
+        },
+        {
+          question: "Google フォームの回答はスプレッドシートで見られますか？",
+          answer:
+            "見られます。公式ヘルプでは、回答の送信先として新しいスプレッドシートか既存のスプレッドシートを選べます。Google スプレッドシートからフォームを作ると、回答は新しいシートに保存されます。フォームの「回答」から、リンクしたスプレッドシートを開けます。",
+        },
+        {
+          question: "Google フォームは無料ですか？",
+          answer:
+            "確認した公式ヘルプと公式ページには、料金は書かれていません。決める前に、下の出典を開いてください。あうときは無料で、有料プランはありません。",
+        },
+      ],
+      cta: "あうときでイベントを作る",
+      demo: "回答画面のデモを見る",
+      sourcesHeading: "出典",
+      sources: [
+        { label: "Google フォームの公式ページ", href: GOOGLE_FORMS_ABOUT },
+        { label: "Google フォームの使い方（公式ヘルプ）", href: GOOGLE_FORMS_HOW },
+        { label: "フォームの質問の形式を選択する（公式ヘルプ）", href: GOOGLE_FORMS_QUESTIONS },
+        { label: "フォームを編集する（公式ヘルプ）", href: GOOGLE_FORMS_EDIT },
+        { label: "フォームを公開して回答者と共有する（公式ヘルプ）", href: GOOGLE_FORMS_SHARE },
+        { label: "フォームの回答の保存先を選択する（公式ヘルプ）", href: GOOGLE_FORMS_DEST },
+        { label: "フォームの回答を表示、管理する（公式ヘルプ）", href: GOOGLE_FORMS_RESPONSES },
+        { label: "Google フォームを開く権限を取得する（公式ヘルプ）", href: GOOGLE_FORMS_ACCESS },
+        { label: "Google フォームに回答する際の一般的なエラーを修正する（公式ヘルプ）", href: GOOGLE_FORMS_ERRORS },
+        { label: "Google フォームに入力途中の回答を自動保存する（公式ヘルプ）", href: GOOGLE_FORMS_AUTOSAVE },
+      ],
+      othersHeading: "ほかの比較",
+      guidesHeading: "場面から作る",
+    },
+  },
   rallly: {
     en: {
       htmlTitle: "Free Rallly alternative — group meeting poll | Autoki",
@@ -1404,13 +1530,13 @@ const pages: Record<
 
 const indexCopyJa: AlternativeIndexCopy = {
   htmlTitle:
-    "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン・LINEスケジュール・TimeTree｜あうとき",
+    "日程調整ツールの比較 — 調整さん・伝助・Doodle・When2meet・トントン・LINEスケジュール・TimeTree・Google フォーム｜あうとき",
   description:
-    "調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTreeと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に公開ページで確認したことだけをまとめています。",
+    "調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTree、Google フォームと、あうときを比べるページです。調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTree、Google フォームは2026年12月に公開ページで確認したことだけをまとめています。",
   h1: "日程調整ツールの比較",
   lead: "いま使っているツールのページを開くと、アカウント、答え方、料金、決めたあとに何が起きるかが並びます。ここにあるのは、その要約です。",
   asOf:
-    "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
+    "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTree、Google フォームは2026年12月に公開ページを見て書いています。数字やプランは変わるので、決める前に各ページの出典を開いてください。確認できなかったことは書いていません。",
   tableHeading: "一覧",
   columns: {
     tool: "ツール",
@@ -1475,13 +1601,20 @@ const indexCopyJa: AlternativeIndexCopy = {
       price: "基本機能は無料。プレミアムは月額300円",
       answer: "予定を登録して共有。空き日は◯の画像",
     },
+    {
+      id: "google-forms",
+      name: "Google フォーム",
+      create: "空白のフォームを作って公開する",
+      price: "公式ページに料金の記載なし",
+      answer: "チェックボックスなどで回答。設定によりログインが必要な場合あり",
+    },
   ],
   faqHeading: "よくある質問",
   faqs: [
     {
       question: "どのページを見ればいいですか？",
       answer:
-        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTreeです。Rallly、Crab Fit、LettuceMeet、WhenIsGood の比較は英語のページにあります。",
+        "いま使っている名前のページを開いてください。日本語は調整さん、伝助、Doodle、When2meet、トントン、LINEスケジュール、TimeTree、Google フォームです。Rallly、Crab Fit、LettuceMeet、WhenIsGood の比較は英語のページにあります。",
     },
     {
       question: "あうときは無料ですか？",
@@ -1491,7 +1624,7 @@ const indexCopyJa: AlternativeIndexCopy = {
     {
       question: "この表はいつ時点ですか？",
       answer:
-        "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTreeは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
+        "調整さん、伝助、Doodle、When2meetは2026年10月、トントン、LINEスケジュール、TimeTree、Google フォームは2026年12月に、各サービスの公開ページを見て書いています。変わっていることがあるので、各ページの出典を開いて確認してください。",
     },
   ],
   cta: "あうときでイベントを作る",
@@ -1625,7 +1758,7 @@ const indexCopyKo: AlternativeIndexCopy = {
     {
       question: "어떤 페이지를 보면 되나요?",
       answer:
-        "지금 쓰는 이름 페이지를 여세요. 한국어 비교는 지금 When2meet입니다. 調整さん, 伝助, トントン, LINEスケジュール, TimeTree는 일본어 목록에 있고, Doodle, Rallly, Crab Fit, LettuceMeet, WhenIsGood는 영어 목록에 있습니다.",
+        "지금 쓰는 이름 페이지를 여세요. 한국어 비교는 지금 When2meet입니다. 調整さん, 伝助, トントン, LINEスケジュール, TimeTree, Google フォーム는 일본어 목록에 있고, Doodle, Rallly, Crab Fit, LettuceMeet, WhenIsGood는 영어 목록에 있습니다.",
     },
     {
       question: "Autoki는 무료인가요?",

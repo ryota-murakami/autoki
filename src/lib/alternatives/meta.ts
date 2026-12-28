@@ -8,6 +8,7 @@ export type AlternativeId =
   | "tonton"
   | "line-schedule"
   | "timetree"
+  | "google-forms"
   | "rallly"
   | "crab-fit"
   | "lettucemeet"
@@ -32,7 +33,7 @@ export type AlternativeMeta = {
  * Comparison catalog: which languages exist, and the public URL.
  *
  * The sitemap, hreflang, and {@link AlternativePageView} all read this list.
- * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール, TimeTree) and English-only tools (Rallly, Crab Fit,
+ * Japanese-only tools (調整さん, 伝助, トントン, LINEスケジュール, TimeTree, Google フォーム) and English-only tools (Rallly, Crab Fit,
  * LettuceMeet, WhenIsGood) stay unpaired so we do not advertise a translation that 404s.
  * Korean currently has only When2meet.
  */
@@ -122,6 +123,17 @@ export const ALTERNATIVES: AlternativeMeta[] = [
       slug: "timetree",
       label: "TimeTree",
       blurb: "グループで予定を共有するカレンダーです。カレンダーを作って招待します。",
+    },
+    en: null,
+    ko: null,
+  },
+  {
+    id: "google-forms",
+    siteUrl: "https://www.google.com/forms/about/",
+    ja: {
+      slug: "google-forms",
+      label: "Google フォーム",
+      blurb: "オンラインのアンケート、テスト、フォームです。候補日はチェックボックスなどの質問で集めます。",
     },
     en: null,
     ko: null,

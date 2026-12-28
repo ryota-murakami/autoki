@@ -68,3 +68,11 @@ Before pushing `main`, run `pnpm test:visual` (or `pnpm release:check`) on Linux
 When you fix a bug, add a regression test under `e2e/` or next to the unit tests in `src/lib/`. When you change a feature, add an E2E test for the most important user action before widening coverage. 回答直後の作成カードは、回答者自身の結果の下に置く（E2E で担保）。
 
 Analytics summary: `utm_source=planner` / `utm_medium=planner_cta` comes from {@link plannerCreateHref}, so that pair alone is not a crawler. A `zh` desktop visitor whose country is set and is not `JP` is `suspectedCrawler` when that day is one document (a second `page_view` of the same path still counts as one) and the first and last event are within 15 seconds. `page_engage` on that document does not keep them: the beacon fires at 4 seconds for the 2026-12-03 reloads and one-page diary / time-difference landings. ja, JP, mobile, a second path, a return after 15 seconds, `/e/...`, and anyone who clicked, answered, shared, or created stay.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
