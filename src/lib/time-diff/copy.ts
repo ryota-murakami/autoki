@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/messages";
-import type { City } from "@/lib/time-diff/cities";
+import { cityNameJa, type City } from "@/lib/time-diff/cities";
 import {
   formatCityWall,
   formatClock,
@@ -24,6 +24,8 @@ export type PairCopy = {
   lead: string;
   offsetTitle: string;
   offsetBody: string;
+  localNowTitle: string;
+  localNowBody: string;
   dstTitle: string;
   dstBody: string;
   tableTitle: string;
@@ -68,7 +70,7 @@ function japaneseCopy(facts: PairFacts): PairCopy {
   const places = `${placeJa(a)}と${placeJa(b)}`;
   return {
     htmlTitle: `${places}の時差は${gapPhraseJa(facts)}・時差早見表`,
-    description: `${places}の時差は${currentDetailJa(facts)}。サマータイムの切替と時差早見表。${a.nameEn} to ${b.nameEn} time difference.`,
+    description: `${places}の時差は${currentDetailJa(facts)}。${cityNameJa(b)}の現在時刻。サマータイムの切替と時差早見表。${a.nameEn} to ${b.nameEn} time difference.`,
     h1: `${places}の時差`,
     answer: answerJa(facts),
     lead: [
@@ -76,10 +78,13 @@ function japaneseCopy(facts: PairFacts): PairCopy {
       a.sceneJa,
       b.sceneJa,
       overlapAngleJa(facts),
-      `このページの「いま」は ${formatJaDate(facts.at)}（日本時間）の標準時データベースに基づきます。上の時計だけはブラウザで毎秒更新されます。`,
+      aliasLeadJa(a, b),
+      `このページの「いま」は ${formatJaDate(facts.at)}（日本時間）の標準時データベースに基づきます。ページ上の時計はブラウザで毎秒更新されます。`,
     ].join(""),
     offsetTitle: "いまの時差",
     offsetBody: `${a.nameJa}の現地時間が正午のとき、${b.nameJa}は ${clockAt(facts, 12 * 60, "ja")} です。差は ${gap}（${b.nameJa} − ${a.nameJa}）です。`,
+    localNowTitle: `${cityNameJa(b)}と${cityNameJa(a)}の現在時刻`,
+    localNowBody: `${cityNameJa(b)}は今何時か、${cityNameJa(a)}は今何時かを、日付と曜日つきで表示します。`,
     dstTitle: "サマータイムで時差は変わるか",
     dstBody: dstBodyJa(facts),
     tableTitle: "時差早見表",
@@ -104,17 +109,19 @@ function englishCopy(facts: PairFacts): PairCopy {
   const { a, b } = facts.pair;
   return {
     htmlTitle: `${a.nameEn} to ${b.nameEn} time difference: ${gapPhraseEn(facts)} | ${countryVsEn(a, b)}`,
-    description: `${a.nameEn} to ${b.nameEn} time difference: ${gapSentenceEn(facts)} Daylight saving, a 24-hour comparison, and the best time for a meeting between ${a.nameEn} and ${b.nameEn}. ${countryVsEn(a, b)}.`,
+    description: `${a.nameEn} to ${b.nameEn} time difference: ${gapSentenceEn(facts)} Daylight saving, a 24-hour comparison, and the best time for a meeting between ${a.nameEn} and ${b.nameEn}. Current local time in ${b.nameEn}. ${countryVsEn(a, b)}.`,
     h1: h1En(a, b),
     answer: answerEn(facts),
     lead: [
       `${a.nameEn} is ${formatUtcOffset(facts.offsetA)}; ${b.nameEn} is ${formatUtcOffset(facts.offsetB)}. `,
       `${a.sceneEn} ${b.sceneEn} `,
       overlapAngleEn(facts),
-      ` The figures are computed for ${formatJaDate(facts.at)} Japan time from the timezone database. The clocks at the top update every second in your browser.`,
+      ` The figures are computed for ${formatJaDate(facts.at)} Japan time from the timezone database. The clocks on this page update every second in your browser.`,
     ].join(""),
     offsetTitle: "Current difference",
     offsetBody: `When it is noon in ${a.nameEn}, it is ${clockAt(facts, 12 * 60, "en")} in ${b.nameEn}. The gap is ${formatDuration(facts.diffMinutes, "en")} (${b.nameEn} minus ${a.nameEn}).`,
+    localNowTitle: `Current local time in ${b.nameEn} and ${a.nameEn}`,
+    localNowBody: `What time it is now in ${b.nameEn} and in ${a.nameEn}, with the date and weekday.`,
     dstTitle: "Does daylight saving change the gap?",
     dstBody: dstBodyEn(facts),
     tableTitle: "24-hour comparison",
@@ -435,6 +442,139 @@ function meetingBodyEn(facts: PairFacts): string {
   return `${a.nameEn} 09:00–18:00 and ${b.nameEn} 09:00–18:00 are not open at the same time on this date. ${practical} Amber rows are the compromise.`;
 }
 
+/**
+ * Japanese short names, when the city has any.
+ *
+ * Lead sentences call this so LA and NY appear in the article body, not
+ * only in the current-time heading.
+ *
+ * @param a - Left city.
+ * @param b - Right city.
+ * @returns Zero, one, or two sentences. Empty when neither city has an alias.
+ */
+function aliasLeadJa(a: City, b: City): string {
+  return [a, b]
+    .flatMap((city) => {
+      const aliases = city.aliasesJa;
+      // No short name. Leave this city out of the lead.
+      if (aliases === undefined) return [];
+      return [`${city.nameJa}は${aliases.join("・")}とも呼びます。`];
+    })
+    .join("");
+}
+
+/**
+ * Signed gaps this cached page may still describe.
+ *
+ * The current difference is first. Later daylight-saving values follow so
+ * the "what time is it" answer can name both hour counts without a clock.
+ *
+ * @param facts - Pair at the page timestamp.
+ * @returns Unique minute gaps, current first.
+ */
+function quotedNowGaps(facts: PairFacts): number[] {
+  const values = [facts.diffMinutes];
+  for (const change of facts.changes) {
+    if (!values.includes(change.nextDiffMinutes)) values.push(change.nextDiffMinutes);
+  }
+  return values;
+}
+
+/**
+ * How to turn the other city's clock into this city's clock.
+ *
+ * FAQ answers call this. The sentence names a duration, never a specific
+ * hour, so a cached page stays true after the minute changes.
+ *
+ * @param otherName - City whose clock the reader already knows.
+ * @param diffMinutes - Asked city minus the other city.
+ * @param locale - `ja` or `en`.
+ * @returns A method phrase with no clock time.
+ */
+function shiftPhrase(otherName: string, diffMinutes: number, locale: "ja" | "en"): string {
+  if (diffMinutes === 0) {
+    return locale === "ja" ? `${otherName}と同じ時刻です` : `the same clock as ${otherName}`;
+  }
+  const duration = formatDuration(diffMinutes, locale);
+  if (locale === "ja") {
+    return diffMinutes < 0
+      ? `${otherName}の時刻から${duration}引きます`
+      : `${otherName}の時刻に${duration}足します`;
+  }
+  return diffMinutes < 0
+    ? `subtract ${duration} from ${otherName} time`
+    : `add ${duration} to ${otherName} time`;
+}
+
+/**
+ * FAQ for "what time is it now" in the destination city.
+ *
+ * Pair pages add this as the last question. The answer is the conversion
+ * method. It does not print the current clock.
+ *
+ * @param facts - Pair at the page timestamp.
+ * @returns Question and method answer in Japanese.
+ */
+function nowTimeFaqJa(facts: PairFacts): PairFaq {
+  const { a, b } = facts.pair;
+  const asked = cityNameJa(b);
+  const other = cityNameJa(a);
+  const gaps = quotedNowGaps(facts);
+  const current = facts.diffMinutes;
+  // Same zone all year. No subtraction to explain.
+  if (gaps.every((gap) => gap === 0)) {
+    return {
+      question: `${asked}は今何時？`,
+      answer: `${asked}と${other}は同じ時刻です。${other}が何時でも、${asked}も同じ時刻です。`,
+    };
+  }
+  const others = gaps.filter((gap) => gap !== current);
+  const currentPhrase = shiftPhrase(other, current, "ja");
+  // One gap all year. The method is a single subtraction or addition.
+  if (others.length === 0) {
+    return {
+      question: `${asked}は今何時？`,
+      answer: `${asked}の現在時刻は、${currentPhrase}。`,
+    };
+  }
+  const later = others.map((gap) => shiftPhrase(other, gap, "ja")).join("。");
+  return {
+    question: `${asked}は今何時？`,
+    answer: `${asked}の現在時刻は、${other}の現地時刻との時差で求めます。いまは${currentPhrase}。サマータイムで時差が変わるときは、${later}。`,
+  };
+}
+
+/**
+ * English FAQ for the destination city's current clock.
+ *
+ * @param facts - Pair at the page timestamp.
+ * @returns Question and method answer in English.
+ */
+function nowTimeFaqEn(facts: PairFacts): PairFaq {
+  const { a, b } = facts.pair;
+  const gaps = quotedNowGaps(facts);
+  const current = facts.diffMinutes;
+  if (gaps.every((gap) => gap === 0)) {
+    return {
+      question: `What time is it in ${b.nameEn} right now?`,
+      answer: `${b.nameEn} and ${a.nameEn} share a clock. Whatever time it is in ${a.nameEn}, it is the same time in ${b.nameEn}.`,
+    };
+  }
+  const others = gaps.filter((gap) => gap !== current);
+  const currentPhrase = shiftPhrase(a.nameEn, current, "en");
+  if (others.length === 0) {
+    return {
+      question: `What time is it in ${b.nameEn} right now?`,
+      answer: `To get the current time in ${b.nameEn}, ${currentPhrase}.`,
+    };
+  }
+  const later = others.map((gap) => shiftPhrase(a.nameEn, gap, "en")).join("; ");
+  return {
+    question: `What time is it in ${b.nameEn} right now?`,
+    answer: `To get the current time in ${b.nameEn}, use the gap from ${a.nameEn} local time. Right now, ${currentPhrase}. When daylight saving changes the gap, ${later}.`,
+  };
+}
+
 function faqsJa(facts: PairFacts): PairFaq[] {
   const { a, b } = facts.pair;
   const reverse = -facts.diffMinutes;
@@ -462,6 +602,7 @@ function faqsJa(facts: PairFacts): PairFaq[] {
           ? "同じ時刻なので、どちらから見ても時差はありません。"
           : `${a.nameJa}は${b.nameJa}より${formatDuration(reverse, "ja")}${reverse < 0 ? "遅れ" : "進み"}です。日程調整では、参加者それぞれが自分の都市の時刻で空き時間を入れられます。`,
     },
+    nowTimeFaqJa(facts),
   ];
 }
 
@@ -492,6 +633,7 @@ function faqsEn(facts: PairFacts): PairFaq[] {
           ? "The clocks match, so the reverse difference is also zero."
           : `${a.nameEn} is ${formatDuration(reverse, "en")} ${reverse < 0 ? "behind" : "ahead of"} ${b.nameEn}. On Autoki, each person marks availability in their own city.`,
     },
+    nowTimeFaqEn(facts),
   ];
 }
 

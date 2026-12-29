@@ -14,6 +14,7 @@ import {
   timeDiffInstant,
   type PairFacts,
 } from "@/lib/time-diff/compute";
+import { cityById, cityNameJa } from "@/lib/time-diff/cities";
 import { PAIRS, getPair, relatedPairs } from "@/lib/time-diff/pairs";
 
 const WINTER = new Date("2026-01-15T03:00:00Z");
@@ -176,7 +177,12 @@ describe("pair page copy", () => {
     assert.match(ny.meetingBody, /同時に開いていません/);
     assert.match(ny.meetingBody, /東京 07:00–12:00/);
     assert.match(ny.meetingBody, /前日 17:00–22:00/);
-    assert.equal(ny.faqs.length, 5);
+    assert.equal(ny.faqs.length, 6);
+    assert.equal(ny.faqs[5]?.question, "ニューヨーク（NY）は今何時？");
+    assert.match(ny.faqs[5]?.answer ?? "", /東京の時刻から14時間引きます/);
+    assert.equal(/\d{1,2}:\d{2}/.test(ny.faqs[5]?.answer ?? ""), false);
+    assert.match(ny.description, /ニューヨーク（NY）の現在時刻/);
+    assert.equal(ny.localNowTitle, "ニューヨーク（NY）と東京の現在時刻");
     assert.match(sg.answer, /シンガポールの時差は今1時間/);
     assert.equal(sg.htmlTitle.includes("シンガポール（シンガポール）"), false);
     assert.match(sg.lead, /東南アジア/);
@@ -223,8 +229,16 @@ describe("pair page copy", () => {
       computePairFacts(sf, WINTER).diffMinutes,
     );
     assert.match(laCopy.lead, /映画/);
+    assert.match(laCopy.lead, /ロサンゼルスはLA・ロスとも呼びます/);
     assert.match(sfCopy.lead, /シリコンバレー/);
+    assert.match(sfCopy.lead, /サンフランシスコはSFとも呼びます/);
     assert.equal(laCopy.lead === sfCopy.lead, false);
+    assert.equal(laCopy.localNowTitle, "ロサンゼルス（LA・ロス）と東京の現在時刻");
+    assert.equal(sfCopy.localNowTitle, "サンフランシスコ（SF）と東京の現在時刻");
+    assert.equal(laCopy.faqs[5]?.question, "ロサンゼルス（LA・ロス）は今何時？");
+    assert.match(laCopy.faqs[5]?.answer ?? "", /東京の時刻から17時間引きます/);
+    assert.match(laCopy.faqs[5]?.answer ?? "", /16時間/);
+    assert.equal(/\d{1,2}:\d{2}/.test(laCopy.faqs[5]?.answer ?? ""), false);
   });
 });
 
@@ -290,11 +304,11 @@ describe("pair copy branches", () => {
     assert.equal(ja.tableTitle, "時差早見表");
     assert.equal(
       ja.description,
-      "日本（東京）と韓国（ソウル）の時差は今なし（同じ時刻）。サマータイムの切替と時差早見表。Tokyo to Seoul time difference.",
+      "日本（東京）と韓国（ソウル）の時差は今なし（同じ時刻）。ソウルの現在時刻。サマータイムの切替と時差早見表。Tokyo to Seoul time difference.",
     );
     assert.equal(
       ja.lead,
-      "東京は UTC+9、ソウルは UTC+9 です。日本の事業・開発の基準時刻で、サマータイムはありません。韓国のプロダクト・事業チームとの定例が多く、標準時は日本と同じです。平日の 9:00–18:00 同士で重なるのは 9 時間です。このページの「いま」は 2026年1月15日（日本時間）の標準時データベースに基づきます。上の時計だけはブラウザで毎秒更新されます。",
+      "東京は UTC+9、ソウルは UTC+9 です。日本の事業・開発の基準時刻で、サマータイムはありません。韓国のプロダクト・事業チームとの定例が多く、標準時は日本と同じです。平日の 9:00–18:00 同士で重なるのは 9 時間です。このページの「いま」は 2026年1月15日（日本時間）の標準時データベースに基づきます。ページ上の時計はブラウザで毎秒更新されます。",
     );
     assert.equal(
       ja.dstBody,
@@ -309,6 +323,12 @@ describe("pair copy branches", () => {
       "東京の現地時間が正午のとき、ソウルは 12:00 です。差は 0分（ソウル − 東京）です。",
     );
     assert.equal(ja.faqs[4]?.answer, "同じ時刻なので、どちらから見ても時差はありません。");
+    assert.equal(ja.faqs[5]?.question, "ソウルは今何時？");
+    assert.equal(
+      ja.faqs[5]?.answer,
+      "ソウルと東京は同じ時刻です。東京が何時でも、ソウルも同じ時刻です。",
+    );
+    assert.equal(ja.localNowTitle, "ソウルと東京の現在時刻");
     assert.equal(
       en.htmlTitle,
       "Tokyo to Seoul time difference: same time | Japan vs South Korea time",
@@ -320,7 +340,7 @@ describe("pair copy branches", () => {
     );
     assert.equal(
       en.description,
-      "Tokyo to Seoul time difference: Tokyo and Seoul are on the same clock. Daylight saving, a 24-hour comparison, and the best time for a meeting between Tokyo and Seoul. Japan vs South Korea time.",
+      "Tokyo to Seoul time difference: Tokyo and Seoul are on the same clock. Daylight saving, a 24-hour comparison, and the best time for a meeting between Tokyo and Seoul. Current local time in Seoul. Japan vs South Korea time.",
     );
     assert.equal(
       en.dstBody,
@@ -331,6 +351,12 @@ describe("pair copy branches", () => {
       "Weekday 09:00–18:00 overlaps at Tokyo 09:00–18:00 (Seoul 09:00–18:00). Both sides stay inside a normal working day. Those hours are the green rows.",
     );
     assert.equal(en.faqs[4]?.answer, "The clocks match, so the reverse difference is also zero.");
+    assert.equal(en.faqs[5]?.question, "What time is it in Seoul right now?");
+    assert.equal(
+      en.faqs[5]?.answer,
+      "Seoul and Tokyo share a clock. Whatever time it is in Tokyo, it is the same time in Seoul.",
+    );
+    assert.equal(en.localNowTitle, "Current local time in Seoul and Tokyo");
     assert.equal(
       en.faqs[1]?.answer,
       "Noon in Tokyo is 12:00 in Seoul.",
@@ -407,7 +433,7 @@ describe("pair copy branches", () => {
     assert.equal(en.lead.includes("Weekday 09:00–18:00 overlaps for 1 hour. "), true);
     assert.equal(
       ja.description,
-      "日本（東京）とシンガポールの時差は今1時間（シンガポールが東京より1時間進み）。サマータイムの切替と時差早見表。Tokyo to Singapore time difference.",
+      "日本（東京）とシンガポールの時差は今1時間（シンガポールが東京より1時間進み）。シンガポールの現在時刻。サマータイムの切替と時差早見表。Tokyo to Singapore time difference.",
     );
     assert.equal(ja.description.includes("シンガポール（シンガポール）"), false);
   });
@@ -512,7 +538,7 @@ describe("pair copy branches", () => {
     );
     assert.equal(
       en.description,
-      "Tokyo to Singapore time difference: Singapore is 1 hour ahead of Tokyo. Daylight saving, a 24-hour comparison, and the best time for a meeting between Tokyo and Singapore. Japan vs Singapore time.",
+      "Tokyo to Singapore time difference: Singapore is 1 hour ahead of Tokyo. Daylight saving, a 24-hour comparison, and the best time for a meeting between Tokyo and Singapore. Current local time in Singapore. Japan vs Singapore time.",
     );
   });
 
@@ -581,7 +607,7 @@ describe("pair titles name countries", () => {
     );
     assert.equal(
       winter.description,
-      "イギリス（ロンドン）とアメリカ（ニューヨーク）の時差は今5時間（ニューヨークがロンドンより5時間遅れ）。サマータイムの切替と時差早見表。London to New York time difference.",
+      "イギリス（ロンドン）とアメリカ（ニューヨーク）の時差は今5時間（ニューヨークがロンドンより5時間遅れ）。ニューヨーク（NY）の現在時刻。サマータイムの切替と時差早見表。London to New York time difference.",
     );
     assert.equal(
       mismatch.htmlTitle,
@@ -736,7 +762,7 @@ describe("pair titles name countries", () => {
     );
     assert.equal(
       scrubTimeDiffGap(ja.description),
-      "イギリス（ロンドン）とアメリカ（ニューヨーク）の時差は今GAP。サマータイムの切替と時差早見表。London to New York time difference.",
+      "イギリス（ロンドン）とアメリカ（ニューヨーク）の時差は今GAP。ニューヨーク（NY）の現在時刻。サマータイムの切替と時差早見表。London to New York time difference.",
     );
     assert.equal(
       scrubTimeDiffGap(`${ranged.htmlTitle} | あうとき`),
@@ -748,7 +774,7 @@ describe("pair titles name countries", () => {
     );
     assert.equal(
       scrubTimeDiffGap(en.description),
-      "London to Bangalore time difference: GAP. Daylight saving, a 24-hour comparison, and the best time for a meeting between London and Bangalore. UK vs India time.",
+      "London to Bangalore time difference: GAP. Daylight saving, a 24-hour comparison, and the best time for a meeting between London and Bangalore. Current local time in Bangalore. UK vs India time.",
     );
     assert.equal(scrubTimeDiffGap("都市別の時差一覧"), "都市別の時差一覧");
   });
@@ -868,6 +894,123 @@ describe("create prefill", () => {
     assert.equal(parsed.title, "東京 × ニューヨーク");
     assert.equal(parseCreatePrefill("?tz=Not/AZone").timezone, null);
     assert.equal(parseCreatePrefill("?title=line%0Ainjection").title, "line injection");
+  });
+});
+
+describe("current local time copy", () => {
+  it("adds LA, NY, and SF short names only where Japanese readers use them", () => {
+    // Arrange
+    const losAngeles = cityById("los-angeles");
+    const newYork = cityById("new-york");
+    const sanFrancisco = cityById("san-francisco");
+    const tokyo = cityById("tokyo");
+    assert.ok(losAngeles && newYork && sanFrancisco && tokyo);
+
+    // Act / Assert
+    assert.equal(cityNameJa(losAngeles), "ロサンゼルス（LA・ロス）");
+    assert.equal(cityNameJa(newYork), "ニューヨーク（NY）");
+    assert.equal(cityNameJa(sanFrancisco), "サンフランシスコ（SF）");
+    assert.equal(cityNameJa(tokyo), "東京");
+  });
+
+  it("answers what time it is in Los Angeles without printing a clock", () => {
+    // Arrange
+    const pair = getPair("tokyo-los-angeles");
+    assert.ok(pair);
+
+    // Act
+    const winter = pairCopy(computePairFacts(pair, WINTER), "ja");
+    const summer = pairCopy(computePairFacts(pair, SUMMER), "ja");
+    const english = pairCopy(computePairFacts(pair, WINTER), "en");
+
+    // Assert
+    assert.equal(winter.faqs[5]?.question, "ロサンゼルス（LA・ロス）は今何時？");
+    assert.equal(
+      winter.faqs[5]?.answer,
+      "ロサンゼルス（LA・ロス）の現在時刻は、東京の現地時刻との時差で求めます。いまは東京の時刻から17時間引きます。サマータイムで時差が変わるときは、東京の時刻から16時間引きます。",
+    );
+    assert.match(summer.faqs[5]?.answer ?? "", /いまは東京の時刻から16時間引きます/);
+    assert.match(summer.faqs[5]?.answer ?? "", /17時間引きます/);
+    assert.equal(/\d{1,2}:\d{2}/.test(winter.faqs[5]?.answer ?? ""), false);
+    assert.equal(english.faqs[5]?.question, "What time is it in Los Angeles right now?");
+    assert.match(english.faqs[5]?.answer ?? "", /subtract 17 hours from Tokyo time/);
+    assert.match(english.faqs[5]?.answer ?? "", /subtract 16 hours from Tokyo time/);
+    assert.equal(/\d{1,2}:\d{2}/.test(english.faqs[5]?.answer ?? ""), false);
+    assert.match(english.description, /Current local time in Los Angeles/);
+  });
+
+  it("adds hours when the destination city is ahead of Tokyo", () => {
+    // Arrange — Sydney is ahead of Tokyo. Singapore is behind, so it is the subtract case.
+    const sydney = getPair("tokyo-sydney");
+    const singapore = getPair("tokyo-singapore");
+    assert.ok(sydney && singapore);
+
+    // Act
+    const sydneyJa = pairCopy(computePairFacts(sydney, WINTER), "ja");
+    const sydneyEn = pairCopy(computePairFacts(sydney, WINTER), "en");
+    const singaporeJa = pairCopy(computePairFacts(singapore, WINTER), "ja");
+    const singaporeEn = pairCopy(computePairFacts(singapore, WINTER), "en");
+
+    // Assert
+    assert.match(sydneyJa.faqs[5]?.answer ?? "", /東京の時刻に2時間足します/);
+    assert.match(sydneyEn.faqs[5]?.answer ?? "", /add 2 hours to Tokyo time/);
+    assert.equal(singaporeJa.faqs[5]?.answer, "シンガポールの現在時刻は、東京の時刻から1時間引きます。");
+    assert.equal(
+      singaporeEn.faqs[5]?.answer,
+      "To get the current time in Singapore, subtract 1 hour from Tokyo time.",
+    );
+  });
+
+  it("names both aliases when New York and Los Angeles share a page", () => {
+    // Arrange
+    const pair = getPair("new-york-los-angeles");
+    assert.ok(pair);
+
+    // Act
+    const ja = pairCopy(computePairFacts(pair, WINTER), "ja");
+
+    // Assert
+    assert.match(ja.lead, /ニューヨークはNYとも呼びます/);
+    assert.match(ja.lead, /ロサンゼルスはLA・ロスとも呼びます/);
+    assert.equal(ja.localNowTitle, "ロサンゼルス（LA・ロス）とニューヨーク（NY）の現在時刻");
+  });
+
+  it("explains a clock that matches now and a later daylight-saving gap", () => {
+    // Arrange — same clock today, then city B falls one hour behind.
+    const matched = singaporeFacts({
+      diffMinutes: 0,
+      changes: [changeAt(new Date("2026-03-08T07:00:00.000Z"), -60)],
+    });
+    const leavesZero = singaporeFacts({
+      diffMinutes: -60,
+      changes: [changeAt(new Date("2026-03-08T07:00:00.000Z"), 0)],
+    });
+    const repeats = singaporeFacts({
+      diffMinutes: -60,
+      changes: [
+        changeAt(new Date("2026-03-08T07:00:00.000Z"), -120),
+        changeAt(new Date("2026-11-01T06:00:00.000Z"), -60),
+      ],
+    });
+
+    // Act
+    const matchedJa = pairCopy(matched, "ja");
+    const matchedEn = pairCopy(matched, "en");
+    const leavesJa = pairCopy(leavesZero, "ja");
+    const leavesEn = pairCopy(leavesZero, "en");
+    const repeatsJa = pairCopy(repeats, "ja");
+
+    // Assert
+    assert.match(matchedJa.faqs[5]?.answer ?? "", /いまは東京と同じ時刻です/);
+    assert.match(matchedJa.faqs[5]?.answer ?? "", /東京の時刻から1時間引きます/);
+    assert.match(matchedEn.faqs[5]?.answer ?? "", /the same clock as Tokyo/);
+    assert.match(matchedEn.faqs[5]?.answer ?? "", /subtract 1 hour from Tokyo time/);
+    assert.match(leavesJa.faqs[5]?.answer ?? "", /シンガポールと同じ時刻です|東京と同じ時刻です/);
+    assert.match(leavesEn.faqs[5]?.answer ?? "", /the same clock as Tokyo/);
+    assert.equal(
+      repeatsJa.faqs[5]?.answer,
+      "シンガポールの現在時刻は、東京の現地時刻との時差で求めます。いまは東京の時刻から1時間引きます。サマータイムで時差が変わるときは、東京の時刻から2時間引きます。",
+    );
   });
 });
 

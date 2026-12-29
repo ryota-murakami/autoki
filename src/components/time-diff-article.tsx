@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { InternalLink as Link } from "@/components/internal-link";
 import { TimeDiffClocks } from "@/components/time-diff-clocks";
+import { TimeDiffLocalNow } from "@/components/time-diff-local-now";
 import { Button } from "@/components/ui/button";
 import { homePath, timeDiffIndexPath, timeDiffPairPath } from "@/lib/i18n/paths";
 import { plannerCopy } from "@/lib/meeting-planner/copy";
 import { plannerPairHref } from "@/lib/meeting-planner/query";
+import { cityNameJa } from "@/lib/time-diff/cities";
 import { dayOffsetLabel, type PairCopy } from "@/lib/time-diff/copy";
 import { formatClock, type PairFacts } from "@/lib/time-diff/compute";
 import { createEventHref, type CityPair } from "@/lib/time-diff/pairs";
@@ -100,6 +102,23 @@ export function TimeDiffArticle({
       <section className="mt-10">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{copy.offsetTitle}</h2>
         <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">{copy.offsetBody}</p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{copy.localNowTitle}</h2>
+        <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">{copy.localNowBody}</p>
+        <TimeDiffLocalNow
+          cityA={{
+            timeZone: facts.pair.a.timeZone,
+            label: locale === "ja" ? cityNameJa(facts.pair.a) : facts.pair.a.nameEn,
+          }}
+          cityB={{
+            timeZone: facts.pair.b.timeZone,
+            label: locale === "ja" ? cityNameJa(facts.pair.b) : facts.pair.b.nameEn,
+          }}
+          locale={locale}
+          initialIso={facts.at.toISOString()}
+        />
       </section>
 
       <section className="mt-10">

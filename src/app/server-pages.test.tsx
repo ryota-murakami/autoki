@@ -857,6 +857,9 @@ describe("guide pages", () => {
     assert.match(html(ja), /東京/);
     assert.match(html(en), /Tokyo/);
     assert.equal(typeof jaMeta.title, "string");
+    assert.match(String(jaMeta.title), /時差/);
+    assert.match(String(jaMeta.description), /ニューヨーク（NY）の現在時刻/);
+    assert.equal(jaMeta.alternates?.canonical, "/jisa/tokyo-new-york");
     assert.equal(Object.keys(missing).length, 0);
     assert.ok(jaTimeParams().some((item) => item.slug === "tokyo-new-york"));
     assert.ok(enTimeParams().some((item) => item.slug === "tokyo-new-york"));

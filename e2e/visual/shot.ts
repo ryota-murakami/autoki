@@ -49,6 +49,7 @@ export async function shoot(page: Page, name: string): Promise<void> {
     fullPage: true,
     mask: [
       page.getByTestId("live-clocks"),
+      page.getByTestId("local-now"),
       page.locator("[data-share-url]"),
       page.locator("[data-results-url]"),
     ],

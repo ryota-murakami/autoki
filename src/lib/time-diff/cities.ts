@@ -12,6 +12,8 @@ export type City = {
   nameEn: string;
   countryJa: string;
   countryEn: string;
+  /** Common Japanese short names people type, such as LA or NY. */
+  aliasesJa?: readonly string[];
   /** One sentence on why teams actually book this city. */
   sceneJa: string;
   sceneEn: string;
@@ -217,6 +219,7 @@ export const CITIES: City[] = [
     nameEn: "New York",
     countryJa: "アメリカ",
     countryEn: "United States",
+    aliasesJa: ["NY"],
     sceneJa: "米国東部の金融・メディア・本社との打ち合わせが多く、3月と11月に夏時間で1時間動きます。",
     sceneEn: "US Eastern finance, media, and HQ calls. Clocks shift one hour in March and November.",
   },
@@ -247,6 +250,7 @@ export const CITIES: City[] = [
     nameEn: "Los Angeles",
     countryJa: "アメリカ",
     countryEn: "United States",
+    aliasesJa: ["LA", "ロス"],
     sceneJa: "映画・音楽と西海岸営業の拠点です。夏時間は太平洋時間に合わせて動きます。",
     sceneEn: "Film, music, and West Coast sales. Daylight saving follows Pacific Time.",
   },
@@ -257,6 +261,7 @@ export const CITIES: City[] = [
     nameEn: "San Francisco",
     countryJa: "アメリカ",
     countryEn: "United States",
+    aliasesJa: ["SF"],
     sceneJa:
       "シリコンバレーのプロダクト・エンジニアチームとの定例が多い都市です。時計はロサンゼルスと同じ太平洋時間です。",
     sceneEn:
@@ -310,6 +315,26 @@ const BY_ID = new Map(CITIES.map((city) => [city.id, city]));
  */
 export function cityById(id: string): City | undefined {
   return BY_ID.get(id);
+}
+
+/**
+ * Japanese city label, with common short names in parentheses.
+ *
+ * Pair headings, the current-time block, and the "what time is it" FAQ call
+ * this so a query for LA or NY still matches the city name on the page.
+ *
+ * @param city - Catalog city.
+ * @returns `ロサンゼルス（LA・ロス）`, or the bare name when the city has no alias.
+ * @example
+ * ```ts
+ * cityNameJa(cityById("los-angeles")!);
+ * ```
+ */
+export function cityNameJa(city: City): string {
+  const aliases = city.aliasesJa;
+  // Cities without a widely used Japanese short name stay a single word.
+  if (aliases === undefined) return city.nameJa;
+  return `${city.nameJa}（${aliases.join("・")}）`;
 }
 
 /**

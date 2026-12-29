@@ -58,10 +58,18 @@ describe("server views that only some locales reach", () => {
     assert.match(article, /2026年11月15日/);
     assert.match(article, /日本（東京）と韓国（ソウル）の時差は今ありません/);
     assert.match(article, /時差早見表/);
+    assert.match(article, /ソウルと東京の現在時刻/);
+    assert.match(article, /data-testid="local-now"/);
+    assert.match(article, /2026年11月15日（日）/);
+    assert.match(article, /09:00/);
+    assert.match(article, /ソウルは今何時？/);
     const h1At = article.indexOf("<h1");
     const answerAt = article.indexOf("時差は今ありません");
     const clocksAt = article.indexOf("live-clocks");
+    const offsetAt = article.indexOf("いまの時差");
+    const localNowAt = article.indexOf("ソウルと東京の現在時刻");
     assert.equal(h1At < answerAt && answerAt < clocksAt, true);
+    assert.equal(offsetAt < localNowAt, true);
 
     const singapore = renderToStaticMarkup(
       createElement(TimeDiffPairView, { slug: "tokyo-singapore", locale: "ja" }),
@@ -69,6 +77,8 @@ describe("server views that only some locales reach", () => {
     assert.match(singapore, /日本（東京）とシンガポールの時差は今1時間/);
     assert.equal(singapore.includes("シンガポール（シンガポール）"), false);
     assert.match(singapore, /"name":"日本（東京）とシンガポールの時差は今1時間・時差早見表"/);
+    assert.match(singapore, /シンガポールは今何時？/);
+    assert.match(singapore, /シンガポールの現在時刻/);
     assert.match(index, /東京/);
     assert.match(comparisons, /調整さん/);
     assert.match(comparisons, /LINEスケジュール/);

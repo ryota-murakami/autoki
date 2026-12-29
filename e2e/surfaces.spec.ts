@@ -136,6 +136,55 @@ test("adds a city on the meeting planner and shows a time-difference pair", asyn
   await expect(page.getByTestId("live-clocks")).toBeVisible();
 });
 
+test("shows both cities' current local time on a Japanese pair page", async ({ page }) => {
+  // Arrange / Act
+  await page.goto("/jisa/tokyo-los-angeles?internal=1");
+
+  // Assert — heading, live clocks, and the what-time FAQ are on the page
+  await expect(
+    page.getByRole("heading", { name: "ロサンゼルス（LA・ロス）と東京の現在時刻", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("local-now")).toBeVisible();
+  await expect(page.getByTestId("local-now").getByText("ロサンゼルス（LA・ロス）")).toBeVisible();
+  await expect(page.getByTestId("local-now").getByText("東京", { exact: true })).toBeVisible();
+  await expect(page.getByText("ロサンゼルス（LA・ロス）は今何時？", { exact: true })).toBeVisible();
+  const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(jsonLd).toContain("ロサンゼルス（LA・ロス）は今何時？");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://autoki.app/jisa/tokyo-los-angeles",
+  );
+  await expect(page.getByTestId("local-now")).toContainText(/\d{4}年\d{1,2}月\d{1,2}日（[月火水木金土日]）/);
+  await expect(page.getByTestId("local-now")).toContainText(/\d{2}:\d{2}/);
+  await expect(page.getByText(/ロサンゼルス（LA・ロス）の現在時刻は/)).not.toContainText(/\d{1,2}:\d{2}/);
+});
+
+test("shows current local time on the English pair page", async ({ page }) => {
+  // Arrange / Act
+  await page.goto("/en/time-difference/tokyo-los-angeles?internal=1");
+
+  // Assert
+  await expect(
+    page.getByRole("heading", { name: "Current local time in Los Angeles and Tokyo", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("local-now").getByText("Los Angeles", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("local-now").getByText("Tokyo", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("local-now")).toContainText(/\d{4}-\d{2}-\d{2} \([A-Za-z]{3}\)/);
+  await expect(page.getByText("What time is it in Los Angeles right now?", { exact: true })).toBeVisible();
+  const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+  const graph = JSON.parse(jsonLd ?? "{}") as {
+    "@graph": { "@type": string; mainEntity?: { name: string; acceptedAnswer: { text: string } }[] }[];
+  };
+  const faq = graph["@graph"].find((item) => item["@type"] === "FAQPage");
+  const nowQuestion = faq?.mainEntity?.find((item) => item.name === "What time is it in Los Angeles right now?");
+  expect(nowQuestion?.acceptedAnswer.text ?? "").toMatch(/subtract \d+ hours? from Tokyo time/);
+  expect(nowQuestion?.acceptedAnswer.text ?? "").not.toMatch(/\d{1,2}:\d{2}/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://autoki.app/en/time-difference/tokyo-los-angeles",
+  );
+});
+
 test("copies a diary link and opens the English sample post", async ({ page, context }) => {
   // Arrange — hello is the sample post. The other diary files are not cases.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
