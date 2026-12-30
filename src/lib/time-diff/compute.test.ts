@@ -9,6 +9,8 @@ import {
   formatCityWall,
   formatClock,
   formatDuration,
+  formatEnDate,
+  formatJaDate,
   formatUtcOffset,
   offsetMinutes,
   timeDiffInstant,
@@ -361,6 +363,18 @@ describe("pair copy branches", () => {
       en.faqs[1]?.answer,
       "Noon in Tokyo is 12:00 in Seoul.",
     );
+    assert.match(en.lead, /January 15, 2026 Japan time/);
+    assert.equal(en.lead.includes("年"), false);
+    assert.equal(en.faqs[0]?.answer.includes("January 15, 2026"), true);
+    assert.equal(en.faqs[0]?.answer.includes("年"), false);
+    assert.equal(en.faqs.length, 7);
+    assert.equal(en.faqs[6]?.question, "Are Japan and South Korea in the same time zone?");
+    assert.equal(
+      en.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) and South Korea (Seoul) are on the same clock (UTC+9).",
+    );
+    assert.equal(ja.faqs.length, 6);
+    assert.match(ja.lead, /2026年1月15日/);
   });
 
   it("says there is no overlap even across the wide window", () => {
@@ -795,7 +809,105 @@ describe("pair titles name countries", () => {
       assert.equal(en.htmlTitle.includes(" vs ") || en.htmlTitle.endsWith(" time"), true);
       assert.equal(en.htmlTitle.includes("US vs US"), false);
       assert.match(en.answer, /right now/);
+      assert.equal(en.lead.includes("年"), false);
+      assert.equal(en.faqs.some((faq) => faq.answer.includes("年")), false);
+      assert.equal(en.faqs.length, 7);
     }
+  });
+
+  it("answers country yes/no questions from the pair clocks", () => {
+    // Arrange
+    const malaysia = getPair("tokyo-kuala-lumpur");
+    const philippines = getPair("tokyo-manila");
+    const sydney = getPair("tokyo-sydney");
+    const londonNewYork = getPair("london-new-york");
+    const londonParis = getPair("london-paris");
+    const dubai = getPair("tokyo-dubai");
+    const coasts = getPair("new-york-los-angeles");
+    const india = getPair("tokyo-bangalore");
+    assert.ok(
+      malaysia && philippines && sydney && londonNewYork && londonParis && dubai && coasts && india,
+    );
+
+    // Act
+    const kl = pairCopy(computePairFacts(malaysia, WINTER), "en");
+    const manila = pairCopy(computePairFacts(philippines, WINTER), "en");
+    const sydneyEn = pairCopy(computePairFacts(sydney, WINTER), "en");
+    const londonNy = pairCopy(computePairFacts(londonNewYork, WINTER), "en");
+    const londonParisEn = pairCopy(computePairFacts(londonParis, WINTER), "en");
+    const uae = pairCopy(computePairFacts(dubai, WINTER), "en");
+    const usCoasts = pairCopy(computePairFacts(coasts, WINTER), "en");
+    const bangalore = pairCopy(computePairFacts(india, WINTER), "en");
+    const matched = pairCopy(
+      singaporeFacts({
+        diffMinutes: 0,
+        offsetB: 540,
+        changes: [changeAt(new Date("2026-03-08T07:00:00.000Z"), -60)],
+      }),
+      "en",
+    );
+    const sameCountryZero = pairCopy(
+      {
+        ...computePairFacts(coasts, WINTER),
+        diffMinutes: 0,
+        offsetA: -300,
+        offsetB: -300,
+        changes: [],
+      },
+      "en",
+    );
+
+    // Assert
+    assert.equal(kl.faqs[6]?.question, "Is Japan ahead of Malaysia?");
+    assert.equal(
+      kl.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) is 1 hour ahead of Malaysia (Kuala Lumpur).",
+    );
+    assert.equal(manila.faqs[6]?.question, "Is Japan ahead of Philippines?");
+    assert.equal(
+      manila.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) is 1 hour ahead of Philippines (Manila).",
+    );
+    assert.equal(sydneyEn.faqs[6]?.question, "Is Australia ahead of Japan?");
+    assert.equal(
+      sydneyEn.faqs[6]?.answer,
+      "Yes. Australia (Sydney) is 2 hours ahead of Japan (Tokyo). Daylight saving changes the gap during the year.",
+    );
+    assert.equal(londonNy.faqs[6]?.question, "Is the UK ahead of the US?");
+    assert.equal(
+      londonNy.faqs[6]?.answer,
+      "Yes. The UK (London) is 5 hours ahead of the US (New York). Daylight saving changes the gap during the year.",
+    );
+    assert.equal(londonParisEn.faqs[6]?.question, "Is France ahead of the UK?");
+    assert.equal(
+      londonParisEn.faqs[6]?.answer,
+      "Yes. France (Paris) is 1 hour ahead of the UK (London).",
+    );
+    assert.equal(uae.faqs[6]?.question, "Is Japan ahead of the UAE?");
+    assert.equal(
+      uae.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) is 5 hours ahead of the UAE (Dubai).",
+    );
+    assert.equal(usCoasts.faqs[6]?.question, "Is New York ahead of Los Angeles?");
+    assert.equal(
+      usCoasts.faqs[6]?.answer,
+      "Yes. New York is 3 hours ahead of Los Angeles. Daylight saving changes the gap during the year.",
+    );
+    assert.equal(bangalore.faqs[6]?.question, "Is Japan ahead of India?");
+    assert.equal(
+      bangalore.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) is 3 hours 30 minutes ahead of India (Bangalore).",
+    );
+    assert.equal(matched.faqs[6]?.question, "Are Japan and Singapore in the same time zone?");
+    assert.equal(
+      matched.faqs[6]?.answer,
+      "Yes. Japan (Tokyo) and Singapore are on the same clock (UTC+9). Daylight saving changes the gap during the year.",
+    );
+    assert.equal(sameCountryZero.faqs[6]?.question, "Are New York and Los Angeles in the same time zone?");
+    assert.equal(
+      sameCountryZero.faqs[6]?.answer,
+      "Yes. New York and Los Angeles are on the same clock (UTC−5).",
+    );
   });
 });
 
@@ -1025,6 +1137,9 @@ describe("duration and wall-clock phrases", () => {
     assert.equal(formatDuration(0, "ko"), "0분");
     assert.equal(formatDuration(60, "ko"), "1시간");
     assert.equal(formatDuration(90, "ko"), "1시간 30분");
+    assert.equal(formatJaDate(new Date("2026-01-15T03:00:00Z")), "2026年1月15日");
+    assert.equal(formatEnDate(new Date("2026-01-15T03:00:00Z")), "January 15, 2026");
+    assert.equal(formatEnDate(new Date("2026-01-14T16:00:00Z")), "January 15, 2026");
     assert.equal(formatClock(1440), "24:00");
     assert.equal(formatClock(2880), "24:00");
     assert.equal(formatClock(0), "00:00");

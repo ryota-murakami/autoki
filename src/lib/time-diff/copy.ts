@@ -4,6 +4,7 @@ import {
   formatCityWall,
   formatClock,
   formatDuration,
+  formatEnDate,
   formatJaDate,
   formatUtcOffset,
   type DiffChange,
@@ -116,7 +117,7 @@ function englishCopy(facts: PairFacts): PairCopy {
       `${a.nameEn} is ${formatUtcOffset(facts.offsetA)}; ${b.nameEn} is ${formatUtcOffset(facts.offsetB)}. `,
       `${a.sceneEn} ${b.sceneEn} `,
       overlapAngleEn(facts),
-      ` The figures are computed for ${formatJaDate(facts.at)} Japan time from the timezone database. The clocks on this page update every second in your browser.`,
+      ` The figures are computed for ${formatEnDate(facts.at)} Japan time from the timezone database. The clocks on this page update every second in your browser.`,
     ].join(""),
     offsetTitle: "Current difference",
     offsetBody: `When it is noon in ${a.nameEn}, it is ${clockAt(facts, 12 * 60, "en")} in ${b.nameEn}. The gap is ${formatDuration(facts.diffMinutes, "en")} (${b.nameEn} minus ${a.nameEn}).`,
@@ -612,7 +613,7 @@ function faqsEn(facts: PairFacts): PairFaq[] {
   return [
     {
       question: `What is the time difference between ${a.nameEn} and ${b.nameEn} right now?`,
-      answer: `They are ${relationEn(facts)}. ${a.nameEn} is ${formatUtcOffset(facts.offsetA)} and ${b.nameEn} is ${formatUtcOffset(facts.offsetB)} as of ${formatJaDate(facts.at)} Japan time.`,
+      answer: `They are ${relationEn(facts)}. ${a.nameEn} is ${formatUtcOffset(facts.offsetA)} and ${b.nameEn} is ${formatUtcOffset(facts.offsetB)} as of ${formatEnDate(facts.at)} Japan time.`,
     },
     {
       question: `When it is noon in ${a.nameEn}, what time is it in ${b.nameEn}?`,
@@ -634,7 +635,82 @@ function faqsEn(facts: PairFacts): PairFaq[] {
           : `${a.nameEn} is ${formatDuration(reverse, "en")} ${reverse < 0 ? "behind" : "ahead of"} ${b.nameEn}. On Autoki, each person marks availability in their own city.`,
     },
     nowTimeFaqEn(facts),
+    countryFaqEn(facts),
   ];
+}
+
+/**
+ * Country labels for a yes/no FAQ, with "the" on UK, US, and UAE.
+ *
+ * {@link countryFaqEn} asks with these names. Same-country pairs use city
+ * names instead, because both sides would otherwise be "the US".
+ *
+ * @param city - Catalog city.
+ * @returns The short English country, or the city when they match.
+ */
+function countryQuestionEn(city: City): string {
+  const country = countryShortEn(city);
+  // Singapore and Hong Kong are already the country name.
+  if (country === city.nameEn) return city.nameEn;
+  return COUNTRY_ARTICLE_EN.has(country) ? `the ${country}` : country;
+}
+
+/**
+ * Place label at the start of an English FAQ answer.
+ *
+ * {@link countryFaqEn} calls this after "Yes." so "the UK" becomes "The UK".
+ *
+ * @param city - Catalog city.
+ * @returns {@link placeEn} with the first letter capitalized.
+ */
+function placeEnLead(city: City): string {
+  const place = placeEn(city);
+  return place.charAt(0).toUpperCase() + place.slice(1);
+}
+
+/**
+ * Yes/no FAQ that matches country queries such as "is Japan ahead of Malaysia".
+ *
+ * English pair pages add this as the last question. The screen and FAQPage
+ * JSON-LD both read {@link pairCopy}. Numbers come from {@link PairFacts}.
+ * A gap that later changes is named as a daylight-saving change. A pair
+ * whose gap stays put, including London–Paris, does not get that sentence.
+ *
+ * @param facts - Pair at the page timestamp.
+ * @returns Question and answer in English.
+ */
+function countryFaqEn(facts: PairFacts): PairFaq {
+  const { a, b } = facts.pair;
+  const sameCountry = a.countryEn === b.countryEn;
+  const left = sameCountry ? a.nameEn : countryQuestionEn(a);
+  const right = sameCountry ? b.nameEn : countryQuestionEn(b);
+  const seasonal = quotedNowGaps(facts).some((gap) => gap !== facts.diffMinutes);
+  const seasonalNote = seasonal ? " Daylight saving changes the gap during the year." : "";
+
+  // Same clock today. Searchers ask whether the two countries share a zone.
+  if (facts.diffMinutes === 0) {
+    const samePlace = sameCountry
+      ? `${a.nameEn} and ${b.nameEn}`
+      : `${placeEnLead(a)} and ${placeEn(b)}`;
+    return {
+      question: `Are ${left} and ${right} in the same time zone?`,
+      answer: `Yes. ${samePlace} are on the same clock (${formatUtcOffset(facts.offsetA)}).${seasonalNote}`,
+    };
+  }
+
+  // The city with the later clock is the subject of "Is X ahead of Y?".
+  const aAhead = facts.diffMinutes < 0;
+  const ahead = aAhead ? a : b;
+  const behind = aAhead ? b : a;
+  const aheadLabel = sameCountry ? ahead.nameEn : countryQuestionEn(ahead);
+  const behindLabel = sameCountry ? behind.nameEn : countryQuestionEn(behind);
+  const duration = formatDuration(Math.abs(facts.diffMinutes), "en");
+  const aheadPlace = sameCountry ? ahead.nameEn : placeEnLead(ahead);
+  const behindPlace = sameCountry ? behind.nameEn : placeEn(behind);
+  return {
+    question: `Is ${aheadLabel} ahead of ${behindLabel}?`,
+    answer: `Yes. ${aheadPlace} is ${duration} ahead of ${behindPlace}.${seasonalNote}`,
+  };
 }
 
 function clockAt(facts: PairFacts, aMinutes: number, locale: Locale): string {

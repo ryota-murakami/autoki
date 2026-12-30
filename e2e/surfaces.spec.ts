@@ -185,6 +185,54 @@ test("shows current local time on the English pair page", async ({ page }) => {
   );
 });
 
+test("answers country time-zone questions on English pair pages", async ({ page }) => {
+  // Arrange / Act — Japan is one hour ahead of Malaysia, with no daylight saving.
+  await page.goto("/en/time-difference/tokyo-kuala-lumpur?internal=1");
+
+  // Assert
+  await expect(page.getByText("Is Japan ahead of Malaysia?", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Yes. Japan (Tokyo) is 1 hour ahead of Malaysia (Kuala Lumpur).", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("年");
+  await expect(page.locator("body")).toContainText("Japan time");
+  const klJson = await page.locator('script[type="application/ld+json"]').first().textContent();
+  const klGraph = JSON.parse(klJson ?? "{}") as {
+    "@graph": { "@type": string; mainEntity?: { name: string; acceptedAnswer: { text: string } }[] }[];
+  };
+  const klFaq = klGraph["@graph"].find((item) => item["@type"] === "FAQPage");
+  const klCountry = klFaq?.mainEntity?.find((item) => item.name === "Is Japan ahead of Malaysia?");
+  expect(klCountry?.acceptedAnswer.text).toBe(
+    "Yes. Japan (Tokyo) is 1 hour ahead of Malaysia (Kuala Lumpur).",
+  );
+  expect(JSON.stringify(klGraph).includes("年")).toBe(false);
+
+  // Act — Tokyo and Seoul share a clock all year.
+  await page.goto("/en/time-difference/tokyo-seoul?internal=1");
+
+  // Assert
+  await expect(
+    page.getByText("Are Japan and South Korea in the same time zone?", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Yes. Japan (Tokyo) and South Korea (Seoul) are on the same clock (UTC+9).", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  // Act — London and New York keep a gap that daylight saving changes.
+  await page.goto("/en/time-difference/london-new-york?internal=1");
+
+  // Assert
+  await expect(page.getByText("Is the UK ahead of the US?", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).toContainText(
+    "Daylight saving changes the gap during the year.",
+  );
+  const londonJson = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(londonJson ?? "").toContain("Is the UK ahead of the US?");
+  expect(londonJson ?? "").toContain("Daylight saving changes the gap during the year.");
+});
+
 test("copies a diary link and opens the English sample post", async ({ page, context }) => {
   // Arrange — hello is the sample post. The other diary files are not cases.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);

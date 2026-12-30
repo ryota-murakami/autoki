@@ -856,6 +856,11 @@ describe("guide pages", () => {
     assert.match(enIndex, /Time differences between cities/);
     assert.match(html(ja), /東京/);
     assert.match(html(en), /Tokyo/);
+    assert.equal(html(en).includes("年"), false);
+    assert.match(html(en), /Japan time/);
+    assert.match(html(en), /Is Japan ahead of the US\?/);
+    assert.match(html(en), /"@type":"FAQPage"/);
+    assert.match(html(ja), /2026年/);
     assert.equal(typeof jaMeta.title, "string");
     assert.match(String(jaMeta.title), /時差/);
     assert.match(String(jaMeta.description), /ニューヨーク（NY）の現在時刻/);

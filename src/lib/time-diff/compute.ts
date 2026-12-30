@@ -416,6 +416,23 @@ export function formatJaDate(instant: Date): string {
 }
 
 /**
+ * English calendar date used in pair-page prose, in Japan time.
+ *
+ * English `/en/time-difference/[slug]` copy calls this so the sentence
+ * matches {@link formatJaDate} without Japanese numerals.
+ *
+ * @param instant - Fact timestamp.
+ * @returns `January 15, 2026` style date.
+ * @example
+ * ```ts
+ * formatEnDate(new Date("2026-01-15T00:00:00Z"));
+ * ```
+ */
+export function formatEnDate(instant: Date): string {
+  return formatInTimeZone(instant, "Asia/Tokyo", "MMMM d, yyyy");
+}
+
+/**
  * Local wall time in a city, for DST sentences.
  *
  * @param instant - Transition instant.
